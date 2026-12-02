@@ -12,6 +12,6 @@ godot --headless -- --server
 Serwer nasłuchuje na porcie TCP 9080. Ten prototyp jest przeznaczony do testów lokalnych lub przez VPN. Adres domyślny w menu prowadzi do lokalnego komputera.
 
 ## Sterowanie
-WASD porusza postacią, mysz obraca kamerę, lewy przycisk myszy uderza mieczem (4 m), a prawy wystrzeliwuje kulę ognia w kierunku celownika, Esc uwalnia kursor. Po śmierci N rozpoczyna nowe życie. Zdrowie zapisuje serwer. Tożsamość testową przechowuje klient w lokalnym pliku player.key. Lista online pokazuje imiona uczestników. Wygląd towarzysza i miecza jest zastępczy.
+WASD porusza postacią, mysz obraca kamerę, 1 wybiera miecz, 2 wybiera kulę ognia, a LPM atakuje wybraną bronią, Esc uwalnia kursor. Po śmierci N rozpoczyna nowe życie. Zdrowie zapisuje serwer. Tożsamość testową przechowuje klient w lokalnym pliku player.key. Lista online pokazuje imiona uczestników. Wygląd towarzysza i miecza jest zastępczy.
 
 Sprite grella pochodzi z arkusza Pawła „Nmn” Zarzyńskiego, Monster for 3d shooter – Sprite (CC0), OpenGameArt. Zastosowano wyciętą klatkę z przezroczystym tłem.

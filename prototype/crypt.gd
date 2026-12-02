@@ -18,6 +18,11 @@ var camera := Camera3D.new()
 var sword := preload("res://held_sword.gd").new()
 var strike_pending := false
 var impact_pause := 0.0
+enum Weapon { SWORD, FIREBALL }
+var equipped := Weapon.SWORD
+var held_fire := Node3D.new()
+var held_flame := Sprite3D.new()
+var slot_label := Label.new()
 var weapon_icon := TextureRect.new()
 var whoosh := AudioStreamPlayer.new()
 var impact := AudioStreamPlayer.new()
@@ -27,7 +32,7 @@ var foe := Sprite3D.new()
 var figures := {}
 var shots := {}
 var shot_number := 0
-var shot_mesh := SphereMesh.new()
+
 var shot_nodes := {}
 var destinations := {}
 var last_hits := 0
@@ -70,12 +75,32 @@ func _ready():
 	impact.stream = preload("res://art/impact.wav")
 	sword.hide()
 	foe.hide()
-	var flame := StandardMaterial3D.new()
-	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flame.albedo_color = Color("ff8426")
-	shot_mesh.radius = 0.15
-	shot_mesh.height = 0.30
-	shot_mesh.material = flame
+	camera.add_child(held_fire)
+	held_fire.position = Vector3(0.23,-0.23,-0.51)
+	held_fire.add_child(held_flame)
+	held_flame.texture = preload("res://art/fire_hand.png")
+	held_flame.hframes = 4
+	held_flame.pixel_size = 0.0032
+	held_flame.position.y = 0.14
+	held_flame.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	for i in range(4):
+		var finger := box(Vector3(0.021,0.04,0.08),Vector3.ZERO,Color("#715540"))
+		finger.reparent(held_fire,false)
+		finger.position = Vector3(-0.04+i*0.025,0.015,-0.04)
+		finger.rotation.x = 0.35
+	var palm := box(Vector3(0.12,0.055,0.13),Vector3.ZERO,Color("#614737"))
+	palm.reparent(held_fire,false)
+	var sleeve := box(Vector3(0.10,0.085,0.19),Vector3.ZERO,Color("#343940"))
+	sleeve.reparent(held_fire,false)
+	sleeve.position = Vector3(0.036,-0.04,0.12)
+	sleeve.rotation_degrees = Vector3(17,21,0)
+	held_fire.hide()
+	add_child(slot_label)
+	slot_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	slot_label.offset_left = 22
+	slot_label.offset_top = -27
+	slot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot_label.hide()
 	add_child(aim)
 	aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,6 +143,7 @@ func read_token() -> String:
 func reset_menu(message:String):
 	multiplayer.multiplayer_peer = null
 	alive = false
+	equip(Weapon.SWORD)
 	weapon_icon.hide()
 	sword.hide()
 	foe.hide()
@@ -217,18 +243,35 @@ func advance_shots():
 		else:
 			shot.p = end
 
+func equip(slot: Weapon):
+	if equipped != slot:
+		swing = 0
+		impact_pause = 0
+		strike_pending = false
+	equipped = slot
+	sword.visible = alive and slot == Weapon.SWORD
+	held_fire.visible = alive and slot == Weapon.FIREBALL
+	weapon_icon.texture = preload("res://art/sword_icon.png") if slot == Weapon.SWORD else preload("res://art/fire_icon.png")
+	weapon_icon.visible = alive
+	slot_label.visible = alive
+	slot_label.text = "1 • Miecz" if slot == Weapon.SWORD else "2 • Kula ognia"
+
 func _input(event):
 	if not alive: return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_1: equip(Weapon.SWORD)
+		if event.keycode == KEY_2: equip(Weapon.FIREBALL)
 	if event is InputEventKey and event.keycode==KEY_ESCAPE: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		yaw-=event.relative.x*0.003
 		pitch=clampf(pitch-event.relative.y*0.003,-1.2,1.2)
-	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
-		var direction := -Basis.from_euler(Vector3(pitch,yaw,0)).z
-		if multiplayer.is_server(): launch(1,direction)
-		else: cast.rpc_id(1,direction)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		if equipped == Weapon.FIREBALL:
+			var direction := -Basis.from_euler(Vector3(pitch,yaw,0)).z
+			if multiplayer.is_server(): launch(1,direction)
+			else: cast.rpc_id(1,direction)
+			return
 		if swing > 0: return
 		swing=1
 		strike_pending=true
@@ -285,12 +328,16 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 	if hp < previous_enemy_hp: enemy_flash = 0.16
 	previous_enemy_hp = hp
 	foe.get_meta("plate").update_health(hp)
-	weapon_icon.visible = alive
-	sword.visible = alive
+	equip(equipped)
 	for key in projectiles:
 		if not shot_nodes.has(key):
-			var orb := MeshInstance3D.new()
-			orb.mesh = shot_mesh
+			var orb := Sprite3D.new()
+			orb.texture = preload("res://art/fire_projectile.png")
+			orb.hframes = 2
+			orb.vframes = 2
+			orb.pixel_size = 0.0075
+			orb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			orb.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 			add_child(orb)
 			orb.position = projectiles[key].p
 			shot_nodes[key] = orb
@@ -314,7 +361,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 		figures[id].get_meta("plate").update_health(state[id].hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
-	hud.text="Życie %d/5   •   Stwór %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   LPM — miecz   PPM — kula ognia" % [p.hp,hp,", ".join(names)]
+	hud.text="Życie %d/5   •   Stwór %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   1 — miecz   2 — kula ognia   LPM — atak" % [p.hp,hp,", ".join(names)]
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
@@ -345,6 +392,10 @@ func _process(dt):
 		fps.text = "%d FPS" % Engine.get_frames_per_second()
 		fps_timer = 0.5
 	camera.rotation=Vector3(pitch,yaw,0)
+	if held_fire.visible:
+		held_flame.frame = int(Time.get_ticks_msec()/200.0)%4
+	for projectile in shot_nodes.values():
+		projectile.frame = int(Time.get_ticks_msec()/120.0)%4
 	if not alive:
 		swing = 0
 		strike_pending = false
