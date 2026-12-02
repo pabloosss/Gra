@@ -29,6 +29,8 @@ var impact := AudioStreamPlayer.new()
 var previous_enemy_hp := 5
 var enemy_flash := 0.0
 const NOTICE_RADIUS := 5.0
+const CHASE_RADIUS := NOTICE_RADIUS * 2.0
+var pursued_id := 0
 const SKELETON_HEIGHT := 0.896
 var foe := AnimatedSprite3D.new()
 var hurt_until := 0
@@ -350,9 +352,36 @@ func attack(id:int,angle:float):
 		deal_damage(id, 2)
 
 func deal_damage(id:int, damage:int):
-	health = maxi(health - damage, 0)
+	var dealt := mini(health, damage)
+	if dealt <= 0: return
+	health -= dealt
 	hurt_until = tick + 5
-	if players.has(id): players[id].hits += 1
+	if players.has(id):
+		players[id].hits += 1
+		if players[id].hp > 0 and monster.distance_to(players[id].p) <= CHASE_RADIUS:
+			pursued_id = id
+	if health == 0: pursued_id = 0
+	var point := Vector3(monster.x, 2.05, monster.y)
+	for viewer in players:
+		if viewer == 1: show_damage(point, dealt)
+		elif multiplayer.multiplayer_peer.get_peer(viewer).get_ready_state() == WebSocketPeer.STATE_OPEN:
+			show_damage.rpc_id(viewer, point, dealt)
+
+@rpc("authority","reliable")
+func show_damage(point: Vector3, amount: int):
+	var number := Label3D.new()
+	number.text = str(amount)
+	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	number.font_size = 48
+	number.pixel_size = 0.008
+	number.modulate = Color("#ffd48b")
+	number.outline_size = 8
+	number.position = point
+	add_child(number)
+	var flight := number.create_tween().set_parallel(true)
+	flight.tween_property(number,"position",point + Vector3(randf_range(-0.3,0.3),0.95,0),0.8)
+	flight.tween_property(number,"modulate:a",0.0,0.35).set_delay(0.45)
+	flight.chain().tween_callback(number.queue_free)
 
 @rpc("any_peer","reliable")
 func cast(direction:Vector3):
@@ -445,6 +474,12 @@ func _physics_process(dt):
 		p.p=(p.p+inputs[id]*STEP*4.0).clamp(Vector2(-6.6,-7.6),Vector2(6.6,7.6))
 		var dist:float=p.p.distance_to(monster)
 		if dist <= NOTICE_RADIUS and dist < closest: closest=dist; target=id
+	if players.has(pursued_id) and players[pursued_id].hp > 0:
+		var distance := monster.distance_to(players[pursued_id].p)
+		if distance <= CHASE_RADIUS:
+			target = pursued_id
+			closest = distance
+	pursued_id = target if health > 0 else 0
 	var motion := "idle"
 	if health>0 and target:
 		if closest>1.0:
@@ -656,23 +691,27 @@ func build_room():
 	foe.play("idle")
 	foe.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
 	foe.pixel_size=0.056
+	add_range_ring(NOTICE_RADIUS, Color("#e3aa5b"))
+	add_range_ring(CHASE_RADIUS, Color("#69b9dd"))
+	foe.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	add_child(foe)
+	make_plate(foe, Color("#cf514a"))
+
+func add_range_ring(radius: float, color: Color):
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = NOTICE_RADIUS - 0.035
-	torus.outer_radius = NOTICE_RADIUS + 0.035
+	torus.inner_radius = radius - 0.035
+	torus.outer_radius = radius + 0.035
 	torus.rings = 96
 	torus.ring_segments = 6
 	ring.mesh = torus
 	var paint := StandardMaterial3D.new()
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.albedo_color = Color("#e3aa5b")
+	paint.albedo_color = color
 	ring.material_override = paint
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.position.y = 0.035 - SKELETON_HEIGHT
 	foe.add_child(ring)
-	foe.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	add_child(foe)
-	make_plate(foe, Color("#cf514a"))
 
 func make_plate(actor:Node3D, tint:Color):
 	var plate := preload("res://health_plate.gd").new()
