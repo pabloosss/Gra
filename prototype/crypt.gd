@@ -133,6 +133,7 @@ func _ready():
 	panel.create_requested.connect(func(n: String, c: int): create_character.rpc_id(1,n,c))
 	panel.enter_requested.connect(func(key: String): enter_world.rpc_id(1,key))
 	panel.preferences_changed.connect(apply_settings)
+	panel.item_requested.connect(func(item: String): use_item.rpc_id(1,item))
 	panel.resume_requested.connect(resume_game)
 	panel.logout_requested.connect(func(): reset_menu("Wylogowano."))
 	apply_settings()
@@ -153,6 +154,7 @@ func apply_settings():
 		DisplayServer.window_set_mode(mode)
 
 func resume_game():
+	panel.inventory_open = false
 	panel.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if alive else Input.MOUSE_MODE_VISIBLE
 
@@ -326,8 +328,31 @@ func enter_world(character_id:String):
 func add_player(id:int,entry:Dictionary):
 	tokens[id] = entry.id
 	var hp := int(lives.get_value(entry.id,"hp",5))
-	players[id] = {"p":Vector2(0,5),"hp":hp,"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
+	players[id] = {"p":Vector2(0,5),"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",2),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
 	inputs[id] = Vector2.ZERO
+
+@rpc("any_peer","reliable")
+func use_item(item: String):
+	if server_only: apply_item(multiplayer.get_remote_sender_id(),item)
+
+func apply_item(id: int, item: String):
+	if not players.has(id) or players[id].hp <= 0: return
+	var p: Dictionary = players[id]
+	match item:
+		"power", "magic":
+			if p.charm == item: return
+			p.charm = item
+		"potion":
+			if p.potions <= 0 or p.hp >= 5: return
+			p.potions -= 1
+			p.hp = mini(p.hp + 2, 5)
+		_: return
+	save_gear(id)
+
+func save_gear(id: int):
+	for key in ["charm","potions","hp","kills"]:
+		lives.set_value(tokens[id],key,players[id][key])
+	lives.save(SAVE)
 
 func remove_player(id:int):
 	sessions.erase(id)
@@ -349,7 +374,7 @@ func attack(id:int,angle:float):
 	players[id].next = tick+9
 	var delta:Vector2 = monster-players[id].p
 	if delta.length() <= 4.0 and (delta.length() < 0.7 or Vector2(-sin(angle),-cos(angle)).dot(delta.normalized()) > 0.25):
-		deal_damage(id, 2)
+		deal_damage(id, 2 + int(players[id].charm == "power"))
 
 func deal_damage(id:int, damage:int):
 	var dealt := mini(health, damage)
@@ -360,7 +385,12 @@ func deal_damage(id:int, damage:int):
 		players[id].hits += 1
 		if players[id].hp > 0 and monster.distance_to(players[id].p) <= CHASE_RADIUS:
 			pursued_id = id
-	if health == 0: pursued_id = 0
+	if health == 0:
+		pursued_id = 0
+		if players.has(id):
+			players[id].kills += 1
+			players[id].potions += 1
+			save_gear(id)
 	var point := Vector3(monster.x, 2.05, monster.y)
 	for viewer in players:
 		if viewer == 1: show_damage(point, dealt)
@@ -393,7 +423,7 @@ func launch(id:int, direction:Vector3):
 	players[id].cast = tick + 12
 	shot_number += 1
 	var origin:Vector2 = players[id].p
-	shots[shot_number] = {"owner":id,"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
+	shots[shot_number] = {"owner":id,"damage":2 + int(players[id].charm == "magic"),"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
 
 func advance_shots():
 	var center := Vector3(monster.x,1.25,monster.y)
@@ -403,7 +433,7 @@ func advance_shots():
 		var end:Vector3 = start + shot.v * STEP
 		var nearest := Geometry3D.get_closest_point_to_segment(center,start,end)
 		if health > 0 and nearest.distance_squared_to(center) <= 0.85*0.85:
-			deal_damage(shot.owner,2)
+			deal_damage(shot.owner,shot.damage)
 			shots.erase(key)
 		elif absf(end.x)>6.9 or absf(end.z)>7.9 or end.y<0 or end.y>4:
 			shots.erase(key)
@@ -425,6 +455,14 @@ func equip(slot: Weapon):
 
 func _input(event):
 	if server_only: return
+	if event is InputEventKey and event.keycode in [KEY_I,KEY_C] and event.pressed and not event.echo and alive:
+		if panel.inventory_open: resume_game()
+		elif not panel.visible:
+			panel.inventory()
+			panel.show()
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed and not event.echo:
 		if panel.visible and panel.settings_open:
 			panel.home()
@@ -516,6 +554,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 		impact.play()
 	last_hits = p.hits
 	alive=p.hp>0
+	panel.update_inventory(p)
 	destinations[camera]=Vector3(p.p.x,1.55,p.p.y)
 	destinations[foe]=Vector3(enemy.x,SKELETON_HEIGHT,enemy.y)
 	if not foe.visible: foe.position = destinations[foe]
@@ -559,7 +598,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 		figures[id].get_meta("plate").update_health(state[id].hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
-	hud.text="Życie %d/5   •   Szkielet %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   1 — miecz   2 — kula ognia   LPM — atak" % [p.hp,hp,", ".join(names)]
+	hud.text="Życie %d/5   •   Szkielet %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   1 — miecz   2 — kula ognia   LPM — atak   I — ekwipunek" % [p.hp,hp,", ".join(names)]
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."

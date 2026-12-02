@@ -1,5 +1,12 @@
 extends ColorRect
 
+signal item_requested(item: String)
+var inventory_open := false
+var character_stats: Label
+var inventory_text: Label
+var potion_button: Button
+var power_button: Button
+var magic_button: Button
 signal logout_requested
 signal resume_requested
 signal preferences_changed
@@ -66,6 +73,7 @@ func action(parent: Control, caption: String, icon_name: String, callback: Calla
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(callback)
 	parent.add_child(button)
+	return button
 
 func clear_page():
 	for item in page.get_children():
@@ -73,12 +81,14 @@ func clear_page():
 		item.queue_free()
 
 func home():
+	inventory_open = false
 	clear_page()
 	settings_open = false
 	heading.text = "Krypta" if in_session else "Popielny Trakt"
 	lobby.visible = not in_session and not signed_in
 	if in_session:
 		action(page, "Wróć do gry", "play", func(): resume_requested.emit())
+		action(page, "Postać i ekwipunek", "settings", inventory)
 	elif signed_in:
 		heading.text = "Twoje postacie"
 		if roster.is_empty():
@@ -153,6 +163,33 @@ func preview() -> Callable:
 			pivot.remove_child(child)
 			child.queue_free()
 		pivot.add_child(People.spawn(i))
+
+func inventory():
+	clear_page()
+	inventory_open = true
+	settings_open = false
+	lobby.hide()
+	heading.text = "Postać i ekwipunek"
+	character_stats = Label.new()
+	page.add_child(character_stats)
+	page.add_child(HSeparator.new())
+	inventory_text = Label.new()
+	page.add_child(inventory_text)
+	power_button = action(page, "Załóż amulet siły  (+1 miecz)", "play", func(): item_requested.emit("power"))
+	magic_button = action(page, "Załóż amulet magii  (+1 ogień)", "play", func(): item_requested.emit("magic"))
+	potion_button = action(page, "Wypij miksturę  (+2 HP)", "play", func(): item_requested.emit("potion"))
+	action(page, "Wróć do gry", "back", func(): resume_requested.emit())
+
+func update_inventory(p: Dictionary):
+	if not inventory_open: return
+	character_stats.text = "%s     •     Życie %d/5\nObrażenia miecza  %d     •     Kula ognia  %d\nPokonane szkielety  %d" % [p.name,p.hp,2+int(p.charm=="power"),2+int(p.charm=="magic"),p.kills]
+	var equipped_name := "brak"
+	if p.charm == "power": equipped_name = "Amulet siły"
+	if p.charm == "magic": equipped_name = "Amulet magii"
+	inventory_text.text = "Broń: miecz i kula ognia\nAmulet: %s     •     Mikstury: %d" % [equipped_name,p.potions]
+	power_button.disabled = p.charm == "power" or p.hp <= 0
+	magic_button.disabled = p.charm == "magic" or p.hp <= 0
+	potion_button.disabled = p.potions <= 0 or p.hp <= 0 or p.hp >= 5
 
 func settings():
 	clear_page()
