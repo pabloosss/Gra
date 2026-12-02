@@ -11,10 +11,12 @@ var lives := ConfigFile.new()
 var monster := Vector2(0, -4)
 var health := 5
 var zombie := false
+var rat := false
+var rat_frames: SpriteFrames
 var spawn_lock := 0
 var skeleton_frames: SpriteFrames
 var zombie_frames: SpriteFrames
-const STATIONS := [Vector2(-2,6), Vector2(2,6)]
+const STATIONS := [Vector2(-2,6), Vector2(2,6), Vector2(5,5)]
 const COIN_VALUES := [1,5,10]
 var tick := 0
 var elapsed := 0.0
@@ -351,7 +353,7 @@ func enter_world(character_id:String):
 	for entry in lives.get_value(sessions[id],"roster",[]):
 		if entry.id == character_id:
 			add_player(id,entry)
-			draw_state.rpc_id(id,players,monster,health,shots,"idle",drops,zombie)
+			draw_state.rpc_id(id,players,monster,health,shots,"idle",drops,zombie,rat)
 			return
 	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
 
@@ -367,6 +369,8 @@ func add_player(id:int,entry:Dictionary):
 	p.sprint = false
 	p.rest_until = 0
 	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
+	p.head = lives.get_value(entry.id,"head","")
+	p.legs = lives.get_value(entry.id,"legs","")
 	p.owned = lives.get_value(entry.id,"owned",[p.charm] if p.charm in ["power","magic"] else [])
 	inputs[id] = Vector2.ZERO
 
@@ -379,6 +383,7 @@ func apply_item(id: int, item: String):
 	var p: Dictionary = players[id]
 	if item.begins_with("buy/"):
 		var product := item.trim_prefix("buy/")
+		if product in Economy.STORE_ITEMS and Economy.SHOP.distance_to(p.p) > 2.0: return
 		if not Economy.available(p, product): return
 		p.gold -= Economy.PRICES[product]
 		match product:
@@ -394,6 +399,10 @@ func apply_item(id: int, item: String):
 		save_gear(id)
 		return
 	match item:
+		"helm","pants":
+			if item not in p.owned: return
+			var slot := "head" if item == "helm" else "legs"
+			p[slot] = "" if p[slot] == item else item
 		"power", "magic":
 			if item not in p.owned or p.charm == item: return
 			p.charm = item
@@ -405,7 +414,7 @@ func apply_item(id: int, item: String):
 	save_gear(id)
 
 func save_gear(id: int):
-	for key in ["charm","potions","hp","kills","gold","strength","max_hp","max_mana","mana","owned"]:
+	for key in ["charm","potions","hp","kills","gold","strength","max_hp","max_mana","mana","owned","head","legs"]:
 		lives.set_value(tokens[id],key,players[id][key])
 	lives.save(SAVE)
 
@@ -453,7 +462,7 @@ func deal_damage(id:int, damage:int):
 		if players.has(id):
 			players[id].kills += 1
 			save_gear(id)
-	var point := Vector3(monster.x, 2.95, monster.y)
+	var point := Vector3(monster.x, 0.85 if rat else 2.95, monster.y)
 	for viewer in players:
 		if viewer == 1: show_damage(point, dealt)
 		elif multiplayer.multiplayer_peer.get_peer(viewer).get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -531,7 +540,7 @@ func launch(id:int, direction:Vector3):
 	shots[shot_number] = {"owner":id,"damage":2 + int(players[id].charm == "magic"),"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
 
 func advance_shots():
-	var center := Vector3(monster.x,1.25,monster.y)
+	var center := Vector3(monster.x,0.42 if rat else 1.25,monster.y)
 	for key in shots.keys():
 		var shot:Dictionary = shots[key]
 		var start:Vector3 = shot.p
@@ -568,7 +577,8 @@ func activate_station(id: int):
 	for i in STATIONS.size():
 		if STATIONS[i].distance_to(players[id].p) > 1.6: continue
 		zombie = i == 1
-		health = 9 if zombie else 5
+		rat = i == 2
+		health = (3 if rat else 9 if zombie else 5)
 		monster = Vector2(0,-4)
 		pursued_id = 0
 		hurt_until = 0
@@ -600,6 +610,11 @@ func _input(event):
 	if panel.visible or not alive: return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
+			if Economy.SHOP.distance_to(Vector2(camera.position.x,camera.position.z)) <= 2.0:
+				panel.inventory(true)
+				panel.show()
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+				return
 			if multiplayer.is_server(): activate_station(1)
 			else: press_station.rpc_id(1)
 		if event.keycode == KEY_1: equip(Weapon.SWORD)
@@ -641,7 +656,7 @@ func _physics_process(dt):
 		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + 1)
 		var running: bool = p.sprint and inputs[id] != Vector2.ZERO and p.stamina >= 0.25
 		if running:
-			p.stamina -= 0.25
+			p.stamina -= 0.20 if p.legs == "pants" else 0.25
 			p.rest_until = tick + 20
 		elif tick >= p.rest_until and (not p.sprint or inputs[id] == Vector2.ZERO):
 			p.stamina = minf(20.0, p.stamina + 0.15)
@@ -658,32 +673,37 @@ func _physics_process(dt):
 	if health>0 and target:
 		if closest>1.0:
 			motion = "run" if closest > 2.5 else "walk"
-			monster = monster.move_toward(players[target].p, STEP * (0.7 if zombie else 1.0) * (1.8 if motion == "run" else 1.15))
-		elif tick%25==0:
+			monster = monster.move_toward(players[target].p, STEP * (1.65 if rat else 0.7 if zombie else 1.0) * (1.8 if motion == "run" else 1.15))
+		elif tick % (36 if zombie else 25) == 0:
 			attack_until = tick + 12
-			players[target].hp=maxi(0,players[target].hp-(2 if zombie else 1))
+			var damage := 3 if zombie else 1
+			if players[target].head == "helm": damage = maxi(1,damage-1)
+			players[target].hp=maxi(0,players[target].hp-damage)
 			lives.set_value(tokens[target],"hp",players[target].hp)
 			lives.save(SAVE)
 	advance_shots()
 	collect_drops()
 	if tick < attack_until: motion = "attack"
 	if tick < hurt_until: motion = "hurt"
-	if health<=0 and tick%240==0: health=9 if zombie else 5; monster=Vector2(0,-4)
+	if health<=0 and tick%240==0: health=(3 if rat else 9 if zombie else 5); monster=Vector2(0,-4)
 	for id in players:
-		if id==1: draw_state(players,monster,health,shots,motion,drops,zombie)
+		if id==1: draw_state(players,monster,health,shots,motion,drops,zombie,rat)
 		elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
-			draw_state.rpc_id(id,players,monster,health,shots,motion,drops,zombie)
+			draw_state.rpc_id(id,players,monster,health,shots,motion,drops,zombie,rat)
 
 @rpc("authority","unreliable_ordered")
-func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,motion:String,visible_drops:Dictionary = {}, is_zombie := false):
+func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,motion:String,visible_drops:Dictionary = {}, is_zombie := false, is_rat := false):
 	var me:int=multiplayer.get_unique_id()
 	if not state.has(me): return
 	sync_drops(visible_drops)
-	var visuals := zombie_frames if is_zombie else skeleton_frames
+	var visuals := rat_frames if is_rat else zombie_frames if is_zombie else skeleton_frames
+	var height := 0.56 if is_rat else SKELETON_HEIGHT
+	foe.set_meta("plate_offset", 0.16 if is_rat else 1.65)
 	if foe.sprite_frames != visuals:
+		for ring in foe.get_children(): ring.position.y = 0.035 - height
 		foe.sprite_frames = visuals
-		foe.pixel_size = 0.029 if is_zombie else 0.084
-		foe.position = Vector3(enemy.x,SKELETON_HEIGHT,enemy.y)
+		foe.pixel_size = 0.035 if is_rat else 0.084
+		foe.position = Vector3(enemy.x,height,enemy.y)
 
 	if not panel.in_session:
 		connect_deadline = 0
@@ -703,13 +723,13 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 	shown_stamina = p.stamina
 	panel.update_inventory(p)
 	destinations[camera]=Vector3(p.p.x,1.55,p.p.y)
-	destinations[foe]=Vector3(enemy.x,SKELETON_HEIGHT,enemy.y)
+	destinations[foe]=Vector3(enemy.x,height,enemy.y)
 	if not foe.visible: foe.position = destinations[foe]
 	if foe.animation != StringName(motion): foe.play(motion)
 	foe.visible=hp>0
 	if hp < previous_enemy_hp: enemy_flash = 0.16
 	previous_enemy_hp = hp
-	foe.get_meta("plate").update_health(hp,9 if is_zombie else 5)
+	foe.get_meta("plate").update_health(hp,(3 if is_rat else 9 if is_zombie else 5))
 	equip(equipped)
 	for key in projectiles:
 		if not shot_nodes.has(key):
@@ -745,7 +765,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
-	hud.text="Złoto %d   •   %s %d/%d   •   Online: %s\nWASD — ruch   Shift — sprint   1 — miecz   2 — kula ognia   LPM — atak   I — ekwipunek" % [p.gold,"Zombie" if is_zombie else "Szkielet",hp,9 if is_zombie else 5,", ".join(names)]
+	hud.text="Złoto %d   •   %s %d/%d   •   Online: %s\nWASD — ruch   Shift — sprint   1 — miecz   2 — kula ognia   LPM — atak   I — ekwipunek" % [p.gold,"Szczur" if is_rat else "Zombie" if is_zombie else "Szkielet",hp,(3 if is_rat else 9 if is_zombie else 5),", ".join(names)]
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
@@ -875,28 +895,28 @@ func build_room():
 			frame.region = Rect2(n*64,0,64,64)
 			frames.add_frame(anim,frame)
 	skeleton_frames = frames
-	zombie_frames = SpriteFrames.new()
-	for anim in ["idle","walk","run","attack","hurt"]:
-		var source: String = "walk" if anim == "run" else anim
-		var sheet: Texture2D = load("res://art/arena/%s.png" % source)
-		zombie_frames.add_animation(anim)
-		zombie_frames.set_animation_speed(anim,8)
-		for n in range(sheet.get_width()/96):
-			var cell := AtlasTexture.new()
-			cell.atlas = sheet
-			cell.region = Rect2(n*96,0,96,96)
-			zombie_frames.add_frame(anim,cell)
+	zombie_frames = creature_frames("zombie")
+	rat_frames = creature_frames("rat")
 	for i in STATIONS.size():
 		var pos: Vector2 = STATIONS[i]
 		var base := Vector3(pos.x,0.42,pos.y)
 		box(Vector3(0.85,0.84,0.85),base,Color("#605555"))
 		box(Vector3(0.56,0.12,0.56),base+Vector3.UP*0.47,Color("#68a674") if i else Color("#bc8856"))
 		var caption := Label3D.new()
-		caption.text = "[E] Przywołaj zombie" if i else "[E] Przywołaj szkielet"
+		caption.text = ["[E] Przywołaj szkielet","[E] Przywołaj zombie","[E] Przywołaj szczura"][i]
 		caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		caption.pixel_size = 0.004
 		caption.position = base + Vector3.UP*0.86
 		add_child(caption)
+	var counter := Vector3(Economy.SHOP.x,0.5,Economy.SHOP.y)
+	box(Vector3(1.7,1,0.85),counter,Color("#624838"))
+	box(Vector3(1.9,0.12,1.0),counter+Vector3.UP*0.52,Color("#b28b59"))
+	var sign := Label3D.new()
+	sign.text = "[E] Sklep"
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.pixel_size = 0.006
+	sign.position = counter+Vector3.UP*1.1
+	add_child(sign)
 	foe.sprite_frames = frames
 	foe.play("idle")
 	foe.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -907,6 +927,24 @@ func build_room():
 	add_child(foe)
 	foe.set_meta("plate_offset", 1.65)
 	make_plate(foe, Color("#cf514a"))
+
+func creature_frames(kind: String) -> SpriteFrames:
+	var result := SpriteFrames.new()
+	for anim in ["idle","walk","run","attack","hurt"]:
+		var source: String = anim
+		if kind == "zombie":
+			if anim == "run": source = "walk"
+			if anim == "attack": source = "attack1"
+		var sheet: Texture2D = load("res://art/arena/%s_%s.png" % [kind,source])
+		result.add_animation(anim)
+		result.set_animation_loop(anim,anim not in ["attack","hurt"])
+		result.set_animation_speed(anim,6 if anim == "idle" else 10)
+		for n in range(sheet.get_width()/64):
+			var cell := AtlasTexture.new()
+			cell.atlas = sheet
+			cell.region = Rect2(n*64,0,64,64)
+			result.add_frame(anim,cell)
+	return result
 
 func add_range_ring(radius: float, color: Color):
 	var ring := MeshInstance3D.new()

@@ -167,6 +167,7 @@ func preview() -> Callable:
 const Economy := preload("res://economy.gd")
 var offers := {}
 var shop_open := false
+var armor_buttons := {}
 
 func inventory(shop := false):
 	shop_open = shop
@@ -182,14 +183,18 @@ func inventory(shop := false):
 	inventory_text = Label.new()
 	page.add_child(inventory_text)
 	if shop:
-		for key in ["power","magic","potion"]: add_offer(key)
+		for key in Economy.STORE_ITEMS: add_offer(key)
 		action(page,"Postać i ekwipunek","back",inventory.bind(false))
 		action(page,"Wróć do gry","back",func(): resume_requested.emit())
 		return
 	var upgrades := HBoxContainer.new()
 	page.add_child(upgrades)
 	for key in ["strength","max_hp","max_mana"]: add_offer(key,upgrades)
-	action(page,"Sklep","join",inventory.bind(true))
+	var armor := HBoxContainer.new()
+	page.add_child(armor)
+	for key in ["helm","pants"]:
+		armor_buttons[key] = action(armor,Economy.LABELS[key],"play",item_requested.emit.bind(key))
+
 	power_button = action(page, "Załóż amulet siły  (+1 miecz)", "play", func(): item_requested.emit("power"))
 	magic_button = action(page, "Załóż amulet magii  (+1 ogień)", "play", func(): item_requested.emit("magic"))
 	potion_button = action(page, "Wypij miksturę  (+2 HP)", "play", func(): item_requested.emit("potion"))
@@ -197,6 +202,8 @@ func inventory(shop := false):
 
 func add_offer(key: String, container: Control = null):
 	var button := Button.new()
+	if key in Economy.STORE_ITEMS:
+		button.icon = load("res://art/shop/%s.png" % key)
 	button.text = "%s · %d zł." % [Economy.LABELS[key],Economy.PRICES[key]]
 	button.pressed.connect(func(): item_requested.emit("buy/" + key))
 	(container if container else page).add_child(button)
@@ -207,12 +214,17 @@ func update_inventory(p: Dictionary):
 	character_stats.text = "%s    •    Złoto: %d\nSiła %d    •    HP %d/%d    •    Mana %d/%d" % [p.name,p.gold,p.strength,p.hp,p.max_hp,p.mana,p.max_mana]
 	for key in offers: offers[key].disabled = not Economy.available(p,key)
 	if shop_open:
-		inventory_text.text = "Mikstury: %d    •    Zakupione amulety: %d/2" % [p.potions,p.owned.size()]
+		inventory_text.text = "Mikstury: %d    •    Posiadane przedmioty: %d" % [p.potions,p.owned.size()]
 		return
 	var equipped_name := "brak"
 	if p.charm == "power": equipped_name = "Amulet siły"
 	if p.charm == "magic": equipped_name = "Amulet magii"
 	inventory_text.text = "Broń: miecz i kula ognia\nAmulet: %s     •     Mikstury: %d" % [equipped_name,p.potions]
+	for key in armor_buttons:
+		var b: Button = armor_buttons[key]
+		b.visible = key in p.owned
+		b.text = ("Zdejmij: " if key in [p.head,p.legs] else "Załóż: ") + Economy.LABELS[key]
+	inventory_text.text += "\nGłowa: %s    •    Nogi: %s" % [Economy.LABELS.get(p.head,"—"),Economy.LABELS.get(p.legs,"—")]
 	power_button.visible = "power" in p.owned
 	magic_button.visible = "magic" in p.owned
 	power_button.disabled = p.charm == "power" or p.hp <= 0
