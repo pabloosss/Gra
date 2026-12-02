@@ -10,9 +10,32 @@ static func index(entry: Dictionary) -> int:
 static func caption(i: int) -> String:
 	return "%s · %s · %s" % [LABELS[i / 6], "M" if i % 6 < 3 else "K", ["A","B","C"][i % 3]]
 
-static func spawn(i: int) -> Node3D:
+static var scenes := {}
+static var pending := {}
+
+static func path_for(i: int) -> String:
 	var file := "%s-%s-%s" % [BUILDS[i / 6], "man" if i % 6 < 3 else "woman", ["a","b","c"][i % 3]]
-	var model: Node3D = load("res://art/characters/people/gltf/%s.glb" % file).instantiate()
+	return "res://art/characters/people/gltf/%s.glb" % file
+
+static func warm_up():
+	for i in COUNT:
+		if not scenes.has(i) and not pending.has(i):
+			if ResourceLoader.load_threaded_request(path_for(i)) == OK:
+				pending[i] = true
+
+static func release():
+	for i in pending:
+		ResourceLoader.load_threaded_get(path_for(i))
+	pending.clear()
+	scenes.clear()
+
+static func ready_to_show(i: int) -> bool:
+	return not pending.has(i) or ResourceLoader.load_threaded_get_status(path_for(i)) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+static func spawn(i: int) -> Node3D:
+	if not scenes.has(i):
+		scenes[i] = ResourceLoader.load_threaded_get(path_for(i)) if pending.erase(i) else load(path_for(i))
+	var model: Node3D = scenes[i].instantiate()
 	var bounds := AABB()
 	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		var transform := mesh.transform

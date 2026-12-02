@@ -51,14 +51,21 @@ var hud := Label.new()
 var alive := false
 var personal_token := ""
 var server_only := false
+var local_server := false
+var idle_time := 0.0
+var connect_deadline := 0
+var local_attempts := 0
+var endpoint := ""
 
 func _ready():
 	server_only = "--server" in OS.get_cmdline_user_args()
 	multiplayer.peer_disconnected.connect(remove_player)
 	if server_only:
+		local_server = "--local" in OS.get_cmdline_user_args()
 		Engine.max_fps = 60
 		host()
 		return
+	People.warm_up()
 	build_room()
 	add_child(camera)
 	camera.add_child(sword)
@@ -124,7 +131,7 @@ func _ready():
 	panel.logout_requested.connect(func(): reset_menu("Wylogowano."))
 	apply_settings()
 	multiplayer.connected_to_server.connect(func(): login.rpc_id(1,account.text.strip_edges()))
-	multiplayer.connection_failed.connect(func(): reset_menu("Nie udało się połączyć."))
+	multiplayer.connection_failed.connect(on_connection_failed)
 	multiplayer.server_disconnected.connect(func(): reset_menu("Serwer rozłączony."))
 
 func apply_settings():
@@ -152,6 +159,7 @@ func read_token() -> String:
 	return key
 
 func reset_menu(message:String):
+	connect_deadline = 0
 	if multiplayer.has_multiplayer_peer():
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
@@ -183,7 +191,7 @@ func reset_menu(message:String):
 
 func host():
 	var peer := WebSocketMultiplayerPeer.new()
-	if peer.create_server(PORT) != OK:
+	if peer.create_server(PORT, "127.0.0.1" if local_server else "*") != OK:
 		if server_only: get_tree().quit(1)
 		else: status.text = "Port 9080 jest zajęty."
 		return
@@ -198,13 +206,38 @@ func join_game():
 		status.text = "Klucz konta musi mieć 48 znaków szesnastkowych."
 		return
 	panel.save_value("address", address.text.strip_edges())
+	endpoint = address.text.strip_edges()
+	local_attempts = 0
+	connect_deadline = Time.get_ticks_msec() + 12000
+	connect_peer()
+
+func connect_peer():
 	var peer := WebSocketMultiplayerPeer.new()
-	if peer.create_client(address.text.strip_edges()) != OK:
-		status.text = "Sprawdź adres ws:// lub wss://"
+	if peer.create_client("ws://127.0.0.1:9080" if local_attempts > 0 else endpoint) != OK:
+		reset_menu("Sprawdź adres ws:// lub wss://")
 		return
 	multiplayer.multiplayer_peer = peer
 	panel.hide()
-	hud.text = "Łączenie…"
+	hud.text = "Uruchamianie lokalnej krypty…" if local_attempts > 0 else "Łączenie…"
+
+func on_connection_failed():
+	if connect_deadline == 0: return
+	if endpoint.trim_suffix("/") not in ["ws://localhost:9080", "ws://127.0.0.1:9080"]:
+		reset_menu("Brak połączenia z %s. Sprawdź adres i dostępność serwera." % endpoint)
+		return
+	if local_attempts == 0:
+		var args := PackedStringArray(["--headless"])
+		if OS.has_feature("editor"):
+			args.append_array(["--path", ProjectSettings.globalize_path("res://")])
+		args.append_array(["--", "--server", "--local"])
+		if OS.create_instance(args) < 0:
+			reset_menu("Nie udało się uruchomić lokalnego serwera.")
+			return
+	local_attempts += 1
+	multiplayer.multiplayer_peer = null
+	await get_tree().create_timer(0.35).timeout
+	if connect_deadline > 0: connect_peer()
+
 
 
 @rpc("any_peer","reliable")
@@ -240,6 +273,7 @@ func login_failed(message:String):
 
 @rpc("authority","reliable")
 func receive_roster(list:Array):
+	connect_deadline = 0
 	panel.roster = list
 	panel.signed_in = true
 	panel.home()
@@ -497,7 +531,13 @@ func new_life(id:int):
 		lives.save(SAVE)
 
 func _process(dt):
-	if server_only: return
+	if server_only:
+		if local_server and multiplayer.has_multiplayer_peer():
+			idle_time = idle_time + dt if multiplayer.get_peers().is_empty() else 0.0
+			if idle_time > 20.0: get_tree().quit()
+		return
+	if connect_deadline > 0 and Time.get_ticks_msec() >= connect_deadline:
+		reset_menu("Serwer %s nie odpowiedział na czas." % endpoint)
 	for node in destinations:
 		node.position = node.position.lerp(destinations[node],1.0-exp(-25.0*dt))
 	flash=maxf(0,flash-dt)
@@ -595,3 +635,6 @@ func make_plate(actor:Node3D, tint:Color):
 	actor.set_meta("plate",plate)
 
 
+
+func _exit_tree():
+	if not server_only: People.release()

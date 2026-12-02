@@ -145,6 +145,10 @@ func preview() -> Callable:
 			pivot.rotate_y(event.relative.x * 0.018))
 	display.tooltip_text = "Przeciągnij, aby obrócić postać"
 	return func(i: int):
+		pivot.set_meta("selection", i)
+		while not People.ready_to_show(i):
+			await get_tree().process_frame
+			if not is_instance_valid(pivot) or not pivot.is_inside_tree() or pivot.get_meta("selection") != i: return
 		for child in pivot.get_children():
 			pivot.remove_child(child)
 			child.queue_free()
