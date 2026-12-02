@@ -24,10 +24,11 @@ func setup(actor: Node3D, tint: Color):
 		gauge.add_theme_stylebox_override(part, style)
 	add_child(gauge)
 
-func update_health(hp: int):
-	if caption.text.is_empty() or gauge.value != hp:
+func update_health(hp: int, maximum := 5):
+	if caption.text.is_empty() or gauge.value != hp or gauge.max_value != maximum:
+		gauge.max_value = maximum
 		gauge.value = hp
-		caption.text = "%d / 5 HP" % hp
+		caption.text = "%d / %d HP" % [hp, maximum]
 
 func _process(_delta):
 	if not is_instance_valid(target):
