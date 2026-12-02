@@ -4,9 +4,6 @@ signal item_requested(item: String)
 var inventory_open := false
 var character_stats: Label
 var inventory_text: Label
-var potion_button: Button
-var power_button: Button
-var magic_button: Button
 signal logout_requested
 signal resume_requested
 signal preferences_changed
@@ -133,11 +130,11 @@ func creator():
 	action(page, "Wstecz", "back", home)
 	edit.grab_focus()
 
-func preview() -> Callable:
+func preview(parent: Control = page, width := 280) -> Callable:
 	var display := SubViewportContainer.new()
-	display.custom_minimum_size = Vector2(280, 145)
+	display.custom_minimum_size = Vector2(width, 145)
 	display.stretch = true
-	page.add_child(display)
+	parent.add_child(display)
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	display.add_child(view)
@@ -167,16 +164,37 @@ func preview() -> Callable:
 const Economy := preload("res://economy.gd")
 var offers := {}
 var shop_open := false
-var armor_buttons := {}
+const Bag := preload("res://backpack.gd")
+const Cell := preload("res://item_cell.gd")
+var cells := {}
+var preview_model: Callable
+var last_model := -1
+
+func add_cell(parent: Control, key: String):
+	var cell := Cell.new()
+	cell.setup(key)
+	parent.add_child(cell)
+	cell.moved.connect(func(source,target,item,displaced):
+		item_requested.emit("move/%s/%s/%s/%s" % [source,target,item,displaced]))
+	cell.consumed.connect(func(): item_requested.emit("potion"))
+	cells[key] = cell
+
+func caption(parent: Control, value: String):
+	var label := Label.new()
+	label.text = value
+	parent.add_child(label)
+
 
 func inventory(shop := false):
 	shop_open = shop
+	cells.clear()
+	last_model = -1
 	offers.clear()
 	clear_page()
 	inventory_open = true
 	settings_open = false
 	lobby.hide()
-	heading.text = "Sklep" if shop else "Rozwój postaci"
+	heading.text = "Sklep" if shop else "Ekwipunek"
 	character_stats = Label.new()
 	page.add_child(character_stats)
 	page.add_child(HSeparator.new())
@@ -190,15 +208,39 @@ func inventory(shop := false):
 	var upgrades := HBoxContainer.new()
 	page.add_child(upgrades)
 	for key in ["strength","max_hp","max_mana"]: add_offer(key,upgrades)
-	var armor := HBoxContainer.new()
-	page.add_child(armor)
-	for key in ["helm","pants"]:
-		armor_buttons[key] = action(armor,Economy.LABELS[key],"play",item_requested.emit.bind(key))
-
-	power_button = action(page, "Załóż amulet siły  (+1 miecz)", "play", func(): item_requested.emit("power"))
-	magic_button = action(page, "Załóż amulet magii  (+1 ogień)", "play", func(): item_requested.emit("magic"))
-	potion_button = action(page, "Wypij miksturę  (+2 HP)", "play", func(): item_requested.emit("potion"))
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation",14)
+	page.add_child(columns)
+	var portrait := VBoxContainer.new()
+	columns.add_child(portrait)
+	caption(portrait,"Postać")
+	preview_model = preview(portrait,135)
+	var portrait_area: Control = portrait.get_child(-1)
+	portrait_area.set_drag_forwarding(Callable(),portrait_accepts,portrait_drop)
+	var gear := VBoxContainer.new()
+	columns.add_child(gear)
+	caption(gear,"Założone")
+	for key in Bag.NAMES:
+		var row := HBoxContainer.new()
+		gear.add_child(row)
+		add_cell(row,key)
+		caption(row,Bag.NAMES[key])
+	var storage := VBoxContainer.new()
+	columns.add_child(storage)
+	caption(storage,"Plecak")
+	var grid := GridContainer.new()
+	grid.columns = 4
+	storage.add_child(grid)
+	for i in Bag.SIZE: add_cell(grid,Bag.bag_key(i))
 	action(page, "Wróć do gry", "back", func(): resume_requested.emit())
+
+func portrait_accepts(_position: Vector2, data: Variant) -> bool:
+	if not data is Dictionary or not Bag.SLOTS.has(data.get("item","")): return false
+	var slot: String = Bag.SLOTS[data.item]
+	return cells.has(slot) and cells[slot]._can_drop_data(Vector2.ZERO,data)
+
+func portrait_drop(_position: Vector2, data: Variant):
+	cells[Bag.SLOTS[data.item]]._drop_data(Vector2.ZERO,data)
 
 func add_offer(key: String, container: Control = null):
 	var button := Button.new()
@@ -216,20 +258,13 @@ func update_inventory(p: Dictionary):
 	if shop_open:
 		inventory_text.text = "Mikstury: %d    •    Posiadane przedmioty: %d" % [p.potions,p.owned.size()]
 		return
-	var equipped_name := "brak"
-	if p.charm == "power": equipped_name = "Amulet siły"
-	if p.charm == "magic": equipped_name = "Amulet magii"
-	inventory_text.text = "Broń: miecz i kula ognia\nAmulet: %s     •     Mikstury: %d" % [equipped_name,p.potions]
-	for key in armor_buttons:
-		var b: Button = armor_buttons[key]
-		b.visible = key in p.owned
-		b.text = ("Zdejmij: " if key in [p.head,p.legs] else "Załóż: ") + Economy.LABELS[key]
-	inventory_text.text += "\nGłowa: %s    •    Nogi: %s" % [Economy.LABELS.get(p.head,"—"),Economy.LABELS.get(p.legs,"—")]
-	power_button.visible = "power" in p.owned
-	magic_button.visible = "magic" in p.owned
-	power_button.disabled = p.charm == "power" or p.hp <= 0
-	magic_button.disabled = p.charm == "magic" or p.hp <= 0
-	potion_button.disabled = p.potions <= 0 or p.hp <= 0 or p.hp >= p.max_hp
+	inventory_text.text = "Przeciągnij przedmiot na slot lub do plecaka. Miksturę wypij podwójnym kliknięciem."
+	if last_model != p.model:
+		last_model = p.model
+		preview_model.call(last_model)
+	for key in cells:
+		var item := Bag.item_at(p,key)
+		cells[key].show_item(item,p.potions if item=="potion" else 1)
 
 func settings():
 	clear_page()

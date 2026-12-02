@@ -1,6 +1,7 @@
 extends Node3D
 
 const Economy := preload("res://economy.gd")
+const Bag := preload("res://backpack.gd")
 const PORT := 9080
 const STEP := 0.05
 const SAVE := "user://crypt_lives.cfg"
@@ -372,6 +373,7 @@ func add_player(id:int,entry:Dictionary):
 	p.head = lives.get_value(entry.id,"head","")
 	p.legs = lives.get_value(entry.id,"legs","")
 	p.owned = lives.get_value(entry.id,"owned",[p.charm] if p.charm in ["power","magic"] else [])
+	Bag.restore(p,lives.get_value(entry.id,"bag",{}))
 	inputs[id] = Vector2.ZERO
 
 @rpc("any_peer","reliable")
@@ -381,10 +383,19 @@ func use_item(item: String):
 func apply_item(id: int, item: String):
 	if not players.has(id) or players[id].hp <= 0: return
 	var p: Dictionary = players[id]
+	if item.begins_with("move/"):
+		var fields := item.split("/",true)
+		if fields.size()==5 and Bag.transfer(p,fields[1],fields[2],fields[3],fields[4]):
+			save_gear(id)
+		return
 	if item.begins_with("buy/"):
 		var product := item.trim_prefix("buy/")
 		if product in Economy.STORE_ITEMS and Economy.SHOP.distance_to(p.p) > 2.0: return
 		if not Economy.available(p, product): return
+		if product in Economy.STORE_ITEMS and (product != "potion" or p.potions == 0):
+			var space := Bag.first_free(p.bag)
+			if space.is_empty(): return
+			p.bag[space] = product
 		p.gold -= Economy.PRICES[product]
 		match product:
 			"strength": p.strength += 1
@@ -398,23 +409,14 @@ func apply_item(id: int, item: String):
 			_: p.owned = p.owned + [product]
 		save_gear(id)
 		return
-	match item:
-		"helm","pants":
-			if item not in p.owned: return
-			var slot := "head" if item == "helm" else "legs"
-			p[slot] = "" if p[slot] == item else item
-		"power", "magic":
-			if item not in p.owned or p.charm == item: return
-			p.charm = item
-		"potion":
-			if p.potions <= 0 or p.hp >= p.max_hp: return
-			p.potions -= 1
-			p.hp = mini(p.hp + 2, p.max_hp)
-		_: return
+	if item != "potion" or p.potions <= 0 or p.hp >= p.max_hp: return
+	p.potions -= 1
+	p.hp = mini(p.hp + 2, p.max_hp)
+	if p.potions == 0: p.bag.erase(p.bag.find_key("potion"))
 	save_gear(id)
 
 func save_gear(id: int):
-	for key in ["charm","potions","hp","kills","gold","strength","max_hp","max_mana","mana","owned","head","legs"]:
+	for key in ["charm","potions","hp","kills","gold","strength","max_hp","max_mana","mana","owned","head","legs","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 	lives.save(SAVE)
 
