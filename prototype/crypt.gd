@@ -1,5 +1,6 @@
 extends Node3D
 
+const Economy := preload("res://economy.gd")
 const PORT := 9080
 const STEP := 0.05
 const SAVE := "user://crypt_lives.cfg"
@@ -328,7 +329,13 @@ func enter_world(character_id:String):
 func add_player(id:int,entry:Dictionary):
 	tokens[id] = entry.id
 	var hp := int(lives.get_value(entry.id,"hp",5))
-	players[id] = {"p":Vector2(0,5),"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",2),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
+	players[id] = {"p":Vector2(0,5),"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
+	var p: Dictionary = players[id]
+	for key in ["gold","strength","max_hp","max_mana"]:
+		var defaults := {"gold":0,"strength":2,"max_hp":5,"max_mana":6}
+		p[key] = lives.get_value(entry.id,key,defaults[key])
+	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
+	p.owned = lives.get_value(entry.id,"owned",[p.charm] if p.charm in ["power","magic"] else [])
 	inputs[id] = Vector2.ZERO
 
 @rpc("any_peer","reliable")
@@ -338,23 +345,40 @@ func use_item(item: String):
 func apply_item(id: int, item: String):
 	if not players.has(id) or players[id].hp <= 0: return
 	var p: Dictionary = players[id]
+	if item.begins_with("buy/"):
+		var product := item.trim_prefix("buy/")
+		if not Economy.available(p, product): return
+		p.gold -= Economy.PRICES[product]
+		match product:
+			"strength": p.strength += 1
+			"max_hp":
+				p.max_hp += 2
+				p.hp += 2
+			"max_mana":
+				p.max_mana += 2
+				p.mana += 2
+			"potion": p.potions += 1
+			_: p.owned = p.owned + [product]
+		save_gear(id)
+		return
 	match item:
 		"power", "magic":
-			if p.charm == item: return
+			if item not in p.owned or p.charm == item: return
 			p.charm = item
 		"potion":
-			if p.potions <= 0 or p.hp >= 5: return
+			if p.potions <= 0 or p.hp >= p.max_hp: return
 			p.potions -= 1
-			p.hp = mini(p.hp + 2, 5)
+			p.hp = mini(p.hp + 2, p.max_hp)
 		_: return
 	save_gear(id)
 
 func save_gear(id: int):
-	for key in ["charm","potions","hp","kills"]:
+	for key in ["charm","potions","hp","kills","gold","strength","max_hp","max_mana","mana","owned"]:
 		lives.set_value(tokens[id],key,players[id][key])
 	lives.save(SAVE)
 
 func remove_player(id:int):
+	if players.has(id): save_gear(id)
 	sessions.erase(id)
 	players.erase(id)
 	tokens.erase(id)
@@ -374,7 +398,7 @@ func attack(id:int,angle:float):
 	players[id].next = tick+9
 	var delta:Vector2 = monster-players[id].p
 	if delta.length() <= 4.0 and (delta.length() < 0.7 or Vector2(-sin(angle),-cos(angle)).dot(delta.normalized()) > 0.25):
-		deal_damage(id, 2 + int(players[id].charm == "power"))
+		deal_damage(id, players[id].strength + int(players[id].charm == "power"))
 
 func deal_damage(id:int, damage:int):
 	var dealt := mini(health, damage)
@@ -389,7 +413,7 @@ func deal_damage(id:int, damage:int):
 		pursued_id = 0
 		if players.has(id):
 			players[id].kills += 1
-			players[id].potions += 1
+			players[id].gold += Economy.REWARD
 			save_gear(id)
 	var point := Vector3(monster.x, 2.05, monster.y)
 	for viewer in players:
@@ -420,6 +444,8 @@ func cast(direction:Vector3):
 func launch(id:int, direction:Vector3):
 	if not players.has(id) or players[id].hp <= 0 or tick < players[id].cast: return
 	if not direction.is_finite() or direction.length_squared() < 0.5: return
+	if players[id].mana < Economy.CAST_COST: return
+	players[id].mana -= Economy.CAST_COST
 	players[id].cast = tick + 12
 	shot_number += 1
 	var origin:Vector2 = players[id].p
@@ -509,6 +535,7 @@ func _physics_process(dt):
 	for id in players:
 		var p:Dictionary=players[id]
 		if p.hp<=0: continue
+		if tick % 40 == 0: p.mana = mini(p.max_mana,p.mana + 1)
 		p.p=(p.p+inputs[id]*STEP*4.0).clamp(Vector2(-6.6,-7.6),Vector2(6.6,7.6))
 		var dist:float=p.p.distance_to(monster)
 		if dist <= NOTICE_RADIUS and dist < closest: closest=dist; target=id
@@ -595,10 +622,10 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 			body.get_meta("plate").position.y += 0.8
 		destinations[figures[id]]=Vector3(state[id].p.x,0,state[id].p.y)
 		figures[id].visible=state[id].hp>0
-		figures[id].get_meta("plate").update_health(state[id].hp)
+		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
-	hud.text="Życie %d/5   •   Szkielet %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   1 — miecz   2 — kula ognia   LPM — atak   I — ekwipunek" % [p.hp,hp,", ".join(names)]
+	hud.text="HP %d/%d   •   Mana %d/%d   •   Złoto %d   •   Szkielet %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   1 — miecz   2 — kula ognia   LPM — atak   I — ekwipunek" % [p.hp,p.max_hp,p.mana,p.max_mana,p.gold,hp,", ".join(names)]
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
@@ -612,10 +639,10 @@ func rebirth():
 
 func new_life(id:int):
 	if players.has(id) and players[id].hp==0:
-		players[id].hp=5
+		players[id].hp=players[id].max_hp
+		players[id].mana=players[id].max_mana
 		players[id].p=Vector2(0,5)
-		lives.set_value(tokens[id],"hp",5)
-		lives.save(SAVE)
+		save_gear(id)
 
 func _process(dt):
 	if server_only:
