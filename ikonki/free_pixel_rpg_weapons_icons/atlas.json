@@ -1,0 +1,2309 @@
+{
+ "pack": "Free Pixel RPG Weapon & Gear Icons",
+ "icons": 120,
+ "sizes": [
+  16,
+  32
+ ],
+ "scales": [
+  "x1",
+  "x2",
+  "x4"
+ ],
+ "variants": [
+  "plain",
+  "common",
+  "rare",
+  "epic"
+ ],
+ "rarity_border_colors": {
+  "common": "#969eaa",
+  "rare": "#408cff",
+  "epic": "#b45cff"
+ },
+ "grid_columns": 12,
+ "sheet_path": "sheets/<size>px/x<scale>/<variant>.png",
+ "icon_path": "icons/<size>px/x<scale>/<variant>/<category>/<name>.png",
+ "icons_list": [
+  {
+   "name": "short_sword",
+   "category": "swords",
+   "index": 0,
+   "col": 0,
+   "row": 0,
+   "rect_16_x1": [
+    0,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "long_sword",
+   "category": "swords",
+   "index": 1,
+   "col": 1,
+   "row": 0,
+   "rect_16_x1": [
+    16,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "broadsword",
+   "category": "swords",
+   "index": 2,
+   "col": 2,
+   "row": 0,
+   "rect_16_x1": [
+    32,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "rapier",
+   "category": "swords",
+   "index": 3,
+   "col": 3,
+   "row": 0,
+   "rect_16_x1": [
+    48,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "curved_blade",
+   "category": "swords",
+   "index": 4,
+   "col": 4,
+   "row": 0,
+   "rect_16_x1": [
+    64,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "greatsword",
+   "category": "swords",
+   "index": 5,
+   "col": 5,
+   "row": 0,
+   "rect_16_x1": [
+    80,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "falchion",
+   "category": "swords",
+   "index": 6,
+   "col": 6,
+   "row": 0,
+   "rect_16_x1": [
+    96,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "flame_sword",
+   "category": "swords",
+   "index": 7,
+   "col": 7,
+   "row": 0,
+   "rect_16_x1": [
+    112,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "crystal_sword",
+   "category": "swords",
+   "index": 8,
+   "col": 8,
+   "row": 0,
+   "rect_16_x1": [
+    128,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "bone_sword",
+   "category": "swords",
+   "index": 9,
+   "col": 9,
+   "row": 0,
+   "rect_16_x1": [
+    144,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "golden_sword",
+   "category": "swords",
+   "index": 10,
+   "col": 10,
+   "row": 0,
+   "rect_16_x1": [
+    160,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "rune_blade",
+   "category": "swords",
+   "index": 11,
+   "col": 11,
+   "row": 0,
+   "rect_16_x1": [
+    176,
+    0,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    0,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "cutlass",
+   "category": "swords",
+   "index": 12,
+   "col": 0,
+   "row": 1,
+   "rect_16_x1": [
+    0,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "holy_sword",
+   "category": "swords",
+   "index": 13,
+   "col": 1,
+   "row": 1,
+   "rect_16_x1": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "frost_sword",
+   "category": "swords",
+   "index": 14,
+   "col": 2,
+   "row": 1,
+   "rect_16_x1": [
+    32,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "hatchet",
+   "category": "axes",
+   "index": 15,
+   "col": 3,
+   "row": 1,
+   "rect_16_x1": [
+    48,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "woodcutter_axe",
+   "category": "axes",
+   "index": 16,
+   "col": 4,
+   "row": 1,
+   "rect_16_x1": [
+    64,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "battle_axe",
+   "category": "axes",
+   "index": 17,
+   "col": 5,
+   "row": 1,
+   "rect_16_x1": [
+    80,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "double_axe",
+   "category": "axes",
+   "index": 18,
+   "col": 6,
+   "row": 1,
+   "rect_16_x1": [
+    96,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "bearded_axe",
+   "category": "axes",
+   "index": 19,
+   "col": 7,
+   "row": 1,
+   "rect_16_x1": [
+    112,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "great_axe",
+   "category": "axes",
+   "index": 20,
+   "col": 8,
+   "row": 1,
+   "rect_16_x1": [
+    128,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "throwing_axe",
+   "category": "axes",
+   "index": 21,
+   "col": 9,
+   "row": 1,
+   "rect_16_x1": [
+    144,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "crescent_axe",
+   "category": "axes",
+   "index": 22,
+   "col": 10,
+   "row": 1,
+   "rect_16_x1": [
+    160,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "obsidian_axe",
+   "category": "axes",
+   "index": 23,
+   "col": 11,
+   "row": 1,
+   "rect_16_x1": [
+    176,
+    16,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    32,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "golden_axe",
+   "category": "axes",
+   "index": 24,
+   "col": 0,
+   "row": 2,
+   "rect_16_x1": [
+    0,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "frost_axe",
+   "category": "axes",
+   "index": 25,
+   "col": 1,
+   "row": 2,
+   "rect_16_x1": [
+    16,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "bone_axe",
+   "category": "axes",
+   "index": 26,
+   "col": 2,
+   "row": 2,
+   "rect_16_x1": [
+    32,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "spiked_war_axe",
+   "category": "axes",
+   "index": 27,
+   "col": 3,
+   "row": 2,
+   "rect_16_x1": [
+    48,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "crystal_axe",
+   "category": "axes",
+   "index": 28,
+   "col": 4,
+   "row": 2,
+   "rect_16_x1": [
+    64,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "flame_axe",
+   "category": "axes",
+   "index": 29,
+   "col": 5,
+   "row": 2,
+   "rect_16_x1": [
+    80,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "short_bow",
+   "category": "bows",
+   "index": 30,
+   "col": 6,
+   "row": 2,
+   "rect_16_x1": [
+    96,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "long_bow",
+   "category": "bows",
+   "index": 31,
+   "col": 7,
+   "row": 2,
+   "rect_16_x1": [
+    112,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "recurve_bow",
+   "category": "bows",
+   "index": 32,
+   "col": 8,
+   "row": 2,
+   "rect_16_x1": [
+    128,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "hunter_bow",
+   "category": "bows",
+   "index": 33,
+   "col": 9,
+   "row": 2,
+   "rect_16_x1": [
+    144,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "elven_bow",
+   "category": "bows",
+   "index": 34,
+   "col": 10,
+   "row": 2,
+   "rect_16_x1": [
+    160,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "bone_bow",
+   "category": "bows",
+   "index": 35,
+   "col": 11,
+   "row": 2,
+   "rect_16_x1": [
+    176,
+    32,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    64,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "golden_bow",
+   "category": "bows",
+   "index": 36,
+   "col": 0,
+   "row": 3,
+   "rect_16_x1": [
+    0,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "flame_bow",
+   "category": "bows",
+   "index": 37,
+   "col": 1,
+   "row": 3,
+   "rect_16_x1": [
+    16,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "frost_bow",
+   "category": "bows",
+   "index": 38,
+   "col": 2,
+   "row": 3,
+   "rect_16_x1": [
+    32,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "shadow_bow",
+   "category": "bows",
+   "index": 39,
+   "col": 3,
+   "row": 3,
+   "rect_16_x1": [
+    48,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "composite_bow",
+   "category": "bows",
+   "index": 40,
+   "col": 4,
+   "row": 3,
+   "rect_16_x1": [
+    64,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "vine_bow",
+   "category": "bows",
+   "index": 41,
+   "col": 5,
+   "row": 3,
+   "rect_16_x1": [
+    80,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "crossbow",
+   "category": "bows",
+   "index": 42,
+   "col": 6,
+   "row": 3,
+   "rect_16_x1": [
+    96,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "heavy_crossbow",
+   "category": "bows",
+   "index": 43,
+   "col": 7,
+   "row": 3,
+   "rect_16_x1": [
+    112,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "hand_crossbow",
+   "category": "bows",
+   "index": 44,
+   "col": 8,
+   "row": 3,
+   "rect_16_x1": [
+    128,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "apprentice_staff",
+   "category": "staffs",
+   "index": 45,
+   "col": 9,
+   "row": 3,
+   "rect_16_x1": [
+    144,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "orb_staff",
+   "category": "staffs",
+   "index": 46,
+   "col": 10,
+   "row": 3,
+   "rect_16_x1": [
+    160,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "crystal_staff",
+   "category": "staffs",
+   "index": 47,
+   "col": 11,
+   "row": 3,
+   "rect_16_x1": [
+    176,
+    48,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    96,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "moon_staff",
+   "category": "staffs",
+   "index": 48,
+   "col": 0,
+   "row": 4,
+   "rect_16_x1": [
+    0,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "fire_staff",
+   "category": "staffs",
+   "index": 49,
+   "col": 1,
+   "row": 4,
+   "rect_16_x1": [
+    16,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "frost_staff",
+   "category": "staffs",
+   "index": 50,
+   "col": 2,
+   "row": 4,
+   "rect_16_x1": [
+    32,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "druid_staff",
+   "category": "staffs",
+   "index": 51,
+   "col": 3,
+   "row": 4,
+   "rect_16_x1": [
+    48,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "skull_staff",
+   "category": "staffs",
+   "index": 52,
+   "col": 4,
+   "row": 4,
+   "rect_16_x1": [
+    64,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "star_staff",
+   "category": "staffs",
+   "index": 53,
+   "col": 5,
+   "row": 4,
+   "rect_16_x1": [
+    80,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "ringed_staff",
+   "category": "staffs",
+   "index": 54,
+   "col": 6,
+   "row": 4,
+   "rect_16_x1": [
+    96,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "arcane_staff",
+   "category": "staffs",
+   "index": 55,
+   "col": 7,
+   "row": 4,
+   "rect_16_x1": [
+    112,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "magic_wand",
+   "category": "staffs",
+   "index": 56,
+   "col": 8,
+   "row": 4,
+   "rect_16_x1": [
+    128,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "royal_scepter",
+   "category": "staffs",
+   "index": 57,
+   "col": 9,
+   "row": 4,
+   "rect_16_x1": [
+    144,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "storm_staff",
+   "category": "staffs",
+   "index": 58,
+   "col": 10,
+   "row": 4,
+   "rect_16_x1": [
+    160,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "shepherd_staff",
+   "category": "staffs",
+   "index": 59,
+   "col": 11,
+   "row": 4,
+   "rect_16_x1": [
+    176,
+    64,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    128,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "wooden_buckler",
+   "category": "shields",
+   "index": 60,
+   "col": 0,
+   "row": 5,
+   "rect_16_x1": [
+    0,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "round_shield",
+   "category": "shields",
+   "index": 61,
+   "col": 1,
+   "row": 5,
+   "rect_16_x1": [
+    16,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "kite_shield",
+   "category": "shields",
+   "index": 62,
+   "col": 2,
+   "row": 5,
+   "rect_16_x1": [
+    32,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "heater_shield",
+   "category": "shields",
+   "index": 63,
+   "col": 3,
+   "row": 5,
+   "rect_16_x1": [
+    48,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "tower_shield",
+   "category": "shields",
+   "index": 64,
+   "col": 4,
+   "row": 5,
+   "rect_16_x1": [
+    64,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "spiked_shield",
+   "category": "shields",
+   "index": 65,
+   "col": 5,
+   "row": 5,
+   "rect_16_x1": [
+    80,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "hex_shield",
+   "category": "shields",
+   "index": 66,
+   "col": 6,
+   "row": 5,
+   "rect_16_x1": [
+    96,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "dragon_scale_shield",
+   "category": "shields",
+   "index": 67,
+   "col": 7,
+   "row": 5,
+   "rect_16_x1": [
+    112,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "holy_shield",
+   "category": "shields",
+   "index": 68,
+   "col": 8,
+   "row": 5,
+   "rect_16_x1": [
+    128,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "skull_shield",
+   "category": "shields",
+   "index": 69,
+   "col": 9,
+   "row": 5,
+   "rect_16_x1": [
+    144,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "crystal_shield",
+   "category": "shields",
+   "index": 70,
+   "col": 10,
+   "row": 5,
+   "rect_16_x1": [
+    160,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "sun_aegis",
+   "category": "shields",
+   "index": 71,
+   "col": 11,
+   "row": 5,
+   "rect_16_x1": [
+    176,
+    80,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    160,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "frost_shield",
+   "category": "shields",
+   "index": 72,
+   "col": 0,
+   "row": 6,
+   "rect_16_x1": [
+    0,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "druid_shield",
+   "category": "shields",
+   "index": 73,
+   "col": 1,
+   "row": 6,
+   "rect_16_x1": [
+    16,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "flame_shield",
+   "category": "shields",
+   "index": 74,
+   "col": 2,
+   "row": 6,
+   "rect_16_x1": [
+    32,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "leather_cap",
+   "category": "helmets",
+   "index": 75,
+   "col": 3,
+   "row": 6,
+   "rect_16_x1": [
+    48,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "iron_helm",
+   "category": "helmets",
+   "index": 76,
+   "col": 4,
+   "row": 6,
+   "rect_16_x1": [
+    64,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "great_helm",
+   "category": "helmets",
+   "index": 77,
+   "col": 5,
+   "row": 6,
+   "rect_16_x1": [
+    80,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "horned_helm",
+   "category": "helmets",
+   "index": 78,
+   "col": 6,
+   "row": 6,
+   "rect_16_x1": [
+    96,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "winged_helm",
+   "category": "helmets",
+   "index": 79,
+   "col": 7,
+   "row": 6,
+   "rect_16_x1": [
+    112,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "knight_helm",
+   "category": "helmets",
+   "index": 80,
+   "col": 8,
+   "row": 6,
+   "rect_16_x1": [
+    128,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "royal_crown",
+   "category": "helmets",
+   "index": 81,
+   "col": 9,
+   "row": 6,
+   "rect_16_x1": [
+    144,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "wizard_hat",
+   "category": "helmets",
+   "index": 82,
+   "col": 10,
+   "row": 6,
+   "rect_16_x1": [
+    160,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "ranger_hood",
+   "category": "helmets",
+   "index": 83,
+   "col": 11,
+   "row": 6,
+   "rect_16_x1": [
+    176,
+    96,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    192,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "crested_helm",
+   "category": "helmets",
+   "index": 84,
+   "col": 0,
+   "row": 7,
+   "rect_16_x1": [
+    0,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "skull_helm",
+   "category": "helmets",
+   "index": 85,
+   "col": 1,
+   "row": 7,
+   "rect_16_x1": [
+    16,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "gold_circlet",
+   "category": "helmets",
+   "index": 86,
+   "col": 2,
+   "row": 7,
+   "rect_16_x1": [
+    32,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "frost_helm",
+   "category": "helmets",
+   "index": 87,
+   "col": 3,
+   "row": 7,
+   "rect_16_x1": [
+    48,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "golden_helm",
+   "category": "helmets",
+   "index": 88,
+   "col": 4,
+   "row": 7,
+   "rect_16_x1": [
+    64,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "dark_helm",
+   "category": "helmets",
+   "index": 89,
+   "col": 5,
+   "row": 7,
+   "rect_16_x1": [
+    80,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "iron_band",
+   "category": "rings",
+   "index": 90,
+   "col": 6,
+   "row": 7,
+   "rect_16_x1": [
+    96,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "ruby_ring",
+   "category": "rings",
+   "index": 91,
+   "col": 7,
+   "row": 7,
+   "rect_16_x1": [
+    112,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "sapphire_ring",
+   "category": "rings",
+   "index": 92,
+   "col": 8,
+   "row": 7,
+   "rect_16_x1": [
+    128,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "emerald_ring",
+   "category": "rings",
+   "index": 93,
+   "col": 9,
+   "row": 7,
+   "rect_16_x1": [
+    144,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "amethyst_ring",
+   "category": "rings",
+   "index": 94,
+   "col": 10,
+   "row": 7,
+   "rect_16_x1": [
+    160,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "diamond_ring",
+   "category": "rings",
+   "index": 95,
+   "col": 11,
+   "row": 7,
+   "rect_16_x1": [
+    176,
+    112,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    224,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "signet_ring",
+   "category": "rings",
+   "index": 96,
+   "col": 0,
+   "row": 8,
+   "rect_16_x1": [
+    0,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "twin_band",
+   "category": "rings",
+   "index": 97,
+   "col": 1,
+   "row": 8,
+   "rect_16_x1": [
+    16,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "obsidian_ring",
+   "category": "rings",
+   "index": 98,
+   "col": 2,
+   "row": 8,
+   "rect_16_x1": [
+    32,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "bone_ring",
+   "category": "rings",
+   "index": 99,
+   "col": 3,
+   "row": 8,
+   "rect_16_x1": [
+    48,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "copper_ring",
+   "category": "rings",
+   "index": 100,
+   "col": 4,
+   "row": 8,
+   "rect_16_x1": [
+    64,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "triple_gem_ring",
+   "category": "rings",
+   "index": 101,
+   "col": 5,
+   "row": 8,
+   "rect_16_x1": [
+    80,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "flame_ring",
+   "category": "rings",
+   "index": 102,
+   "col": 6,
+   "row": 8,
+   "rect_16_x1": [
+    96,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "frost_ring",
+   "category": "rings",
+   "index": 103,
+   "col": 7,
+   "row": 8,
+   "rect_16_x1": [
+    112,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "rune_ring",
+   "category": "rings",
+   "index": 104,
+   "col": 8,
+   "row": 8,
+   "rect_16_x1": [
+    128,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "strength_potion",
+   "category": "potions",
+   "index": 105,
+   "col": 9,
+   "row": 8,
+   "rect_16_x1": [
+    144,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "defense_potion",
+   "category": "potions",
+   "index": 106,
+   "col": 10,
+   "row": 8,
+   "rect_16_x1": [
+    160,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "speed_potion",
+   "category": "potions",
+   "index": 107,
+   "col": 11,
+   "row": 8,
+   "rect_16_x1": [
+    176,
+    128,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    256,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "mana_elixir",
+   "category": "potions",
+   "index": 108,
+   "col": 0,
+   "row": 9,
+   "rect_16_x1": [
+    0,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    0,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "vitality_elixir",
+   "category": "potions",
+   "index": 109,
+   "col": 1,
+   "row": 9,
+   "rect_16_x1": [
+    16,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    32,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "poison_vial",
+   "category": "potions",
+   "index": 110,
+   "col": 2,
+   "row": 9,
+   "rect_16_x1": [
+    32,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    64,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "fire_resist_potion",
+   "category": "potions",
+   "index": 111,
+   "col": 3,
+   "row": 9,
+   "rect_16_x1": [
+    48,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    96,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "frost_resist_potion",
+   "category": "potions",
+   "index": 112,
+   "col": 4,
+   "row": 9,
+   "rect_16_x1": [
+    64,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    128,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "luck_potion",
+   "category": "potions",
+   "index": 113,
+   "col": 5,
+   "row": 9,
+   "rect_16_x1": [
+    80,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    160,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "stamina_tonic",
+   "category": "potions",
+   "index": 114,
+   "col": 6,
+   "row": 9,
+   "rect_16_x1": [
+    96,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    192,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "invisibility_potion",
+   "category": "potions",
+   "index": 115,
+   "col": 7,
+   "row": 9,
+   "rect_16_x1": [
+    112,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    224,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "giant_brew",
+   "category": "potions",
+   "index": 116,
+   "col": 8,
+   "row": 9,
+   "rect_16_x1": [
+    128,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    256,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "night_vision_potion",
+   "category": "potions",
+   "index": 117,
+   "col": 9,
+   "row": 9,
+   "rect_16_x1": [
+    144,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    288,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "berserk_brew",
+   "category": "potions",
+   "index": 118,
+   "col": 10,
+   "row": 9,
+   "rect_16_x1": [
+    160,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    320,
+    288,
+    32,
+    32
+   ]
+  },
+  {
+   "name": "holy_water",
+   "category": "potions",
+   "index": 119,
+   "col": 11,
+   "row": 9,
+   "rect_16_x1": [
+    176,
+    144,
+    16,
+    16
+   ],
+   "rect_32_x1": [
+    352,
+    288,
+    32,
+    32
+   ]
+  }
+ ]
+}
