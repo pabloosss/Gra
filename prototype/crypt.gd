@@ -15,7 +15,9 @@ var yaw := 0.0
 var pitch := 0.0
 var swing := 0.0
 var camera := Camera3D.new()
-var sword := Sprite3D.new()
+var sword := preload("res://held_sword.gd").new()
+var strike_pending := false
+var impact_pause := 0.0
 var weapon_icon := TextureRect.new()
 var whoosh := AudioStreamPlayer.new()
 var impact := AudioStreamPlayer.new()
@@ -52,14 +54,8 @@ func _ready():
 	build_room()
 	add_child(camera)
 	camera.add_child(sword)
-	sword.texture = preload("res://art/sword_icon.png")
-	sword.pixel_size = 0.005
-	sword.flip_h = true
-	sword.no_depth_test = true
-	sword.render_priority = 10
-	sword.position = Vector3(0.28,-0.23,-0.5)
 	add_child(weapon_icon)
-	weapon_icon.texture = sword.texture
+	weapon_icon.texture = preload("res://art/sword_icon.png")
 	weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	weapon_icon.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	weapon_icon.offset_left = 20
@@ -235,9 +231,7 @@ func _input(event):
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		if swing > 0: return
 		swing=1
-		whoosh.play()
-		if multiplayer.is_server(): attack(1,yaw)
-		else: strike.rpc_id(1,yaw)
+		strike_pending=true
 
 func _physics_process(dt):
 	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED: return
@@ -281,6 +275,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 		camera.position=Vector3(p.p.x,1.55,p.p.y)
 	if int(p.hits) > last_hits:
 		flash = 0.23
+		if swing > 0: impact_pause = 0.035
 		impact.play()
 	last_hits = p.hits
 	alive=p.hp>0
@@ -350,14 +345,26 @@ func _process(dt):
 		fps.text = "%d FPS" % Engine.get_frames_per_second()
 		fps_timer = 0.5
 	camera.rotation=Vector3(pitch,yaw,0)
-	swing=move_toward(swing,0,dt/0.46)
+	if not alive:
+		swing = 0
+		strike_pending = false
+	if impact_pause > 0:
+		impact_pause = maxf(0,impact_pause-dt)
+	else:
+		swing = move_toward(swing,0,dt/0.55)
 	var phase := 1.0-swing
-	var windup := smoothstep(0,0.17,phase)
-	var cut := smoothstep(0.17,0.42,phase)
-	var recover := smoothstep(0.48,1,phase)
-	var arc := -0.25*windup + 1.25*cut - recover
-	sword.rotation.z = arc * 1.15
-	sword.position = Vector3(0.28-0.44*arc,-0.23+0.12*sin(PI*cut),-0.5)
+	var draw := smoothstep(0,0.23,phase)
+	var cut := smoothstep(0.23,0.48,phase)
+	var recover := smoothstep(0.49,1,phase)
+	if strike_pending and phase >= 0.34:
+		strike_pending = false
+		whoosh.play()
+		if multiplayer.is_server(): attack(1,yaw)
+		else: strike.rpc_id(1,yaw)
+	var lift := draw-recover
+	var sweep := cut-recover
+	sword.position = Vector3(0.28+0.07*lift-0.44*sweep,-0.24+0.04*lift-0.035*sweep,-0.53-0.08*sweep)
+	sword.rotation_degrees = Vector3(-38+19*lift-38*sweep,-12-16*lift+26*sweep,8-42*lift+109*sweep)
 	weapon_icon.modulate = Color.WHITE.lerp(Color("#837769"),swing)
 	enemy_flash = maxf(0,enemy_flash-dt)
 	foe.modulate = Color.WHITE.lerp(Color("#ff7355"),enemy_flash/0.16)
@@ -419,4 +426,5 @@ func make_plate(actor:Node3D, tint:Color):
 	add_child(plate)
 	plate.setup(actor,tint)
 	actor.set_meta("plate",plate)
+
 
