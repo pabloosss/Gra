@@ -9,13 +9,13 @@
 config_version=5
 
 [application]
-
+run/max_fps=165
 config/name="Popielny Trakt — Krypta"
 run/main_scene="res://crypt.tscn"
 config/features=PackedStringArray("4.7")
 
 [display]
-
+window/vsync/vsync_mode=0
 window/size/viewport_width=960
 window/size/viewport_height=540
 

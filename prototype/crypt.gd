@@ -18,6 +18,16 @@ var camera := Camera3D.new()
 var sword := MeshInstance3D.new()
 var foe := Sprite3D.new()
 var figures := {}
+var shots := {}
+var shot_number := 0
+var shot_mesh := SphereMesh.new()
+var shot_nodes := {}
+var destinations := {}
+var last_hits := 0
+var flash := 0.0
+var aim := Label.new()
+var fps := Label.new()
+var fps_timer := 0.0
 var panel := VBoxContainer.new()
 var address := LineEdit.new()
 var nickname := LineEdit.new()
@@ -31,6 +41,7 @@ func _ready():
 	server_only = "--server" in OS.get_cmdline_user_args()
 	multiplayer.peer_disconnected.connect(remove_player)
 	if server_only:
+		Engine.max_fps = 60
 		host()
 		return
 	build_room()
@@ -39,6 +50,19 @@ func _ready():
 	sword.mesh = BoxMesh.new()
 	sword.mesh.size = Vector3(0.065, 0.6, 0.04)
 	sword.position = Vector3(0.28,-0.23,-0.5)
+	var flame := StandardMaterial3D.new()
+	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame.albedo_color = Color("ff8426")
+	shot_mesh.radius = 0.15
+	shot_mesh.height = 0.30
+	shot_mesh.material = flame
+	add_child(aim)
+	aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aim.text = "+"
+	aim.hide()
+	add_child(fps)
+	fps.position = Vector2(16, 74)
 	personal_token = read_token()
 	add_child(panel)
 	panel.position = Vector2(32,32)
@@ -109,7 +133,7 @@ func add_player(id:int,key:String,nick:String):
 		return
 	tokens[id] = key
 	var hp := int(lives.get_value(key,"hp",5))
-	players[id] = {"p":Vector2(0,5),"hp":hp,"name":nick.strip_edges().left(20) if not nick.strip_edges().is_empty() else "Wędrowiec","next":0}
+	players[id] = {"p":Vector2(0,5),"hp":hp,"name":nick.strip_edges().left(20) if not nick.strip_edges().is_empty() else "Wędrowiec","next":0,"cast":0,"hits":0}
 	inputs[id] = Vector2.ZERO
 
 func remove_player(id:int):
@@ -130,7 +154,39 @@ func attack(id:int,angle:float):
 	if not players.has(id) or players[id].hp<=0 or tick<players[id].next or health<=0: return
 	players[id].next = tick+9
 	var delta:Vector2 = monster-players[id].p
-	if delta.length()<2.5 and Vector2(-sin(angle),-cos(angle)).dot(delta.normalized())>0.45: health-=1
+	if delta.length() <= 4.0 and (delta.length() < 0.7 or Vector2(-sin(angle),-cos(angle)).dot(delta.normalized()) > 0.25):
+		deal_damage(id, 2)
+
+func deal_damage(id:int, damage:int):
+	health = maxi(health - damage, 0)
+	if players.has(id): players[id].hits += 1
+
+@rpc("any_peer","reliable")
+func cast(direction:Vector3):
+	if multiplayer.is_server(): launch(multiplayer.get_remote_sender_id(),direction)
+
+func launch(id:int, direction:Vector3):
+	if not players.has(id) or players[id].hp <= 0 or tick < players[id].cast: return
+	if not direction.is_finite() or direction.length_squared() < 0.5: return
+	players[id].cast = tick + 12
+	shot_number += 1
+	var origin:Vector2 = players[id].p
+	shots[shot_number] = {"owner":id,"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
+
+func advance_shots():
+	var center := Vector3(monster.x,1.25,monster.y)
+	for key in shots.keys():
+		var shot:Dictionary = shots[key]
+		var start:Vector3 = shot.p
+		var end:Vector3 = start + shot.v * STEP
+		var nearest := Geometry3D.get_closest_point_to_segment(center,start,end)
+		if health > 0 and nearest.distance_squared_to(center) <= 0.85*0.85:
+			deal_damage(shot.owner,2)
+			shots.erase(key)
+		elif absf(end.x)>6.9 or absf(end.z)>7.9 or end.y<0 or end.y>4:
+			shots.erase(key)
+		else:
+			shot.p = end
 
 func _input(event):
 	if not alive: return
@@ -138,6 +194,10 @@ func _input(event):
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		yaw-=event.relative.x*0.003
 		pitch=clampf(pitch-event.relative.y*0.003,-1.2,1.2)
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
+		var direction := -Basis.from_euler(Vector3(pitch,yaw,0)).z
+		if multiplayer.is_server(): launch(1,direction)
+		else: cast.rpc_id(1,direction)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		swing=1
@@ -169,22 +229,41 @@ func _physics_process(dt):
 			players[target].hp-=1
 			lives.set_value(tokens[target],"hp",players[target].hp)
 			lives.save(SAVE)
+	advance_shots()
 	if health<=0 and tick%240==0: health=5; monster=Vector2(0,-4)
 	for id in players:
-		if id==1: draw_state(players,monster,health)
-		else: draw_state.rpc_id(id,players,monster,health)
+		if id==1: draw_state(players,monster,health,shots)
+		else: draw_state.rpc_id(id,players,monster,health,shots)
 
 @rpc("authority","unreliable_ordered")
-func draw_state(state:Dictionary,enemy:Vector2,hp:int):
+func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 	var me:int=multiplayer.get_unique_id()
 	if not state.has(me): return
 	panel.hide()
 	var p:Dictionary=state[me]
-	if not alive and p.hp>0: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if not alive and p.hp>0:
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		camera.position=Vector3(p.p.x,1.55,p.p.y)
+	if int(p.hits) > last_hits: flash = 0.23
+	last_hits = p.hits
 	alive=p.hp>0
-	camera.position=Vector3(p.p.x,1.55,p.p.y)
-	foe.position=Vector3(enemy.x,1.25,enemy.y)
+	destinations[camera]=Vector3(p.p.x,1.55,p.p.y)
+	destinations[foe]=Vector3(enemy.x,1.25,enemy.y)
 	foe.visible=hp>0
+	for key in projectiles:
+		if not shot_nodes.has(key):
+			var orb := MeshInstance3D.new()
+			orb.mesh = shot_mesh
+			add_child(orb)
+			orb.position = projectiles[key].p
+			shot_nodes[key] = orb
+		destinations[shot_nodes[key]] = projectiles[key].p
+	for key in shot_nodes.keys():
+		if not projectiles.has(key):
+			destinations.erase(shot_nodes[key])
+			shot_nodes[key].queue_free()
+			shot_nodes.erase(key)
+	aim.visible = alive
 	var names:=PackedStringArray()
 	for id in state:
 		names.append(str(state[id].name))
@@ -192,11 +271,11 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int):
 		if not figures.has(id):
 			var body:=box(Vector3(0.55,1.6,0.45),Vector3.ZERO,Color("897050"))
 			figures[id]=body
-		figures[id].position=Vector3(state[id].p.x,0.8,state[id].p.y)
+		destinations[figures[id]]=Vector3(state[id].p.x,0.8,state[id].p.y)
 		figures[id].visible=state[id].hp>0
 	for id in figures.keys():
-		if not state.has(id): figures[id].queue_free(); figures.erase(id)
-	hud.text="Życie %d/5   •   Stwór %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   LPM — cios" % [p.hp,hp,", ".join(names)]
+		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
+	hud.text="Życie %d/5   •   Stwór %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   LPM — miecz   PPM — kula ognia" % [p.hp,hp,", ".join(names)]
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
@@ -217,6 +296,15 @@ func new_life(id:int):
 
 func _process(dt):
 	if server_only: return
+	for node in destinations:
+		node.position = node.position.lerp(destinations[node],1.0-exp(-25.0*dt))
+	flash=maxf(0,flash-dt)
+	aim.text = "×" if flash>0 else "+"
+	aim.modulate = Color.ORANGE_RED if flash>0 else Color.WHITE
+	fps_timer -= dt
+	if fps_timer <= 0:
+		fps.text = "%d FPS" % Engine.get_frames_per_second()
+		fps_timer = 0.5
 	camera.rotation=Vector3(pitch,yaw,0)
 	swing=move_toward(swing,0,dt*3)
 	sword.rotation.z=0.25+sin(swing*PI)*1.4
@@ -234,12 +322,28 @@ func box(size:Vector3,pos:Vector3,color:Color) -> MeshInstance3D:
 
 func build_room():
 	box(Vector3(14,0.25,16),Vector3(0,-0.125,0),Color("645951"))
+	var walls := MultiMeshInstance3D.new()
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	var brick := BoxMesh.new()
+	brick.size = Vector3.ONE
+	var stone := StandardMaterial3D.new()
+	stone.vertex_color_use_as_albedo = true
+	brick.material = stone
+	batch.mesh = brick
+	batch.instance_count = 160
+	var index := 0
 	for row in range(5):
 		for n in range(8):
 			for side in [-1,1]:
 				var shade:=Color("625862").darkened(float((row+n)%3)*0.07)
-				box(Vector3(0.4,0.77,1.98),Vector3(side*7,row*0.8+0.4,n*2-7),shade)
-				box(Vector3(1.74,0.77,0.4),Vector3(n*1.75-6.125,row*0.8+0.4,side*8),shade)
+				for transform3d in [Transform3D(Basis.from_scale(Vector3(0.4,0.77,1.98)),Vector3(side*7,row*0.8+0.4,n*2-7)),Transform3D(Basis.from_scale(Vector3(1.74,0.77,0.4)),Vector3(n*1.75-6.125,row*0.8+0.4,side*8))]:
+					batch.set_instance_transform(index,transform3d)
+					batch.set_instance_color(index,shade)
+					index+=1
+	walls.multimesh=batch
+	add_child(walls)
 	for z in [-5,0,5]:
 		for side in [-1,1]:
 			var light:=OmniLight3D.new()
