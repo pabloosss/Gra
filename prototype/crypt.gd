@@ -32,7 +32,9 @@ var enemy_flash := 0.0
 const NOTICE_RADIUS := 5.0
 const CHASE_RADIUS := NOTICE_RADIUS * 2.0
 var pursued_id := 0
-const SKELETON_HEIGHT := 0.896
+const SKELETON_HEIGHT := 0.896 * 1.5
+var vitals := preload("res://vitals.gd").new()
+var shown_stamina := 20.0
 var foe := AnimatedSprite3D.new()
 var hurt_until := 0
 var attack_until := 0
@@ -124,10 +126,11 @@ func _ready():
 	aim.text = "+"
 	aim.hide()
 	add_child(fps)
-	fps.position = Vector2(16, 74)
+	fps.position = Vector2(16, 156)
 	personal_token = read_token()
 	add_child(hud)
-	hud.position = Vector2(16,12)
+	hud.position = Vector2(16,98)
+	add_child(vitals)
 	add_child(panel)
 	account.text = personal_token
 	panel.setup(account, address, status, join_game)
@@ -168,6 +171,7 @@ func read_token() -> String:
 	return key
 
 func reset_menu(message:String):
+	vitals.hide()
 	connect_deadline = 0
 	if multiplayer.has_multiplayer_peer():
 		multiplayer.multiplayer_peer.close()
@@ -334,6 +338,9 @@ func add_player(id:int,entry:Dictionary):
 	for key in ["gold","strength","max_hp","max_mana"]:
 		var defaults := {"gold":0,"strength":2,"max_hp":5,"max_mana":6}
 		p[key] = lives.get_value(entry.id,key,defaults[key])
+	p.stamina = 20.0
+	p.sprint = false
+	p.rest_until = 0
 	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
 	p.owned = lives.get_value(entry.id,"owned",[p.charm] if p.charm in ["power","magic"] else [])
 	inputs[id] = Vector2.ZERO
@@ -385,17 +392,22 @@ func remove_player(id:int):
 	inputs.erase(id)
 
 @rpc("any_peer","unreliable_ordered")
-func move(direction:Vector2):
+func move(direction:Vector2, sprint:bool = false):
 	var id := multiplayer.get_remote_sender_id()
-	if multiplayer.is_server() and inputs.has(id) and direction.is_finite(): inputs[id] = direction.limit_length()
+	if multiplayer.is_server() and inputs.has(id) and direction.is_finite():
+		inputs[id] = direction.limit_length()
+		players[id].sprint = sprint
 
 @rpc("any_peer","reliable")
 func strike(angle:float):
 	if multiplayer.is_server(): attack(multiplayer.get_remote_sender_id(),angle)
 
 func attack(id:int,angle:float):
-	if not players.has(id) or players[id].hp<=0 or tick<players[id].next or health<=0: return
+	if not players.has(id) or players[id].hp<=0 or tick<players[id].next or players[id].stamina < 3: return
+	players[id].stamina -= 3
+	players[id].rest_until = tick + 20
 	players[id].next = tick+9
+	if health <= 0: return
 	var delta:Vector2 = monster-players[id].p
 	if delta.length() <= 4.0 and (delta.length() < 0.7 or Vector2(-sin(angle),-cos(angle)).dot(delta.normalized()) > 0.25):
 		deal_damage(id, players[id].strength + int(players[id].charm == "power"))
@@ -415,14 +427,15 @@ func deal_damage(id:int, damage:int):
 			players[id].kills += 1
 			players[id].gold += Economy.REWARD
 			save_gear(id)
-	var point := Vector3(monster.x, 2.05, monster.y)
+	var point := Vector3(monster.x, 2.95, monster.y)
 	for viewer in players:
-		if viewer == 1: show_damage(point, dealt)
+		if viewer == 1: show_damage(point, dealt,health == 0)
 		elif multiplayer.multiplayer_peer.get_peer(viewer).get_ready_state() == WebSocketPeer.STATE_OPEN:
-			show_damage.rpc_id(viewer, point, dealt)
+			show_damage.rpc_id(viewer, point, dealt,health == 0)
 
 @rpc("authority","reliable")
-func show_damage(point: Vector3, amount: int):
+func show_damage(point: Vector3, amount: int, defeated := false):
+	if defeated: coin_burst(point)
 	var number := Label3D.new()
 	number.text = str(amount)
 	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -436,6 +449,30 @@ func show_damage(point: Vector3, amount: int):
 	flight.tween_property(number,"position",point + Vector3(randf_range(-0.3,0.3),0.95,0),0.8)
 	flight.tween_property(number,"modulate:a",0.0,0.35).set_delay(0.45)
 	flight.chain().tween_callback(number.queue_free)
+
+func coin_burst(point: Vector3):
+	for i in 3:
+		var coin := MeshInstance3D.new()
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.13
+		disc.bottom_radius = 0.13
+		disc.height = 0.035
+		coin.mesh = disc
+		var gold := StandardMaterial3D.new()
+		gold.albedo_color = Color("#ffc44d")
+		gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		coin.material_override = gold
+		add_child(coin)
+		coin.position = Vector3(point.x,0.65,point.z)
+		coin.rotation.x = PI / 2
+		var arc := coin.create_tween()
+		var peak := coin.position + Vector3((i-1)*0.35,0.7+i*0.12,0.1*i)
+		arc.tween_property(coin,"position",peak,0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		arc.tween_property(coin,"position",Vector3(peak.x,0.18,peak.z),0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		arc.tween_interval(0.35)
+		arc.tween_property(coin,"scale",Vector3.ZERO,0.2)
+		arc.tween_callback(coin.queue_free)
+		coin.create_tween().tween_property(coin,"rotation:y",TAU*2,1.15)
 
 @rpc("any_peer","reliable")
 func cast(direction:Vector3):
@@ -514,7 +551,7 @@ func _input(event):
 			if multiplayer.is_server(): launch(1,direction)
 			else: cast.rpc_id(1,direction)
 			return
-		if swing > 0: return
+		if swing > 0 or shown_stamina < 3: return
 		swing=1
 		strike_pending=true
 
@@ -526,8 +563,11 @@ func _physics_process(dt):
 	if alive:
 		var direction := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).limit_length().rotated(-yaw)
 		if panel.visible: direction = Vector2.ZERO
-		if multiplayer.is_server(): inputs[1]=direction
-		else: move.rpc_id(1,direction)
+		var sprint := Input.is_key_pressed(KEY_SHIFT) and not panel.visible
+		if multiplayer.is_server():
+			inputs[1]=direction
+			players[1].sprint=sprint
+		else: move.rpc_id(1,direction,sprint)
 	if not multiplayer.is_server(): return
 	tick+=1
 	var closest := 100.0
@@ -535,8 +575,14 @@ func _physics_process(dt):
 	for id in players:
 		var p:Dictionary=players[id]
 		if p.hp<=0: continue
-		if tick % 40 == 0: p.mana = mini(p.max_mana,p.mana + 1)
-		p.p=(p.p+inputs[id]*STEP*4.0).clamp(Vector2(-6.6,-7.6),Vector2(6.6,7.6))
+		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + 1)
+		var running: bool = p.sprint and inputs[id] != Vector2.ZERO and p.stamina >= 0.25
+		if running:
+			p.stamina -= 0.25
+			p.rest_until = tick + 20
+		elif tick >= p.rest_until and (not p.sprint or inputs[id] == Vector2.ZERO):
+			p.stamina = minf(20.0, p.stamina + 0.15)
+		p.p=(p.p+inputs[id]*STEP*(6.0 if running else 4.0)).clamp(Vector2(-6.6,-7.6),Vector2(6.6,7.6))
 		var dist:float=p.p.distance_to(monster)
 		if dist <= NOTICE_RADIUS and dist < closest: closest=dist; target=id
 	if players.has(pursued_id) and players[pursued_id].hp > 0:
@@ -581,6 +627,8 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 		impact.play()
 	last_hits = p.hits
 	alive=p.hp>0
+	vitals.refresh(p)
+	shown_stamina = p.stamina
 	panel.update_inventory(p)
 	destinations[camera]=Vector3(p.p.x,1.55,p.p.y)
 	destinations[foe]=Vector3(enemy.x,SKELETON_HEIGHT,enemy.y)
@@ -625,7 +673,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
-	hud.text="HP %d/%d   •   Mana %d/%d   •   Złoto %d   •   Szkielet %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   1 — miecz   2 — kula ognia   LPM — atak   I — ekwipunek" % [p.hp,p.max_hp,p.mana,p.max_mana,p.gold,hp,", ".join(names)]
+	hud.text="Złoto %d   •   Szkielet %d/5   •   Online: %s\nWASD — ruch   Shift — sprint   1 — miecz   2 — kula ognia   LPM — atak   I — ekwipunek" % [p.gold,hp,", ".join(names)]
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
@@ -641,6 +689,7 @@ func new_life(id:int):
 	if players.has(id) and players[id].hp==0:
 		players[id].hp=players[id].max_hp
 		players[id].mana=players[id].max_mana
+		players[id].stamina=20.0
 		players[id].p=Vector2(0,5)
 		save_gear(id)
 
@@ -756,11 +805,12 @@ func build_room():
 	foe.sprite_frames = frames
 	foe.play("idle")
 	foe.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
-	foe.pixel_size=0.056
+	foe.pixel_size=0.056 * 1.5
 	add_range_ring(NOTICE_RADIUS, Color("#e3aa5b"))
 	add_range_ring(CHASE_RADIUS, Color("#69b9dd"))
 	foe.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	add_child(foe)
+	foe.set_meta("plate_offset", 1.65)
 	make_plate(foe, Color("#cf514a"))
 
 func add_range_ring(radius: float, color: Color):
