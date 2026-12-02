@@ -28,7 +28,11 @@ var whoosh := AudioStreamPlayer.new()
 var impact := AudioStreamPlayer.new()
 var previous_enemy_hp := 5
 var enemy_flash := 0.0
-var foe := Sprite3D.new()
+const NOTICE_RADIUS := 5.0
+const SKELETON_HEIGHT := 0.896
+var foe := AnimatedSprite3D.new()
+var hurt_until := 0
+var attack_until := 0
 var figures := {}
 var shots := {}
 var shot_number := 0
@@ -347,6 +351,7 @@ func attack(id:int,angle:float):
 
 func deal_damage(id:int, damage:int):
 	health = maxi(health - damage, 0)
+	hurt_until = tick + 5
 	if players.has(id): players[id].hits += 1
 
 @rpc("any_peer","reliable")
@@ -439,22 +444,28 @@ func _physics_process(dt):
 		if p.hp<=0: continue
 		p.p=(p.p+inputs[id]*STEP*4.0).clamp(Vector2(-6.6,-7.6),Vector2(6.6,7.6))
 		var dist:float=p.p.distance_to(monster)
-		if dist<closest: closest=dist; target=id
+		if dist <= NOTICE_RADIUS and dist < closest: closest=dist; target=id
+	var motion := "idle"
 	if health>0 and target:
-		if closest>1.0: monster=monster.move_toward(players[target].p,STEP*1.35)
+		if closest>1.0:
+			motion = "run" if closest > 2.5 else "walk"
+			monster = monster.move_toward(players[target].p, STEP * (1.8 if motion == "run" else 1.15))
 		elif tick%25==0:
+			attack_until = tick + 12
 			players[target].hp-=1
 			lives.set_value(tokens[target],"hp",players[target].hp)
 			lives.save(SAVE)
 	advance_shots()
+	if tick < attack_until: motion = "attack"
+	if tick < hurt_until: motion = "hurt"
 	if health<=0 and tick%240==0: health=5; monster=Vector2(0,-4)
 	for id in players:
-		if id==1: draw_state(players,monster,health,shots)
+		if id==1: draw_state(players,monster,health,shots,motion)
 		elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
-			draw_state.rpc_id(id,players,monster,health,shots)
+			draw_state.rpc_id(id,players,monster,health,shots,motion)
 
 @rpc("authority","unreliable_ordered")
-func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
+func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,motion:String):
 	var me:int=multiplayer.get_unique_id()
 	if not state.has(me): return
 	if not panel.in_session:
@@ -471,7 +482,9 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 	last_hits = p.hits
 	alive=p.hp>0
 	destinations[camera]=Vector3(p.p.x,1.55,p.p.y)
-	destinations[foe]=Vector3(enemy.x,1.25,enemy.y)
+	destinations[foe]=Vector3(enemy.x,SKELETON_HEIGHT,enemy.y)
+	if not foe.visible: foe.position = destinations[foe]
+	if foe.animation != StringName(motion): foe.play(motion)
 	foe.visible=hp>0
 	if hp < previous_enemy_hp: enemy_flash = 0.16
 	previous_enemy_hp = hp
@@ -511,7 +524,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 		figures[id].get_meta("plate").update_health(state[id].hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
-	hud.text="Życie %d/5   •   Stwór %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   1 — miecz   2 — kula ognia   LPM — atak" % [p.hp,hp,", ".join(names)]
+	hud.text="Życie %d/5   •   Szkielet %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   1 — miecz   2 — kula ognia   LPM — atak" % [p.hp,hp,", ".join(names)]
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
@@ -621,9 +634,42 @@ func build_room():
 			light.omni_range=10
 			add_child(light)
 			box(Vector3(0.16,0.4,0.16),light.position,Color("ffca77"))
-	foe.texture=preload("res://art/grell.png")
-	foe.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	foe.pixel_size=0.036
+	var frames := SpriteFrames.new()
+	var sheets := {
+		"idle": preload("res://art/enemies/skeleton/Idle/Sword/Skeleton_Default_Idle_Sword.png"),
+		"walk": preload("res://art/enemies/skeleton/Walk/Sword/MP_Skeleton_Default_Walk_Sword.png"),
+		"run": preload("res://art/enemies/skeleton/Run/Sword/Skeleton_Default_Run_Sword.png"),
+		"attack": preload("res://art/enemies/skeleton/Attack/Sword/Skeleton_Default_Attack_Sword.png"),
+		"hurt": preload("res://art/enemies/skeleton/Hurt/Skeleton_Default_Hurt.png"),
+	}
+	for anim in sheets:
+		var sheet: Texture2D = sheets[anim]
+		frames.add_animation(anim)
+		frames.set_animation_speed(anim, 6 if anim == "idle" else 10)
+		frames.set_animation_loop(anim, anim not in ["attack","hurt"])
+		for n in range(sheet.get_width() / 64):
+			var frame := AtlasTexture.new()
+			frame.atlas = sheet
+			frame.region = Rect2(n*64,0,64,64)
+			frames.add_frame(anim,frame)
+	foe.sprite_frames = frames
+	foe.play("idle")
+	foe.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
+	foe.pixel_size=0.056
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = NOTICE_RADIUS - 0.035
+	torus.outer_radius = NOTICE_RADIUS + 0.035
+	torus.rings = 96
+	torus.ring_segments = 6
+	ring.mesh = torus
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = Color("#e3aa5b")
+	ring.material_override = paint
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position.y = 0.035 - SKELETON_HEIGHT
+	foe.add_child(ring)
 	foe.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	add_child(foe)
 	make_plate(foe, Color("#cf514a"))
