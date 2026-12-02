@@ -44,7 +44,7 @@ var panel := preload("res://crypt_menu.gd").new()
 var sensitivity := 0.003
 var address := LineEdit.new()
 var sessions := {}
-const CLOAK_COLORS := ["897050", "983b4c", "42735b", "425e89"]
+const People := preload("res://people.gd")
 var account := LineEdit.new()
 var status := Label.new()
 var hud := Label.new()
@@ -252,12 +252,12 @@ func show_error(message:String):
 	status.text = message
 
 @rpc("any_peer","reliable")
-func create_character(character_name:String, cloak:int):
+func create_character(character_name:String, model:int):
 	var id := multiplayer.get_remote_sender_id()
 	if not server_only or not sessions.has(id) or players.has(id): return
 	var list: Array = lives.get_value(sessions[id],"roster",[])
 	var clean := character_name.strip_edges()
-	if list.size() >= 4 or clean.length() < 2 or clean.length() > 20 or cloak < 0 or cloak >= CLOAK_COLORS.size() or not clean.is_valid_filename():
+	if list.size() >= 4 or clean.length() < 2 or clean.length() > 20 or model < 0 or model >= People.COUNT or not clean.is_valid_filename():
 		show_error.rpc_id(id,"Sprawdź imię i liczbę wolnych miejsc.")
 		return
 	for entry in list:
@@ -265,7 +265,7 @@ func create_character(character_name:String, cloak:int):
 			show_error.rpc_id(id,"Masz już postać o tym imieniu.")
 			return
 	var updated := list.duplicate()
-	updated.append({"id":Crypto.new().generate_random_bytes(16).hex_encode(),"name":clean,"cloak":cloak})
+	updated.append({"id":Crypto.new().generate_random_bytes(16).hex_encode(),"name":clean,"model":model})
 	lives.set_value(sessions[id],"roster",updated)
 	if lives.save(SAVE) != OK:
 		lives.set_value(sessions[id],"roster",list)
@@ -286,7 +286,7 @@ func enter_world(character_id:String):
 func add_player(id:int,entry:Dictionary):
 	tokens[id] = entry.id
 	var hp := int(lives.get_value(entry.id,"hp",5))
-	players[id] = {"p":Vector2(0,5),"hp":hp,"name":entry.name,"cloak":entry.cloak,"next":0,"cast":0,"hits":0}
+	players[id] = {"p":Vector2(0,5),"hp":hp,"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
 	inputs[id] = Vector2.ZERO
 
 func remove_player(id:int):
@@ -467,10 +467,12 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 		names.append(str(state[id].name))
 		if id==me: continue
 		if not figures.has(id):
-			var body:=box(Vector3(0.55,1.6,0.45),Vector3.ZERO,Color(CLOAK_COLORS[state[id].cloak]))
+			var body := People.spawn(state[id].model)
+			add_child(body)
 			figures[id]=body
 			make_plate(body,Color("#69ab8c"))
-		destinations[figures[id]]=Vector3(state[id].p.x,0.8,state[id].p.y)
+			body.get_meta("plate").position.y += 0.8
+		destinations[figures[id]]=Vector3(state[id].p.x,0,state[id].p.y)
 		figures[id].visible=state[id].hp>0
 		figures[id].get_meta("plate").update_health(state[id].hp)
 	for id in figures.keys():

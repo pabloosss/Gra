@@ -3,9 +3,9 @@ extends ColorRect
 signal logout_requested
 signal resume_requested
 signal preferences_changed
-signal create_requested(character_name: String, cloak: int)
+signal create_requested(character_name: String, model: int)
 signal enter_requested(character_id: String)
-const CLOAKS := ["Popielaty", "Karmazynowy", "Szmaragdowy", "Szafirowy"]
+const People := preload("res://people.gd")
 var signed_in := false
 var roster: Array = []
 var feedback: Label
@@ -85,8 +85,16 @@ func home():
 			var empty := Label.new()
 			empty.text = "Stwórz pierwszą postać, aby wejść do krypty."
 			page.add_child(empty)
-		for entry in roster:
-			action(page, "%s  ·  %s" % [entry.name, CLOAKS[entry.cloak]], "play", enter_requested.emit.bind(entry.id))
+		else:
+			var chooser := OptionButton.new()
+			for entry in roster:
+				chooser.add_item(entry.name)
+			page.add_child(chooser)
+			var show_model := preview()
+			var update := func(i: int): show_model.call(People.index(roster[i]))
+			chooser.item_selected.connect(update)
+			update.call(0)
+			action(page, "Wejdź do krypty", "play", func(): enter_requested.emit(roster[chooser.selected].id))
 		if roster.size() < 4:
 			action(page, "Stwórz postać", "join", creator)
 	action(page, "Ustawienia", "settings", settings)
@@ -103,14 +111,44 @@ func creator():
 	edit.max_length = 20
 	page.add_child(edit)
 	var label := Label.new()
-	label.text = "Kolor płaszcza"
+	label.text = "Sylwetka · model · wariant"
 	page.add_child(label)
-	var colors := OptionButton.new()
-	for color_name in CLOAKS: colors.add_item(color_name)
-	page.add_child(colors)
-	action(page, "Utwórz postać", "play", func(): create_requested.emit(edit.text, colors.selected))
+	var models := OptionButton.new()
+	for i in People.COUNT: models.add_item(People.caption(i))
+	page.add_child(models)
+	var show_model := preview()
+	models.item_selected.connect(show_model)
+	show_model.call(0)
+	action(page, "Utwórz postać", "play", func(): create_requested.emit(edit.text, models.selected))
 	action(page, "Wstecz", "back", home)
 	edit.grab_focus()
+
+func preview() -> Callable:
+	var display := SubViewportContainer.new()
+	display.custom_minimum_size = Vector2(280, 145)
+	display.stretch = true
+	page.add_child(display)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	display.add_child(view)
+	var camera := Camera3D.new()
+	view.add_child(camera)
+	camera.position = Vector3(0,0.86,3.8)
+	camera.fov = 29
+	var light := DirectionalLight3D.new()
+	view.add_child(light)
+	light.rotation_degrees = Vector3(-30,25,0)
+	var pivot := Node3D.new()
+	view.add_child(pivot)
+	display.gui_input.connect(func(event):
+		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			pivot.rotate_y(event.relative.x * 0.018))
+	display.tooltip_text = "Przeciągnij, aby obrócić postać"
+	return func(i: int):
+		for child in pivot.get_children():
+			pivot.remove_child(child)
+			child.queue_free()
+		pivot.add_child(People.spawn(i))
 
 func settings():
 	clear_page()
