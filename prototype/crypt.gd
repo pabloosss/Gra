@@ -42,6 +42,10 @@ var figures := {}
 var shots := {}
 var shot_number := 0
 
+var drops := {}
+var drop_nodes := {}
+var drop_serial := 0
+const PICKUP_RADIUS := 1.0
 var shot_nodes := {}
 var destinations := {}
 var last_hits := 0
@@ -190,6 +194,8 @@ func reset_menu(message:String):
 	for projectile in shot_nodes.values():
 		projectile.queue_free()
 	shot_nodes.clear()
+	for coin in drop_nodes.values(): coin.queue_free()
+	drop_nodes.clear()
 	destinations.clear()
 	swing = 0
 	strike_pending = false
@@ -423,19 +429,19 @@ func deal_damage(id:int, damage:int):
 			pursued_id = id
 	if health == 0:
 		pursued_id = 0
+		drop_serial += 1
+		drops[drop_serial] = {"p":monster,"ready":tick+14}
 		if players.has(id):
 			players[id].kills += 1
-			players[id].gold += Economy.REWARD
 			save_gear(id)
 	var point := Vector3(monster.x, 2.95, monster.y)
 	for viewer in players:
-		if viewer == 1: show_damage(point, dealt,health == 0)
+		if viewer == 1: show_damage(point, dealt)
 		elif multiplayer.multiplayer_peer.get_peer(viewer).get_ready_state() == WebSocketPeer.STATE_OPEN:
-			show_damage.rpc_id(viewer, point, dealt,health == 0)
+			show_damage.rpc_id(viewer, point, dealt)
 
 @rpc("authority","reliable")
-func show_damage(point: Vector3, amount: int, defeated := false):
-	if defeated: coin_burst(point)
+func show_damage(point: Vector3, amount: int):
 	var number := Label3D.new()
 	number.text = str(amount)
 	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -450,29 +456,48 @@ func show_damage(point: Vector3, amount: int, defeated := false):
 	flight.tween_property(number,"modulate:a",0.0,0.35).set_delay(0.45)
 	flight.chain().tween_callback(number.queue_free)
 
-func coin_burst(point: Vector3):
-	for i in 3:
+func collect_drops():
+	for key in drops.keys():
+		var drop: Dictionary = drops[key]
+		if tick < drop.ready: continue
+		var nearest := PICKUP_RADIUS
+		var winner := 0
+		for id in players:
+			var distance: float = players[id].p.distance_to(drop.p)
+			if players[id].hp > 0 and distance <= nearest:
+				winner = id
+				nearest = distance
+		if winner:
+			players[winner].gold += Economy.REWARD
+			save_gear(winner)
+			drops.erase(key)
+
+func sync_drops(visible_drops: Dictionary):
+	for key in drop_nodes.keys():
+		if not visible_drops.has(key):
+			drop_nodes[key].queue_free()
+			drop_nodes.erase(key)
+	for key in visible_drops:
+		if drop_nodes.has(key): continue
+		var point: Vector2 = visible_drops[key].p
 		var coin := MeshInstance3D.new()
 		var disc := CylinderMesh.new()
-		disc.top_radius = 0.13
-		disc.bottom_radius = 0.13
-		disc.height = 0.035
+		disc.top_radius = 0.18
+		disc.bottom_radius = 0.18
+		disc.height = 0.055
 		coin.mesh = disc
 		var gold := StandardMaterial3D.new()
 		gold.albedo_color = Color("#ffc44d")
 		gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		coin.material_override = gold
 		add_child(coin)
-		coin.position = Vector3(point.x,0.65,point.z)
+		drop_nodes[key] = coin
+		coin.position = Vector3(point.x,0.65,point.y)
 		coin.rotation.x = PI / 2
 		var arc := coin.create_tween()
-		var peak := coin.position + Vector3((i-1)*0.35,0.7+i*0.12,0.1*i)
-		arc.tween_property(coin,"position",peak,0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		arc.tween_property(coin,"position",Vector3(peak.x,0.18,peak.z),0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		arc.tween_interval(0.35)
-		arc.tween_property(coin,"scale",Vector3.ZERO,0.2)
-		arc.tween_callback(coin.queue_free)
-		coin.create_tween().tween_property(coin,"rotation:y",TAU*2,1.15)
+		arc.tween_property(coin,"position:y",1.3,0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		arc.tween_property(coin,"position:y",0.035,0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		coin.create_tween().tween_property(coin,"rotation",Vector3(0,TAU,0),0.66)
 
 @rpc("any_peer","reliable")
 func cast(direction:Vector3):
@@ -602,18 +627,20 @@ func _physics_process(dt):
 			lives.set_value(tokens[target],"hp",players[target].hp)
 			lives.save(SAVE)
 	advance_shots()
+	collect_drops()
 	if tick < attack_until: motion = "attack"
 	if tick < hurt_until: motion = "hurt"
 	if health<=0 and tick%240==0: health=5; monster=Vector2(0,-4)
 	for id in players:
-		if id==1: draw_state(players,monster,health,shots,motion)
+		if id==1: draw_state(players,monster,health,shots,motion,drops)
 		elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
-			draw_state.rpc_id(id,players,monster,health,shots,motion)
+			draw_state.rpc_id(id,players,monster,health,shots,motion,drops)
 
 @rpc("authority","unreliable_ordered")
-func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,motion:String):
+func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,motion:String,visible_drops:Dictionary):
 	var me:int=multiplayer.get_unique_id()
 	if not state.has(me): return
+	sync_drops(visible_drops)
 	if not panel.in_session:
 		panel.in_session = true
 		panel.hide()
