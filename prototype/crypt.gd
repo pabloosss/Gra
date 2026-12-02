@@ -15,7 +15,12 @@ var yaw := 0.0
 var pitch := 0.0
 var swing := 0.0
 var camera := Camera3D.new()
-var sword := MeshInstance3D.new()
+var sword := Sprite3D.new()
+var weapon_icon := TextureRect.new()
+var whoosh := AudioStreamPlayer.new()
+var impact := AudioStreamPlayer.new()
+var previous_enemy_hp := 5
+var enemy_flash := 0.0
 var foe := Sprite3D.new()
 var figures := {}
 var shots := {}
@@ -47,9 +52,28 @@ func _ready():
 	build_room()
 	add_child(camera)
 	camera.add_child(sword)
-	sword.mesh = BoxMesh.new()
-	sword.mesh.size = Vector3(0.065, 0.6, 0.04)
+	sword.texture = preload("res://art/sword_icon.png")
+	sword.pixel_size = 0.005
+	sword.flip_h = true
+	sword.no_depth_test = true
+	sword.render_priority = 10
 	sword.position = Vector3(0.28,-0.23,-0.5)
+	add_child(weapon_icon)
+	weapon_icon.texture = sword.texture
+	weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	weapon_icon.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	weapon_icon.offset_left = 20
+	weapon_icon.offset_top = -76
+	weapon_icon.offset_right = 76
+	weapon_icon.offset_bottom = -20
+	weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	weapon_icon.hide()
+	add_child(whoosh)
+	add_child(impact)
+	whoosh.stream = preload("res://art/swing.wav")
+	impact.stream = preload("res://art/impact.wav")
+	sword.hide()
+	foe.hide()
 	var flame := StandardMaterial3D.new()
 	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flame.albedo_color = Color("ff8426")
@@ -98,6 +122,15 @@ func read_token() -> String:
 func reset_menu(message:String):
 	multiplayer.multiplayer_peer = null
 	alive = false
+	weapon_icon.hide()
+	sword.hide()
+	foe.hide()
+	aim.hide()
+	last_hits = 0
+	for body in figures.values():
+		destinations.erase(body)
+		body.queue_free()
+	figures.clear()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	panel.show()
 	status.text = message
@@ -200,7 +233,9 @@ func _input(event):
 		else: cast.rpc_id(1,direction)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		if swing > 0: return
 		swing=1
+		whoosh.play()
 		if multiplayer.is_server(): attack(1,yaw)
 		else: strike.rpc_id(1,yaw)
 
@@ -244,12 +279,19 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 	if not alive and p.hp>0:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		camera.position=Vector3(p.p.x,1.55,p.p.y)
-	if int(p.hits) > last_hits: flash = 0.23
+	if int(p.hits) > last_hits:
+		flash = 0.23
+		impact.play()
 	last_hits = p.hits
 	alive=p.hp>0
 	destinations[camera]=Vector3(p.p.x,1.55,p.p.y)
 	destinations[foe]=Vector3(enemy.x,1.25,enemy.y)
 	foe.visible=hp>0
+	if hp < previous_enemy_hp: enemy_flash = 0.16
+	previous_enemy_hp = hp
+	foe.get_meta("plate").update_health(hp)
+	weapon_icon.visible = alive
+	sword.visible = alive
 	for key in projectiles:
 		if not shot_nodes.has(key):
 			var orb := MeshInstance3D.new()
@@ -271,8 +313,10 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 		if not figures.has(id):
 			var body:=box(Vector3(0.55,1.6,0.45),Vector3.ZERO,Color("897050"))
 			figures[id]=body
+			make_plate(body,Color("#69ab8c"))
 		destinations[figures[id]]=Vector3(state[id].p.x,0.8,state[id].p.y)
 		figures[id].visible=state[id].hp>0
+		figures[id].get_meta("plate").update_health(state[id].hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
 	hud.text="Życie %d/5   •   Stwór %d/5   •   Online: %s\nWASD — ruch   Mysz — obrót   LPM — miecz   PPM — kula ognia" % [p.hp,hp,", ".join(names)]
@@ -306,8 +350,19 @@ func _process(dt):
 		fps.text = "%d FPS" % Engine.get_frames_per_second()
 		fps_timer = 0.5
 	camera.rotation=Vector3(pitch,yaw,0)
-	swing=move_toward(swing,0,dt*3)
-	sword.rotation.z=0.25+sin(swing*PI)*1.4
+	swing=move_toward(swing,0,dt/0.46)
+	var phase := 1.0-swing
+	var windup := smoothstep(0,0.17,phase)
+	var cut := smoothstep(0.17,0.42,phase)
+	var recover := smoothstep(0.48,1,phase)
+	var arc := -0.25*windup + 1.25*cut - recover
+	sword.rotation.z = arc * 1.15
+	sword.position = Vector3(0.28-0.44*arc,-0.23+0.12*sin(PI*cut),-0.5)
+	weapon_icon.modulate = Color.WHITE.lerp(Color("#837769"),swing)
+	enemy_flash = maxf(0,enemy_flash-dt)
+	foe.modulate = Color.WHITE.lerp(Color("#ff7355"),enemy_flash/0.16)
+	camera.rotation.z = 0.012 * sin(PI*flash/0.23)
+
 
 func box(size:Vector3,pos:Vector3,color:Color) -> MeshInstance3D:
 	var mesh:=MeshInstance3D.new()
@@ -357,3 +412,11 @@ func build_room():
 	foe.pixel_size=0.036
 	foe.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	add_child(foe)
+	make_plate(foe, Color("#cf514a"))
+
+func make_plate(actor:Node3D, tint:Color):
+	var plate := preload("res://health_plate.gd").new()
+	add_child(plate)
+	plate.setup(actor,tint)
+	actor.set_meta("plate",plate)
+

@@ -1,0 +1,40 @@
+extends VBoxContainer
+
+var target: Node3D
+var caption := Label.new()
+var gauge := ProgressBar.new()
+
+func setup(actor: Node3D, tint: Color):
+	target = actor
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override("separation", 0)
+	custom_minimum_size.x = 80
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_font_size_override("font_size", 14)
+	caption.add_theme_constant_override("outline_size", 4)
+	add_child(caption)
+	gauge.max_value = 5
+	gauge.show_percentage = false
+	gauge.custom_minimum_size.y = 6
+	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for part in ["background", "fill"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#251d21") if part == "background" else tint
+		style.set_corner_radius_all(2)
+		gauge.add_theme_stylebox_override(part, style)
+	add_child(gauge)
+
+func update_health(hp: int):
+	if caption.text.is_empty() or gauge.value != hp:
+		gauge.value = hp
+		caption.text = "%d / 5 HP" % hp
+
+func _process(_delta):
+	if not is_instance_valid(target):
+		queue_free()
+		return
+	var camera := get_viewport().get_camera_3d()
+	var head := target.global_position + Vector3.UP * 1.18
+	visible = target.is_visible_in_tree() and camera != null and camera.is_position_in_frustum(head)
+	if visible:
+		position = camera.unproject_position(head) - Vector2(size.x * 0.5, size.y)
