@@ -1,17 +1,17 @@
-# Popielny Trakt • Krypta
-Prototyp multiplayer 2.5D. Otwórz project.godot w Godot 4.7.2, uruchom F6 z otwartą sceną crypt.tscn lub F5 z projektu i wybierz **Graj i hostuj**. Możesz eksplorować kryptę samodzielnie.
+# Popielny Trakt — Krypta
+Prototyp gry 2.5D w Godot 4.7.2. Oddzielny serwer prowadzi jedną kryptę, synchronizuje graczy i potwora oraz zapisuje postacie w katalogu danych użytkownika serwera.
 
-Aby zagrać we dwóch na różnych komputerach, druga osoba uruchamia ten sam projekt, wpisuje adres ws://ADRES_HOSTA:9080 i wybiera **Dołącz**. Do testu z dwóch klientów na jednym komputerze użyj oddzielnych katalogów danych użytkownika, aby każdy miał własną postać.
-
-## Serwer na Linuxie
-Z katalogu prototype przy zainstalowanym Godot 4.7.2:
-```sh
-godot --headless --editor --import
-godot --headless -- --server
-```
-Serwer nasłuchuje na porcie TCP 9080. Ten prototyp jest przeznaczony do testów lokalnych lub przez VPN. Adres domyślny w menu prowadzi do lokalnego komputera.
+## Uruchomienie
+1. W katalogu zawierającym project.godot uruchom:
+   ```sh
+   godot --headless --editor --import
+   godot --headless -- --server
+   ```
+2. Otwórz projekt w Godot i uruchom grę przez F5. Na komputerze serwera użyj adresu ws://localhost:9080. Pozostali gracze wpisują ws://ADRES_SERWERA:9080. Do testów używaj sieci lokalnej lub VPN. Przy udostępnianiu przez internet skonfiguruj WSS na reverse proxy.
+3. Kliknij **Zaloguj się**. Przy pierwszym uruchomieniu klient przygotowuje osobisty klucz konta. Aby otworzyć te same postacie na drugim urządzeniu, pokaż klucz i wpisz go w drugim kliencie, po wylogowaniu z pierwszego. Zachowaj klucz w prywatnym miejscu.
+4. Wybierz **Stwórz postać**, podaj imię i wybierz kolor płaszcza. Kliknij utworzoną postać na liście, aby wejść do krypty. Jedno konto ma cztery miejsca. Wylogowanie przez Esc pozwala ponownie wybrać postać.
 
 ## Sterowanie
-WASD porusza postacią, mysz obraca kamerę, 1 wybiera miecz, 2 wybiera kulę ognia, a LPM atakuje wybraną bronią, Esc uwalnia kursor. Po śmierci N rozpoczyna nowe życie. Zdrowie zapisuje serwer. Tożsamość testową przechowuje klient w lokalnym pliku player.key. Lista online pokazuje imiona uczestników. Wygląd towarzysza i miecza jest zastępczy.
+WASD — ruch, mysz — obrót, 1 — miecz, 2 — kula ognia, LPM — atak, N — odrodzenie po śmierci. Esc otwiera menu. Rozgrywka na serwerze trwa przy otwartym menu. Głośność, czułość myszy, pole widzenia, pełny ekran i licznik FPS zapisują się lokalnie.
 
 Sprite grella pochodzi z arkusza Pawła „Nmn” Zarzyńskiego, Monster for 3d shooter – Sprite (CC0), OpenGameArt. Zastosowano wyciętą klatkę z przezroczystym tłem.

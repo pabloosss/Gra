@@ -40,9 +40,12 @@ var flash := 0.0
 var aim := Label.new()
 var fps := Label.new()
 var fps_timer := 0.0
-var panel := VBoxContainer.new()
+var panel := preload("res://crypt_menu.gd").new()
+var sensitivity := 0.003
 var address := LineEdit.new()
-var nickname := LineEdit.new()
+var sessions := {}
+const CLOAK_COLORS := ["897050", "983b4c", "42735b", "425e89"]
+var account := LineEdit.new()
 var status := Label.new()
 var hud := Label.new()
 var alive := false
@@ -109,28 +112,36 @@ func _ready():
 	add_child(fps)
 	fps.position = Vector2(16, 74)
 	personal_token = read_token()
-	add_child(panel)
-	panel.position = Vector2(32,32)
-	panel.custom_minimum_size.x = 340
-	var title := Label.new()
-	title.text = "POPIELNY TRAKT   /   Krypta"
-	panel.add_child(title)
-	panel.add_child(nickname)
-	nickname.placeholder_text = "Imię postaci"
-	panel.add_child(address)
-	address.text = "ws://localhost:9080"
-	for label in ["Graj i hostuj", "Dołącz"]:
-		var button := Button.new()
-		button.text = label
-		panel.add_child(button)
-		if label == "Dołącz": button.pressed.connect(join_game)
-		else: button.pressed.connect(host)
-	panel.add_child(status)
 	add_child(hud)
 	hud.position = Vector2(16,12)
-	multiplayer.connected_to_server.connect(func(): register.rpc_id(1,personal_token,nickname.text))
+	add_child(panel)
+	account.text = personal_token
+	panel.setup(account, address, status, join_game)
+	panel.create_requested.connect(func(n: String, c: int): create_character.rpc_id(1,n,c))
+	panel.enter_requested.connect(func(key: String): enter_world.rpc_id(1,key))
+	panel.preferences_changed.connect(apply_settings)
+	panel.resume_requested.connect(resume_game)
+	panel.logout_requested.connect(func(): reset_menu("Wylogowano."))
+	apply_settings()
+	multiplayer.connected_to_server.connect(func(): login.rpc_id(1,account.text.strip_edges()))
 	multiplayer.connection_failed.connect(func(): reset_menu("Nie udało się połączyć."))
 	multiplayer.server_disconnected.connect(func(): reset_menu("Serwer rozłączony."))
+
+func apply_settings():
+	var prefs := panel.prefs
+	camera.fov = prefs.get_value("game","fov",75)
+	sensitivity = 0.003 * float(prefs.get_value("game","sensitivity",100)) / 100.0
+	var volume := float(prefs.get_value("game","volume",100)) / 100.0
+	AudioServer.set_bus_mute(0, volume <= 0.0)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume,0.0001)))
+	fps.visible = prefs.get_value("game","fps",true)
+	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if prefs.get_value("game","fullscreen",false) else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != mode:
+		DisplayServer.window_set_mode(mode)
+
+func resume_game():
+	panel.hide()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if alive else Input.MOUSE_MODE_VISIBLE
 
 func read_token() -> String:
 	var path := "user://player.key"
@@ -141,6 +152,8 @@ func read_token() -> String:
 	return key
 
 func reset_menu(message:String):
+	if multiplayer.has_multiplayer_peer():
+		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
 	alive = false
 	equip(Weapon.SWORD)
@@ -153,7 +166,17 @@ func reset_menu(message:String):
 		destinations.erase(body)
 		body.queue_free()
 	figures.clear()
+	for projectile in shot_nodes.values():
+		projectile.queue_free()
+	shot_nodes.clear()
+	destinations.clear()
+	swing = 0
+	strike_pending = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	panel.signed_in = false
+	panel.roster.clear()
+	panel.in_session = false
+	panel.home()
 	panel.show()
 	status.text = message
 	hud.text = ""
@@ -167,9 +190,14 @@ func host():
 	multiplayer.multiplayer_peer = peer
 	lives.load(SAVE)
 	print("Krypta nasłuchuje na porcie ",PORT)
-	if not server_only: add_player(1,personal_token,nickname.text)
+
 
 func join_game():
+	var key := account.text.strip_edges()
+	if key.length() != 48 or not key.is_valid_hex_number(false):
+		status.text = "Klucz konta musi mieć 48 znaków szesnastkowych."
+		return
+	panel.save_value("address", address.text.strip_edges())
 	var peer := WebSocketMultiplayerPeer.new()
 	if peer.create_client(address.text.strip_edges()) != OK:
 		status.text = "Sprawdź adres ws:// lub wss://"
@@ -180,18 +208,89 @@ func join_game():
 
 
 @rpc("any_peer","reliable")
-func register(key:String, nick:String):
-	if multiplayer.is_server(): add_player(multiplayer.get_remote_sender_id(),key,nick)
-
-func add_player(id:int,key:String,nick:String):
-	if players.has(id) or key.length()!=48 or not key.is_valid_hex_number(false) or key in tokens.values():
+func login(key:String):
+	if not server_only: return
+	var id := multiplayer.get_remote_sender_id()
+	if sessions.has(id): return
+	if key.length() != 48 or not key.is_valid_hex_number(false):
+		login_failed.rpc_id(id,"Nieprawidłowy klucz konta.")
 		return
-	tokens[id] = key
-	var hp := int(lives.get_value(key,"hp",5))
-	players[id] = {"p":Vector2(0,5),"hp":hp,"name":nick.strip_edges().left(20) if not nick.strip_edges().is_empty() else "Wędrowiec","next":0,"cast":0,"hits":0}
+	var owner_key := "account_" + key.sha256_text()
+	if owner_key in sessions.values():
+		login_failed.rpc_id(id,"Konto jest już zalogowane.")
+		return
+	if lives.has_section(key) and not lives.has_section(owner_key):
+		var legacy_id := Crypto.new().generate_random_bytes(16).hex_encode()
+		lives.set_value(legacy_id,"hp",lives.get_value(key,"hp",5))
+		lives.set_value(owner_key,"roster",[{"id":legacy_id,"name":"Wędrowiec","cloak":0}])
+		if lives.save(SAVE) != OK:
+			lives.erase_section(legacy_id)
+			lives.erase_section(owner_key)
+			login_failed.rpc_id(id,"Błąd zapisu na serwerze.")
+			return
+	sessions[id] = owner_key
+	send_roster(id)
+
+func send_roster(id:int):
+	receive_roster.rpc_id(id,lives.get_value(sessions[id],"roster",[]))
+
+@rpc("authority","reliable")
+func login_failed(message:String):
+	reset_menu(message)
+
+@rpc("authority","reliable")
+func receive_roster(list:Array):
+	panel.roster = list
+	panel.signed_in = true
+	panel.home()
+	panel.show()
+	status.text = ""
+	hud.text = ""
+
+@rpc("authority","reliable")
+func show_error(message:String):
+	status.text = message
+
+@rpc("any_peer","reliable")
+func create_character(character_name:String, cloak:int):
+	var id := multiplayer.get_remote_sender_id()
+	if not server_only or not sessions.has(id) or players.has(id): return
+	var list: Array = lives.get_value(sessions[id],"roster",[])
+	var clean := character_name.strip_edges()
+	if list.size() >= 4 or clean.length() < 2 or clean.length() > 20 or cloak < 0 or cloak >= CLOAK_COLORS.size() or not clean.is_valid_filename():
+		show_error.rpc_id(id,"Sprawdź imię i liczbę wolnych miejsc.")
+		return
+	for entry in list:
+		if clean.nocasecmp_to(entry.name) == 0:
+			show_error.rpc_id(id,"Masz już postać o tym imieniu.")
+			return
+	var updated := list.duplicate()
+	updated.append({"id":Crypto.new().generate_random_bytes(16).hex_encode(),"name":clean,"cloak":cloak})
+	lives.set_value(sessions[id],"roster",updated)
+	if lives.save(SAVE) != OK:
+		lives.set_value(sessions[id],"roster",list)
+		show_error.rpc_id(id,"Błąd zapisu postaci na serwerze.")
+		return
+	send_roster(id)
+
+@rpc("any_peer","reliable")
+func enter_world(character_id:String):
+	var id := multiplayer.get_remote_sender_id()
+	if not server_only or not sessions.has(id) or players.has(id): return
+	for entry in lives.get_value(sessions[id],"roster",[]):
+		if entry.id == character_id:
+			add_player(id,entry)
+			return
+	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
+
+func add_player(id:int,entry:Dictionary):
+	tokens[id] = entry.id
+	var hp := int(lives.get_value(entry.id,"hp",5))
+	players[id] = {"p":Vector2(0,5),"hp":hp,"name":entry.name,"cloak":entry.cloak,"next":0,"cast":0,"hits":0}
 	inputs[id] = Vector2.ZERO
 
 func remove_player(id:int):
+	sessions.erase(id)
 	players.erase(id)
 	tokens.erase(id)
 	inputs.erase(id)
@@ -257,14 +356,25 @@ func equip(slot: Weapon):
 	slot_label.text = "1 • Miecz" if slot == Weapon.SWORD else "2 • Kula ognia"
 
 func _input(event):
-	if not alive: return
+	if server_only: return
+	if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed and not event.echo:
+		if panel.visible and panel.settings_open:
+			panel.home()
+		elif panel.in_session:
+			if panel.visible: resume_game()
+			else:
+				panel.home()
+				panel.show()
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_viewport().set_input_as_handled()
+		return
+	if panel.visible or not alive: return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1: equip(Weapon.SWORD)
 		if event.keycode == KEY_2: equip(Weapon.FIREBALL)
-	if event is InputEventKey and event.keycode==KEY_ESCAPE: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		yaw-=event.relative.x*0.003
-		pitch=clampf(pitch-event.relative.y*0.003,-1.2,1.2)
+		yaw-=event.relative.x*sensitivity
+		pitch=clampf(pitch-event.relative.y*sensitivity,-1.2,1.2)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		if equipped == Weapon.FIREBALL:
@@ -283,6 +393,7 @@ func _physics_process(dt):
 	elapsed-=STEP
 	if alive:
 		var direction := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).limit_length().rotated(-yaw)
+		if panel.visible: direction = Vector2.ZERO
 		if multiplayer.is_server(): inputs[1]=direction
 		else: move.rpc_id(1,direction)
 	if not multiplayer.is_server(): return
@@ -305,13 +416,16 @@ func _physics_process(dt):
 	if health<=0 and tick%240==0: health=5; monster=Vector2(0,-4)
 	for id in players:
 		if id==1: draw_state(players,monster,health,shots)
-		else: draw_state.rpc_id(id,players,monster,health,shots)
+		elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
+			draw_state.rpc_id(id,players,monster,health,shots)
 
 @rpc("authority","unreliable_ordered")
 func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 	var me:int=multiplayer.get_unique_id()
 	if not state.has(me): return
-	panel.hide()
+	if not panel.in_session:
+		panel.in_session = true
+		panel.hide()
 	var p:Dictionary=state[me]
 	if not alive and p.hp>0:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -353,7 +467,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 		names.append(str(state[id].name))
 		if id==me: continue
 		if not figures.has(id):
-			var body:=box(Vector3(0.55,1.6,0.45),Vector3.ZERO,Color("897050"))
+			var body:=box(Vector3(0.55,1.6,0.45),Vector3.ZERO,Color(CLOAK_COLORS[state[id].cloak]))
 			figures[id]=body
 			make_plate(body,Color("#69ab8c"))
 		destinations[figures[id]]=Vector3(state[id].p.x,0.8,state[id].p.y)
@@ -365,7 +479,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary):
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
-		if Input.is_key_pressed(KEY_N):
+		if not panel.visible and Input.is_key_pressed(KEY_N):
 			if me==1: new_life(1)
 			else: rebirth.rpc_id(1)
 
