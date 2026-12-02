@@ -139,7 +139,7 @@ func _ready():
 	account.text = personal_token
 	panel.setup(account, address, status, join_game)
 	panel.create_requested.connect(func(n: String, c: int): create_character.rpc_id(1,n,c))
-	panel.enter_requested.connect(func(key: String): enter_world.rpc_id(1,key))
+	panel.enter_requested.connect(request_entry)
 	panel.preferences_changed.connect(apply_settings)
 	panel.item_requested.connect(func(item: String): use_item.rpc_id(1,item))
 	panel.resume_requested.connect(resume_game)
@@ -283,6 +283,14 @@ func login(key:String):
 	sessions[id] = owner_key
 	send_roster(id)
 
+func request_entry(character_id: String):
+	if not panel.signed_in or panel.in_session or connect_deadline > 0: return
+	connect_deadline = Time.get_ticks_msec() + 8000
+	panel.hide()
+	hud.text = "Wchodzenie do krypty…"
+	if rpc_id(1,"enter_world",character_id) != OK:
+		reset_menu("Utracono połączenie. Zaloguj się ponownie.")
+
 func send_roster(id:int):
 	receive_roster.rpc_id(id,lives.get_value(sessions[id],"roster",[]))
 
@@ -302,6 +310,10 @@ func receive_roster(list:Array):
 
 @rpc("authority","reliable")
 func show_error(message:String):
+	if panel.signed_in and not panel.in_session:
+		connect_deadline = 0
+		panel.show()
+		hud.text = ""
 	status.text = message
 
 @rpc("any_peer","reliable")
@@ -333,6 +345,7 @@ func enter_world(character_id:String):
 	for entry in lives.get_value(sessions[id],"roster",[]):
 		if entry.id == character_id:
 			add_player(id,entry)
+			draw_state.rpc_id(id,players,monster,health,shots,"idle",drops)
 			return
 	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
 
@@ -637,11 +650,12 @@ func _physics_process(dt):
 			draw_state.rpc_id(id,players,monster,health,shots,motion,drops)
 
 @rpc("authority","unreliable_ordered")
-func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,motion:String,visible_drops:Dictionary):
+func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,motion:String,visible_drops:Dictionary = {}):
 	var me:int=multiplayer.get_unique_id()
 	if not state.has(me): return
 	sync_drops(visible_drops)
 	if not panel.in_session:
+		connect_deadline = 0
 		panel.in_session = true
 		panel.hide()
 	var p:Dictionary=state[me]
