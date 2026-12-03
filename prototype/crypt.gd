@@ -388,6 +388,7 @@ func add_player(id:int,entry:Dictionary):
 	p.rest_until = 0
 	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
 	p.chest_claimed = lives.get_value(entry.id,"chest_claimed",[])
+	p.ring = lives.get_value(entry.id,"ring","")
 	p.head = lives.get_value(entry.id,"head","")
 	p.legs = lives.get_value(entry.id,"legs","")
 	p.owned = lives.get_value(entry.id,"owned",[p.charm] if p.charm in ["power","magic"] else [])
@@ -437,7 +438,7 @@ func apply_item(id: int, item: String):
 	save_gear(id)
 
 func save_gear(id: int):
-	for key in ["chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","bag"]:
+	for key in ["chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 	lives.save(SAVE)
 
@@ -481,7 +482,7 @@ func attack(id:int,angle:float):
 	if health <= 0: return
 	var delta:Vector2 = monster-players[id].p
 	if delta.length() <= 4.0 and (delta.length() < 0.7 or Vector2(-sin(angle),-cos(angle)).dot(delta.normalized()) > 0.25):
-		deal_damage(id, players[id].strength + int(players[id].charm == "power"))
+		deal_damage(id, Economy.sword_damage(players[id]))
 
 func deal_damage(id:int, damage:int):
 	var dealt := mini(health, damage)
@@ -693,14 +694,16 @@ func _physics_process(dt):
 	for id in players:
 		var p:Dictionary=players[id]
 		if p.hp<=0: continue
-		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + 1)
+		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + 1 + int(p.ring == "well_ring"))
 		var running: bool = p.sprint and inputs[id] != Vector2.ZERO and p.stamina >= 0.25
 		if running:
 			p.stamina -= 0.20 if p.legs == "pants" else 0.25
 			p.rest_until = tick + 20
 		elif tick >= p.rest_until and (not p.sprint or inputs[id] == Vector2.ZERO):
 			p.stamina = minf(20.0, p.stamina + 0.15)
-		p.p=(p.p+inputs[id]*STEP*(6.0 if running else 4.0)).clamp(Vector2(-6.6,-7.6),Vector2(6.6,7.6))
+		var speed := 4.0
+		if running: speed = 6.9 if p.legs == "runner_legs" else 6.0
+		p.p=(p.p+inputs[id]*STEP*speed).clamp(Vector2(-6.6,-7.6),Vector2(6.6,7.6))
 		var dist:float=p.p.distance_to(monster)
 		if dist <= NOTICE_RADIUS and dist < closest: closest=dist; target=id
 	if players.has(pursued_id) and players[pursued_id].hp > 0:

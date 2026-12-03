@@ -1,8 +1,8 @@
 extends RefCounted
 
 const SIZE := 16
-const SLOTS := {"helm":"head", "pants":"legs", "power":"charm", "magic":"charm"}
-const NAMES := {"head":"Głowa", "legs":"Nogi", "charm":"Amulet"}
+const SLOTS := {"seer_mask":"head","runner_legs":"legs","ember_ring":"ring","iron_ring":"ring","well_ring":"ring","helm":"head", "pants":"legs", "power":"charm", "magic":"charm"}
+const NAMES := {"head":"Głowa", "legs":"Nogi", "charm":"Amulet","ring":"Pierścień"}
 
 static func bag_key(i: int) -> String:
 	return "bag" + str(i)

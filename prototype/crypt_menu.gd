@@ -32,6 +32,10 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	theme = CryptTheme.new()
 	color = Color("#120f16df")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var backdrop := preload("res://login_backdrop.gd").new()
+	add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lobby.visibility_changed.connect(func(): backdrop.visible = lobby.visible)
 	var center := CenterContainer.new()
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -257,7 +261,12 @@ func inventory(shop := false, stats := false, chest := false):
 		goods.columns = 2 if chest_open else 3
 		goods.add_theme_constant_override("h_separation",24)
 		goods.add_theme_constant_override("v_separation",6)
-		page.add_child(goods)
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(480,240)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.follow_focus = true
+		page.add_child(scroll)
+		scroll.add_child(goods)
 		caption(goods,"Przedmiot")
 		if not chest_open: caption(goods,"Cena")
 		caption(goods,"Odbiór" if chest_open else "Zakup")
@@ -365,7 +374,7 @@ func update_inventory(p: Dictionary):
 		for key in stat_values:
 			var amount: int = 20 if key=="stamina" else p[key]
 			stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]
-		inventory_text.text = "Obrażenia z wyposażeniem    ·    Miecz %d    ·    Kula ognia %d" % [p.strength+int(p.charm=="power"),Economy.spell_damage(p)]
+		inventory_text.text = "Obrażenia z wyposażeniem    ·    Miecz %d    ·    Kula ognia %d" % [Economy.sword_damage(p),Economy.spell_damage(p)]
 		return
 	inventory_text.text = "Przeciągnij przedmiot na slot lub do plecaka. Miksturę wypij podwójnym kliknięciem."
 	if last_model != p.model:
