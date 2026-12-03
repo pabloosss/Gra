@@ -64,6 +64,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	reveal.toggled.connect(func(on): account.secret = not on)
 	lobby.add_child(reveal)
 	action(lobby, "Zaloguj się", "join", join)
+	action(lobby, "Zwiedź Popielny Trakt", "play", func(): get_tree().change_scene_to_file("res://popielny_trakt.tscn"))
 	stack.add_child(page)
 	feedback = status
 	stack.add_child(status)
