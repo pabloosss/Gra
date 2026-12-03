@@ -5,11 +5,13 @@ const Bag := preload("res://backpack.gd")
 const PORT := 9080
 const STEP := 0.05
 const SAVE := "user://crypt_lives.cfg"
+const WORLD_START := Vector2(0,20)
+var walkers := {}
 var players := {}
 var inputs := {}
 var tokens := {}
 var lives := ConfigFile.new()
-var monster := Vector2(0, -4)
+var monster := Vector2(-5,-33)
 var health := 5
 var zombie := false
 var rat := false
@@ -82,6 +84,7 @@ var endpoint := ""
 func _ready():
 	server_only = "--server" in OS.get_cmdline_user_args()
 	multiplayer.peer_disconnected.connect(remove_player)
+	load_world()
 	if server_only:
 		local_server = "--local" in OS.get_cmdline_user_args()
 		Engine.max_fps = 60
@@ -306,7 +309,7 @@ func request_entry(character_id: String):
 	if not panel.signed_in or panel.in_session or connect_deadline > 0: return
 	connect_deadline = Time.get_ticks_msec() + 8000
 	panel.hide()
-	hud.text = "Wchodzenie do krypty…"
+	hud.text = "Wchodzenie na Trakt…"
 	if rpc_id(1,"enter_world",character_id) != OK:
 		reset_menu("Utracono połączenie. Zaloguj się ponownie.")
 
@@ -376,9 +379,19 @@ func enter_world(character_id:String):
 	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
 
 func add_player(id:int,entry:Dictionary):
+	var walker := CharacterBody3D.new()
+	walker.collision_layer = 0
+	var collider := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.35
+	shape.height = 1.8
+	collider.shape = shape
+	walker.add_child(collider)
+	add_child(walker)
+	walkers[id] = walker
 	tokens[id] = entry.id
 	var hp := int(lives.get_value(entry.id,"hp",5))
-	players[id] = {"p":Vector2(0,5),"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
+	players[id] = {"p":WORLD_START,"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
 	var p: Dictionary = players[id]
 	for key in ["gold","strength","spell_power","max_hp","max_mana"]:
 		var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6}
@@ -459,6 +472,9 @@ func leave_world(id:int):
 	if pursued_id == id: pursued_id = 0
 	for key in shots.keys():
 		if shots[key].owner == id: shots.erase(key)
+	if walkers.has(id):
+		walkers[id].queue_free()
+		walkers.erase(id)
 	players.erase(id)
 	tokens.erase(id)
 	inputs.erase(id)
@@ -587,7 +603,7 @@ func advance_shots():
 		if health > 0 and nearest.distance_squared_to(center) <= 0.85*0.85:
 			deal_damage(shot.owner,shot.damage)
 			shots.erase(key)
-		elif absf(end.x)>6.9 or absf(end.z)>7.9 or end.y<0 or end.y>4:
+		elif absf(end.x)>54 or end.z < -126 or end.z > 32 or end.y<0 or end.y>4:
 			shots.erase(key)
 		else:
 			shot.p = end
@@ -617,7 +633,7 @@ func activate_station(id: int):
 		zombie = i == 1
 		rat = i == 2
 		health = (3 if rat else 9 if zombie else 5)
-		monster = Vector2(0,-4)
+		monster = Vector2(-5,-33)
 		pursued_id = 0
 		hurt_until = 0
 		attack_until = 0
@@ -703,7 +719,12 @@ func _physics_process(dt):
 			p.stamina = minf(20.0, p.stamina + 0.15)
 		var speed := 4.0
 		if running: speed = 6.9 if p.legs == "runner_legs" else 6.0
-		p.p=(p.p+inputs[id]*STEP*speed).clamp(Vector2(-6.6,-7.6),Vector2(6.6,7.6))
+		var walker: CharacterBody3D = walkers[id]
+		walker.position = Vector3(p.p.x,1.0,p.p.y)
+		var step: Vector2 = inputs[id]*STEP*speed
+		walker.move_and_collide(Vector3(step.x,0,0))
+		walker.move_and_collide(Vector3(0,0,step.y))
+		p.p = Vector2(walker.position.x,walker.position.z)
 		var dist:float=p.p.distance_to(monster)
 		if dist <= NOTICE_RADIUS and dist < closest: closest=dist; target=id
 	if players.has(pursued_id) and players[pursued_id].hp > 0:
@@ -728,7 +749,7 @@ func _physics_process(dt):
 	collect_drops()
 	if tick < attack_until: motion = "attack"
 	if tick < hurt_until: motion = "hurt"
-	if health<=0 and tick%240==0: health=(3 if rat else 9 if zombie else 5); monster=Vector2(0,-4)
+	if health<=0 and tick%240==0: health=(3 if rat else 9 if zombie else 5); monster=Vector2(-5,-33)
 	for id in players:
 		if id==1: draw_state(players,monster,health,shots,motion,drops,zombie,rat)
 		elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -827,7 +848,7 @@ func new_life(id:int):
 		players[id].hp=players[id].max_hp
 		players[id].mana=players[id].max_mana
 		players[id].stamina=20.0
-		players[id].p=Vector2(0,5)
+		players[id].p=WORLD_START
 		save_gear(id)
 
 func _process(dt):
@@ -889,38 +910,12 @@ func box(size:Vector3,pos:Vector3,color:Color) -> MeshInstance3D:
 	add_child(mesh)
 	return mesh
 
+func load_world():
+	var world := preload("res://popielny_trakt.tscn").instantiate()
+	world.get_node("Wedrowiec").free()
+	add_child(world)
+
 func build_room():
-	box(Vector3(14,0.25,16),Vector3(0,-0.125,0),Color("645951"))
-	var walls := MultiMeshInstance3D.new()
-	var batch := MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.use_colors = true
-	var brick := BoxMesh.new()
-	brick.size = Vector3.ONE
-	var stone := StandardMaterial3D.new()
-	stone.vertex_color_use_as_albedo = true
-	brick.material = stone
-	batch.mesh = brick
-	batch.instance_count = 160
-	var index := 0
-	for row in range(5):
-		for n in range(8):
-			for side in [-1,1]:
-				var shade:=Color("625862").darkened(float((row+n)%3)*0.07)
-				for transform3d in [Transform3D(Basis.from_scale(Vector3(0.4,0.77,1.98)),Vector3(side*7,row*0.8+0.4,n*2-7)),Transform3D(Basis.from_scale(Vector3(1.74,0.77,0.4)),Vector3(n*1.75-6.125,row*0.8+0.4,side*8))]:
-					batch.set_instance_transform(index,transform3d)
-					batch.set_instance_color(index,shade)
-					index+=1
-	walls.multimesh=batch
-	add_child(walls)
-	for z in [-5,0,5]:
-		for side in [-1,1]:
-			var light:=OmniLight3D.new()
-			light.position=Vector3(side*5.8,2,z)
-			light.light_color=Color("ffb16b")
-			light.omni_range=10
-			add_child(light)
-			box(Vector3(0.16,0.4,0.16),light.position,Color("ffca77"))
 	var frames := SpriteFrames.new()
 	var sheets := {
 		"idle": preload("res://art/enemies/skeleton/Idle/Sword/Skeleton_Default_Idle_Sword.png"),

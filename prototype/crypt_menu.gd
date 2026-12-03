@@ -64,7 +64,6 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	reveal.toggled.connect(func(on): account.secret = not on)
 	lobby.add_child(reveal)
 	action(lobby, "Zaloguj się", "join", join)
-	action(lobby, "Zwiedź Popielny Trakt", "play", func(): get_tree().change_scene_to_file("res://popielny_trakt.tscn"))
 	stack.add_child(page)
 	feedback = status
 	stack.add_child(status)
@@ -91,7 +90,7 @@ func home():
 	inventory_open = false
 	clear_page()
 	settings_open = false
-	heading.text = "Krypta" if in_session else "Popielny Trakt"
+	heading.text = "Popielny Trakt"
 	lobby.visible = not in_session and not signed_in
 	if in_session:
 		action(page, "Wróć do gry", "play", func(): resume_requested.emit())
@@ -124,7 +123,7 @@ func character_selection():
 	var portrait := preview(detail,235)
 	var summary := Label.new()
 	detail.add_child(summary)
-	var enter := action(detail,"Wejdź do krypty","play",func(): enter_requested.emit(selected_id))
+	var enter := action(detail,"Wejdź na Trakt","play",func(): enter_requested.emit(selected_id))
 	var group := ButtonGroup.new()
 	var chosen: Button
 	for entry in roster:
