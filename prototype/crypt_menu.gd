@@ -212,6 +212,7 @@ func preview(parent: Control = page, width := 280) -> Callable:
 const Economy := preload("res://economy.gd")
 var offers := {}
 var shop_open := false
+var chest_open := false
 const Bag := preload("res://backpack.gd")
 const Cell := preload("res://item_cell.gd")
 var cells := {}
@@ -233,7 +234,8 @@ func caption(parent: Control, value: String):
 	parent.add_child(label)
 
 
-func inventory(shop := false, stats := false):
+func inventory(shop := false, stats := false, chest := false):
+	chest_open = chest and shop
 	stats_open = stats and not shop
 	stat_values.clear()
 	shop_open = shop
@@ -244,7 +246,7 @@ func inventory(shop := false, stats := false):
 	inventory_open = true
 	settings_open = false
 	lobby.hide()
-	heading.text = "Sklep" if shop else "Statystyki i rozwój" if stats_open else "Ekwipunek"
+	heading.text = "Skrzynia areny" if chest_open else "Sklep" if shop else "Statystyki i rozwój" if stats_open else "Ekwipunek"
 	character_stats = Label.new()
 	page.add_child(character_stats)
 	page.add_child(HSeparator.new())
@@ -252,12 +254,35 @@ func inventory(shop := false, stats := false):
 	page.add_child(inventory_text)
 	if shop:
 		var goods := GridContainer.new()
-		goods.columns = 2
-		goods.add_theme_constant_override("v_separation",7)
+		goods.columns = 2 if chest_open else 3
+		goods.add_theme_constant_override("h_separation",24)
+		goods.add_theme_constant_override("v_separation",6)
 		page.add_child(goods)
+		caption(goods,"Przedmiot")
+		if not chest_open: caption(goods,"Cena")
+		caption(goods,"Odbiór" if chest_open else "Zakup")
 		for key in Economy.STORE_ITEMS:
-			add_offer(key,goods)
-			caption(goods,Economy.DETAILS[key])
+			var row := HBoxContainer.new()
+			goods.add_child(row)
+			var image := TextureRect.new()
+			image.texture = load("res://art/shop/%s.png" % key)
+			image.custom_minimum_size = Vector2(32,32)
+			image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			row.add_child(image)
+			caption(row,Economy.LABELS[key])
+			row.tooltip_text = Economy.item_tip(key)
+			for child in row.get_children(): child.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if not chest_open: caption(goods,"%d złota" % Economy.PRICES[key])
+			var button := Button.new()
+			goods.add_child(button)
+			button.custom_minimum_size.x = 130
+			button.disabled = true
+			button.text = "Odbierz" if chest_open else "Kup"
+			button.tooltip_text = row.tooltip_text
+			button.pressed.connect(func(): item_requested.emit(("take/" if chest_open else "buy/") + key))
+			offers[key] = button
 		action(page,"Postać i ekwipunek","back",inventory.bind(false))
 		action(page,"Wróć do gry","back",func(): resume_requested.emit())
 		return
@@ -318,13 +343,8 @@ func portrait_drop(_position: Vector2, data: Variant):
 
 func add_offer(key: String, container: Control = null):
 	var button := Button.new()
-	if key in Economy.STORE_ITEMS:
-		button.icon = load("res://art/shop/%s.png" % key)
-	if key in Economy.ATTRIBUTES:
-		var gain := 2 if key in ["max_hp","max_mana"] else 1
-		button.text = "+%d   ·   %d złota" % [gain,Economy.PRICES[key]]
-	else:
-		button.text = "%s    ·    %d złota" % [Economy.LABELS[key],Economy.PRICES[key]]
+	var gain := 2 if key in ["max_hp","max_mana"] else 1
+	button.text = "+%d   ·   %d złota" % [gain,Economy.PRICES[key]]
 	button.tooltip_text = Economy.DETAILS[key]
 	button.pressed.connect(func(): item_requested.emit("buy/" + key))
 	(container if container else page).add_child(button)
@@ -333,11 +353,15 @@ func add_offer(key: String, container: Control = null):
 func update_inventory(p: Dictionary):
 	if not inventory_open: return
 	character_stats.text = "%s     ·     %d złota" % [p.name,p.gold]
-	for key in offers: offers[key].disabled = not Economy.available(p,key)
 	if shop_open:
-		inventory_text.text = "Mikstury w plecaku: %d" % p.potions
+		inventory_text.text = "Każda postać może odebrać po jednej sztuce." if chest_open else "Mikstury w plecaku: %d" % p.potions
+		for key in offers:
+			var status := Economy.item_status(p,key,chest_open)
+			offers[key].disabled = not status.is_empty()
+			offers[key].text = status if not status.is_empty() else ("Odbierz" if chest_open else "Kup")
 		return
 	if stats_open:
+		for key in offers: offers[key].disabled = not Economy.available(p,key)
 		for key in stat_values:
 			var amount: int = 20 if key=="stamina" else p[key]
 			stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]

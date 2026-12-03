@@ -387,6 +387,7 @@ func add_player(id:int,entry:Dictionary):
 	p.sprint = false
 	p.rest_until = 0
 	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
+	p.chest_claimed = lives.get_value(entry.id,"chest_claimed",[])
 	p.head = lives.get_value(entry.id,"head","")
 	p.legs = lives.get_value(entry.id,"legs","")
 	p.owned = lives.get_value(entry.id,"owned",[p.charm] if p.charm in ["power","magic"] else [])
@@ -405,15 +406,17 @@ func apply_item(id: int, item: String):
 		if fields.size()==5 and Bag.transfer(p,fields[1],fields[2],fields[3],fields[4]):
 			save_gear(id)
 		return
-	if item.begins_with("buy/"):
-		var product := item.trim_prefix("buy/")
-		if product in Economy.STORE_ITEMS and Economy.SHOP.distance_to(p.p) > 2.0: return
-		if not Economy.available(p, product): return
-		if product in Economy.STORE_ITEMS and (product != "potion" or p.potions == 0):
-			var space := Bag.first_free(p.bag)
-			if space.is_empty(): return
-			p.bag[space] = product
-		p.gold -= Economy.PRICES[product]
+	var chest := item.begins_with("take/")
+	if chest or item.begins_with("buy/"):
+		var product := item.substr(item.find("/") + 1)
+		if product in Economy.STORE_ITEMS:
+			var station := Economy.CHEST if chest else Economy.SHOP
+			if station.distance_to(p.p) > Economy.REACH or Economy.item_status(p,product,chest) != "": return
+			if product != "potion" or p.potions == 0:
+				p.bag[Bag.first_free(p.bag)] = product
+		elif chest or not Economy.available(p,product): return
+		if chest: p.chest_claimed = p.chest_claimed + [product]
+		else: p.gold -= Economy.PRICES[product]
 		match product:
 			"strength": p.strength += 1
 			"spell_power": p.spell_power += 1
@@ -434,7 +437,7 @@ func apply_item(id: int, item: String):
 	save_gear(id)
 
 func save_gear(id: int):
-	for key in ["charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","bag"]:
+	for key in ["chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 	lives.save(SAVE)
 
@@ -645,8 +648,10 @@ func _input(event):
 	if panel.visible or not alive: return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
-			if Economy.SHOP.distance_to(Vector2(camera.position.x,camera.position.z)) <= 2.0:
-				panel.inventory(true)
+			var location := Vector2(camera.position.x,camera.position.z)
+			var at_chest := Economy.CHEST.distance_to(location) <= Economy.REACH
+			if at_chest or Economy.SHOP.distance_to(location) <= Economy.REACH:
+				panel.inventory(true,false,at_chest)
 				panel.show()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				return
@@ -954,6 +959,18 @@ func build_room():
 	sign.pixel_size = 0.006
 	sign.position = counter+Vector3.UP*1.1
 	add_child(sign)
+	var chest := Vector3(Economy.CHEST.x,0.34,Economy.CHEST.y)
+	box(Vector3(1.45,0.68,0.82),chest,Color("#70472f"))
+	box(Vector3(1.51,0.18,0.87),chest+Vector3.UP*0.36,Color("#a36f40"))
+	for x in [-0.48,0.48]:
+		box(Vector3(0.10,0.82,0.89),chest+Vector3(x,0.06,0),Color("#49474a"))
+	box(Vector3(0.17,0.20,0.08),chest+Vector3(0,0.20,0.44),Color("#d4ae60"))
+	var chest_sign := Label3D.new()
+	chest_sign.text = "[E] Skrzynia areny"
+	chest_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	chest_sign.pixel_size = 0.005
+	chest_sign.position = chest+Vector3.UP*1.1
+	add_child(chest_sign)
 	foe.sprite_frames = frames
 	foe.play("idle")
 	foe.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y

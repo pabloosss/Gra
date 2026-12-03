@@ -23,8 +23,7 @@ func show_item(value: String, quantity: int):
 	count = quantity
 	icon = null if item.is_empty() else load("res://art/shop/%s.png" % item)
 	text = str(count) if item == "potion" else ""
-	tooltip_text = Economy.LABELS.get(item, Bag.NAMES.get(key,"Wolne pole"))
-	if item == "potion": tooltip_text += " · Kliknij dwukrotnie, aby wypić"
+	tooltip_text = Bag.NAMES.get(key,"Wolne pole") if item.is_empty() else Economy.item_tip(item)
 
 func _gui_input(event):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.double_click and item == "potion":
