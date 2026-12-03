@@ -1,5 +1,6 @@
 extends ColorRect
 
+signal switch_requested
 signal item_requested(item: String)
 var inventory_open := false
 var character_stats: Label
@@ -10,6 +11,11 @@ signal preferences_changed
 signal create_requested(character_name: String, model: int)
 signal enter_requested(character_id: String)
 const People := preload("res://people.gd")
+const CryptTheme := preload("res://crypt_theme.gd")
+var selected_id := ""
+var creating := false
+var stats_open := false
+var stat_values := {}
 var signed_in := false
 var roster: Array = []
 var feedback: Label
@@ -23,6 +29,7 @@ const PATH := "user://settings.cfg"
 
 func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	prefs.load(PATH)
+	theme = CryptTheme.new()
 	color = Color("#120f16df")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
@@ -30,25 +37,20 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var card := PanelContainer.new()
 	center.add_child(card)
-	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color("#211b20")
-	frame.border_color = Color("#856341")
-	frame.set_border_width_all(2)
-	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
-		frame.set_content_margin(side, 20)
-	card.add_theme_stylebox_override("panel", frame)
 	var stack := VBoxContainer.new()
 	card.add_child(stack)
-	stack.custom_minimum_size.x = 330
+	stack.custom_minimum_size.x = 400
 	stack.add_theme_constant_override("separation", 8)
 	stack.add_child(heading)
 	heading.add_theme_font_size_override("font_size", 29)
-	heading.modulate = Color("#edcd94")
+	heading.modulate = CryptTheme.GOLD
 	stack.add_child(HSeparator.new())
 	stack.add_child(lobby)
+	caption(lobby,"Serwer")
 	lobby.add_child(address)
 	address.text = prefs.get_value("game", "address", "ws://localhost:9080")
 	address.placeholder_text = "Adres wspólnego serwera"
+	caption(lobby,"Klucz konta")
 	lobby.add_child(account)
 	account.secret = true
 	account.max_length = 48
@@ -63,11 +65,12 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	stack.add_child(status)
 	home()
 
-func action(parent: Control, caption: String, icon_name: String, callback: Callable):
+func action(parent: Control, caption: String, icon_name: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.icon = load("res://art/menu/%s.png" % icon_name)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
@@ -78,6 +81,8 @@ func clear_page():
 		item.queue_free()
 
 func home():
+	creating = false
+	stats_open = false
 	inventory_open = false
 	clear_page()
 	settings_open = false
@@ -85,50 +90,93 @@ func home():
 	lobby.visible = not in_session and not signed_in
 	if in_session:
 		action(page, "Wróć do gry", "play", func(): resume_requested.emit())
-		action(page, "Postać i ekwipunek", "settings", inventory)
+		action(page, "Ekwipunek", "settings", inventory)
+		action(page, "Statystyki i rozwój", "settings", inventory.bind(false,true))
+		action(page, "Zmień postać", "back", func(): switch_requested.emit())
 	elif signed_in:
 		heading.text = "Twoje postacie"
 		if roster.is_empty():
-			var empty := Label.new()
-			empty.text = "Stwórz pierwszą postać, aby wejść do krypty."
-			page.add_child(empty)
+			caption(page,"Nie masz jeszcze postaci w tej krypcie.")
+			action(page, "Stwórz pierwszą postać", "join", creator)
 		else:
-			var chooser := OptionButton.new()
-			for entry in roster:
-				chooser.add_item(entry.name)
-			page.add_child(chooser)
-			var show_model := preview()
-			var update := func(i: int): show_model.call(People.index(roster[i]))
-			chooser.item_selected.connect(update)
-			update.call(0)
-			action(page, "Wejdź do krypty", "play", func(): enter_requested.emit(roster[chooser.selected].id))
-		if roster.size() < 4:
-			action(page, "Stwórz postać", "join", creator)
-	action(page, "Ustawienia", "settings", settings)
-	if signed_in:
-		action(page, "Wyloguj", "back", func(): logout_requested.emit())
-	action(page, "Wyjdź z gry", "exit", func(): get_tree().quit())
+			character_selection()
+	var footer := HBoxContainer.new()
+	page.add_child(footer)
+	action(footer, "Ustawienia", "settings", settings)
+	if signed_in: action(footer, "Wyloguj", "back", func(): logout_requested.emit())
+	action(footer, "Wyjdź z gry", "exit", func(): get_tree().quit())
+
+func character_selection():
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation",24)
+	page.add_child(columns)
+	var list := VBoxContainer.new()
+	list.custom_minimum_size.x = 225
+	columns.add_child(list)
+	caption(list,"Bohaterowie   %d / 4" % roster.size())
+	var detail := VBoxContainer.new()
+	columns.add_child(detail)
+	var portrait := preview(detail,235)
+	var summary := Label.new()
+	detail.add_child(summary)
+	var enter := action(detail,"Wejdź do krypty","play",func(): enter_requested.emit(selected_id))
+	var group := ButtonGroup.new()
+	var chosen: Button
+	for entry in roster:
+		var button := Button.new()
+		button.text = entry.name
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.toggle_mode = true
+		button.button_group = group
+		list.add_child(button)
+		button.pressed.connect(func():
+			selected_id = entry.id
+			summary.text = "%s   ·   %d/%d HP   ·   %d złota" % [entry.name,entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0)]
+			portrait.call(People.index(entry))
+			enter.tooltip_text = "Wejdź jako %s" % entry.name)
+		if chosen == null or entry.id == selected_id: chosen = button
+	chosen.button_pressed = true
+	chosen.pressed.emit()
+	if roster.size() < 4: action(list,"Nowa postać","join",creator)
 
 func creator():
 	clear_page()
+	creating = true
 	feedback.text = ""
 	heading.text = "Nowa postać"
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation",24)
+	page.add_child(columns)
+	var form := VBoxContainer.new()
+	form.custom_minimum_size.x = 195
+	columns.add_child(form)
+	caption(form,"Imię postaci")
 	var edit := LineEdit.new()
-	edit.placeholder_text = "Imię postaci (2–20 znaków)"
+	edit.placeholder_text = "2–20 znaków"
 	edit.max_length = 20
-	page.add_child(edit)
-	var label := Label.new()
-	label.text = "Sylwetka · model · wariant"
-	page.add_child(label)
-	var models := OptionButton.new()
-	for i in People.COUNT: models.add_item(People.caption(i))
-	page.add_child(models)
-	var show_model := preview()
-	models.item_selected.connect(show_model)
-	show_model.call(0)
-	action(page, "Utwórz postać", "play", func(): create_requested.emit(edit.text, models.selected))
-	action(page, "Wstecz", "back", home)
+	form.add_child(edit)
+	var body := choice(form,"Sylwetka",People.LABELS)
+	var model := choice(form,"Model",["Męski","Żeński"])
+	var variant := choice(form,"Wariant",["A","B","C"])
+	var detail := VBoxContainer.new()
+	columns.add_child(detail)
+	var show_model := preview(detail,245)
+	var index_for := func(): return body.selected * 6 + model.selected * 3 + variant.selected
+	var update := func(_i): show_model.call(index_for.call())
+	for picker in [body,model,variant]: picker.item_selected.connect(update)
+	update.call(0)
+	var submit := action(detail, "Stwórz postać", "play", func(): create_requested.emit(edit.text.strip_edges(),index_for.call()))
+	submit.disabled = true
+	edit.text_changed.connect(func(value): submit.disabled = value.strip_edges().length() < 2)
+	action(detail, "Wróć do listy", "back", home)
 	edit.grab_focus()
+
+func choice(parent: Control, title: String, options: Array) -> OptionButton:
+	caption(parent,title)
+	var picker := OptionButton.new()
+	for option in options: picker.add_item(option)
+	parent.add_child(picker)
+	return picker
 
 func preview(parent: Control = page, width := 280) -> Callable:
 	var display := SubViewportContainer.new()
@@ -185,7 +233,9 @@ func caption(parent: Control, value: String):
 	parent.add_child(label)
 
 
-func inventory(shop := false):
+func inventory(shop := false, stats := false):
+	stats_open = stats and not shop
+	stat_values.clear()
 	shop_open = shop
 	cells.clear()
 	last_model = -1
@@ -194,20 +244,44 @@ func inventory(shop := false):
 	inventory_open = true
 	settings_open = false
 	lobby.hide()
-	heading.text = "Sklep" if shop else "Ekwipunek"
+	heading.text = "Sklep" if shop else "Statystyki i rozwój" if stats_open else "Ekwipunek"
 	character_stats = Label.new()
 	page.add_child(character_stats)
 	page.add_child(HSeparator.new())
 	inventory_text = Label.new()
 	page.add_child(inventory_text)
 	if shop:
-		for key in Economy.STORE_ITEMS: add_offer(key)
+		var goods := GridContainer.new()
+		goods.columns = 2
+		goods.add_theme_constant_override("v_separation",7)
+		page.add_child(goods)
+		for key in Economy.STORE_ITEMS:
+			add_offer(key,goods)
+			caption(goods,Economy.DETAILS[key])
 		action(page,"Postać i ekwipunek","back",inventory.bind(false))
 		action(page,"Wróć do gry","back",func(): resume_requested.emit())
 		return
-	var upgrades := HBoxContainer.new()
-	page.add_child(upgrades)
-	for key in ["strength","max_hp","max_mana"]: add_offer(key,upgrades)
+	var tabs := HBoxContainer.new()
+	page.add_child(tabs)
+	var bag_tab := action(tabs,"Ekwipunek  [I]","join",inventory.bind(false,false))
+	var stats_tab := action(tabs,"Statystyki  [C]","settings",inventory.bind(false,true))
+	bag_tab.disabled = not stats_open
+	stats_tab.disabled = stats_open
+	if stats_open:
+		var table := GridContainer.new()
+		table.columns = 3
+		table.add_theme_constant_override("h_separation",15)
+		table.add_theme_constant_override("v_separation",7)
+		page.add_child(table)
+		for key in Economy.ATTRIBUTES + ["stamina"]:
+			var value := Label.new()
+			table.add_child(value)
+			stat_values[key] = value
+			caption(table,Economy.DETAILS[key])
+			if key == "stamina": caption(table,"—")
+			else: add_offer(key,table)
+		action(page, "Wróć do gry", "back", func(): resume_requested.emit())
+		return
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation",14)
 	page.add_child(columns)
@@ -246,17 +320,28 @@ func add_offer(key: String, container: Control = null):
 	var button := Button.new()
 	if key in Economy.STORE_ITEMS:
 		button.icon = load("res://art/shop/%s.png" % key)
-	button.text = "%s · %d zł." % [Economy.LABELS[key],Economy.PRICES[key]]
+	if key in Economy.ATTRIBUTES:
+		var gain := 2 if key in ["max_hp","max_mana"] else 1
+		button.text = "+%d   ·   %d złota" % [gain,Economy.PRICES[key]]
+	else:
+		button.text = "%s    ·    %d złota" % [Economy.LABELS[key],Economy.PRICES[key]]
+	button.tooltip_text = Economy.DETAILS[key]
 	button.pressed.connect(func(): item_requested.emit("buy/" + key))
 	(container if container else page).add_child(button)
 	offers[key] = button
 
 func update_inventory(p: Dictionary):
 	if not inventory_open: return
-	character_stats.text = "%s    •    Złoto: %d\nSiła %d    •    HP %d/%d    •    Mana %d/%d" % [p.name,p.gold,p.strength,p.hp,p.max_hp,p.mana,p.max_mana]
+	character_stats.text = "%s     ·     %d złota" % [p.name,p.gold]
 	for key in offers: offers[key].disabled = not Economy.available(p,key)
 	if shop_open:
-		inventory_text.text = "Mikstury: %d    •    Posiadane przedmioty: %d" % [p.potions,p.owned.size()]
+		inventory_text.text = "Mikstury w plecaku: %d" % p.potions
+		return
+	if stats_open:
+		for key in stat_values:
+			var amount: int = 20 if key=="stamina" else p[key]
+			stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]
+		inventory_text.text = "Obrażenia z wyposażeniem    ·    Miecz %d    ·    Kula ognia %d" % [p.strength+int(p.charm=="power"),Economy.spell_damage(p)]
 		return
 	inventory_text.text = "Przeciągnij przedmiot na slot lub do plecaka. Miksturę wypij podwójnym kliknięciem."
 	if last_model != p.model:

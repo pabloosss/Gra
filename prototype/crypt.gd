@@ -139,10 +139,14 @@ func _ready():
 	aim.text = "+"
 	aim.hide()
 	add_child(fps)
-	fps.position = Vector2(16, 156)
+	fps.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	fps.offset_left = -90
+	fps.offset_top = 12
 	personal_token = read_token()
 	add_child(hud)
-	hud.position = Vector2(16,98)
+	hud.add_theme_constant_override("outline_size",4)
+	hud.add_theme_font_size_override("font_size",14)
+	hud.position = Vector2(16,103)
 	add_child(vitals)
 	add_child(panel)
 	account.text = personal_token
@@ -152,6 +156,7 @@ func _ready():
 	panel.preferences_changed.connect(apply_settings)
 	panel.item_requested.connect(func(item: String): use_item.rpc_id(1,item))
 	panel.resume_requested.connect(resume_game)
+	panel.switch_requested.connect(func(): choose_another.rpc_id(1))
 	panel.logout_requested.connect(func(): reset_menu("Wylogowano."))
 	apply_settings()
 	multiplayer.connected_to_server.connect(func(): login.rpc_id(1,account.text.strip_edges()))
@@ -189,6 +194,18 @@ func reset_menu(message:String):
 	if multiplayer.has_multiplayer_peer():
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
+	clear_world_view()
+	panel.signed_in = false
+	panel.roster.clear()
+	panel.in_session = false
+	panel.home()
+	panel.show()
+	status.text = message
+	hud.text = ""
+
+func clear_world_view():
+	vitals.hide()
+	panel.in_session = false
 	alive = false
 	equip(Weapon.SWORD)
 	weapon_icon.hide()
@@ -209,13 +226,6 @@ func reset_menu(message:String):
 	swing = 0
 	strike_pending = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	panel.signed_in = false
-	panel.roster.clear()
-	panel.in_session = false
-	panel.home()
-	panel.show()
-	status.text = message
-	hud.text = ""
 
 func host():
 	var peer := WebSocketMultiplayerPeer.new()
@@ -300,17 +310,24 @@ func request_entry(character_id: String):
 	if rpc_id(1,"enter_world",character_id) != OK:
 		reset_menu("Utracono połączenie. Zaloguj się ponownie.")
 
-func send_roster(id:int):
-	receive_roster.rpc_id(id,lives.get_value(sessions[id],"roster",[]))
+func send_roster(id:int, preferred := ""):
+	var list: Array = lives.get_value(sessions[id],"roster",[]).duplicate(true)
+	for entry in list:
+		entry.gold = lives.get_value(entry.id,"gold",0)
+		entry.hp = lives.get_value(entry.id,"hp",5)
+		entry.max_hp = lives.get_value(entry.id,"max_hp",5)
+	receive_roster.rpc_id(id,list,preferred)
 
 @rpc("authority","reliable")
 func login_failed(message:String):
 	reset_menu(message)
 
 @rpc("authority","reliable")
-func receive_roster(list:Array):
+func receive_roster(list:Array, preferred := ""):
+	if panel.in_session: clear_world_view()
 	connect_deadline = 0
 	panel.roster = list
+	panel.selected_id = preferred if not preferred.is_empty() else str(panel.prefs.get_value("game","last_character",""))
 	panel.signed_in = true
 	panel.home()
 	panel.show()
@@ -345,7 +362,7 @@ func create_character(character_name:String, model:int):
 		lives.set_value(sessions[id],"roster",list)
 		show_error.rpc_id(id,"Błąd zapisu postaci na serwerze.")
 		return
-	send_roster(id)
+	send_roster(id,updated.back().id)
 
 @rpc("any_peer","reliable")
 func enter_world(character_id:String):
@@ -363,8 +380,8 @@ func add_player(id:int,entry:Dictionary):
 	var hp := int(lives.get_value(entry.id,"hp",5))
 	players[id] = {"p":Vector2(0,5),"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
 	var p: Dictionary = players[id]
-	for key in ["gold","strength","max_hp","max_mana"]:
-		var defaults := {"gold":0,"strength":2,"max_hp":5,"max_mana":6}
+	for key in ["gold","strength","spell_power","max_hp","max_mana"]:
+		var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6}
 		p[key] = lives.get_value(entry.id,key,defaults[key])
 	p.stamina = 20.0
 	p.sprint = false
@@ -399,6 +416,7 @@ func apply_item(id: int, item: String):
 		p.gold -= Economy.PRICES[product]
 		match product:
 			"strength": p.strength += 1
+			"spell_power": p.spell_power += 1
 			"max_hp":
 				p.max_hp += 2
 				p.hp += 2
@@ -416,13 +434,27 @@ func apply_item(id: int, item: String):
 	save_gear(id)
 
 func save_gear(id: int):
-	for key in ["charm","potions","hp","kills","gold","strength","max_hp","max_mana","mana","owned","head","legs","bag"]:
+	for key in ["charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 	lives.save(SAVE)
 
+@rpc("any_peer","reliable")
+func choose_another():
+	var id := multiplayer.get_remote_sender_id()
+	if not server_only or not players.has(id): return
+	var previous: String = tokens[id]
+	leave_world(id)
+	send_roster(id,previous)
+
 func remove_player(id:int):
-	if players.has(id): save_gear(id)
 	sessions.erase(id)
+	leave_world(id)
+
+func leave_world(id:int):
+	if players.has(id): save_gear(id)
+	if pursued_id == id: pursued_id = 0
+	for key in shots.keys():
+		if shots[key].owner == id: shots.erase(key)
 	players.erase(id)
 	tokens.erase(id)
 	inputs.erase(id)
@@ -539,7 +571,7 @@ func launch(id:int, direction:Vector3):
 	players[id].cast = tick + 12
 	shot_number += 1
 	var origin:Vector2 = players[id].p
-	shots[shot_number] = {"owner":id,"damage":2 + int(players[id].charm == "magic"),"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
+	shots[shot_number] = {"owner":id,"damage":Economy.spell_damage(players[id]),"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
 
 func advance_shots():
 	var center := Vector3(monster.x,0.42 if rat else 1.25,monster.y)
@@ -591,15 +623,16 @@ func activate_station(id: int):
 func _input(event):
 	if server_only: return
 	if event is InputEventKey and event.keycode in [KEY_I,KEY_C] and event.pressed and not event.echo and alive:
-		if panel.inventory_open: resume_game()
-		elif not panel.visible:
-			panel.inventory()
+		var want_stats: bool = event.keycode == KEY_C
+		if panel.inventory_open and not panel.shop_open and panel.stats_open == want_stats: resume_game()
+		elif panel.inventory_open or not panel.visible:
+			panel.inventory(false,want_stats)
 			panel.show()
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed and not event.echo:
-		if panel.visible and panel.settings_open:
+		if panel.visible and (panel.settings_open or panel.creating):
 			panel.home()
 		elif panel.in_session:
 			if panel.visible: resume_game()
@@ -710,6 +743,8 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 	if not panel.in_session:
 		connect_deadline = 0
 		panel.in_session = true
+		panel.prefs.set_value("game","last_character",panel.selected_id)
+		panel.prefs.save(panel.PATH)
 		panel.hide()
 	var p:Dictionary=state[me]
 	if not alive and p.hp>0:
@@ -767,7 +802,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
-	hud.text="Złoto %d   •   %s %d/%d   •   Online: %s\nWASD — ruch   Shift — sprint   1 — miecz   2 — kula ognia   LPM — atak   I — ekwipunek" % [p.gold,"Szczur" if is_rat else "Zombie" if is_zombie else "Szkielet",hp,(3 if is_rat else 9 if is_zombie else 5),", ".join(names)]
+	hud.text="Złoto %d   •   Online: %s\nI  Plecak     C  Statystyki     Esc  Menu" % [p.gold,", ".join(names)]
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
