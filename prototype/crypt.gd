@@ -11,10 +11,14 @@ var players := {}
 var inputs := {}
 var tokens := {}
 var lives := ConfigFile.new()
-var monster := Vector2(-5,-33)
-var health := 5
-var zombie := false
-var rat := false
+const Enemy := preload("res://trakt_enemy.gd")
+const ENCOUNTERS := [
+	["rat",Vector2(-5,-28)], ["rat",Vector2(-8,-37)],
+	["skeleton",Vector2(-21,-70)], ["zombie",Vector2(16,-73)]
+]
+const TRAINING_SPAWN := Vector2(11,-5)
+var enemies: Array[Enemy] = []
+var enemy_nodes := {}
 var rat_frames: SpriteFrames
 var spawn_lock := 0
 var skeleton_frames: SpriteFrames
@@ -38,17 +42,11 @@ var slot_label := Label.new()
 var weapon_icon := TextureRect.new()
 var whoosh := AudioStreamPlayer.new()
 var impact := AudioStreamPlayer.new()
-var previous_enemy_hp := 5
-var enemy_flash := 0.0
 const NOTICE_RADIUS := 5.0
 const CHASE_RADIUS := NOTICE_RADIUS * 2.0
-var pursued_id := 0
 const SKELETON_HEIGHT := 0.896 * 1.5
 var vitals := preload("res://vitals.gd").new()
 var shown_stamina := 20.0
-var foe := AnimatedSprite3D.new()
-var hurt_until := 0
-var attack_until := 0
 var figures := {}
 var shots := {}
 var shot_number := 0
@@ -85,12 +83,13 @@ func _ready():
 	server_only = "--server" in OS.get_cmdline_user_args()
 	multiplayer.peer_disconnected.connect(remove_player)
 	load_world()
+	for encounter in ENCOUNTERS:
+		enemies.append(Enemy.new(encounter[0],encounter[1]))
 	if server_only:
 		local_server = "--local" in OS.get_cmdline_user_args()
 		Engine.max_fps = 60
 		host()
 		return
-	People.warm_up()
 	build_room()
 	add_child(camera)
 	camera.add_child(sword)
@@ -109,7 +108,6 @@ func _ready():
 	whoosh.stream = preload("res://art/swing.wav")
 	impact.stream = preload("res://art/impact.wav")
 	sword.hide()
-	foe.hide()
 	camera.add_child(held_fire)
 	held_fire.position = Vector3(0.23,-0.23,-0.51)
 	held_fire.add_child(held_flame)
@@ -213,7 +211,8 @@ func clear_world_view():
 	equip(Weapon.SWORD)
 	weapon_icon.hide()
 	sword.hide()
-	foe.hide()
+	for foe in enemy_nodes.values(): foe.queue_free()
+	enemy_nodes.clear()
 	aim.hide()
 	last_hits = 0
 	for body in figures.values():
@@ -259,7 +258,7 @@ func connect_peer():
 		return
 	multiplayer.multiplayer_peer = peer
 	panel.hide()
-	hud.text = "Uruchamianie lokalnej krypty…" if local_attempts > 0 else "Łączenie…"
+	hud.text = "Uruchamianie lokalnego serwera…" if local_attempts > 0 else "Łączenie…"
 
 func on_connection_failed():
 	if connect_deadline == 0: return
@@ -374,7 +373,7 @@ func enter_world(character_id:String):
 	for entry in lives.get_value(sessions[id],"roster",[]):
 		if entry.id == character_id:
 			add_player(id,entry)
-			draw_state.rpc_id(id,players,monster,health,shots,"idle",drops,zombie,rat)
+			draw_state.rpc_id(id,players,enemy_snapshot(),shots,drops)
 			return
 	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
 
@@ -469,7 +468,8 @@ func remove_player(id:int):
 
 func leave_world(id:int):
 	if players.has(id): save_gear(id)
-	if pursued_id == id: pursued_id = 0
+	for enemy in enemies:
+		if enemy.target == id: enemy.target = 0
 	for key in shots.keys():
 		if shots[key].owner == id: shots.erase(key)
 	if walkers.has(id):
@@ -495,28 +495,38 @@ func attack(id:int,angle:float):
 	players[id].stamina -= 3
 	players[id].rest_until = tick + 20
 	players[id].next = tick+9
-	if health <= 0: return
-	var delta:Vector2 = monster-players[id].p
-	if delta.length() <= 4.0 and (delta.length() < 0.7 or Vector2(-sin(angle),-cos(angle)).dot(delta.normalized()) > 0.25):
-		deal_damage(id, Economy.sword_damage(players[id]))
+	var closest := 4.0
+	var victim: Enemy
+	var origin: Vector2 = players[id].p
+	for enemy in enemies:
+		var offset := enemy.pos - origin
+		var distance := offset.length()
+		if enemy.hp == 0 or distance > closest: continue
+		if distance >= 0.7 and Vector2(-sin(angle),-cos(angle)).dot(offset.normalized()) <= 0.25: continue
+		if not clear_path(origin,enemy.pos): continue
+		victim = enemy
+		closest = distance
+	if victim: deal_damage(id,victim,Economy.sword_damage(players[id]))
 
-func deal_damage(id:int, damage:int):
-	var dealt := mini(health, damage)
-	if dealt <= 0: return
-	health -= dealt
-	hurt_until = tick + 5
+func clear_path(start: Vector2, end: Vector2) -> bool:
+	if start.is_equal_approx(end): return true
+	var query := PhysicsRayQueryParameters3D.create(Vector3(start.x,0.6,start.y),Vector3(end.x,0.6,end.y))
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func deal_damage(id: int, enemy: Enemy, damage: int):
+	if enemy.hp <= 0: return
+	var dealt := enemy.hit(damage,tick)
 	if players.has(id):
 		players[id].hits += 1
-		if players[id].hp > 0 and monster.distance_to(players[id].p) <= CHASE_RADIUS:
-			pursued_id = id
-	if health == 0:
-		pursued_id = 0
+		if enemy.hp > 0 and enemy.pos.distance_to(players[id].p) <= CHASE_RADIUS:
+			enemy.target = id
+	if enemy.hp == 0:
 		drop_serial += 1
-		drops[drop_serial] = {"p":monster,"ready":tick+14,"value":COIN_VALUES.pick_random()}
+		drops[drop_serial] = {"p":enemy.pos,"ready":tick+14,"value":COIN_VALUES.pick_random()}
 		if players.has(id):
 			players[id].kills += 1
 			save_gear(id)
-	var point := Vector3(monster.x, 0.85 if rat else 2.95, monster.y)
+	var point := Vector3(enemy.pos.x,0.85 if enemy.kind == "rat" else 2.95,enemy.pos.y)
 	for viewer in players:
 		if viewer == 1: show_damage(point, dealt)
 		elif multiplayer.multiplayer_peer.get_peer(viewer).get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -594,16 +604,27 @@ func launch(id:int, direction:Vector3):
 	shots[shot_number] = {"owner":id,"damage":Economy.spell_damage(players[id]),"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
 
 func advance_shots():
-	var center := Vector3(monster.x,0.42 if rat else 1.25,monster.y)
 	for key in shots.keys():
 		var shot:Dictionary = shots[key]
 		var start:Vector3 = shot.p
 		var end:Vector3 = start + shot.v * STEP
-		var nearest := Geometry3D.get_closest_point_to_segment(center,start,end)
-		if health > 0 and nearest.distance_squared_to(center) <= 0.85*0.85:
-			deal_damage(shot.owner,shot.damage)
+		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end))
+		if not wall.is_empty(): end = wall.position
+		var victim: Enemy
+		var closest := INF
+		for enemy in enemies:
+			if enemy.hp <= 0: continue
+			var center := Vector3(enemy.pos.x,0.42 if enemy.kind == "rat" else 1.25,enemy.pos.y)
+			var nearest := Geometry3D.get_closest_point_to_segment(center,start,end)
+			var distance := start.distance_squared_to(nearest)
+			if nearest.distance_squared_to(center) <= 0.85*0.85 and distance < closest:
+				if not clear_path(Vector2(nearest.x,nearest.z),enemy.pos): continue
+				victim = enemy
+				closest = distance
+		if victim:
+			deal_damage(shot.owner,victim,shot.damage)
 			shots.erase(key)
-		elif absf(end.x)>54 or end.z < -126 or end.z > 32 or end.y<0 or end.y>4:
+		elif not wall.is_empty() or absf(end.x)>54 or end.z < -126 or end.z > 32 or end.y<0 or end.y>4:
 			shots.erase(key)
 		else:
 			shot.p = end
@@ -630,13 +651,9 @@ func activate_station(id: int):
 	if not players.has(id) or players[id].hp <= 0 or tick < spawn_lock: return
 	for i in STATIONS.size():
 		if STATIONS[i].distance_to(players[id].p) > 1.6: continue
-		zombie = i == 1
-		rat = i == 2
-		health = (3 if rat else 9 if zombie else 5)
-		monster = Vector2(-5,-33)
-		pursued_id = 0
-		hurt_until = 0
-		attack_until = 0
+		var training := Enemy.new(["skeleton","zombie","rat"][i],TRAINING_SPAWN)
+		if enemies.size() == ENCOUNTERS.size(): enemies.append(training)
+		else: enemies[ENCOUNTERS.size()] = training
 		spawn_lock = tick + 20
 		return
 
@@ -705,8 +722,6 @@ func _physics_process(dt):
 		else: move.rpc_id(1,direction,sprint)
 	if not multiplayer.is_server(): return
 	tick+=1
-	var closest := 100.0
-	var target := 0
 	for id in players:
 		var p:Dictionary=players[id]
 		if p.hp<=0: continue
@@ -725,50 +740,61 @@ func _physics_process(dt):
 		walker.move_and_collide(Vector3(step.x,0,0))
 		walker.move_and_collide(Vector3(0,0,step.y))
 		p.p = Vector2(walker.position.x,walker.position.z)
-		var dist:float=p.p.distance_to(monster)
-		if dist <= NOTICE_RADIUS and dist < closest: closest=dist; target=id
-	if players.has(pursued_id) and players[pursued_id].hp > 0:
-		var distance := monster.distance_to(players[pursued_id].p)
-		if distance <= CHASE_RADIUS:
-			target = pursued_id
-			closest = distance
-	pursued_id = target if health > 0 else 0
-	var motion := "idle"
-	if health>0 and target:
-		if closest>1.0:
-			motion = "run" if closest > 2.5 else "walk"
-			monster = monster.move_toward(players[target].p, STEP * (1.65 if rat else 0.7 if zombie else 1.0) * (1.8 if motion == "run" else 1.15))
-		elif tick % (36 if zombie else 25) == 0:
-			attack_until = tick + 12
-			var damage := 3 if zombie else 1
-			if players[target].head == "helm": damage = maxi(1,damage-1)
-			players[target].hp=maxi(0,players[target].hp-damage)
-			lives.set_value(tokens[target],"hp",players[target].hp)
-			lives.save(SAVE)
+	for enemy in enemies: advance_enemy(enemy)
 	advance_shots()
 	collect_drops()
-	if tick < attack_until: motion = "attack"
-	if tick < hurt_until: motion = "hurt"
-	if health<=0 and tick%240==0: health=(3 if rat else 9 if zombie else 5); monster=Vector2(-5,-33)
+	var encounter_state := enemy_snapshot()
 	for id in players:
-		if id==1: draw_state(players,monster,health,shots,motion,drops,zombie,rat)
+		if id == 1: draw_state(players,encounter_state,shots,drops)
 		elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
-			draw_state.rpc_id(id,players,monster,health,shots,motion,drops,zombie,rat)
+			draw_state.rpc_id(id,players,encounter_state,shots,drops)
+
+func enemy_snapshot() -> Array:
+	var result := []
+	for enemy in enemies: result.append(enemy.snapshot())
+	return result
+
+func advance_enemy(enemy: Enemy):
+	if enemy.hp == 0:
+		if tick >= enemy.respawn_at: enemy.respawn()
+		return
+	var target := enemy.target
+	if not players.has(target) or players[target].hp <= 0 or enemy.pos.distance_to(players[target].p) > CHASE_RADIUS:
+		target = 0
+	var nearest := NOTICE_RADIUS
+	if target == 0:
+		for id in players:
+			var distance := enemy.pos.distance_to(players[id].p)
+			if players[id].hp > 0 and distance <= nearest and clear_path(enemy.pos,players[id].p):
+				target = id
+				nearest = distance
+	enemy.target = target
+	var goal: Vector2 = players[target].p if target else enemy.home
+	var distance := enemy.pos.distance_to(goal)
+	enemy.motion = "idle"
+	if distance > (1.0 if target else 0.01):
+		var running := target != 0 and distance > 2.5
+		var step := STEP * float(Enemy.SPEED[enemy.kind]) * (1.8 if running else 1.15)
+		var dest := enemy.pos.move_toward(goal,step)
+		if clear_path(enemy.pos,dest):
+			enemy.pos = dest
+			enemy.motion = "run" if running else "walk"
+	elif target and tick >= enemy.next_attack and clear_path(enemy.pos,goal):
+		enemy.attack_until = tick + 12
+		enemy.next_attack = tick + (36 if enemy.kind == "zombie" else 25)
+		var damage := 3 if enemy.kind == "zombie" else 1
+		if players[target].head == "helm": damage = maxi(1,damage-1)
+		players[target].hp = maxi(0,players[target].hp-damage)
+		save_gear(target)
+	if tick < enemy.attack_until: enemy.motion = "attack"
+	if tick < enemy.hurt_until: enemy.motion = "hurt"
 
 @rpc("authority","unreliable_ordered")
-func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,motion:String,visible_drops:Dictionary = {}, is_zombie := false, is_rat := false):
+func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible_drops:Dictionary):
 	var me:int=multiplayer.get_unique_id()
 	if not state.has(me): return
 	sync_drops(visible_drops)
-	var visuals := rat_frames if is_rat else zombie_frames if is_zombie else skeleton_frames
-	var height := 0.56 if is_rat else SKELETON_HEIGHT
-	foe.set_meta("plate_offset", 0.16 if is_rat else 1.65)
-	if foe.sprite_frames != visuals:
-		for ring in foe.get_children(): ring.position.y = 0.035 - height
-		foe.sprite_frames = visuals
-		foe.pixel_size = 0.035 if is_rat else 0.084
-		foe.position = Vector3(enemy.x,height,enemy.y)
-
+	sync_enemies(encounters)
 	if not panel.in_session:
 		connect_deadline = 0
 		panel.in_session = true
@@ -789,13 +815,6 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 	shown_stamina = p.stamina
 	panel.update_inventory(p)
 	destinations[camera]=Vector3(p.p.x,1.55,p.p.y)
-	destinations[foe]=Vector3(enemy.x,height,enemy.y)
-	if not foe.visible: foe.position = destinations[foe]
-	if foe.animation != StringName(motion): foe.play(motion)
-	foe.visible=hp>0
-	if hp < previous_enemy_hp: enemy_flash = 0.16
-	previous_enemy_hp = hp
-	foe.get_meta("plate").update_health(hp,(3 if is_rat else 9 if is_zombie else 5))
 	equip(equipped)
 	for key in projectiles:
 		if not shot_nodes.has(key):
@@ -821,6 +840,7 @@ func draw_state(state:Dictionary,enemy:Vector2,hp:int,projectiles:Dictionary,mot
 		names.append(str(state[id].name))
 		if id==me: continue
 		if not figures.has(id):
+			if not People.ready_to_show(state[id].model): continue
 			var body := People.spawn(state[id].model)
 			add_child(body)
 			figures[id]=body
@@ -894,8 +914,6 @@ func _process(dt):
 	sword.position = Vector3(0.28+0.07*lift-0.44*sweep,-0.24+0.04*lift-0.035*sweep,-0.53-0.08*sweep)
 	sword.rotation_degrees = Vector3(-38+19*lift-38*sweep,-12-16*lift+26*sweep,8-42*lift+109*sweep)
 	weapon_icon.modulate = Color.WHITE.lerp(Color("#837769"),swing)
-	enemy_flash = maxf(0,enemy_flash-dt)
-	foe.modulate = Color.WHITE.lerp(Color("#ff7355"),enemy_flash/0.16)
 	camera.rotation.z = 0.012 * sin(PI*flash/0.23)
 
 
@@ -948,6 +966,8 @@ func build_room():
 		caption.pixel_size = 0.004
 		caption.position = base + Vector3.UP*0.86
 		add_child(caption)
+	add_waypost(Vector3(2.7,0,9),"Trakt do młyna  ↑")
+	add_waypost(Vector3(-2,0,-50),"Cmentarz  ↖     ↗  Ruina\nKaplica za rozstajami")
 	var counter := Vector3(Economy.SHOP.x,0.5,Economy.SHOP.y)
 	box(Vector3(1.7,1,0.85),counter,Color("#624838"))
 	box(Vector3(1.9,0.12,1.0),counter+Vector3.UP*0.52,Color("#b28b59"))
@@ -964,21 +984,51 @@ func build_room():
 		box(Vector3(0.10,0.82,0.89),chest+Vector3(x,0.06,0),Color("#49474a"))
 	box(Vector3(0.17,0.20,0.08),chest+Vector3(0,0.20,0.44),Color("#d4ae60"))
 	var chest_sign := Label3D.new()
-	chest_sign.text = "[E] Skrzynia areny"
+	chest_sign.text = "[E] Skrzynia osady"
 	chest_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	chest_sign.pixel_size = 0.005
 	chest_sign.position = chest+Vector3.UP*1.1
 	add_child(chest_sign)
-	foe.sprite_frames = frames
-	foe.play("idle")
-	foe.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
-	foe.pixel_size=0.056 * 1.5
-	add_range_ring(NOTICE_RADIUS, Color("#e3aa5b"))
-	add_range_ring(CHASE_RADIUS, Color("#69b9dd"))
-	foe.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	add_child(foe)
-	foe.set_meta("plate_offset", 1.65)
-	make_plate(foe, Color("#cf514a"))
+
+func add_waypost(base: Vector3, directions: String):
+	box(Vector3(0.13,1.9,0.13),base+Vector3.UP*0.95,Color("#594334"))
+	box(Vector3(2.5,0.68,0.14),base+Vector3.UP*1.65,Color("#493929"))
+	var label := Label3D.new()
+	label.text = directions
+	label.pixel_size = 0.003
+	label.position = base + Vector3(0,1.65,0.08)
+	label.modulate = Color("#f1d7a4")
+	add_child(label)
+
+func sync_enemies(encounters: Array):
+	for i in encounters.size():
+		var entry: Dictionary = encounters[i]
+		var is_rat: bool = entry.kind == "rat"
+		var height := 0.56 if is_rat else SKELETON_HEIGHT
+		var pos := Vector3(entry.p.x,height,entry.p.y)
+		var foe: AnimatedSprite3D = enemy_nodes.get(i)
+		if not foe:
+			foe = AnimatedSprite3D.new()
+			enemy_nodes[i] = foe
+			add_child(foe)
+			foe.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			foe.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			add_range_ring(foe,NOTICE_RADIUS,Color("#e3aa5b"))
+			add_range_ring(foe,CHASE_RADIUS,Color("#69b9dd"))
+			make_plate(foe,Color("#cf514a"))
+		if foe.get_meta("species","") != entry.kind:
+			foe.set_meta("species",entry.kind)
+			foe.sprite_frames = rat_frames if is_rat else zombie_frames if entry.kind == "zombie" else skeleton_frames
+			foe.pixel_size = 0.035 if is_rat else 0.084
+			foe.set_meta("plate_offset",0.16 if is_rat else 1.65)
+			for ring in foe.get_children(): ring.position.y = 0.035-height
+			foe.position = pos
+		if not foe.visible: foe.position = pos
+		destinations[foe] = pos
+		foe.visible = entry.hp > 0
+		if foe.animation != StringName(entry.motion) or not foe.is_playing(): foe.play(entry.motion)
+		foe.modulate = Color("#ff7355") if entry.motion == "hurt" else Color.WHITE
+		foe.get_meta("plate").update_health(entry.hp,Enemy.HEALTH[entry.kind])
 
 func creature_frames(kind: String) -> SpriteFrames:
 	var result := SpriteFrames.new()
@@ -998,7 +1048,7 @@ func creature_frames(kind: String) -> SpriteFrames:
 			result.add_frame(anim,cell)
 	return result
 
-func add_range_ring(radius: float, color: Color):
+func add_range_ring(foe: Node3D, radius: float, color: Color):
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = radius - 0.035

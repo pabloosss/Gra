@@ -100,7 +100,7 @@ func home():
 	elif signed_in:
 		heading.text = "Twoje postacie"
 		if roster.is_empty():
-			caption(page,"Nie masz jeszcze postaci w tej krypcie.")
+			caption(page,"Nie masz jeszcze postaci na tym koncie.")
 			action(page, "Stwórz pierwszą postać", "join", creator)
 		else:
 			character_selection()
@@ -250,7 +250,7 @@ func inventory(shop := false, stats := false, chest := false):
 	inventory_open = true
 	settings_open = false
 	lobby.hide()
-	heading.text = "Skrzynia areny" if chest_open else "Sklep" if shop else "Statystyki i rozwój" if stats_open else "Ekwipunek"
+	heading.text = "Skrzynia osady" if chest_open else "Sklep" if shop else "Statystyki i rozwój" if stats_open else "Ekwipunek"
 	character_stats = Label.new()
 	page.add_child(character_stats)
 	page.add_child(HSeparator.new())

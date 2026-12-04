@@ -36,6 +36,6 @@ func _process(_delta):
 		return
 	var camera := get_viewport().get_camera_3d()
 	var head := target.global_position + Vector3.UP * float(target.get_meta("plate_offset", 1.18))
-	visible = target.is_visible_in_tree() and camera != null and camera.is_position_in_frustum(head)
+	visible = target.is_visible_in_tree() and camera != null and camera.global_position.distance_squared_to(head) <= 16.0 * 16.0 and camera.is_position_in_frustum(head)
 	if visible:
 		position = camera.unproject_position(head) - Vector2(size.x * 0.5, size.y)

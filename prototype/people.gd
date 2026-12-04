@@ -17,12 +17,6 @@ static func path_for(i: int) -> String:
 	var file := "%s-%s-%s" % [BUILDS[i / 6], "man" if i % 6 < 3 else "woman", ["a","b","c"][i % 3]]
 	return "res://art/characters/people/gltf/%s.glb" % file
 
-static func warm_up():
-	for i in COUNT:
-		if not scenes.has(i) and not pending.has(i):
-			if ResourceLoader.load_threaded_request(path_for(i)) == OK:
-				pending[i] = true
-
 static func release():
 	for i in pending:
 		ResourceLoader.load_threaded_get(path_for(i))
@@ -30,7 +24,11 @@ static func release():
 	scenes.clear()
 
 static func ready_to_show(i: int) -> bool:
-	return not pending.has(i) or ResourceLoader.load_threaded_get_status(path_for(i)) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	if scenes.has(i): return true
+	if not pending.has(i):
+		if ResourceLoader.load_threaded_request(path_for(i)) != OK: return false
+		pending[i] = true
+	return ResourceLoader.load_threaded_get_status(path_for(i)) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 static func spawn(i: int) -> Node3D:
 	if not scenes.has(i):
