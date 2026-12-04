@@ -84,7 +84,17 @@ func clear_page():
 		page.remove_child(item)
 		item.queue_free()
 
+func show_loading(message: String):
+	lobby.hide()
+	page.hide()
+	heading.text = "Popielny Trakt"
+	feedback.text = message
+	color = CryptTheme.INK
+	show()
+
 func home():
+	page.show()
+	color = Color("#120f16df")
 	creating = false
 	stats_open = false
 	inventory_open = false

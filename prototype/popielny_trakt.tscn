@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://trakt_walk.gd" id="walk"]
 
+[ext_resource type="Script" path="res://enemy_spawn.gd" id="enemy_spawn"]
+
 [sub_resource type="StandardMaterial3D" id="r0"]
 albedo_color = Color(0.3176470588235294,0.2980392156862745,0.2235294117647059,1)
 
@@ -2303,3 +2305,43 @@ shape = SubResource("r56")
 
 [node name="Camera" type="Camera3D" parent="Wedrowiec"]
 position = Vector3(0,0.73,0)
+
+[node name="PunktyStartowe" type="Node3D" parent="."]
+
+[node name="Gracz" type="Marker3D" parent="PunktyStartowe"]
+position = Vector3(0,0.04,20)
+
+[node name="Trening" type="Marker3D" parent="PunktyStartowe"]
+position = Vector3(11,0,-5)
+
+[node name="Potwory" type="Node3D" parent="PunktyStartowe"]
+
+[node name="SzczurPrzyMlynie" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(-5,0,-28)
+script = ExtResource("enemy_spawn")
+species = "rat"
+
+[node name="SzczurZaMlynem" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(-8,0,-37)
+script = ExtResource("enemy_spawn")
+species = "rat"
+
+[node name="SzkieletNaCmentarzu" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(-21,0,-70)
+script = ExtResource("enemy_spawn")
+species = "skeleton"
+
+[node name="ZombiePrzyRuinie" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(16,0,-73)
+script = ExtResource("enemy_spawn")
+species = "zombie"
+
+[node name="SzkieletPrzyKaplicy" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(-6,0,-99)
+script = ExtResource("enemy_spawn")
+species = "skeleton"
+
+[node name="ZombieZaRozstajami" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(7,0,-61)
+script = ExtResource("enemy_spawn")
+species = "zombie"

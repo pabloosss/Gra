@@ -17,6 +17,10 @@ Uruchom projekt przez F5, zostaw adres ws://localhost:9080 i kliknij **Zaloguj s
 ## Pierwsza wyprawa
 Z osady idź przez bramę do młyna. Przy młynie żyją dwa szczury. Dalej na rozstajach lewa droga prowadzi przez cmentarz ze szkieletem, a prawa przez ruinę z zombie. Obie dochodzą do kaplicy. Pokonany przeciwnik zostawia monetę i odradza się w swoim miejscu po 12 sekundach. Podejdź do monety, żeby zebrać złoto. W osadzie użyj E przy ladzie kupca lub skrzyni. Przyciski treningowe przywołują osobnego przeciwnika na polanie obok osady.
 
+## Punkty odrodzenia w edytorze
+
+W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik wyznacza miejsce jednego przeciwnika na płaszczyźnie XZ. Aby dodać kolejnego, zduplikuj znacznik, przesuń go na otwarty teren i wybierz gatunek w polu **Species** w Inspektorze. Zapisz scenę i uruchom ponownie serwer. Znacznik **Gracz** wskazuje podłoże w osadzie, a **Trening** polanę dla przywołań.
+
 ## Sterowanie
 WASD — ruch, mysz — obrót, 1 — miecz, 2 — kula ognia, LPM — atak, N — odrodzenie po śmierci. I otwiera plecak, C otwiera statystyki, a Esc otwiera menu. W statystykach możesz wydać 10 złota na +1 siły, +1 mocy zaklęć, +2 zdrowia lub +2 many. Kula ognia zadaje tyle obrażeń, ile masz mocy zaklęć, a założony amulet magii dodaje 1 do obrażeń. Rozgrywka na serwerze trwa przy otwartym menu. Głośność, czułość myszy, pole widzenia, pełny ekran i licznik FPS zapisują się lokalnie.
 

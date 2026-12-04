@@ -5,18 +5,19 @@ const Bag := preload("res://backpack.gd")
 const PORT := 9080
 const STEP := 0.05
 const SAVE := "user://crypt_lives.cfg"
-const WORLD_START := Vector2(0,20)
+const EYE_HEIGHT := 1.65
+const BODY_CENTER := 0.91
+var start_marker: Marker3D
+var training_marker: Marker3D
+var training_index: int
+var entering_character := ""
 var walkers := {}
 var players := {}
 var inputs := {}
 var tokens := {}
 var lives := ConfigFile.new()
 const Enemy := preload("res://trakt_enemy.gd")
-const ENCOUNTERS := [
-	["rat",Vector2(-5,-28)], ["rat",Vector2(-8,-37)],
-	["skeleton",Vector2(-21,-70)], ["zombie",Vector2(16,-73)]
-]
-const TRAINING_SPAWN := Vector2(11,-5)
+const EnemySpawn := preload("res://enemy_spawn.gd")
 var enemies: Array[Enemy] = []
 var enemy_nodes := {}
 var rat_frames: SpriteFrames
@@ -83,14 +84,13 @@ func _ready():
 	server_only = "--server" in OS.get_cmdline_user_args()
 	multiplayer.peer_disconnected.connect(remove_player)
 	load_world()
-	for encounter in ENCOUNTERS:
-		enemies.append(Enemy.new(encounter[0],encounter[1]))
 	if server_only:
 		local_server = "--local" in OS.get_cmdline_user_args()
 		Engine.max_fps = 60
 		host()
 		return
 	build_room()
+	camera.position = start_marker.global_position + Vector3.UP * EYE_HEIGHT
 	add_child(camera)
 	camera.add_child(sword)
 	add_child(weapon_icon)
@@ -205,6 +205,7 @@ func reset_menu(message:String):
 	hud.text = ""
 
 func clear_world_view():
+	entering_character = ""
 	vitals.hide()
 	panel.in_session = false
 	alive = false
@@ -241,6 +242,7 @@ func host():
 
 
 func join_game():
+	if connect_deadline > 0: return
 	var key := account.text.strip_edges()
 	if key.length() != 48 or not key.is_valid_hex_number(false):
 		status.text = "Klucz konta musi mieć 48 znaków szesnastkowych."
@@ -257,8 +259,7 @@ func connect_peer():
 		reset_menu("Sprawdź adres ws:// lub wss://")
 		return
 	multiplayer.multiplayer_peer = peer
-	panel.hide()
-	hud.text = "Uruchamianie lokalnego serwera…" if local_attempts > 0 else "Łączenie…"
+	panel.show_loading("Uruchamianie lokalnego serwera…" if local_attempts > 0 else "Łączenie z serwerem…")
 
 func on_connection_failed():
 	if connect_deadline == 0: return
@@ -307,8 +308,8 @@ func login(key:String):
 func request_entry(character_id: String):
 	if not panel.signed_in or panel.in_session or connect_deadline > 0: return
 	connect_deadline = Time.get_ticks_msec() + 8000
-	panel.hide()
-	hud.text = "Wchodzenie na Trakt…"
+	entering_character = character_id
+	panel.show_loading("Wchodzenie na Trakt…")
 	if rpc_id(1,"enter_world",character_id) != OK:
 		reset_menu("Utracono połączenie. Zaloguj się ponownie.")
 
@@ -326,6 +327,7 @@ func login_failed(message:String):
 
 @rpc("authority","reliable")
 func receive_roster(list:Array, preferred := ""):
+	entering_character = ""
 	if panel.in_session: clear_world_view()
 	connect_deadline = 0
 	panel.roster = list
@@ -340,6 +342,8 @@ func receive_roster(list:Array, preferred := ""):
 func show_error(message:String):
 	if panel.signed_in and not panel.in_session:
 		connect_deadline = 0
+		if not entering_character.is_empty(): panel.home()
+		entering_character = ""
 		panel.show()
 		hud.text = ""
 	status.text = message
@@ -377,6 +381,18 @@ func enter_world(character_id:String):
 			return
 	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
 
+func player_spawn(id: int) -> Vector3:
+	var origin := start_marker.global_position
+	for offset in [Vector2.ZERO,Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP,Vector2(-1,1),Vector2(1,1),Vector2(-1,-1),Vector2(1,-1)]:
+		var candidate := Vector2(origin.x,origin.z) + Vector2(offset) * 1.4
+		var occupied := false
+		for other in players:
+			if other != id and players[other].hp > 0 and candidate.distance_squared_to(players[other].p) < 1.0:
+				occupied = true
+				break
+		if not occupied: return Vector3(candidate.x,origin.y,candidate.y)
+	return origin
+
 func add_player(id:int,entry:Dictionary):
 	var walker := CharacterBody3D.new()
 	walker.collision_layer = 0
@@ -386,11 +402,12 @@ func add_player(id:int,entry:Dictionary):
 	shape.height = 1.8
 	collider.shape = shape
 	walker.add_child(collider)
+	walker.position = player_spawn(id) + Vector3.UP * BODY_CENTER
 	add_child(walker)
 	walkers[id] = walker
 	tokens[id] = entry.id
 	var hp := int(lives.get_value(entry.id,"hp",5))
-	players[id] = {"p":WORLD_START,"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
+	players[id] = {"character_id":entry.id,"p":Vector2(walker.position.x,walker.position.z),"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
 	var p: Dictionary = players[id]
 	for key in ["gold","strength","spell_power","max_hp","max_mana"]:
 		var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6}
@@ -651,9 +668,10 @@ func activate_station(id: int):
 	if not players.has(id) or players[id].hp <= 0 or tick < spawn_lock: return
 	for i in STATIONS.size():
 		if STATIONS[i].distance_to(players[id].p) > 1.6: continue
-		var training := Enemy.new(["skeleton","zombie","rat"][i],TRAINING_SPAWN)
-		if enemies.size() == ENCOUNTERS.size(): enemies.append(training)
-		else: enemies[ENCOUNTERS.size()] = training
+		var origin := training_marker.global_position
+		var training := Enemy.new(["skeleton","zombie","rat"][i],Vector2(origin.x,origin.z))
+		if enemies.size() == training_index: enemies.append(training)
+		else: enemies[training_index] = training
 		spawn_lock = tick + 20
 		return
 
@@ -735,7 +753,7 @@ func _physics_process(dt):
 		var speed := 4.0
 		if running: speed = 6.9 if p.legs == "runner_legs" else 6.0
 		var walker: CharacterBody3D = walkers[id]
-		walker.position = Vector3(p.p.x,1.0,p.p.y)
+		walker.position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
 		var step: Vector2 = inputs[id]*STEP*speed
 		walker.move_and_collide(Vector3(step.x,0,0))
 		walker.move_and_collide(Vector3(0,0,step.y))
@@ -793,18 +811,32 @@ func advance_enemy(enemy: Enemy):
 func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible_drops:Dictionary):
 	var me:int=multiplayer.get_unique_id()
 	if not state.has(me): return
+	var p: Dictionary = state[me]
+	var entering := not panel.in_session
+	if entering and not p.has("character_id"):
+		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
+		return
+	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
+	var eye := Vector3(p.p.x,start_marker.global_position.y + EYE_HEIGHT,p.p.y)
+	if entering or (not alive and p.hp > 0):
+		camera.position = eye
+		camera.reset_physics_interpolation()
+		yaw = 0.0
+		pitch = 0.0
+		camera.rotation = Vector3.ZERO
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if p.hp > 0 else Input.MOUSE_MODE_VISIBLE
+	destinations[camera] = eye
 	sync_drops(visible_drops)
 	sync_enemies(encounters)
-	if not panel.in_session:
+	if entering:
 		connect_deadline = 0
+		entering_character = ""
 		panel.in_session = true
-		panel.prefs.set_value("game","last_character",panel.selected_id)
+		panel.prefs.set_value("game","last_character",p.character_id)
 		panel.prefs.save(panel.PATH)
+		status.text = ""
 		panel.hide()
-	var p:Dictionary=state[me]
-	if not alive and p.hp>0:
-		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-		camera.position=Vector3(p.p.x,1.55,p.p.y)
+		panel.home()
 	if int(p.hits) > last_hits:
 		flash = 0.23
 		if swing > 0: impact_pause = 0.035
@@ -814,7 +846,6 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	vitals.refresh(p)
 	shown_stamina = p.stamina
 	panel.update_inventory(p)
-	destinations[camera]=Vector3(p.p.x,1.55,p.p.y)
 	equip(equipped)
 	for key in projectiles:
 		if not shot_nodes.has(key):
@@ -842,11 +873,12 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		if not figures.has(id):
 			if not People.ready_to_show(state[id].model): continue
 			var body := People.spawn(state[id].model)
+			body.position = Vector3(state[id].p.x,start_marker.global_position.y,state[id].p.y)
 			add_child(body)
 			figures[id]=body
 			make_plate(body,Color("#69ab8c"))
 			body.get_meta("plate").position.y += 0.8
-		destinations[figures[id]]=Vector3(state[id].p.x,0,state[id].p.y)
+		destinations[figures[id]]=Vector3(state[id].p.x,start_marker.global_position.y,state[id].p.y)
 		figures[id].visible=state[id].hp>0
 		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
@@ -868,7 +900,9 @@ func new_life(id:int):
 		players[id].hp=players[id].max_hp
 		players[id].mana=players[id].max_mana
 		players[id].stamina=20.0
-		players[id].p=WORLD_START
+		var origin := player_spawn(id)
+		players[id].p = Vector2(origin.x,origin.z)
+		walkers[id].position = origin + Vector3.UP * BODY_CENTER
 		save_gear(id)
 
 func _process(dt):
@@ -932,6 +966,14 @@ func load_world():
 	var world := preload("res://popielny_trakt.tscn").instantiate()
 	world.get_node("Wedrowiec").free()
 	add_child(world)
+	start_marker = world.get_node("PunktyStartowe/Gracz")
+	training_marker = world.get_node("PunktyStartowe/Trening")
+	if server_only:
+		for marker in world.get_node("PunktyStartowe/Potwory").get_children():
+			if marker is EnemySpawn:
+				var pos: Vector3 = marker.global_position
+				enemies.append(Enemy.new(marker.species,Vector2(pos.x,pos.z)))
+		training_index = enemies.size()
 
 func build_room():
 	var frames := SpriteFrames.new()
