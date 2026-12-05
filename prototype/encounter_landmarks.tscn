@@ -1,7 +1,10 @@
 [gd_scene format=3]
 
-[sub_resource type="StandardMaterial3D" id="burlap"]
-albedo_color = Color(0.561,0.475,0.333,1)
+[ext_resource type="PackedScene" path="res://art/props/bag.glb" id="bag"]
+[ext_resource type="PackedScene" path="res://art/props/farmcrate_empty.glb" id="farmcrate_empty"]
+[ext_resource type="PackedScene" path="res://art/props/pickaxe_bronze.glb" id="pickaxe_bronze"]
+[ext_resource type="PackedScene" path="res://art/props/vase_rubble_medium.glb" id="vase_rubble_medium"]
+[ext_resource type="PackedScene" path="res://art/props/candlestick_triple.glb" id="candlestick_triple"]
 
 [sub_resource type="StandardMaterial3D" id="grain"]
 albedo_color = Color(0.839,0.686,0.341,1)
@@ -27,12 +30,6 @@ emission_enabled = true
 emission = Color(0.937,0.631,0.302,1)
 emission_energy_multiplier = 1.0
 
-[sub_resource type="SphereMesh" id="sack"]
-radius = 0.41
-height = 0.84
-radial_segments = 8
-rings = 3
-
 [sub_resource type="SphereMesh" id="seeds"]
 radius = 0.5
 height = 0.11
@@ -57,24 +54,11 @@ size = Vector3(0.08, 0.12, 2.48)
 [sub_resource type="BoxMesh" id="feet"]
 size = Vector3(1.25, 0.33, 0.23)
 
-[sub_resource type="BoxMesh" id="torn"]
-size = Vector3(0.16, 0.65, 0.16)
-
 [sub_resource type="BoxMesh" id="side"]
 size = Vector3(0.11, 0.47, 1.94)
 
 [sub_resource type="BoxMesh" id="shaft"]
 size = Vector3(0.13, 0.14, 1.78)
-
-[sub_resource type="BoxMesh" id="iron"]
-size = Vector3(0.31, 0.1, 0.27)
-
-[sub_resource type="CylinderMesh" id="mouth"]
-top_radius = 0.105
-bottom_radius = 0.18
-height = 0.16
-radial_segments = 10
-rings = 1
 
 [sub_resource type="CylinderMesh" id="wheel"]
 top_radius = 0.47
@@ -100,47 +84,14 @@ rings = 1
 [sub_resource type="BoxShape3D" id="footprint"]
 size = Vector3(1.05, 0.85, 2.12)
 
+[sub_resource type="BoxShape3D" id="crate_shape"]
+size = Vector3(0.94, 0.32, 0.56)
+
 [node name="SladyNaTrakcie" type="Node3D"]
 
 [node name="RozsypaneZiarno" type="Node3D" parent="."]
 position = Vector3(-6.7, 0, -23.5)
 rotation = Vector3(0, 0.4, 0)
-
-[node name="Worek0" type="MeshInstance3D" parent="RozsypaneZiarno"]
-mesh = SubResource("sack")
-material_override = SubResource("burlap")
-position = Vector3(0, 0.31, 0)
-rotation = Vector3(0.14, 0.08, 0.54)
-scale = Vector3(1.1, 0.9, 0.7)
-
-[node name="Sznur0" type="MeshInstance3D" parent="RozsypaneZiarno"]
-mesh = SubResource("mouth")
-material_override = SubResource("wood")
-position = Vector3(-0.15, 0.57, 0)
-
-[node name="Worek1" type="MeshInstance3D" parent="RozsypaneZiarno"]
-mesh = SubResource("sack")
-material_override = SubResource("burlap")
-position = Vector3(-0.58, 0.31, -0.38)
-rotation = Vector3(0.14, 0.08, 0.15)
-scale = Vector3(1.1, 0.9, 0.7)
-
-[node name="Sznur1" type="MeshInstance3D" parent="RozsypaneZiarno"]
-mesh = SubResource("mouth")
-material_override = SubResource("wood")
-position = Vector3(-0.73, 0.57, -0.38)
-
-[node name="Worek2" type="MeshInstance3D" parent="RozsypaneZiarno"]
-mesh = SubResource("sack")
-material_override = SubResource("burlap")
-position = Vector3(-0.92, 0.31, 0.1)
-rotation = Vector3(0.14, 0.08, 0.15)
-scale = Vector3(1.1, 0.9, 0.7)
-
-[node name="Sznur2" type="MeshInstance3D" parent="RozsypaneZiarno"]
-mesh = SubResource("mouth")
-material_override = SubResource("wood")
-position = Vector3(-1.07, 0.57, 0.1)
 
 [node name="Pasza0" type="MeshInstance3D" parent="RozsypaneZiarno"]
 mesh = SubResource("seeds")
@@ -298,3 +249,63 @@ position = Vector3(0,0.42,0)
 
 [node name="Shape" type="CollisionShape3D" parent="SpalonyWoz/Body"]
 shape = SubResource("footprint")
+
+[node name="RozwiazanyWorek" parent="RozsypaneZiarno" instance=ExtResource("bag")]
+position = Vector3(-0.1, 0.1, 0.08)
+rotation = Vector3(-0.13, -0.3, -0.88)
+scale = Vector3(0.94, 0.94, 0.94)
+
+[node name="Worek" parent="RozsypaneZiarno" instance=ExtResource("bag")]
+position = Vector3(-0.74, 0, -0.12)
+rotation = Vector3(0, 1.1, 0)
+
+[node name="SkrzynkaMlynarza" parent="." instance=ExtResource("farmcrate_empty")]
+position = Vector3(-10.6, 0.025, -36.8)
+rotation = Vector3(0, -0.25, 0)
+scale = Vector3(1.4, 1.4, 1.4)
+
+[node name="SkrzynkaMlyna" type="StaticBody3D" parent="."]
+position = Vector3(-10.6, 0.16, -36.8)
+rotation = Vector3(0, -0.25, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="SkrzynkaMlyna"]
+shape = SubResource("crate_shape")
+
+[node name="ZapasyZaMlynem" parent="." instance=ExtResource("bag")]
+position = Vector3(-10.52, 0.08, -36.82)
+rotation = Vector3(0, 0.4, 0)
+scale = Vector3(0.78, 0.78, 0.78)
+
+[node name="ZiarnoZaMlynem" parent="." instance=ExtResource("bag")]
+position = Vector3(-11.38, 0.025, -37.06)
+rotation = Vector3(0, -0.54, -0.055)
+
+[node name="SkrzynkaGornika" parent="." instance=ExtResource("farmcrate_empty")]
+position = Vector3(7.28, 0.025, -46.98)
+rotation = Vector3(0, 0.16, 0)
+scale = Vector3(1.38, 1.38, 1.38)
+
+[node name="SkrzynkaKopalni" type="StaticBody3D" parent="."]
+position = Vector3(7.28, 0.16, -46.98)
+rotation = Vector3(0, 0.16, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="SkrzynkaKopalni"]
+shape = SubResource("crate_shape")
+
+[node name="KilofGornika" parent="." instance=ExtResource("pickaxe_bronze")]
+position = Vector3(7.23, 0.52, -47.4)
+rotation = Vector3(-0.32, -0.22, 0.47)
+
+[node name="ZniczePrzyKsiedze" parent="." instance=ExtResource("candlestick_triple")]
+position = Vector3(-23.35, 0, -65.45)
+rotation = Vector3(0, 0.28, 0)
+scale = Vector3(1.24, 1.24, 1.24)
+
+[node name="GlinaPrzedRuina" parent="." instance=ExtResource("vase_rubble_medium")]
+position = Vector3(22.8, 0, -67.88)
+rotation = Vector3(0, 1.43, 0)
+scale = Vector3(1.53, 1.53, 1.53)
+
+[node name="RozbityDzbanPrzyWozie" parent="." instance=ExtResource("vase_rubble_medium")]
+position = Vector3(17.7, 0, -77.12)
+rotation = Vector3(0, -1.62, 0)

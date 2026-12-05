@@ -14,9 +14,17 @@ Otwórz `prototype/project.godot` i naciśnij **F5**. Wybierz **Zaloguj się**. 
    ```
 2. Otwórz projekt w Godot i uruchom grę przez F5. Na komputerze serwera użyj adresu ws://localhost:9080. Pozostali gracze wpisują ws://ADRES_SERWERA:9080. Do testów używaj sieci lokalnej lub VPN. Przy udostępnianiu przez internet skonfiguruj WSS na reverse proxy.
 3. Kliknij **Zaloguj się**. Przy pierwszym uruchomieniu klient przygotowuje osobisty klucz konta. Aby otworzyć te same postacie na drugim urządzeniu, pokaż klucz i wpisz go w drugim kliencie, po wylogowaniu z pierwszego. Zachowaj klucz w prywatnym miejscu.
-4. Utwórz postać. Wybierz imię, sylwetkę, model, wariant i przysięgę. **Żelazo** dodaje 1 do obrażeń miecza, **Żar** dodaje 1 do obrażeń kuli ognia, a **Źródło** dodaje 2 do leczenia miksturą. Kliknij **Wejdź na Trakt**. Konto ma cztery miejsca. W grze **Esc → Zmień postać** wraca do listy. Postacie ze starszych zapisów zachowują wyposażenie i otrzymują przysięgę Źródła.
+4. Utwórz postać. Podaj imię i wybierz wygląd bohatera. Możesz obrócić model myszą. Przysięgę wybierasz osobno. **Żelazo** dodaje 1 do obrażeń miecza, **Żar** dodaje 1 do obrażeń kuli ognia, a **Źródło** dodaje 2 do leczenia miksturą. Kliknij **Wejdź na Trakt**. Konto ma cztery miejsca. W grze **Esc → Zmień postać** wraca do listy. Postacie ze starszych zapisów zachowują wyposażenie i otrzymują przysięgę Źródła.
 
 Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klienci.
+
+### Wygląd bohatera
+
+Do wyboru są barbarzyńca, rycerz, mag, tropiciel, łotrzyk i zakapturzony łotrzyk. Każdym z nich możesz używać miecza i kuli ognia. Model widzisz w wyborze postaci i kreatorze, a pozostali gracze widzą go na wspólnej mapie. Na wspólnej mapie bohater obraca się w kierunku, w którym patrzy gracz. Bezczynność, chód, bieg i gest rzucenia kuli korzystają z klipów KayKit. Do walki mieczem dodaliśmy osobny krótki zamach z ostrzem w prawej dłoni.
+
+Na liście postaci wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Starsza postać zachowuje dotychczasową sylwetkę do czasu zmiany. W tym samym oknie możesz później wybrać jej pierwotny wygląd. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
+
+![Stoisko Dobromira, widok drugiego gracza w osadzie i sześć wyglądów z kreatora](../reference/screenshots/bohaterowie-rynek.webp)
 
 ## Pierwsza wyprawa
 
@@ -99,6 +107,8 @@ Sprint i zamachy mieczem zużywają kondycję. Kula ognia kosztuje 2 many. Bazow
 Po zaimportowaniu projektu uruchom w katalogu `prototype` polecenie `godot --headless --script res://tests/loot_progression.gd`. Sprawdza wczytanie starszego ekwipunku, przenoszenie rytowanego przedmiotu, naliczanie premii i awanse. Reguły osady, schowka oraz podróży sprawdza polecenie `godot --headless --script res://tests/town_services.gd`.
 
 Testy `economy_balance.gd`, `surface_encounters.gd`, `enemy_presentation.gd`, `npc_quests.gd` i `cave_expedition.gd` uruchamia się tą samą komendą z odpowiednią nazwą pliku. Sprawdzają kolejno ceny i zakupy, rozmieszczenie spotkań, wyświetlanie potworów, zlecenia mieszkańców i kolejne wyprawy do wyrobiska.
+
+Modele, animacje i położenie stóp sprawdza test `res://tests/animated_heroes.gd`. Przejście od punktu odrodzenia do mieszkańców, kufra, młyna i celów zadań po rozmieszczeniu rekwizytów sprawdza test `res://tests/prop_routes.gd`.
 
 Przyciski dialogowe, wybór śledzonego zadania i odbiór nagrody sprawdza test `res://tests/quest_interface.gd`.
 

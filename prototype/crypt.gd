@@ -189,6 +189,7 @@ func _ready():
 	panel.visibility_changed.connect(update_world_overlays)
 	update_world_overlays()
 	panel.create_requested.connect(func(n: String, c: int, oath: String): create_character.rpc_id(1,n,c,oath))
+	panel.appearance_requested.connect(func(character_id: String, model: int): change_appearance.rpc_id(1,character_id,model))
 	panel.enter_requested.connect(request_entry)
 	panel.preferences_changed.connect(apply_settings)
 	panel.heal_requested.connect(func(): press_station.rpc_id(1))
@@ -421,7 +422,7 @@ func create_character(character_name:String, model:int, oath := "spring"):
 	if not server_only or not sessions.has(id) or players.has(id): return
 	var list: Array = lives.get_value(sessions[id],"roster",[])
 	var clean := character_name.strip_edges()
-	if not Journey.OATHS.has(oath) or list.size() >= 4 or clean.length() < 2 or clean.length() > 20 or model < 0 or model >= People.COUNT or not clean.is_valid_filename():
+	if not Journey.OATHS.has(oath) or list.size() >= 4 or clean.length() < 2 or clean.length() > 20 or model < People.FIRST_HERO or model >= People.COUNT or not clean.is_valid_filename():
 		show_error.rpc_id(id,"Sprawdź imię i liczbę wolnych miejsc.")
 		return
 	for entry in list:
@@ -439,6 +440,28 @@ func create_character(character_name:String, model:int, oath := "spring"):
 		show_error.rpc_id(id,"Błąd zapisu postaci na serwerze.")
 		return
 	send_roster(id,updated.back().id)
+
+@rpc("any_peer","reliable")
+func change_appearance(character_id: String, model: int):
+	var id := multiplayer.get_remote_sender_id()
+	if not server_only or not sessions.has(id) or players.has(id): return
+	var account_id: String = sessions[id]
+	var roster: Array = lives.get_value(account_id,"roster",[])
+	var updated := roster.duplicate(true)
+	for entry in updated:
+		if entry.id != character_id: continue
+		var original := int(entry.get("model",entry.get("cloak",0)))
+		if model < 0 or model >= People.COUNT or (model < People.FIRST_HERO and model != original): return
+		if model == original: entry.erase("appearance")
+		else: entry.appearance = model
+		lives.set_value(account_id,"roster",updated)
+		if lives.save(save_path) != OK:
+			lives.set_value(account_id,"roster",roster)
+			show_error.rpc_id(id,"Nie udało się zapisać wyglądu postaci.")
+			return
+		send_roster(id,character_id)
+		return
+	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
 
 @rpc("any_peer","reliable")
 func enter_world(character_id:String):
@@ -499,6 +522,10 @@ func add_player(id:int,entry:Dictionary):
 	p.travel_after = 0
 	p.stamina = 20.0
 	p.sprint = false
+	p.facing = PI
+	p.motion = &"idle"
+	p.gesture = &""
+	p.gesture_until = 0
 	p.rest_until = 0
 	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
 	p.chest_claimed = lives.get_value(entry.id,"chest_claimed",[])
@@ -710,11 +737,15 @@ func leave_world(id:int):
 	inputs.erase(id)
 
 @rpc("any_peer","unreliable_ordered")
-func move(direction:Vector2, sprint:bool = false):
+func move(direction:Vector2, sprint:bool = false, look_yaw:float = NAN):
 	var id := multiplayer.get_remote_sender_id()
 	if multiplayer.is_server() and inputs.has(id) and direction.is_finite():
 		inputs[id] = direction.limit_length()
 		players[id].sprint = sprint
+		if is_finite(look_yaw):
+			players[id].facing = wrapf(look_yaw + PI,-PI,PI)
+		elif not direction.is_zero_approx():
+			players[id].facing = atan2(direction.x,direction.y)
 
 @rpc("any_peer","reliable")
 func strike(angle:float):
@@ -726,6 +757,8 @@ func attack(id:int,angle:float):
 	players[id].stamina -= 3
 	players[id].rest_until = tick + 20
 	players[id].next = tick+9
+	players[id].gesture = &"melee"
+	players[id].gesture_until = tick + 8
 	var closest := 4.0
 	var victim: Enemy
 	var origin: Vector2 = players[id].p
@@ -925,6 +958,8 @@ func launch(id:int, direction:Vector3):
 	if Town.safe(players[id].p) or players[id].mana < Economy.CAST_COST: return
 	players[id].mana -= Economy.CAST_COST
 	players[id].cast = tick + 12
+	players[id].gesture = &"cast"
+	players[id].gesture_until = tick + 10
 	shot_number += 1
 	var origin:Vector2 = players[id].p
 	shots[shot_number] = {"owner":id,"damage":Economy.spell_damage(players[id]),"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
@@ -1131,7 +1166,8 @@ func _physics_process(dt):
 		if multiplayer.is_server():
 			inputs[1]=direction
 			players[1].sprint=sprint
-		else: move.rpc_id(1,direction,sprint)
+			players[1].facing=wrapf(yaw + PI,-PI,PI)
+		else: move.rpc_id(1,direction,sprint,yaw)
 	if not multiplayer.is_server(): return
 	tick+=1
 	for id in players:
@@ -1153,8 +1189,14 @@ func _physics_process(dt):
 		walker.move_and_collide(Vector3(0,0,step.y))
 		var resolved := Vector2(walker.position.x,walker.position.z)
 		if Cave.inside(p.p) and not cave.walkable(resolved):
-			walker.position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
-		else: p.p = resolved
+			resolved = p.p
+			walker.position = Vector3(resolved.x,start_marker.global_position.y + BODY_CENTER,resolved.y)
+		# Use the distance allowed by collisions so pushing into a wall looks stationary.
+		if resolved.distance_squared_to(p.p) < 0.0001:
+			p.motion = &"idle"
+		else:
+			p.motion = &"run" if running else &"walk"
+		p.p = resolved
 	for enemy in enemies: advance_enemy(enemy)
 	advance_shots()
 	collect_drops()
@@ -1166,7 +1208,8 @@ func public_players() -> Dictionary:
 	var public := {}
 	for id in players:
 		var actor: Dictionary = players[id]
-		public[id] = {"p":actor.p,"model":actor.model,"hp":actor.hp,"max_hp":actor.max_hp,"name":actor.name}
+		public[id] = {"p":actor.p,"model":actor.model,"hp":actor.hp,"max_hp":actor.max_hp,"name":actor.name,
+			"facing":actor.facing,"motion":actor.gesture if tick < actor.gesture_until else actor.motion}
 	return public
 
 func send_view(id: int, public: Dictionary, encounters: Array):
@@ -1340,26 +1383,42 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			shot_nodes[key].queue_free()
 			shot_nodes.erase(key)
 	aim.visible = alive and not in_refuge
-	for id in state:
-		if id==me or Cave.inside(state[id].p) != below: continue
-		if not figures.has(id):
-			if not People.ready_to_show(state[id].model): continue
-			var body := People.spawn(state[id].model)
-			body.position = Vector3(state[id].p.x,start_marker.global_position.y,state[id].p.y)
-			add_child(body)
-			figures[id]=body
-			make_plate(body,Color("#69ab8c"))
-			body.get_meta("plate").position.y += 0.8
-		var other_pos := Vector3(state[id].p.x,start_marker.global_position.y,state[id].p.y)
-		if figures[id].position.distance_squared_to(other_pos) > 400: figures[id].position = other_pos
-		destinations[figures[id]] = other_pos
-		figures[id].visible=state[id].hp>0
-		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
-		if not state.has(id) or Cave.inside(state[id].p) != below:
+		# A peer may re-enter with a different appearance between snapshots.
+		if not state.has(id) or Cave.inside(state[id].p) != below or figures[id].get_meta("model") != state[id].model:
 			destinations.erase(figures[id])
 			figures[id].queue_free()
 			figures.erase(id)
+	for id in state:
+		if id == me or Cave.inside(state[id].p) != below: continue
+		var other: Dictionary = state[id]
+		var at := Vector3(other.p.x,start_marker.global_position.y,other.p.y)
+		var heading: float = other.get("facing",PI)
+		var body: Node3D = figures.get(id)
+		if body == null:
+			if not People.ready_to_show(other.model): continue
+			body = People.spawn(other.model)
+			body.position = at
+			body.rotation.y = heading
+			body.set_meta("model",other.model)
+			body.set_meta("plate_offset",1.85)
+			add_child(body)
+			figures[id] = body
+			make_plate(body,Color("#69ab8c"))
+		if body.position.distance_squared_to(at) > 400: body.position = at
+		destinations[body] = at
+		body.set_meta("facing",heading)
+		var living: bool = other.hp > 0
+		if body.visible != living:
+			body.visible = living
+			body.process_mode = Node.PROCESS_MODE_INHERIT if living else Node.PROCESS_MODE_DISABLED
+		var pose: StringName = other.get("motion",&"idle") if body.visible else &"idle"
+		if body.get_meta("motion",&"") != pose:
+			body.set_meta("motion",pose)
+			People.animate(body,pose)
+		var plate = body.get_meta("plate")
+		if plate.actor_name != other.name: plate.actor_name = other.name
+		plate.update_health(other.hp,other.max_hp)
 	nearby_site = town.nearby(p.p)
 	if not panel.dialog_npc.is_empty() and (nearby_site != panel.dialog_npc or not alive): resume_game()
 	if entering or panel.quest_states != p.quests or panel.expedition != p.expedition or panel.story_stage != p.chapel:
@@ -1439,6 +1498,9 @@ func _process(dt):
 	if connect_deadline > 0 and Time.get_ticks_msec() >= connect_deadline:
 		reset_menu("Serwer %s nie odpowiedział na czas." % endpoint)
 	var follow := 1.0-exp(-25.0*dt)
+	for body: Node3D in figures.values():
+		var heading: float = body.get_meta("facing")
+		body.rotation.y = lerp_angle(body.rotation.y,heading,follow)
 	for node in destinations:
 		var goal: Vector3 = destinations[node]
 		if node.position != goal:
@@ -1554,9 +1616,6 @@ func build_room():
 		training_ground.add_child(caption)
 	add_waypost(Vector3(2.7,0,9),"Trakt do młyna  ↑")
 	add_waypost(Vector3(-2,0,-50),"Cmentarz  ↖     ↗  Ruina\nKaplica za rozstajami")
-	var counter := Vector3(Economy.SHOP.x,0.5,Economy.SHOP.y)
-	box(Vector3(1.7,1,0.85),counter,Color("#624838"))
-	box(Vector3(1.9,0.12,1.0),counter+Vector3.UP*0.52,Color("#b28b59"))
 	var chest := Vector3(Economy.CHEST.x,0.34,Economy.CHEST.y)
 	box(Vector3(1.45,0.68,0.82),chest,Color("#70472f"),training_ground)
 	box(Vector3(1.51,0.18,0.87),chest+Vector3.UP*0.36,Color("#a36f40"),training_ground)

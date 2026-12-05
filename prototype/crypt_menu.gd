@@ -24,6 +24,7 @@ signal logout_requested
 signal resume_requested
 signal preferences_changed
 signal create_requested(character_name: String, model: int, oath: String)
+signal appearance_requested(character_id: String, model: int)
 signal enter_requested(character_id: String)
 const Gear := preload("res://gear.gd")
 const Journey := preload("res://journey.gd")
@@ -285,7 +286,7 @@ func character_selection():
 	caption(list,"Bohaterowie   %d / 4" % roster.size())
 	var detail := VBoxContainer.new()
 	front_columns.add_child(detail)
-	var portrait := preview(detail,224,145)
+	var portrait := preview(detail,248,158)
 	var nameplate := Label.new()
 	nameplate.clip_text = true
 	nameplate.add_theme_font_override("font",CryptTheme.heading_font())
@@ -293,7 +294,7 @@ func character_selection():
 	nameplate.modulate = CryptTheme.GOLD
 	detail.add_child(nameplate)
 	var summary := Label.new()
-	summary.custom_minimum_size.x = 250
+	summary.custom_minimum_size.x = minf(306,maxf(size.x - 78,220))
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(summary)
 	var enter := action(detail,"Wejdź na Trakt","play",func(): enter_requested.emit(selected_id))
@@ -313,8 +314,8 @@ func character_selection():
 			var oath: String = entry.get("oath","spring")
 			nameplate.text = entry.name
 			nameplate.tooltip_text = entry.name
-			summary.text = "%s   ·   %s\n%d/%d życia   ·   %d złota\n%s" % [
-				Journey.OATHS[oath][0],Journey.progress(entry.get("xp",0)),
+			summary.text = "%s   ·   %s\nPrzysięga: %s   ·   %d/%d życia   ·   %d złota\n%s" % [
+				People.caption(People.index(entry)),Journey.progress(entry.get("xp",0)),Journey.OATHS[oath][0],
 				entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0),Journey.QUEST[entry.get("chapel",0)]]
 			portrait.call(People.index(entry))
 			enter.tooltip_text = "Wejdź jako %s" % entry.name)
@@ -322,6 +323,7 @@ func character_selection():
 	chosen.button_pressed = true
 	chosen.pressed.emit()
 	focus_when_shown.call_deferred(chosen)
+	action(list,"Zmień wygląd","settings",edit_appearance)
 	if roster.size() < 4: action(list,"Nowa postać","join",creator)
 
 func creator():
@@ -340,34 +342,75 @@ func creator():
 	edit.placeholder_text = "2–20 znaków"
 	edit.max_length = 20
 	form.add_child(edit)
-	var body := choice(form,"Sylwetka",People.LABELS)
-	var model := choice(form,"Model",["Męski","Żeński"])
-	var variant := choice(form,"Wariant",["A","B","C"])
+	var look := hero_picker(form)
 	var detail := VBoxContainer.new()
 	front_columns.add_child(detail)
-	var show_model := preview(detail,220,157)
-	var index_for := func(): return body.selected * 6 + model.selected * 3 + variant.selected
-	var update := func(_i): show_model.call(index_for.call())
-	for picker in [body,model,variant]: picker.item_selected.connect(update)
-	update.call(0)
+	bind_hero_preview(look,detail)
 	var oaths := Journey.OATHS.keys()
 	var names := []
 	for oath in oaths: names.append(Journey.OATHS[oath][0])
-	var pledge := choice(detail,"Przysięga",names)
+	var pledge := choice(form,"Przysięga",names)
 	var effect := Label.new()
 	effect.custom_minimum_size.x = 220
 	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	effect.modulate = CryptTheme.GOLD
 	effect.text = Journey.OATHS[oaths[0]][1]
-	detail.add_child(effect)
+	form.add_child(effect)
 	pledge.item_selected.connect(func(i): effect.text = Journey.OATHS[oaths[i]][1])
 	var submit := action(detail,"Stwórz postać","play",func():
-		create_requested.emit(edit.text.strip_edges(),index_for.call(),oaths[pledge.selected]))
+		create_requested.emit(edit.text.strip_edges(),look.get_selected_id(),oaths[pledge.selected]))
 	CryptTheme.primary(submit)
 	submit.disabled = true
 	edit.text_changed.connect(func(value): submit.disabled = value.strip_edges().length() < 2)
 	action(form,"Wróć do listy","back",home)
 	edit.grab_focus()
+
+func hero_picker(parent: Control, entry := {}) -> OptionButton:
+	caption(parent,"Wygląd bohatera")
+	var picker := OptionButton.new()
+	picker.fit_to_longest_item = false
+	picker.custom_minimum_size.x = 194
+	for i in People.HERO_NAMES.size():
+		picker.add_item(People.HERO_NAMES[i],People.FIRST_HERO + i)
+	if not entry.is_empty():
+		var original := int(entry.get("model",entry.get("cloak",0)))
+		if original >= 0 and original < People.FIRST_HERO:
+			picker.add_item("Pierwotny · " + People.caption(original),original)
+		picker.select(picker.get_item_index(People.index(entry)))
+	parent.add_child(picker)
+	return picker
+
+func bind_hero_preview(picker: OptionButton, detail: Control):
+	var show_model := preview(detail,250,176)
+	picker.item_selected.connect(func(_i): show_model.call(picker.get_selected_id()))
+	show_model.call(picker.get_selected_id())
+
+func edit_appearance():
+	for entry in roster:
+		if entry.id != selected_id: continue
+		clear_page()
+		creating = true
+		feedback.text = ""
+		heading.text = "Wygląd postaci"
+		caption(page,entry.name + "   ·   " + Journey.OATHS[entry.get("oath","spring")][0])
+		front_columns = BoxContainer.new()
+		page.add_child(front_columns)
+		fit_front()
+		var form := VBoxContainer.new()
+		front_columns.add_child(form)
+		var look := hero_picker(form,entry)
+		var detail := VBoxContainer.new()
+		front_columns.add_child(detail)
+		bind_hero_preview(look,detail)
+		var current := People.index(entry)
+		var save := action(form,"Zapisz wygląd","play",func():
+			appearance_requested.emit(entry.id,look.get_selected_id()))
+		CryptTheme.primary(save)
+		save.disabled = true
+		look.item_selected.connect(func(_i): save.disabled = look.get_selected_id() == current)
+		action(form,"Wróć do listy","back",home)
+		focus_when_shown.call_deferred(look)
+		return
 
 func choice(parent: Control, title: String, options: Array) -> OptionButton:
 	caption(parent,title)

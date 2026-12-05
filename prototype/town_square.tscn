@@ -1,5 +1,11 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://art/props/chest_wood.glb" id="chest_wood"]
+[ext_resource type="PackedScene" path="res://art/props/smallbottles_1.glb" id="smallbottles_1"]
+[ext_resource type="PackedScene" path="res://art/props/cauldron.glb" id="cauldron"]
+[ext_resource type="PackedScene" path="res://art/props/bench.glb" id="bench"]
+[ext_resource type="PackedScene" path="res://art/props/barrel.glb" id="barrel"]
+
 [ext_resource type="Script" path="res://town.gd" id="town"]
 
 [sub_resource type="StandardMaterial3D" id="oak"]
@@ -44,15 +50,6 @@ size = Vector3(0.81, 1.8, 0.51)
 [sub_resource type="BoxMesh" id="mglyph"]
 size = Vector3(0.09, 0.55, 0.06)
 
-[sub_resource type="BoxMesh" id="mcoffer"]
-size = Vector3(1.42, 0.78, 0.85)
-
-[sub_resource type="BoxMesh" id="mband"]
-size = Vector3(0.09, 0.82, 0.89)
-
-[sub_resource type="BoxMesh" id="mlock"]
-size = Vector3(0.23, 0.25, 0.07)
-
 [sub_resource type="BoxMesh" id="mbanner"]
 size = Vector3(0.56, 1.05, 0.08)
 
@@ -62,20 +59,11 @@ size = Vector3(0.95, 0.11, 0.14)
 [sub_resource type="BoxMesh" id="mroof"]
 size = Vector3(4.5, 0.2, 3.8)
 
-[sub_resource type="BoxMesh" id="mbench"]
-size = Vector3(2.65, 0.16, 0.6)
-
 [sub_resource type="BoxMesh" id="mtable"]
 size = Vector3(1.4, 0.12, 0.65)
 
 [sub_resource type="BoxMesh" id="mleg"]
 size = Vector3(0.15, 0.84, 0.15)
-
-[sub_resource type="BoxMesh" id="mbottle"]
-size = Vector3(0.16, 0.27, 0.15)
-
-[sub_resource type="BoxMesh" id="mfoot"]
-size = Vector3(1.35, 0.2, 0.8)
 
 [sub_resource type="BoxShape3D" id="scoffer"]
 size = Vector3(1.42, 0.78, 0.85)
@@ -126,23 +114,9 @@ size = Vector3(0.07, 0.1, 1.65)
 [sub_resource type="BoxMesh" id="mkomin"]
 size = Vector3(0.64, 1.95, 0.68)
 
-[sub_resource type="CylinderMesh" id="mbeczka"]
-top_radius = 0.35
-bottom_radius = 0.35
-height = 0.8
-radial_segments = 10
-rings = 1
-
 [sub_resource type="CylinderShape3D" id="sbeczka"]
 height = 0.8
 radius = 0.35
-
-[sub_resource type="CylinderMesh" id="mobrecz"]
-top_radius = 0.36
-bottom_radius = 0.36
-height = 0.065
-radial_segments = 10
-rings = 1
 
 [sub_resource type="CylinderMesh" id="mkolo"]
 top_radius = 0.38
@@ -348,31 +322,6 @@ material_override = SubResource("rune")
 position = Vector3(0.11, 1.25, 0.265)
 rotation = Vector3(0, 0, 0.42)
 
-[node name="Kufer" type="MeshInstance3D" parent="Schowek"]
-mesh = SubResource("mcoffer")
-material_override = SubResource("oak")
-position = Vector3(0, 0.42, 0)
-
-[node name="Body" type="StaticBody3D" parent="Schowek/Kufer"]
-
-[node name="Shape" type="CollisionShape3D" parent="Schowek/Kufer/Body"]
-shape = SubResource("scoffer")
-
-[node name="Okucie0" type="MeshInstance3D" parent="Schowek"]
-mesh = SubResource("mband")
-material_override = SubResource("iron")
-position = Vector3(-0.45, 0.42, 0)
-
-[node name="Okucie2" type="MeshInstance3D" parent="Schowek"]
-mesh = SubResource("mband")
-material_override = SubResource("iron")
-position = Vector3(0.45, 0.42, 0)
-
-[node name="Zamek" type="MeshInstance3D" parent="Schowek"]
-mesh = SubResource("mlock")
-material_override = SubResource("brass")
-position = Vector3(0, 0.5, 0.44)
-
 [node name="Slup0" type="MeshInstance3D" parent="."]
 mesh = SubResource("mpost")
 material_override = SubResource("oak")
@@ -544,48 +493,6 @@ position = Vector3(-6.36, 0.42, 19)
 mesh = SubResource("mleg")
 material_override = SubResource("oak")
 position = Vector3(-5.24, 0.42, 19)
-
-[node name="Sloik0" type="MeshInstance3D" parent="."]
-mesh = SubResource("mbottle")
-material_override = SubResource("brass")
-position = Vector3(-6.24, 1.04, 19)
-
-[node name="Sloik1" type="MeshInstance3D" parent="."]
-mesh = SubResource("mbottle")
-material_override = SubResource("teal")
-position = Vector3(-6.0, 1.04, 19)
-
-[node name="Sloik2" type="MeshInstance3D" parent="."]
-mesh = SubResource("mbottle")
-material_override = SubResource("brass")
-position = Vector3(-5.76, 1.04, 19)
-
-[node name="Sloik3" type="MeshInstance3D" parent="."]
-mesh = SubResource("mbottle")
-material_override = SubResource("teal")
-position = Vector3(-5.5200000000000005, 1.04, 19)
-
-[node name="Lawa" type="MeshInstance3D" parent="."]
-mesh = SubResource("mbench")
-material_override = SubResource("oak")
-position = Vector3(-8.8, 0.52, 21)
-
-[node name="Body" type="StaticBody3D" parent="Lawa"]
-
-[node name="Shape" type="CollisionShape3D" parent="Lawa/Body"]
-shape = SubResource("sbench")
-
-[node name="Stopa0" type="MeshInstance3D" parent="."]
-mesh = SubResource("mfoot")
-material_override = SubResource("stone")
-position = Vector3(-9.7, 0.21, 21)
-scale = Vector3(0.32, 2.2, 0.65)
-
-[node name="Stopa1" type="MeshInstance3D" parent="."]
-mesh = SubResource("mfoot")
-material_override = SubResource("stone")
-position = Vector3(-7.9, 0.21, 21)
-scale = Vector3(0.32, 2.2, 0.65)
 
 [node name="Dom0" type="Node3D" parent="."]
 position = Vector3(-7.3, 0, 27)
@@ -835,73 +742,13 @@ scale = Vector3(0.23, 1, 0.23)
 position = Vector3(7.2, 0, 15.3)
 rotation = Vector3(0, 0, 0)
 
-[node name="Klepki" type="MeshInstance3D" parent="Beczka0"]
-mesh = SubResource("mbeczka")
-material_override = SubResource("oak")
-position = Vector3(0, 0.4, 0)
-
-[node name="Body" type="StaticBody3D" parent="Beczka0/Klepki"]
-
-[node name="Shape" type="CollisionShape3D" parent="Beczka0/Klepki/Body"]
-shape = SubResource("sbeczka")
-
-[node name="Obrecz0" type="MeshInstance3D" parent="Beczka0"]
-mesh = SubResource("mobrecz")
-material_override = SubResource("iron")
-position = Vector3(0, 0.17, 0)
-
-[node name="Obrecz1" type="MeshInstance3D" parent="Beczka0"]
-mesh = SubResource("mobrecz")
-material_override = SubResource("iron")
-position = Vector3(0, 0.64, 0)
-
 [node name="Beczka1" type="Node3D" parent="."]
-position = Vector3(7.7, 0, 15.7)
+position = Vector3(6.9, 0, 14.45)
 rotation = Vector3(0, 0, 0)
-
-[node name="Klepki" type="MeshInstance3D" parent="Beczka1"]
-mesh = SubResource("mbeczka")
-material_override = SubResource("oak")
-position = Vector3(0, 0.4, 0)
-
-[node name="Body" type="StaticBody3D" parent="Beczka1/Klepki"]
-
-[node name="Shape" type="CollisionShape3D" parent="Beczka1/Klepki/Body"]
-shape = SubResource("sbeczka")
-
-[node name="Obrecz0" type="MeshInstance3D" parent="Beczka1"]
-mesh = SubResource("mobrecz")
-material_override = SubResource("iron")
-position = Vector3(0, 0.17, 0)
-
-[node name="Obrecz1" type="MeshInstance3D" parent="Beczka1"]
-mesh = SubResource("mobrecz")
-material_override = SubResource("iron")
-position = Vector3(0, 0.64, 0)
 
 [node name="Beczka2" type="Node3D" parent="."]
 position = Vector3(10.8, 0, 14.4)
 rotation = Vector3(0, 0, 0)
-
-[node name="Klepki" type="MeshInstance3D" parent="Beczka2"]
-mesh = SubResource("mbeczka")
-material_override = SubResource("oak")
-position = Vector3(0, 0.4, 0)
-
-[node name="Body" type="StaticBody3D" parent="Beczka2/Klepki"]
-
-[node name="Shape" type="CollisionShape3D" parent="Beczka2/Klepki/Body"]
-shape = SubResource("sbeczka")
-
-[node name="Obrecz0" type="MeshInstance3D" parent="Beczka2"]
-mesh = SubResource("mobrecz")
-material_override = SubResource("iron")
-position = Vector3(0, 0.17, 0)
-
-[node name="Obrecz1" type="MeshInstance3D" parent="Beczka2"]
-mesh = SubResource("mobrecz")
-material_override = SubResource("iron")
-position = Vector3(0, 0.64, 0)
 
 [node name="StudniaRynkowa" type="Node3D" parent="."]
 position = Vector3(4.5, 0, 11)
@@ -950,3 +797,71 @@ scale = Vector3(0.12, 0.85, 0.12)
 mesh = SubResource("mwiadro")
 material_override = SubResource("iron")
 position = Vector3(0.23, 1.16, 0)
+
+[node name="Kufer" parent="Schowek" instance=ExtResource("chest_wood")]
+position = Vector3(0, 0.025, 0)
+scale = Vector3(1.08, 1.08, 1.08)
+
+[node name="Obrys" type="StaticBody3D" parent="Schowek"]
+position = Vector3(0, 0.41, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Schowek/Obrys"]
+shape = SubResource("scoffer")
+
+[node name="Lawa" parent="." instance=ExtResource("bench")]
+position = Vector3(-8.8, 0.01, 21)
+scale = Vector3(0.96, 1.02, 1.05)
+
+[node name="Siedzisko" type="StaticBody3D" parent="."]
+position = Vector3(-8.8, 0.5, 21)
+rotation = Vector3(0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Siedzisko"]
+shape = SubResource("sbench")
+
+[node name="Napar" parent="." instance=ExtResource("smallbottles_1")]
+position = Vector3(-6.12, 0.91, 19)
+rotation = Vector3(0, -0.25, 0)
+scale = Vector3(2.3, 2.3, 2.3)
+
+[node name="Nalewki" parent="." instance=ExtResource("smallbottles_1")]
+position = Vector3(-5.65, 0.91, 19.04)
+rotation = Vector3(0, 0.32, 0)
+scale = Vector3(1.6, 1.6, 1.6)
+
+[node name="KociolekRuty" parent="." instance=ExtResource("cauldron")]
+position = Vector3(-5.32, 0.91, 18.99)
+scale = Vector3(0.57, 0.57, 0.57)
+
+[node name="Beczka" parent="Beczka0" instance=ExtResource("barrel")]
+position = Vector3(0, 0, 0)
+
+[node name="Obrys" type="StaticBody3D" parent="Beczka0"]
+position = Vector3(0, 0.43, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Beczka0/Obrys"]
+shape = SubResource("sbeczka")
+
+[node name="Beczka" parent="Beczka1" instance=ExtResource("barrel")]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0.53, 0)
+
+[node name="Obrys" type="StaticBody3D" parent="Beczka1"]
+position = Vector3(0, 0.43, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Beczka1/Obrys"]
+shape = SubResource("sbeczka")
+
+[node name="Beczka" parent="Beczka2" instance=ExtResource("barrel")]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 1.06, 0)
+
+[node name="Obrys" type="StaticBody3D" parent="Beczka2"]
+position = Vector3(0, 0.43, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Beczka2/Obrys"]
+shape = SubResource("sbeczka")
