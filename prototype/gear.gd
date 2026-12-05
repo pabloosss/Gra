@@ -1,14 +1,16 @@
 extends RefCounted
 
 # Item keys in saves have the form base, base~mark or base~mark~mark.
+const WeaponData := preload("res://weapon_data.gd")
 const SLOTS := {
+	"guard_sword":"melee_weapon", "raider_axe":"melee_weapon", "iron_mace":"melee_weapon",
 	"helm":"head","seer_mask":"head","pants":"legs","runner_legs":"legs",
 	"power":"charm","magic":"charm","bellheart":"charm",
 	"ember_ring":"ring","iron_ring":"ring","well_ring":"ring",
 	"seam_signet":"ring","slag_ring":"ring","miners_knot":"charm"
 }
 const MARKS := {
-	"edge":["Ostrze","+1 do obrażeń miecza"],
+	"edge":["Ostrze","+1 do obrażeń broni białej"],
 	"cinder":["Iskra","+1 do obrażeń kuli ognia"],
 	"herb":["Bylica","+1 do leczenia miksturą"]
 }
@@ -18,6 +20,7 @@ const MASTERWORKS := {
 	"miners_knot":{"icon":"power","depth":3,"edge":2,"cinder":2,"herb":2}
 }
 const BASE_NAMES := {
+	"iron_sample":"Ruda z wyrobiska",
 	"helm":"Żelazny hełm","seer_mask":"Maska jasnowidza","pants":"Skórzane spodnie",
 	"runner_legs":"Nogawice gońca","power":"Amulet siły","magic":"Amulet magii",
 	"ember_ring":"Pierścień żaru","iron_ring":"Sygnet zbrojmistrza",
@@ -39,18 +42,19 @@ static func tier(item: String) -> int:
 
 static func title(item: String) -> String:
 	var parts := item.split("~")
-	var result: String = BASE_NAMES.get(parts[0],parts[0])
+	var result: String = WeaponData.stats(parts[0]).name if slot(item) == "melee_weapon" else BASE_NAMES.get(parts[0],parts[0])
 	for mark in parts.slice(1):
 		result += " · " + MARKS[mark][0]
 	return result
 
 static func texture(item: String) -> Texture2D:
+	if item == "iron_sample": return load("res://art/mine/iron_sample.png")
 	var icon: String = MASTERWORKS[item].icon if MASTERWORKS.has(item) else base(item)
 	return load("res://art/shop/%s.png" % icon)
 
 static func mark_bonus(p: Dictionary, mark: String) -> int:
 	var bonus := 0
-	for key in ["head","legs","charm","ring"]:
+	for key in ["head","legs","charm","ring","melee_weapon"]:
 		var item: String = p.get(key,"")
 		if MASTERWORKS.has(item): bonus += int(MASTERWORKS[item].get(mark,0))
 		elif mark in item.split("~").slice(1): bonus += 1

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dwbdrk16yeeof"
+path="res://.godot/imported/spruce.obj-867d60db2274d0d945f6eb7d3cf0f38c.mesh"
+
+[deps]
+
+files=["res://.godot/imported/spruce.obj-867d60db2274d0d945f6eb7d3cf0f38c.mesh"]
+
+source_file="res://art/forest/spruce.obj"
+dest_files=["res://.godot/imported/spruce.obj-867d60db2274d0d945f6eb7d3cf0f38c.mesh", "res://.godot/imported/spruce.obj-867d60db2274d0d945f6eb7d3cf0f38c.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

@@ -3,6 +3,18 @@
 [ext_resource type="Script" path="res://cave.gd" id="cave"]
 [ext_resource type="Script" path="res://enemy_spawn.gd" id="spawn"]
 
+[ext_resource type="PackedScene" path="res://art/mine/ore_rubble.glb" id="rubble"]
+[ext_resource type="PackedScene" path="res://art/mine/iron_nuggets.glb" id="iron_nuggets"]
+[ext_resource type="PackedScene" path="res://art/mine/lantern.glb" id="lantern"]
+[ext_resource type="PackedScene" path="res://art/mine/pickaxe.glb" id="pickaxe"]
+[ext_resource type="PackedScene" path="res://art/mine/rope.glb" id="rope"]
+[ext_resource type="PackedScene" path="res://art/mine/planks.glb" id="planks"]
+[ext_resource type="PackedScene" path="res://art/mine/shield.glb" id="shield"]
+[ext_resource type="PackedScene" path="res://art/mine/blade.glb" id="blade"]
+[ext_resource type="PackedScene" path="res://art/mine/cot.glb" id="cot"]
+[ext_resource type="PackedScene" path="res://art/mine/workbench.glb" id="workbench"]
+[ext_resource type="PackedScene" path="res://art/mine/crates.glb" id="crates"]
+
 [sub_resource type="StandardMaterial3D" id="ore"]
 albedo_color = Color(0.4118, 0.7137, 0.7176, 1)
 emission_enabled = true
@@ -33,9 +45,6 @@ emission_energy_multiplier = 1.5
 [sub_resource type="StandardMaterial3D" id="mouth"]
 albedo_color = Color(0.1255, 0.1137, 0.149, 1)
 shading_mode = 0
-
-[sub_resource type="StandardMaterial3D" id="bone"]
-albedo_color = Color(0.6902, 0.6353, 0.5647, 1)
 
 [sub_resource type="SphereMesh" id="mboulder"]
 radius = 0.75
@@ -469,12 +478,9 @@ mesh = SubResource("mslab")
 material_override = SubResource("iron")
 scale = Vector3(0.48, 0.14, 0.42)
 
-[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec0"]
-position = Vector3(0, 1.39, 0)
-mesh = SubResource("mshard")
-material_override = SubResource("warm")
-scale = Vector3(1.2, 0.65, 1.2)
-rotation = Vector3(0.07, 0, 0.1)
+[node name="Latarnia" parent="Wnetrze/Kaganiec0" instance=ExtResource("lantern")]
+position = Vector3(0, 1.15, 0)
+scale = Vector3(0.47, 0.47, 0.47)
 
 [node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec0"]
 position = Vector3(0, 1.64, 0)
@@ -501,12 +507,9 @@ mesh = SubResource("mslab")
 material_override = SubResource("iron")
 scale = Vector3(0.48, 0.14, 0.42)
 
-[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec1"]
-position = Vector3(0, 1.39, 0)
-mesh = SubResource("mshard")
-material_override = SubResource("warm")
-scale = Vector3(1.2, 0.65, 1.2)
-rotation = Vector3(0.07, 0, 0.1)
+[node name="Latarnia" parent="Wnetrze/Kaganiec1" instance=ExtResource("lantern")]
+position = Vector3(0, 1.15, 0)
+scale = Vector3(0.47, 0.47, 0.47)
 
 [node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec1"]
 position = Vector3(0, 1.64, 0)
@@ -565,12 +568,9 @@ mesh = SubResource("mslab")
 material_override = SubResource("iron")
 scale = Vector3(0.48, 0.14, 0.42)
 
-[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec3"]
-position = Vector3(0, 1.39, 0)
-mesh = SubResource("mshard")
-material_override = SubResource("warm")
-scale = Vector3(1.2, 0.65, 1.2)
-rotation = Vector3(0.07, 0, 0.1)
+[node name="Latarnia" parent="Wnetrze/Kaganiec3" instance=ExtResource("lantern")]
+position = Vector3(0, 1.15, 0)
+scale = Vector3(0.47, 0.47, 0.47)
 
 [node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec3"]
 position = Vector3(0, 1.64, 0)
@@ -629,12 +629,9 @@ mesh = SubResource("mslab")
 material_override = SubResource("iron")
 scale = Vector3(0.48, 0.14, 0.42)
 
-[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec5"]
-position = Vector3(0, 1.39, 0)
-mesh = SubResource("mshard")
-material_override = SubResource("warm")
-scale = Vector3(1.2, 0.65, 1.2)
-rotation = Vector3(0.07, 0, 0.1)
+[node name="Latarnia" parent="Wnetrze/Kaganiec5" instance=ExtResource("lantern")]
+position = Vector3(0, 1.15, 0)
+scale = Vector3(0.47, 0.47, 0.47)
 
 [node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec5"]
 position = Vector3(0, 1.64, 0)
@@ -892,39 +889,15 @@ distance_fade_length = 6.0
 position = Vector3(23.7, 0, -40.3)
 scale = Vector3(1.8, 1.9, 1.8)
 
-[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
-position = Vector3(0, 0.25, 0)
-mesh = SubResource("mboulder")
-material_override = SubResource("rock")
-scale = Vector3(1.5, 0.65, 1.1)
+[node name="Gruz" parent="Wnetrze/Zyla6" instance=ExtResource("rubble")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, -0.83, 0)
+scale = Vector3(1.05, 0.47, 1.04)
 
-[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
-position = Vector3(0.14795, 0.5329, 0.27263)
-mesh = SubResource("mshard")
-material_override = SubResource("ore")
-scale = Vector3(0.78354, 1.3023, 0.85122)
-rotation = Vector3(-0.084944, 0.99408, 0.15634)
-
-[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
-position = Vector3(-0.33141, 0.66697, 0.25891)
-mesh = SubResource("mshard")
-material_override = SubResource("ore")
-scale = Vector3(0.70523, 0.77827, 0.9955)
-rotation = Vector3(-0.15124, 0.25759, 0.25599)
-
-[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
-position = Vector3(-0.25081, 0.36898, -0.0061459)
-mesh = SubResource("mshard")
-material_override = SubResource("ore")
-scale = Vector3(1.0352, 0.88434, 1.1312)
-rotation = Vector3(0.2251, 0.18501, 0.35363)
-
-[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
-position = Vector3(-0.3493, 0.66316, -0.00072534)
-mesh = SubResource("mshard")
-material_override = SubResource("ore")
-scale = Vector3(0.71394, 0.72274, 0.66942)
-rotation = Vector3(0.17316, 0.29683, -0.18025)
+[node name="Odlamki" parent="Wnetrze/Zyla6" instance=ExtResource("rubble")]
+position = Vector3(-0.49, 0.02, 0.39)
+rotation = Vector3(0, 0.62, 0)
+scale = Vector3(0.52, 0.26, 0.38)
 
 [node name="Poswiata" type="OmniLight3D" parent="Wnetrze/Zyla6"]
 position = Vector3(0, 1.12, 0)
@@ -1190,48 +1163,6 @@ mesh = SubResource("mdrip")
 material_override = SubResource("grit")
 scale = Vector3(1.7791, 1.3259, 1.5877)
 
-[node name="Nosze0" type="MeshInstance3D" parent="Wnetrze"]
-position = Vector3(-14.6, 0.39, -29.4)
-mesh = SubResource("mslab")
-material_override = SubResource("wood")
-scale = Vector3(0.65, 0.12, 1.5)
-rotation = Vector3(0, -0.28, 0)
-
-[node name="Kosc0" type="MeshInstance3D" parent="Wnetrze"]
-position = Vector3(-14.6, 0.54, -29.83)
-mesh = SubResource("mboulder")
-material_override = SubResource("bone")
-scale = Vector3(0.24, 0.31, 0.29)
-rotation = Vector3(0, 0.3, 0)
-
-[node name="Nosze1" type="MeshInstance3D" parent="Wnetrze"]
-position = Vector3(-15.3, 0.39, -30.6)
-mesh = SubResource("mslab")
-material_override = SubResource("wood")
-scale = Vector3(0.65, 0.12, 1.5)
-rotation = Vector3(0, -0.28, 0)
-
-[node name="Kosc1" type="MeshInstance3D" parent="Wnetrze"]
-position = Vector3(-15.3, 0.54, -31.03)
-mesh = SubResource("mboulder")
-material_override = SubResource("bone")
-scale = Vector3(0.24, 0.31, 0.29)
-rotation = Vector3(0, 0.3, 0)
-
-[node name="Nosze2" type="MeshInstance3D" parent="Wnetrze"]
-position = Vector3(-15.1, 0.39, -31.6)
-mesh = SubResource("mslab")
-material_override = SubResource("wood")
-scale = Vector3(0.65, 0.12, 1.5)
-rotation = Vector3(0, -0.28, 0)
-
-[node name="Kosc2" type="MeshInstance3D" parent="Wnetrze"]
-position = Vector3(-15.1, 0.54, -32.03)
-mesh = SubResource("mboulder")
-material_override = SubResource("bone")
-scale = Vector3(0.24, 0.31, 0.29)
-rotation = Vector3(0, 0.3, 0)
-
 [node name="WagonPodwozie" type="MeshInstance3D" parent="Wnetrze"]
 position = Vector3(19, 0.46, -18.6)
 mesh = SubResource("mslab")
@@ -1271,6 +1202,146 @@ mesh = SubResource("mstump")
 material_override = SubResource("iron")
 scale = Vector3(1.32, 0.15, 1.32)
 rotation = Vector3(0, 0, 1.5708)
+
+[node name="LatarniaGornika" parent="Wnetrze/Zyla6" instance=ExtResource("lantern")]
+position = Vector3(0.58, 0.04, 0.76)
+scale = Vector3(0.36, 0.33, 0.36)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Zyla6/LatarniaGornika"]
+position = Vector3(0, 0.45, 0)
+light_color = Color(1, 0.77, 0.55, 1)
+light_energy = 1.6
+omni_range = 5.2
+omni_attenuation = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 4.0
+
+[node name="Ruda" parent="Wnetrze/Zyla6" instance=ExtResource("iron_nuggets")]
+position = Vector3(-0.1, 0.29, -0.07)
+rotation = Vector3(0, 0.7, 0)
+scale = Vector3(1.68, 1.75, 1.7)
+
+[node name="Kilof" parent="Wnetrze/Zyla6" instance=ExtResource("pickaxe")]
+position = Vector3(-0.49, 0.16, 0.55)
+rotation = Vector3(0.23, -0.88, -1.7)
+scale = Vector3(0.43, 0.43, 0.43)
+
+[node name="Kamien" type="StaticBody3D" parent="Wnetrze/Zyla6"]
+position = Vector3(0, 0.13, 0)
+
+[node name="Bryla" type="CollisionShape3D" parent="Wnetrze/Zyla6/Kamien"]
+scale = Vector3(1.05, 0.26, 0.9)
+shape = SubResource("unit_box")
+
+[node name="Legowiska" type="Node3D" parent="Wnetrze"]
+position = Vector3(-16.7, 0, -29.4)
+
+[node name="Prycza0" parent="Wnetrze/Legowiska" instance=ExtResource("cot")]
+position = Vector3(0, 0, 0)
+scale = Vector3(0.78, 0.74, 0.78)
+
+[node name="Przeszkoda" type="StaticBody3D" parent="Wnetrze/Legowiska/Prycza0"]
+position = Vector3(0, 0.31, 0)
+scale = Vector3(1.38, 0.64, 2.88)
+
+[node name="Bryla" type="CollisionShape3D" parent="Wnetrze/Legowiska/Prycza0/Przeszkoda"]
+shape = SubResource("unit_box")
+
+[node name="Prycza1" parent="Wnetrze/Legowiska" instance=ExtResource("cot")]
+position = Vector3(0, 0, -3.3)
+scale = Vector3(0.78, 0.74, 0.78)
+
+[node name="Przeszkoda" type="StaticBody3D" parent="Wnetrze/Legowiska/Prycza1"]
+position = Vector3(0, 0.31, 0)
+scale = Vector3(1.38, 0.64, 2.88)
+
+[node name="Bryla" type="CollisionShape3D" parent="Wnetrze/Legowiska/Prycza1/Przeszkoda"]
+shape = SubResource("unit_box")
+
+[node name="Tarcza" parent="Wnetrze/Legowiska" instance=ExtResource("shield")]
+position = Vector3(0.64, 0.42, -0.75)
+rotation = Vector3(0.13, 0.97, 0.12)
+scale = Vector3(0.98, 0.98, 0.98)
+
+[node name="Ostrze" parent="Wnetrze/Legowiska" instance=ExtResource("blade")]
+position = Vector3(0.03, 0.61, -3.2)
+rotation = Vector3(-1.5, -0.35, 0.03)
+scale = Vector3(0.75, 0.75, 0.75)
+
+[node name="Lampka" parent="Wnetrze/Legowiska" instance=ExtResource("lantern")]
+position = Vector3(-0.05, 0.01, -1.7)
+scale = Vector3(0.47, 0.47, 0.47)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Legowiska/Lampka"]
+position = Vector3(0.04, 0.31, 0.04)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 0.85
+omni_range = 5.4
+omni_attenuation = 0.9
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 4.0
+
+[node name="Probiernia" type="Node3D" parent="Wnetrze"]
+position = Vector3(20.72, 0, -12.4)
+rotation = Vector3(0, -0.04, 0)
+
+[node name="Stol" parent="Wnetrze/Probiernia" instance=ExtResource("workbench")]
+scale = Vector3(0.78, 0.87, 0.94)
+
+[node name="Przeszkoda" type="StaticBody3D" parent="Wnetrze/Probiernia/Stol"]
+position = Vector3(0, 0.48, 0)
+scale = Vector3(1.86, 0.94, 1.88)
+
+[node name="Bryla" type="CollisionShape3D" parent="Wnetrze/Probiernia/Stol/Przeszkoda"]
+shape = SubResource("unit_box")
+
+[node name="Probki" parent="Wnetrze/Probiernia" instance=ExtResource("iron_nuggets")]
+position = Vector3(0.2, 0.88, 0.36)
+rotation = Vector3(0, -0.35, 0)
+scale = Vector3(0.72, 0.72, 0.72)
+
+[node name="Lina" parent="Wnetrze/Probiernia" instance=ExtResource("rope")]
+position = Vector3(0.12, 0.97, -0.21)
+rotation = Vector3(0, -0.16, 0)
+scale = Vector3(0.65, 0.65, 0.65)
+
+[node name="Lampa" parent="Wnetrze/Probiernia" instance=ExtResource("lantern")]
+position = Vector3(-0.44, 0.88, -0.54)
+scale = Vector3(0.43, 0.43, 0.43)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Probiernia/Lampa"]
+position = Vector3(0, 0.31, 0)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.2
+omni_range = 6.4
+omni_attenuation = 0.9
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 4.0
+
+[node name="Kilof" parent="Wnetrze/Probiernia" instance=ExtResource("pickaxe")]
+position = Vector3(-0.92, 0.17, 0.13)
+rotation = Vector3(0, 1.5, -0.15)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="Skrzynie" parent="Wnetrze/Probiernia" instance=ExtResource("crates")]
+position = Vector3(0.1, 0, 1.87)
+rotation = Vector3(0, -0.12, 0)
+scale = Vector3(0.66, 0.66, 0.66)
+
+[node name="Przeszkoda" type="StaticBody3D" parent="Wnetrze/Probiernia/Skrzynie"]
+position = Vector3(0, 0.95, 0)
+scale = Vector3(1.95, 1.9, 1.77)
+
+[node name="Bryla" type="CollisionShape3D" parent="Wnetrze/Probiernia/Skrzynie/Przeszkoda"]
+shape = SubResource("unit_box")
+
+[node name="Podklady" parent="Wnetrze/Probiernia" instance=ExtResource("planks")]
+position = Vector3(0.2, 0, -1.95)
+rotation = Vector3(0, 0.1, 0)
+scale = Vector3(1.5, 1.1, 1.03)
 
 [node name="Potwory" type="Node3D" parent="."]
 position = Vector3(160, 0, 0)

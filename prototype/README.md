@@ -14,13 +14,13 @@ Otwórz `prototype/project.godot` i naciśnij **F5**. Wybierz **Zaloguj się**. 
    ```
 2. Otwórz projekt w Godot i uruchom grę przez F5. Na komputerze serwera użyj adresu ws://localhost:9080. Pozostali gracze wpisują ws://ADRES_SERWERA:9080. Do testów używaj sieci lokalnej lub VPN. Przy udostępnianiu przez internet skonfiguruj WSS na reverse proxy.
 3. Kliknij **Zaloguj się**. Przy pierwszym uruchomieniu klient przygotowuje osobisty klucz konta. Aby otworzyć te same postacie na drugim urządzeniu, pokaż klucz i wpisz go w drugim kliencie, po wylogowaniu z pierwszego. Zachowaj klucz w prywatnym miejscu.
-4. Utwórz postać. Podaj imię i wybierz wygląd bohatera. Możesz obrócić model myszą. Przysięgę wybierasz osobno. **Żelazo** dodaje 1 do obrażeń miecza, **Żar** dodaje 1 do obrażeń kuli ognia, a **Źródło** dodaje 2 do leczenia miksturą. Kliknij **Wejdź na Trakt**. Konto ma cztery miejsca. W grze **Esc → Zmień postać** wraca do listy. Postacie ze starszych zapisów zachowują wyposażenie i otrzymują przysięgę Źródła.
+4. Utwórz postać. Podaj imię i wybierz wygląd bohatera. Możesz obrócić model myszą. Przysięgę wybierasz osobno. **Żelazo** dodaje 1 do obrażeń broni białej, **Żar** dodaje 1 do obrażeń kuli ognia, a **Źródło** dodaje 2 do leczenia miksturą. Kliknij **Wejdź na Trakt**. Konto ma cztery miejsca. W grze **Esc → Zmień postać** wraca do listy. Postacie ze starszych zapisów zachowują wyposażenie i otrzymują przysięgę Źródła.
 
 Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klienci.
 
 ### Wygląd bohatera
 
-Do wyboru są barbarzyńca, rycerz, mag, tropiciel, łotrzyk i zakapturzony łotrzyk. Każdym z nich możesz używać miecza i kuli ognia. Model widzisz w wyborze postaci i kreatorze, a pozostali gracze widzą go na wspólnej mapie. Na wspólnej mapie bohater obraca się w kierunku, w którym patrzy gracz. Bezczynność, chód, bieg i gest rzucenia kuli korzystają z klipów KayKit. Do walki mieczem dodaliśmy osobny krótki zamach z ostrzem w prawej dłoni.
+Do wyboru są barbarzyńca, rycerz, mag, tropiciel, łotrzyk i zakapturzony łotrzyk. Każdym z nich możesz używać broni białej i kuli ognia. Model widzisz w wyborze postaci i kreatorze, a pozostali gracze widzą go na wspólnej mapie. Na wspólnej mapie bohater obraca się w kierunku, w którym patrzy gracz. Bezczynność, chód, bieg i gest rzucenia kuli korzystają z klipów KayKit. Do walki mieczem dodaliśmy osobny krótki zamach z ostrzem w prawej dłoni.
 
 Na liście postaci wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Starsza postać zachowuje dotychczasową sylwetkę do czasu zmiany. W tym samym oknie możesz później wybrać jej pierwotny wygląd. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
 
@@ -36,6 +36,8 @@ Zaczynasz w osadzie z jedną miksturą. Przy palenisku naciśnij **E**, żeby od
 | Kościany wartownik | 7 | 7 | Sygnalizuje zamach mieczem. |
 | Popielnik | 10 | 8 | Porusza się powoli i uderza mocniej po długim zamachu. |
 | Dzwonnik z Pogorzeliska | 28 | 18 | Pomarańczowy krąg zapowiada uderzenie obszarowe. Poniżej połowy życia częściej ponawia atak. |
+
+Od bramy prowadzi droga przez sad do młyna. Za rozstajami rozpoznasz drogę na cmentarz po sosnach, obumarłych pniach i zwalonych kłodach. Na mapie pod **M** drzewa zaznaczono tam, gdzie rosną na Trakcie.
 
 Na skraju młyna spotkasz jednego szczura, a przy rozsypanym ziarnie dwa kolejne. Na lewej odnodze szkielety strzegą cmentarnego katafalku. Na prawej popielniki stoją przy ruinach i wraku wozu. Dzwonnik trzyma straż na podejściu do kaplicy.
 
@@ -70,13 +72,28 @@ Przy bramie porozmawiaj z Wartą. Wybierz **Jaskinia pod Traktem → Przyjmij wy
 
 W komorach jest łącznie siedmiu przeciwników. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Jaskinia pod Traktem → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
 
+Po oczyszczeniu wyrobiska możesz zabrać **Rudę z wyrobiska**. Podejdź do żyły żelaza w ostatniej komorze (oznaczenie **Żyła** na mapie) i naciśnij **E**. Próbka zajmuje jedno miejsce w plecaku. Dobromir odkupi ją za **4 złota**. Każdy uczestnik z ukończonym zleceniem może zabrać własną próbkę, raz na wyprawę, przed rozliczeniem u Warty.
+
 Po odebraniu pierwszej zapłaty i uruchomieniu dzwonu Warta otwiera kolejno **głębie 1–5**. Każda próba wymaga ponownego oczyszczenia komór. Przeciwnicy mają więcej życia i zadają większe obrażenia. Od głębi 3 przy błękitnej żyle czeka **Nadzorca Żyły**. Kiedy wokół niego zapłonie krąg, masz 1,2 sekundy, żeby z niego wybiec. Każda postać, która pozostanie w zasięgu ciosu, może oberwać. Za pierwszą głębię dostajesz 15 złota, 13 PD i przedmiot z dwoma rytami. Na piątej jest to 24 złota, 25 PD i przedmiot. Jeśli plecak jest pełny, Warta zaczeka z wydaniem nowego przedmiotu. Głębię 5 możesz powtarzać.
 
 ### Łup i zakupy
 
 Monety i sprzęt leżą na ziemi do podniesienia. Podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
 
-W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia miecza, Iskra obrażenia kuli ognia, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety. W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia broni białej, Iskra obrażenia kuli ognia, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety. W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+
+### Broń u Dobromira
+
+Przeciągnij kupioną broń z plecaka na pole **Broń** i wybierz **1** poza osadą. Premia dodaje się do obrażeń postaci i wyposażenia. Odstęp w tabeli oznacza czas od początku jednego ataku do najwcześniejszego rozpoczęcia następnego.
+
+| Broń | Cena | Premia do obrażeń | Kondycja na atak | Odstęp |
+| --- | ---: | ---: | ---: | ---: |
+| Miecz początkowy | Na start | 0 | 3 | 0,45 s |
+| Strażniczy miecz | 14 złota | +1 | 3 | 0,50 s |
+| Topór łupieżcy | 22 złota | +2 | 4 | 0,60 s |
+| Buzdygan kowala | 30 złota | +3 | 5 | 0,75 s |
+
+Po zdjęciu zakupionej broni wracasz do miecza początkowego. Pod **2** masz kulę ognia.
 
 ### Mistrzowskie zamówienia
 
@@ -95,12 +112,12 @@ W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik
 | Klawisz | Działanie |
 | --- | --- |
 | WASD, mysz, Shift | Ruch, rozglądanie się i sprint |
-| 1, 2, LPM | Wybór miecza lub kuli ognia i atak |
+| 1, 2, LPM | Wybór broni białej lub kuli ognia i atak |
 | E, Q | Interakcja ze światem i wypicie mikstury |
 | I, C, M, J | Plecak, rozwój postaci, mapa, dziennik zadań |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |
 
-Sprint i zamachy mieczem zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu. Ustawienia głośności, czułości myszy, pola widzenia, pełnego ekranu, licznika FPS i widoczności kręgów wykrycia zapisują się na urządzeniu.
+Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu. Ustawienia głośności, czułości myszy, pola widzenia, pełnego ekranu, licznika FPS i widoczności kręgów wykrycia zapisują się na urządzeniu.
 
 ## Testy gry
 

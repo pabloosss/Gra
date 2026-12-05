@@ -1,0 +1,46 @@
+@tool
+extends MultiMeshInstance3D
+
+@export var model: Mesh
+@export var obstacle: Shape3D
+@export var obstacle_height := 0.0
+## Local X, local Z, heading in degrees and uniform scale for each plant or stone.
+@export var placements := PackedVector4Array():
+	set(value):
+		placements = value
+		if is_node_ready():
+			rebuild()
+
+var body: StaticBody3D
+
+func _ready() -> void:
+	rebuild()
+
+func rebuild() -> void:
+	if body:
+		remove_child(body)
+		body.queue_free()
+		body = null
+	if model == null or placements.is_empty():
+		multimesh = null
+		return
+	var batch: MultiMesh
+	if Engine.is_editor_hint() or "--server" not in OS.get_cmdline_user_args():
+		batch = MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = model
+		batch.instance_count = placements.size()
+	if obstacle and not Engine.is_editor_hint():
+		body = StaticBody3D.new()
+		add_child(body)
+	if not batch and not body: return
+	for i in placements.size():
+		var p := placements[i]
+		var basis := Basis(Vector3.UP,deg_to_rad(p.z)).scaled(Vector3.ONE*p.w)
+		var pose := Transform3D(basis,Vector3(p.x,0,p.y))
+		if batch: batch.set_instance_transform(i,pose)
+		if body:
+			var owner_id := body.create_shape_owner(self)
+			body.shape_owner_add_shape(owner_id,obstacle)
+			body.shape_owner_set_transform(owner_id,pose.translated_local(Vector3.UP*obstacle_height))
+	multimesh = batch

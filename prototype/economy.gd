@@ -3,8 +3,11 @@ extends RefCounted
 const SHOP := Vector2(9, 15)
 const CHEST := Vector2(-19, 12)
 const REACH := 2.0
-const STORE_ITEMS := ["helm","pants","power","magic","seer_mask","runner_legs","ember_ring","iron_ring","well_ring","potion"]
+const WeaponData := preload("res://weapon_data.gd")
+const STORE_ITEMS := ["guard_sword","raider_axe","iron_mace","helm","pants","power","magic","seer_mask","runner_legs","ember_ring","iron_ring","well_ring","potion"]
 const PRICES := {
+	"guard_sword":WeaponData.STATS.guard_sword.price, "raider_axe":WeaponData.STATS.raider_axe.price,
+	"iron_mace":WeaponData.STATS.iron_mace.price,
 	"potion":3, "pants":7, "helm":10,
 	"power":16, "magic":16, "runner_legs":26, "seer_mask":28,
 	"well_ring":32, "iron_ring":38, "ember_ring":38,
@@ -17,29 +20,30 @@ const Journey := preload("res://journey.gd")
 const Quests := preload("res://quests.gd")
 const Gear := preload("res://gear.gd")
 const CAST_COST := 2
-static var training_items: Array = STORE_ITEMS + ["bellheart"] + Gear.MASTERWORKS.keys() + Gear.training_variants()
+static var training_items: Array = STORE_ITEMS + ["bellheart","iron_sample"] + Gear.MASTERWORKS.keys() + Gear.training_variants()
 
 const ATTRIBUTES := ["strength","spell_power","max_hp","max_mana"]
 const NAMES := {"strength":"Siła","spell_power":"Moc zaklęć","max_hp":"Zdrowie","max_mana":"Mana","stamina":"Kondycja"}
 const DETAILS := {
-	"seam_signet":"Palec · +4 do obrażeń miecza, +1 do leczenia miksturą.",
+	"iron_sample":"Bryłka żelaznej rudy z wyrobiska. Dobromir odkupi ją za 4 złota.",
+	"seam_signet":"Palec · +4 do obrażeń broni białej, +1 do leczenia miksturą.",
 	"slag_ring":"Palec · +4 do obrażeń kuli ognia, +1 do leczenia miksturą.",
-	"miners_knot":"Amulet · +2 do obrażeń miecza i kuli ognia, +2 do leczenia miksturą.",
+	"miners_knot":"Amulet · +2 do obrażeń broni białej i kuli ognia, +2 do leczenia miksturą.",
 	"runner_legs":"Nogi · zwiększają prędkość sprintu o 15%.",
 	"seer_mask":"Głowa · +1 do obrażeń kuli ognia.",
 	"well_ring":"Palec · odnawia dodatkowy punkt many co 3 sekundy.",
-	"iron_ring":"Palec · +2 do obrażeń miecza.",
+	"iron_ring":"Palec · +2 do obrażeń broni białej.",
 	"ember_ring":"Palec · +2 do obrażeń kuli ognia.",
-	"strength":"Każdy punkt zwiększa obrażenia miecza o 1.",
+	"strength":"Każdy punkt zwiększa obrażenia broni białej o 1.",
 	"spell_power":"Każdy punkt zwiększa obrażenia kuli ognia o 1.",
 	"max_hp":"Ulepszenie dodaje 2 do obecnego i maksymalnego życia.",
 	"max_mana":"Ulepszenie dodaje 2 many. Kula ognia zużywa 2, regenerujesz 1 co 3 s.",
 	"stamina":"Sprint i zamachy zużywają kondycję. Odpoczynek ją odnawia.",
 	"helm":"Głowa · zmniejsza otrzymane obrażenia o 1, do minimum 1.",
 	"pants":"Nogi · sprint zużywa o 20% mniej kondycji.",
-	"power":"Amulet · +1 do obrażeń miecza.",
+	"power":"Amulet · +1 do obrażeń broni białej.",
 	"magic":"Amulet · +1 do obrażeń kuli ognia.",
-	"bellheart":"Amulet · +2 do obrażeń miecza i +2 do obrażeń kuli ognia.",
+	"bellheart":"Amulet · +2 do obrażeń broni białej i +2 do obrażeń kuli ognia.",
 	"potion":"Bazowe leczenie wynosi 3 życia. Wypij klawiszem Q lub dwuklikiem w plecaku."
 }
 
@@ -85,13 +89,19 @@ static func sword_damage(p: Dictionary) -> int:
 	var charm := Gear.base(p.charm)
 	var bonus := int(charm == "power") + 2 * int(charm == "bellheart")
 	bonus += 2 * int(Gear.base(p.ring) == "iron_ring")
-	return int(p.strength) + bonus + Gear.mark_bonus(p,"edge") + int(p.oath == "iron")
+	return int(p.strength) + bonus + int(WeaponData.stats(p.get("melee_weapon","")).damage) + Gear.mark_bonus(p,"edge") + int(p.oath == "iron")
 
 static func potion_heal(p: Dictionary) -> int:
 	return 3 + Gear.mark_bonus(p,"herb") + 2 * int(p.oath == "spring")
 
 static func item_tip(item: String) -> String:
-	var lines := PackedStringArray([Gear.title(item),Gear.TIERS[Gear.tier(item)],DETAILS[Gear.base(item)]])
+	var kind := Gear.base(item)
+	var lines := PackedStringArray([Gear.title(item),Gear.TIERS[Gear.tier(item)]])
+	if Gear.slot(item) == "melee_weapon":
+		var weapon := WeaponData.stats(kind)
+		lines.append("Broń biała · +%d do obrażeń. Koszt ciosu: %d kondycji. Odstęp: %.2f s." % [weapon.damage,weapon.stamina,weapon.ticks*0.05])
+	else:
+		lines.append(DETAILS[kind])
 	if Gear.MASTERWORKS.has(item):
 		lines.append("Zamówienie u Dobromira po rozliczeniu głębi %d." % Gear.MASTERWORKS[item].depth)
 	for mark in item.split("~").slice(1): lines.append(Gear.MARKS[mark][1])
@@ -103,10 +113,16 @@ static func compare_tip(p: Dictionary, item: String) -> String:
 	if target.is_empty() or p.is_empty(): return tooltip
 	var after := p.duplicate()
 	after[target] = item
-	var equipped: String = p[target]
+	var equipped: String = p.get(target,"")
 	var current := "wolny slot" if equipped.is_empty() else Gear.title(equipped)
-	return "%s\n\nNa postaci: %s\nMiecz %d → %d, ogień %d → %d, mikstura %d → %d" % [
-		tooltip,current,sword_damage(p),sword_damage(after),spell_damage(p),spell_damage(after),
+	var current_weapon := WeaponData.stats(p.get("melee_weapon",""))
+	if target == "melee_weapon":
+		var next_weapon := WeaponData.stats(Gear.base(item))
+		return "%s\n\nZałożona broń: %s\nObrażenia %d → %d · kondycja %d → %d\nOdstęp między ciosami %.2f → %.2f s" % [
+			tooltip,current_weapon.name,sword_damage(p),sword_damage(after),current_weapon.stamina,next_weapon.stamina,
+			current_weapon.ticks*0.05,next_weapon.ticks*0.05]
+	return "%s\n\nNa postaci: %s\n%s %d → %d, ogień %d → %d, mikstura %d → %d" % [
+		tooltip,current,current_weapon.name,sword_damage(p),sword_damage(after),spell_damage(p),spell_damage(after),
 		potion_heal(p),potion_heal(after)]
 
 static func veteran_clears(p: Dictionary) -> int:
@@ -114,6 +130,7 @@ static func veteran_clears(p: Dictionary) -> int:
 	return maxi(0,int(p.get("expedition",{}).get("clears",0)) - 1)
 
 static func sell_price(item: String) -> int:
+	if item == "iron_sample": return 4
 	if item == "bellheart": return 0
 	if Gear.MASTERWORKS.has(item): return int(PRICES[item]) / 4
 	return maxi(1,int(PRICES[Gear.base(item)]) / 4) + int(RUNE_PREMIUM[Gear.tier(item)])

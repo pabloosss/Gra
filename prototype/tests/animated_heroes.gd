@@ -1,12 +1,33 @@
 extends SceneTree
 
 const People := preload("res://people.gd")
+const Weapons := preload("res://weapon_data.gd")
+const HeldWeapon := preload("res://held_sword.gd")
 var failures := PackedStringArray()
 
 func check(ok: bool, message: String):
 	if not ok: failures.append(message)
 
 func _initialize(): call_deferred("run")
+
+func check_loadout(actor: Node3D, socket: StringName, first_person):
+	var rig: Skeleton3D = actor.get_meta("rig")
+	for id in ["guard_sword","raider_axe","iron_mace"]:
+		var marked := str(id) + "~1"
+		People.set_weapon(actor,marked)
+		People.animate(actor,&"idle")
+		var hand: BoneAttachment3D = rig.get_node("SwordHand")
+		check(hand.visible and hand.bone_name == socket and hand.get_child_count() == 1,"Jeden przedmiot w prawej dłoni: " + id)
+		check(hand.get_child(0).scene_file_path == Weapons.MODELS[id],"Wybrany model u drugiego gracza: " + id)
+		People.set_weapon(actor,marked,false)
+		People.animate(actor,&"cast")
+		check(not hand.visible,"Schowana broń w trybie czaru: " + id)
+		first_person.set_weapon(marked)
+		check(not first_person.starter.visible and first_person.equipped_mesh.scene_file_path == Weapons.MODELS[id],"Wybrany model w FPP: " + id)
+	People.set_weapon(actor,"")
+	check(rig.get_node("SwordHand").get_child(0).scene_file_path == Weapons.MODELS[""],"Powrót do miecza początkowego.")
+	first_person.set_weapon("")
+	check(first_person.starter.visible and first_person.equipped_mesh == null,"Początkowy miecz wraca także w FPP.")
 
 func skinned_foot_height(leg: MeshInstance3D, rig: Skeleton3D) -> float:
 	var arrays := leg.mesh.surface_get_arrays(0)
@@ -29,6 +50,8 @@ func skinned_foot_height(leg: MeshInstance3D, rig: Skeleton3D) -> float:
 
 func run():
 	var source_library: AnimationLibrary
+	var first_person := HeldWeapon.new()
+	root.add_child(first_person)
 	for id in range(People.FIRST_HERO,People.COUNT):
 		var actor := People.spawn(id)
 		root.add_child(actor)
@@ -70,13 +93,16 @@ func run():
 		check(toe.z > rig.get_bone_global_rest(rig.find_bone("foot.r")).origin.z,"Przód ku +Z w podglądzie i po sieci.")
 		var texture: Texture2D = leg.get_active_material(0).albedo_texture
 		check(texture != null and texture.get_width() > 0,"Tekstura postaci jest częścią zaimportowanego modelu.")
+		if id == People.FIRST_HERO: check_loadout(actor,&"handslot.r",first_person)
 		actor.free()
 	check(People.index({"cloak":16})==16 and People.index({"model":10,"appearance":18})==18,"Wybór wyglądu i stare zapisy.")
 	var original := People.spawn(8)
 	root.add_child(original)
 	People.animate(original,&"walk")
 	check(original.get_node_or_null("Motion")==null,"Poprzedni wygląd pozostaje dostępny dla mieszkańców i bohaterów.")
+	check_loadout(original,&"Hand.R",first_person)
 	original.free()
+	first_person.free()
 	People.release()
 	for message in failures: printerr(message)
 	if failures.is_empty(): print("OK · Sześć modeli, kości i kroki, stopy, tekstury oraz broń w dłoni")

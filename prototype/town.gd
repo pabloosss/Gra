@@ -22,7 +22,7 @@ var titles := {}
 
 func _ready():
 	for npc in FOLK: titles[npc] = get_node(NodePath(npc + "/Nazwa")).text
-	set_process("--server" not in OS.get_cmdline_user_args())
+	set_process(DisplayServer.get_name() != "headless" and "--server" not in OS.get_cmdline_user_args())
 
 func _process(_delta):
 	for key in waiting.duplicate():

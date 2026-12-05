@@ -11,7 +11,8 @@ const MAX_DEPTH := 5
 static func restore(saved: Dictionary) -> Dictionary:
 	return {
 		"state":saved.get("state","idle"), "clears":maxi(0,saved.get("clears",0)),
-		"slain":saved.get("slain",[]).duplicate(), "run":saved.get("run",""), "prize":saved.get("prize","")
+		"slain":saved.get("slain",[]).duplicate(), "run":saved.get("run",""), "prize":saved.get("prize",""),
+		"ore_taken":saved.get("ore_taken",false)
 	}
 
 static func depth(contract: Dictionary) -> int:
@@ -42,7 +43,11 @@ static func terms(contract: Dictionary) -> String:
 static func accept(contract: Dictionary, chapel: int) -> bool:
 	if contract.state != "idle" or (contract.clears > 0 and chapel < 2): return false
 	contract.state = "active"
+	contract.ore_taken = false
 	return true
+
+static func sample_available(contract: Dictionary, run_id: String) -> bool:
+	return contract.state == "ready" and not contract.get("ore_taken",false) and not run_id.is_empty() and contract.run == run_id
 
 static func finish(contract: Dictionary):
 	contract.state = "ready"

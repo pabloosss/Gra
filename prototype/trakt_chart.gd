@@ -42,16 +42,17 @@ func setup(world: Node3D):
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	clip_contents = true
-	for child in world.get_children():
-		if not child is MeshInstance3D: continue
-		var point: Vector3 = child.global_position
-		if child.name.begins_with("Pien"):
+	for patch in world.get_node("Zagajniki").get_children():
+		if not patch.is_in_group("map_trees"): continue
+		for tree: Vector4 in patch.placements:
+			var point: Vector3 = patch.to_global(Vector3(tree.x,0,tree.y))
 			trees.append(Vector2(point.x,point.z))
-		elif child.name.begins_with("Droga"):
-			var half := Vector3.BACK * (child.mesh as BoxMesh).size.z * 0.5
-			var a: Vector3 = child.to_global(-half)
-			var b: Vector3 = child.to_global(half)
-			roads.append(PackedVector2Array([Vector2(a.x,a.z),Vector2(b.x,b.z)]))
+	for child in world.get_children():
+		if not child is MeshInstance3D or not child.name.begins_with("Droga"): continue
+		var half := Vector3.BACK * (child.mesh as BoxMesh).size.z * 0.5
+		var a: Vector3 = child.to_global(-half)
+		var b: Vector3 = child.to_global(half)
+		roads.append(PackedVector2Array([Vector2(a.x,a.z),Vector2(b.x,b.z)]))
 	for id in SERVICES: services[id] = world.get_node("Rynek").point(id)
 	for id in PLACES:
 		var point: Vector3 = world.get_node(NodePath(id)).global_position
@@ -206,6 +207,9 @@ func draw_cave(font: Font):
 		var at := cave_page(foe)
 		draw_circle(at,4.0,INK)
 		draw_circle(at,2.5,Color("#ff9d80"))
+	var ore := cave_page(cave.point(Cave.ORE_SITE))
+	draw_colored_polygon(PackedVector2Array([ore+Vector2(-4,3),ore+Vector2(-2,-4),ore+Vector2(3,-2),ore+Vector2(4,3)]),Color("#c5dbe2"))
+	draw_string(font,ore+Vector2(-43,-6),"Żyła",HORIZONTAL_ALIGNMENT_RIGHT,40,12,PAPER)
 	var door := cave_page(cave.point("Powrot"))
 	draw_circle(door,3.8,GOLD)
 	if is_instance_valid(target) and target != cave.get_node("Wejscie"): draw_goal(door)

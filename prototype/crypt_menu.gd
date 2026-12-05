@@ -459,7 +459,13 @@ func preview(parent: Control = page, width := 280, height := 145) -> Callable:
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			pivot.rotate_y(event.relative.x * 0.018))
 	display.tooltip_text = "Przeciągnij, aby obrócić postać"
-	return func(i: int):
+	return func(i: int, weapon: Variant = null):
+		pivot.set_meta("preview_weapon",str(weapon) if weapon != null else "")
+		pivot.set_meta("show_weapon",weapon != null)
+		if pivot.get_meta("selection",-1) == i:
+			if pivot.get_child_count() and pivot.get_child(0).get_meta("preview_id",-1) == i:
+				People.set_weapon(pivot.get_child(0),pivot.get_meta("preview_weapon"),pivot.get_meta("show_weapon"))
+			return
 		pivot.set_meta("selection", i)
 		while not People.ready_to_show(i):
 			await get_tree().process_frame
@@ -467,7 +473,11 @@ func preview(parent: Control = page, width := 280, height := 145) -> Callable:
 		for child in pivot.get_children():
 			pivot.remove_child(child)
 			child.queue_free()
-		pivot.add_child(People.spawn(i))
+		var actor := People.spawn(i)
+		actor.set_meta("preview_id",i)
+		pivot.add_child(actor)
+		if pivot.get_meta("show_weapon"):
+			People.set_weapon(actor,pivot.get_meta("preview_weapon"))
 
 const Economy := preload("res://economy.gd")
 var offers := {}
@@ -483,6 +493,7 @@ const Cell := preload("res://item_cell.gd")
 var cells := {}
 var preview_model: Callable
 var last_model := -1
+var last_weapon := ""
 
 func add_cell(parent: Control, key: String):
 	var cell := Cell.new()
@@ -651,7 +662,7 @@ func update_inventory(p: Dictionary):
 		inventory_text.text = "Każda postać może odebrać po jednej sztuce." if chest_open else "Mikstury w plecaku: %d" % p.potions
 		if master_shop:
 			inventory_text.text = "Rozliczone próby głębi: %d. Zamówienia odblokowuje wypłata u Warty." % Economy.veteran_clears(p)
-		var loadout := [p.head,p.legs,p.charm,p.ring,p.strength,p.spell_power,p.oath]
+		var loadout := [p.head,p.legs,p.charm,p.ring,p.get("melee_weapon",""),p.strength,p.spell_power,p.oath]
 		if compared_loadout != loadout:
 			compared_loadout = loadout
 			for key in offers:
@@ -674,12 +685,14 @@ func update_inventory(p: Dictionary):
 		for key in stat_values:
 			var amount: int = 20 if key=="stamina" else p[key]
 			stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]
-		inventory_text.text = "Przysięga: %s     Miecz %d     Kula ognia %d     Mikstura +%d HP" % [Journey.OATHS[p.oath][0],Economy.sword_damage(p),Economy.spell_damage(p),Economy.potion_heal(p)]
+		inventory_text.text = "Przysięga: %s     %s: %d     Kula ognia %d     Mikstura +%d HP" % [Journey.OATHS[p.oath][0],Gear.WeaponData.stats(p.get("melee_weapon","")).name,Economy.sword_damage(p),Economy.spell_damage(p),Economy.potion_heal(p)]
 		return
-	inventory_text.text = "Przeciągnij przedmiot na slot lub do plecaka. Miksturę wypij podwójnym kliknięciem."
-	if last_model != p.model:
+	inventory_text.text = "Przeciągnij przedmiot lub kliknij dwukrotnie, by go założyć, zdjąć albo wypić miksturę."
+	var held: String = p.get("melee_weapon","")
+	if last_model != p.model or last_weapon != held:
 		last_model = p.model
-		preview_model.call(last_model)
+		last_weapon = held
+		preview_model.call(last_model,held)
 	for key in cells:
 		var item := Bag.item_at(p,key)
 		cells[key].wearer = p
@@ -847,10 +860,11 @@ func dialogue_sheet(npc: String, data: Dictionary, words: String) -> HFlowContai
 	buttons.add_theme_constant_override("h_separation",6)
 	buttons.add_theme_constant_override("v_separation",5)
 	page.add_child(buttons)
-	focus_dialogue.call_deferred(buttons)
+	focus_dialogue.call_deferred(weakref(buttons))
 	return buttons
 
-func focus_dialogue(buttons: HFlowContainer):
+func focus_dialogue(pending: WeakRef):
+	var buttons := pending.get_ref() as HFlowContainer
 	if not is_instance_valid(buttons) or not buttons.is_visible_in_tree() or buttons.get_child_count() == 0: return
 	var first := buttons.get_child(0) as Button
 	first.grab_focus()
@@ -905,7 +919,7 @@ func open_expedition():
 	if data.status == "ready": words = "Pierwszy wóz już zjechał po rudę. Górnicy prosili, żebym ci podziękowała. Oto umówiona zapłata."
 	if data.status == "offered":
 		var count := "całą załogę" if cave_size <= 0 else "wszystkich przeciwników (%d)" % cave_size
-		data.hint = "Za młynem znajdź skalne wejście z latarnią [E]. Obejdź obie odnogi, pokonaj %s i wróć do Warty." % count
+		data.hint = "Za młynem zejdź przez wejście z latarnią [E]. Pokonaj %s w obu odnogach. Przed powrotem po zapłatę możesz zabrać próbkę rudy przy żyle." % count
 	elif data.status == "ready":
 		data.hint = "Zostaw wolne miejsce w plecaku na zapłatę w sprzęcie." if not expedition.prize.is_empty() else ""
 	if not expedition.prize.is_empty(): data.reward += " · " + Gear.title(expedition.prize)

@@ -22,6 +22,8 @@ const PLAN := [
 	"....#......"
 ]
 const EXIT_REACH := 2.45
+const ORE_SITE := ^"Wnetrze/Zyla6"
+const ORE_REACH := 2.3
 const WALL_HEIGHT := 4.5
 var paths := AStarGrid2D.new()
 var cells: Array[Vector2i] = []
@@ -57,6 +59,9 @@ func point(key: NodePath) -> Vector2:
 func portal(pos: Vector2) -> String:
 	var name_at := "Powrot" if inside(pos) else "Wejscie"
 	return name_at if point(NodePath(name_at)).distance_squared_to(pos) <= EXIT_REACH*EXIT_REACH else ""
+
+func near_ore(pos: Vector2) -> bool:
+	return inside(pos) and point(ORE_SITE).distance_squared_to(pos) <= ORE_REACH * ORE_REACH
 
 static func cell_at(pos: Vector2) -> Vector2i:
 	return Vector2i(((pos-ORIGIN)/TILE).round())

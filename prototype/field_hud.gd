@@ -1,6 +1,8 @@
 extends Control
 
 const CryptTheme := preload("res://crypt_theme.gd")
+const Gear := preload("res://gear.gd")
+const WeaponData := preload("res://weapon_data.gd")
 const Vitals := preload("res://vitals.gd")
 const Quill := preload("res://art/ui/gothic/24px/24px_inkwell_and_quill.png")
 const Scrollwork := preload("res://art/ui/gothic/frames and bars/light_boundary_large.png")
@@ -31,6 +33,8 @@ var slots: Array[PanelContainer] = []
 var quantity := Label.new()
 var supplies := Label.new()
 var chosen_weapon := -1
+var melee_icon: TextureRect
+var melee_item := ""
 var amber_frame: StyleBoxFlat
 var plain_frame: StyleBoxFlat
 var panel_font := CryptTheme.heading_font()
@@ -176,6 +180,7 @@ func build_belt():
 		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(overlay)
 		var item := icon(overlay,ITEMS[i],25)
+		if i == 0: melee_icon = item
 		item.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		item.offset_left = 6
 		item.offset_top = 3
@@ -242,11 +247,14 @@ func set_action(key: String, action: String):
 	prompt.visible = not action.is_empty()
 	align_prompt()
 
-func set_weapon(code: int, safe: bool, alive: bool):
+func set_weapon(code: int, safe: bool, alive: bool, item_id := ""):
+	if item_id != melee_item:
+		melee_item = item_id
+		melee_icon.texture = ITEMS[0] if item_id.is_empty() else Gear.texture(item_id)
 	if chosen_weapon != code and not slots.is_empty():
 		for i in 2:
 			slots[i].add_theme_stylebox_override("panel",amber_frame if i == code else plain_frame)
 		chosen_weapon = code
 	belt.visible = alive
-	var text := "Broń schowana" if safe else ("Miecz" if code == 0 else "Kula ognia")
+	var text := "Broń schowana" if safe else (str(WeaponData.stats(melee_item).name) if code == 0 else "Kula ognia")
 	if belt_title.text != text: belt_title.text = text

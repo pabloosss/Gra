@@ -2,7 +2,7 @@ extends RefCounted
 
 const SIZE := 16
 const Gear := preload("res://gear.gd")
-const NAMES := {"head":"Głowa", "legs":"Nogi", "charm":"Amulet","ring":"Pierścień"}
+const NAMES := {"melee_weapon":"Broń", "head":"Głowa", "legs":"Nogi", "charm":"Amulet","ring":"Pierścień"}
 
 static func bag_key(i: int) -> String:
 	return "bag" + str(i)
@@ -20,7 +20,7 @@ static func restore(p: Dictionary, saved: Dictionary):
 	p.bag = {}
 	var remaining: Array = p.owned.duplicate()
 	for slot in NAMES:
-		var item: String = p[slot]
+		var item: String = p.get(slot,"")
 		if item in remaining and Gear.slot(item) == slot: remaining.erase(item)
 		else: p[slot] = ""
 	for stored in p.get("vault",[]): remaining.erase(stored)

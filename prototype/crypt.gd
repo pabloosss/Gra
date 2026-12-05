@@ -4,6 +4,8 @@ const Cave := preload("res://cave.gd")
 var cave: Cave
 const Economy := preload("res://economy.gd")
 const Gear := preload("res://gear.gd")
+const WeaponData := preload("res://weapon_data.gd")
+const HeldWeapon := preload("res://held_sword.gd")
 const Town := preload("res://town.gd")
 var town: Town
 var nearby_site := ""
@@ -52,7 +54,9 @@ var yaw := 0.0
 var pitch := 0.0
 var swing := 0.0
 var camera: Camera3D
-var sword: Node3D
+var sword: HeldWeapon
+var held_item := ""
+var swing_seconds: float = WeaponData.stats("").ticks * STEP
 var strike_pending := false
 var impact_pause := 0.0
 enum Weapon { SWORD, FIREBALL }
@@ -120,7 +124,7 @@ func _ready():
 	camera = Camera3D.new()
 	camera.position = start_marker.global_position + Vector3.UP * EYE_HEIGHT
 	add_child(camera)
-	sword = preload("res://held_sword.gd").new()
+	sword = HeldWeapon.new()
 	camera.add_child(sword)
 	whoosh = AudioStreamPlayer.new()
 	add_child(whoosh)
@@ -511,6 +515,7 @@ func add_player(id:int,entry:Dictionary):
 	p.expedition = Expedition.restore(lives.get_value(entry.id,"expedition",{}))
 	p.cave_size = cave.get_node("Potwory").get_child_count()
 	p.cave_remaining = p.cave_size
+	p.cave_run_id = ""
 	p.cave_tier = 0
 	p.quests = lives.get_value(entry.id,"quests",{}).duplicate()
 	if lives.has_section_key(entry.id,"training_ranks"):
@@ -524,11 +529,13 @@ func add_player(id:int,entry:Dictionary):
 	p.sprint = false
 	p.facing = PI
 	p.motion = &"idle"
+	p.fireball_in_hand = false
 	p.gesture = &""
 	p.gesture_until = 0
 	p.rest_until = 0
 	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
 	p.chest_claimed = lives.get_value(entry.id,"chest_claimed",[])
+	p.melee_weapon = lives.get_value(entry.id,"melee_weapon","")
 	p.ring = lives.get_value(entry.id,"ring","")
 	p.head = lives.get_value(entry.id,"head","")
 	p.legs = lives.get_value(entry.id,"legs","")
@@ -560,22 +567,23 @@ func apply_item(id: int, item: String):
 			if request[1] == "claim": update = "Odebrano nagrodę · " + Quests.reward_text(request[2])
 			tell_player(id,update)
 		return
-	if item.begins_with("vault/"):
-		if town.nearby(p.p) != "Schowek": return
-		var fields := item.split("/",true)
-		if fields.size() == 3 and Bag.store_or_take(p,fields[1],fields[2]): save_gear(id)
-		return
-	if item.begins_with("move/"):
-		var fields := item.split("/",true)
-		if fields.size()==5 and Bag.transfer(p,fields[1],fields[2],fields[3],fields[4]):
-			save_gear(id)
-		return
-	if item.get_slice("/",0) in ["buy","sell","take","train"]:
+	var operation := item.get_slice("/",0)
+	if operation in ["move","vault","buy","sell","take","train"]:
 		var previous := p.duplicate(true)
-		if Economy.trade(p,item,training_server) and save_gear(id) != OK:
+		var changed := false
+		match operation:
+			"move":
+				var fields := item.split("/",true)
+				changed = fields.size() == 5 and Bag.transfer(p,fields[1],fields[2],fields[3],fields[4])
+			"vault":
+				var fields := item.split("/",true)
+				changed = fields.size() == 3 and town.nearby(p.p) == "Schowek" and Bag.store_or_take(p,fields[1],fields[2])
+			_:
+				changed = Economy.trade(p,item,training_server)
+		if changed and save_gear(id) != OK:
 			players[id] = previous
 			save_gear(id)
-			tell_player(id,"Serwer nie zapisał transakcji. Spróbuj ponownie.")
+			tell_player(id,"Serwer nie zapisał zmiany ekwipunku. Spróbuj ponownie.")
 		return
 	if item != "potion" or p.potions <= 0 or p.hp >= p.max_hp: return
 	p.potions -= 1
@@ -649,6 +657,7 @@ func join_cave_run(id: int) -> bool:
 			return false
 		if not occupied:
 			if active: fresh_run = contract.run != cave_run.id or cleared
+			elif contract.state == "ready" and contract.run == cave_run.id: fresh_run = false
 			else: fresh_run = cave_run.tier > 0 or cleared
 	var wave := cave_run
 	if fresh_run:
@@ -677,6 +686,7 @@ func join_cave_run(id: int) -> bool:
 			cave_run = wave
 			restore_cave_enemies()
 	p.cave_tier = wave.tier
+	p.cave_run_id = wave.id
 	p.cave_remaining = p.cave_size - wave.slain.size()
 	if not notice.is_empty(): tell_player(id,notice)
 	return true
@@ -695,14 +705,14 @@ func record_cave_death(enemy: Enemy):
 			contract.run = cave_run.id
 			contract.slain = cave_run.slain.duplicate()
 			Expedition.finish(contract)
-			tell_player(id,"Ostatni wróg padł. Warta czeka z zapłatą przy bramie.")
+			tell_player(id,"Wyrobisko oczyszczone. Przy żyle możesz zabrać rudę. Warta czeka przy bramie.")
 		elif contract.run == cave_run.id:
 			contract.slain = cave_run.slain.duplicate()
 		lives.set_value(tokens[id],"expedition",contract)
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
-	for key in ["training_ranks","expedition","quests","vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
+	for key in ["training_ranks","expedition","quests","vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
 func save_gear(id: int) -> Error:
@@ -737,11 +747,12 @@ func leave_world(id:int):
 	inputs.erase(id)
 
 @rpc("any_peer","unreliable_ordered")
-func move(direction:Vector2, sprint:bool = false, look_yaw:float = NAN):
+func move(direction:Vector2, sprint:bool = false, look_yaw:float = NAN, fireball_in_hand := false):
 	var id := multiplayer.get_remote_sender_id()
 	if multiplayer.is_server() and inputs.has(id) and direction.is_finite():
 		inputs[id] = direction.limit_length()
 		players[id].sprint = sprint
+		players[id].fireball_in_hand = fireball_in_hand
 		if is_finite(look_yaw):
 			players[id].facing = wrapf(look_yaw + PI,-PI,PI)
 		elif not direction.is_zero_approx():
@@ -752,11 +763,15 @@ func strike(angle:float):
 	if multiplayer.is_server(): attack(multiplayer.get_remote_sender_id(),angle)
 
 func attack(id:int,angle:float):
-	if not players.has(id) or players[id].hp<=0 or tick<players[id].next or players[id].stamina < 3: return
-	if Town.safe(players[id].p): return
-	players[id].stamina -= 3
-	players[id].rest_until = tick + 20
-	players[id].next = tick+9
+	if not is_finite(angle) or not players.has(id): return
+	var p: Dictionary = players[id]
+	if p.hp <= 0 or tick < p.next or Town.safe(p.p): return
+	var stats := WeaponData.stats(Gear.base(p.get("melee_weapon","")))
+	if p.stamina < stats.stamina: return
+	p.stamina -= stats.stamina
+	p.rest_until = tick + 20
+	p.next = tick + stats.ticks
+	p.fireball_in_hand = false
 	players[id].gesture = &"melee"
 	players[id].gesture_until = tick + 8
 	var closest := 4.0
@@ -956,6 +971,7 @@ func launch(id:int, direction:Vector3):
 	if not players.has(id) or players[id].hp <= 0 or tick < players[id].cast: return
 	if not direction.is_finite() or direction.length_squared() < 0.5: return
 	if Town.safe(players[id].p) or players[id].mana < Economy.CAST_COST: return
+	players[id].fireball_in_hand = true
 	players[id].mana -= Economy.CAST_COST
 	players[id].cast = tick + 12
 	players[id].gesture = &"cast"
@@ -1004,7 +1020,7 @@ func equip(slot: Weapon):
 	equipped = slot
 	sword.visible = alive and not in_refuge and slot == Weapon.SWORD
 	held_fire.visible = alive and not in_refuge and slot == Weapon.FIREBALL
-	hud.set_weapon(slot,in_refuge,alive)
+	hud.set_weapon(slot,in_refuge,alive,held_item)
 
 @rpc("any_peer","reliable")
 func press_station():
@@ -1023,6 +1039,9 @@ func activate_station(id: int):
 		actor.travel_after = tick + 12
 		walkers[id].position = Vector3(arrival.x,start_marker.global_position.y + BODY_CENTER,arrival.y)
 		inputs[id] = Vector2.ZERO
+		return
+	if cave.near_ore(actor.p):
+		collect_ore(id)
 		return
 	var found := quest_sites.nearby(actor.quests,actor.p)
 	if not found.is_empty():
@@ -1055,6 +1074,28 @@ func activate_station(id: int):
 		else: enemies[training_index] = training
 		spawn_lock = tick + 20
 		return
+
+func collect_ore(id: int):
+	var p: Dictionary = players[id]
+	if not Expedition.sample_available(p.expedition,cave_run.get("id","")): return
+	if "iron_sample" in p.owned:
+		tell_player(id,"Masz już próbkę rudy. Dobromir odkupi ją za 4 złota.")
+		return
+	var free := Bag.first_free(p.bag)
+	if free.is_empty():
+		tell_player(id,"Zwolnij jedno miejsce w plecaku na próbkę rudy.")
+		return
+	p.bag[free] = "iron_sample"
+	p.owned.append("iron_sample")
+	p.expedition.ore_taken = true
+	if save_gear(id) != OK:
+		p.bag.erase(free)
+		p.owned.erase("iron_sample")
+		p.expedition.ore_taken = false
+		cache_gear(id)
+		tell_player(id,"Nie udało się zapisać próbki. Spróbuj ponownie.")
+		return
+	tell_player(id,"Ruda z wyrobiska trafia do plecaka. Dobromir zapłaci za nią 4 złota.")
 
 func travel_stone(id: int, site: String):
 	var p: Dictionary = players[id]
@@ -1150,7 +1191,7 @@ func _input(event):
 			if multiplayer.is_server(): launch(1,direction)
 			else: cast.rpc_id(1,direction)
 			return
-		if swing > 0 or shown_stamina < 3: return
+		if swing > 0 or shown_stamina < WeaponData.stats(held_item).stamina: return
 		swing=1
 		strike_pending=true
 
@@ -1166,8 +1207,9 @@ func _physics_process(dt):
 		if multiplayer.is_server():
 			inputs[1]=direction
 			players[1].sprint=sprint
+			players[1].fireball_in_hand = equipped == Weapon.FIREBALL
 			players[1].facing=wrapf(yaw + PI,-PI,PI)
-		else: move.rpc_id(1,direction,sprint,yaw)
+		else: move.rpc_id(1,direction,sprint,yaw,equipped == Weapon.FIREBALL)
 	if not multiplayer.is_server(): return
 	tick+=1
 	for id in players:
@@ -1209,7 +1251,9 @@ func public_players() -> Dictionary:
 	for id in players:
 		var actor: Dictionary = players[id]
 		public[id] = {"p":actor.p,"model":actor.model,"hp":actor.hp,"max_hp":actor.max_hp,"name":actor.name,
-			"facing":actor.facing,"motion":actor.gesture if tick < actor.gesture_until else actor.motion}
+			"facing":actor.facing,"motion":actor.gesture if tick < actor.gesture_until else actor.motion,
+			"melee_weapon":Gear.base(actor.get("melee_weapon","")),
+			"weapon_drawn":actor.hp > 0 and not actor.fireball_in_hand and not Town.safe(actor.p)}
 	return public
 
 func send_view(id: int, public: Dictionary, encounters: Array):
@@ -1358,6 +1402,14 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
 	shown_stamina = p.stamina
+	var item := Gear.base(p.get("melee_weapon",""))
+	if held_item != item:
+		held_item = item
+		sword.set_weapon(item)
+		swing_seconds = WeaponData.stats(item).ticks * STEP
+		swing = 0
+		impact_pause = 0
+		strike_pending = false
 	panel.update_inventory(p)
 	equip(equipped)
 	var local_shots := {}
@@ -1416,6 +1468,9 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		if body.get_meta("motion",&"") != pose:
 			body.set_meta("motion",pose)
 			People.animate(body,pose)
+		var item_id: String = other.get("melee_weapon","")
+		var drawn: bool = other.get("weapon_drawn",pose == &"melee")
+		People.set_weapon(body,item_id,drawn)
 		var plate = body.get_meta("plate")
 		if plate.actor_name != other.name: plate.actor_name = other.name
 		plate.update_health(other.hp,other.max_hp)
@@ -1459,6 +1514,8 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 func world_action(p: Dictionary) -> String:
 	var gate := cave.portal(p.p)
 	if not gate.is_empty(): return "Wejdź do wyrobiska" if gate == "Wejscie" else "Wyjdź na Trakt"
+	if cave.near_ore(p.p) and Expedition.sample_available(p.expedition,p.get("cave_run_id","")):
+		return "Zabierz próbkę rudy"
 	var found := quest_sites.nearby(p.quests,p.p)
 	if not found.is_empty(): return str(QuestSites.SITES[found][2]).trim_prefix("[E] ")
 	if not nearby_site.is_empty():
@@ -1523,7 +1580,7 @@ func _process(dt):
 	if impact_pause > 0:
 		impact_pause = maxf(0,impact_pause-dt)
 	else:
-		swing = move_toward(swing,0,dt/0.55)
+		swing = move_toward(swing,0,dt/swing_seconds)
 	var phase := 1.0-swing
 	var draw := smoothstep(0,0.23,phase)
 	var cut := smoothstep(0.23,0.48,phase)

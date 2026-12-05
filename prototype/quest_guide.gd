@@ -70,6 +70,7 @@ static func mine_entry(saved: Dictionary, total: int, chapel: int) -> Dictionary
 		status = "ready"
 		index = 3
 		hint = "Wyjdź przez wejście z torami [E]. U Warty otwórz temat jaskini i wybierz „Odbierz zapłatę”."
+		if not contract.get("ore_taken",false): hint += " Przed powrotem możesz zebrać rudę przy żyle w ostatniej komorze [E]. Dobromir płaci za próbkę 4 złota."
 		if depth > 0: hint += " Zostaw w plecaku miejsce na przedmiot."
 	elif contract.state == "active":
 		status = "active"

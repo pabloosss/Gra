@@ -3,12 +3,12 @@ extends RefCounted
 const Cave := preload("res://cave.gd")
 const OATHS := {
 	"spring": ["Źródło", "Mikstura odnawia dodatkowe 2 życia."],
-	"iron": ["Żelazo", "Miecz zadaje dodatkowy 1 punkt obrażeń."],
+	"iron": ["Żelazo", "Broń biała zadaje dodatkowy 1 punkt obrażeń."],
 	"ember": ["Żar", "Kula ognia zadaje dodatkowy 1 punkt obrażeń."]
 }
 const THRESHOLDS := [0,8,24,48,80,125,190,285,420,600]
 const BELL_REACH := 2.4
-const REWARD_TEXT := "15 złota · amulet Głos Popiołu (+2 do obrażeń miecza i zaklęcia)"
+const REWARD_TEXT := "15 złota · amulet Głos Popiołu (+2 do obrażeń broni białej i zaklęcia)"
 const QUEST := [
 	"Kaplica Popiołu · pokonaj Dzwonnika na podejściu do kaplicy.",
 	"Kaplica Popiołu · pociągnij za linę przed kaplicą [E].",

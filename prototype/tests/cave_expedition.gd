@@ -66,6 +66,10 @@ func run():
 	game.apply_item(1,"cave/accept/0")
 	check(p.expedition.state == "active","Warta wydaje zlecenie.")
 	check(game.join_cave_run(1),"Nowa wyprawa.")
+	var sample_site: Vector2 = game.cave.point(game.cave.ORE_SITE) + Vector2.LEFT * 1.6
+	p.p = sample_site
+	game.activate_station(1)
+	check("iron_sample" not in p.owned,"Przed oczyszczeniem wyrobiska ruda pozostaje w żyle.")
 	var first: Enemy = game.enemies[0]
 	p.p = first.home
 	game.deal_damage(1,first,first.hp)
@@ -87,6 +91,37 @@ func run():
 			p.p = foe.home
 			game.deal_damage(1,foe,foe.hp)
 	check(p.expedition.state == "ready" and p.cave_remaining == 0,"Ostatni z różnych przeciwników zamyka zlecenie.")
+	p.p = watch
+	game.activate_station(1)
+	check("iron_sample" not in p.owned,"Próbkę można zabrać tylko stojąc przy żyle.")
+	check(game.join_cave_run(1),"Posiadacz zlecenia może wrócić po próbkę do swojego oczyszczonego wyrobiska.")
+	p.p = sample_site
+	var available_bag: Dictionary = p.bag.duplicate()
+	for i in Bag.SIZE: p.bag[Bag.bag_key(i)] = "helm"
+	game.activate_station(1)
+	check(not p.expedition.ore_taken,"Pełny plecak nie zużywa próbki.")
+	p.bag = available_bag
+	game.save_path = save_path.path_join("unavailable.cfg")
+	game.activate_station(1)
+	game.save_path = save_path
+	check(not p.expedition.ore_taken and "iron_sample" not in p.owned,"Nieudany zapis cofa podniesienie rudy.")
+	game.activate_station(1)
+	game.activate_station(1)
+	check(p.expedition.ore_taken and p.owned.count("iron_sample") == 1 and p.bag.values().count("iron_sample") == 1,"Wielokrotne naciśnięcie E daje jedną próbkę.")
+	game.leave_world(1)
+	game.lives.clear()
+	game.lives.load(save_path)
+	game.add_player(1,hero)
+	p = game.players[1]
+	check("iron_sample" in p.bag.values() and p.expedition.ore_taken,"Próbka i stan żyły przetrwały ponowne logowanie.")
+	p.p = Economy.SHOP
+	var before_sale: int = p.gold
+	game.apply_item(1,"sell/%s/iron_sample" % p.bag.find_key("iron_sample"))
+	check("iron_sample" not in p.owned and p.gold == before_sale + 4,"Dobromir odkupuje próbkę z plecaka za 4 złota.")
+	check(game.join_cave_run(1),"Po sprzedaży można ponownie wejść do wyrobiska.")
+	p.p = sample_site
+	game.activate_station(1)
+	check("iron_sample" not in p.owned,"Po sprzedaży tej samej żyły nie można zebrać ponownie.")
 	var start_gold: int = p.gold
 	game.apply_item(1,"cave/claim/0")
 	check(p.expedition.state == "ready","Rozliczenie wymaga powrotu do Warty.")
@@ -99,6 +134,7 @@ func run():
 	p.chapel = 2
 	game.apply_item(1,"cave/accept/1")
 	check(game.join_cave_run(1) and game.cave_run.tier == 1,"Pierwsza próba głębi.")
+	check(not p.expedition.ore_taken,"Nowa wyprawa udostępnia nową próbkę po oczyszczeniu.")
 	check(first.hp > int(Enemy.HEALTH[first.kind]),"Weterani mają podniesione życie.")
 	for foe in game.enemies:
 		p.p = foe.home

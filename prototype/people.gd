@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Weapons := preload("res://weapon_data.gd")
 const BUILDS := ["normal", "strong", "fat"]
 const LABELS := ["Klasyczna", "Atletyczna", "Masywna"]
 const FIRST_HERO := 18
@@ -17,7 +18,6 @@ static func caption(i: int) -> String:
 static var scenes := {}
 static var pending := {}
 static var motions: AnimationLibrary
-static var blade_scene: PackedScene
 
 static func path_for(i: int) -> String:
 	if i >= FIRST_HERO: return "res://art/characters/adventurers/%s.glb" % HERO_FILES[i - FIRST_HERO]
@@ -30,10 +30,10 @@ static func release():
 	pending.clear()
 	scenes.clear()
 	motions = null
-	blade_scene = null
 
 static func ready_to_show(i: int) -> bool:
-	if scenes.has(i): return true
+	# Without a display, spawn() loads on demand before the dummy renderer shuts down.
+	if scenes.has(i) or DisplayServer.get_name() == "headless": return true
 	if not pending.has(i):
 		if ResourceLoader.load_threaded_request(path_for(i)) != OK: return false
 		pending[i] = true
@@ -58,6 +58,7 @@ static func spawn(i: int) -> Node3D:
 	model.scale *= factor
 	model.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z) * factor
 	for rig: Skeleton3D in model.find_children("*","Skeleton3D",true,false):
+		actor.set_meta("rig",rig)
 		if i >= FIRST_HERO:
 			attach_motion(actor,rig)
 		else:
@@ -84,17 +85,44 @@ static func pose_idle(rig: Skeleton3D):
 		var idle := Quaternion(axis.normalized(),tilt) * rig.get_bone_pose_rotation(bone)
 		rig.set_bone_pose_rotation(bone,idle)
 
-static func animate(actor: Node3D, action: StringName):
-	var player := actor.get_node_or_null("Motion") as AnimationPlayer
-	if not player or player.assigned_animation == action or not player.has_animation(action): return
-	var rig := player.get_node(player.root_node) as Skeleton3D
+# draw is authoritative for world actors. Roster previews have no equipped weapon.
+static func set_weapon(actor: Node3D, item: String, drawn: bool = true):
+	var id := Weapons.id_for(item)
+	if actor.get_meta("weapon_id","") == id and actor.has_meta("weapon_drawn") and actor.get_meta("weapon_drawn") == drawn: return
+	actor.set_meta("weapon_id",id)
+	actor.set_meta("weapon_drawn",drawn)
+	update_hand(actor,id,drawn)
+
+static func update_hand(actor: Node3D, id: String, drawn: bool):
+	if not actor.has_meta("rig"): return
+	var rig: Skeleton3D = actor.get_meta("rig")
 	var hand := rig.get_node_or_null("SwordHand") as BoneAttachment3D
-	if action == &"melee" and not hand:
-		if blade_scene == null: blade_scene = load("res://art/characters/adventurers/Sword.glb")
+	if not drawn:
+		if hand: hand.hide()
+		return
+	if not hand:
 		hand = BoneAttachment3D.new()
 		hand.name = "SwordHand"
 		rig.add_child(hand)
-		hand.bone_name = "handslot.r"
-		hand.add_child(blade_scene.instantiate())
-	if hand: hand.visible = action == &"melee"
+		hand.bone_name = "handslot.r" if rig.find_bone("handslot.r") >= 0 else "Hand.R"
+	if not hand.has_meta("weapon_id") or hand.get_meta("weapon_id") != id:
+		if hand.get_child_count() > 0:
+			var old := hand.get_child(0)
+			hand.remove_child(old)
+			old.queue_free()
+		var model := Weapons.model(id)
+		if hand.bone_name == &"Hand.R":
+			# The older Low Poly People rig has a wrist joint instead of a grip socket.
+			model.rotation_degrees.z = 65.0
+			model.position.y = 0.09
+			model.scale *= 0.72
+		hand.add_child(model)
+		hand.set_meta("weapon_id",id)
+	hand.show()
+
+static func animate(actor: Node3D, action: StringName):
+	var player := actor.get_node_or_null("Motion") as AnimationPlayer
+	if not player or player.assigned_animation == action or not player.has_animation(action): return
+	if not actor.has_meta("weapon_drawn"):
+		update_hand(actor,"",action == &"melee")
 	player.play(action,0.06 if action in [&"cast",&"melee"] else 0.12)

@@ -1,0 +1,908 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://woodland_patch.gd" id="patch"]
+[ext_resource type="Texture2D" path="res://art/forest/woodland_palette.png" id="palette"]
+[ext_resource type="ArrayMesh" path="res://art/forest/oak.obj" id="oak"]
+[ext_resource type="ArrayMesh" path="res://art/forest/orchard.obj" id="orchard"]
+[ext_resource type="ArrayMesh" path="res://art/forest/spruce.obj" id="spruce"]
+[ext_resource type="ArrayMesh" path="res://art/forest/snag.obj" id="snag"]
+[ext_resource type="ArrayMesh" path="res://art/forest/grass.obj" id="grass"]
+[ext_resource type="ArrayMesh" path="res://art/forest/sedge.obj" id="sedge"]
+[ext_resource type="ArrayMesh" path="res://art/forest/heath.obj" id="heath"]
+[ext_resource type="ArrayMesh" path="res://art/forest/shrub.obj" id="shrub"]
+[ext_resource type="ArrayMesh" path="res://art/forest/outcrop.obj" id="outcrop"]
+[ext_resource type="ArrayMesh" path="res://art/forest/stones.obj" id="stones"]
+[ext_resource type="ArrayMesh" path="res://art/forest/log.obj" id="log"]
+
+[sub_resource type="StandardMaterial3D" id="woodland"]
+albedo_texture = ExtResource("palette")
+roughness = 1.0
+metallic_specular = 0.12
+texture_filter = 1
+
+[sub_resource type="CylinderShape3D" id="shape_oak"]
+radius = 0.44
+height = 3.4
+
+[sub_resource type="CylinderShape3D" id="shape_orchard"]
+radius = 0.34
+height = 2.4
+
+[sub_resource type="CylinderShape3D" id="shape_spruce"]
+radius = 0.23
+height = 4.8
+
+[sub_resource type="CylinderShape3D" id="shape_snag"]
+radius = 0.41
+height = 2.85
+
+[sub_resource type="ConvexPolygonShape3D" id="shape_outcrop"]
+points = PackedVector3Array(-1.498, -0.776, 0.231, -1.474, -0.98, -0.026, -1.471, -0.138, -0.334, -1.464, -0.505, -0.552, -1.431, 0.66, -0.325, -1.393, -0.893, 0.722, -1.348, -0.115, -0.713, -1.317, 0.554, -0.56, -1.312, -1.113, 0.331, -1.263, -0.49, -0.943, -1.242, -0.397, 0.948, -1.186, 0.948, -0.484, -1.146, -0.104, -1.057, -1.113, 1.047, -0.15, -1.084, -0.809, 1.158, -1.053, -1.134, 0.748, -1.019, 1.065, 0.239, -0.911, 0.991, 0.608, -0.907, -1.32, 0.357, -0.904, -0.9, -1.025, -0.872, -0.489, -1.186, -0.851, -0.278, 1.203, -0.714, -0.986, 1.067, -0.709, -0.097, -1.27, -0.671, -0.658, 1.374, -0.552, -0.86, -1.24, -0.547, 1.221, 0.82, -0.448, -1.218, -1.032, -0.425, -0.871, 1.218, -0.415, 0.385, -1.246, -0.392, -0.553, -1.43, -0.367, 0.842, 1.053, -0.309, 1.727, 0.249, -0.292, 1.597, -0.557, -0.288, -1.421, -0.622, -0.26, 1.663, 0.656, -0.255, -0.569, 1.345, -0.169, 1.293, -0.927, -0.147, -0.074, -1.436, -0.141, -1.528, -0.235, -0.14, -1.039, -1.346, -0.125, 1.348, 0.95, -0.104, -1.573, 0.357, -0.092, 1.961, 0.035, -0.041, 0.884, -1.201, -0.024, -1.587, 0.075, -0.011, 1.958, 0.387, 0.007, 0.919, 1.185, 0.019, -1.367, -0.978, 0.069, 1.872, -0.303, 0.099, -1.225, 0.881, 0.134, -0.584, -1.433, 0.134, 0.445, -1.378, 0.139, 1.764, 0.804, 0.183, -0.534, 1.278, 0.222, -1.494, 0.577, 0.24, 1.634, -0.705, 0.279, 1.964, 0.015, 0.287, -1.636, 0.241, 0.287, 1.349, 1.095, 0.339, -1.051, -1.209, 0.359, 0.926, 1.273, 0.372, 1.271, -1.089, 0.398, -0.928, 1.027, 0.399, 1.816, 0.411, 0.402, 0.86, -1.247, 0.417, -0.032, -1.391, 0.422, -0.013, 1.338, 0.493, -1.299, -0.836, 0.541, 1.543, 0.797, 0.558, 1.829, -0.388, 0.617, 0.56, 1.314, 0.637, -0.516, -1.234, 0.656, 1.1, 1.14, 0.688, 1.766, -0.004, 0.731, 1.49, -0.771, 0.757, 1.014, -1.026, 0.807, -0.955, -1.034, 0.899, 0.031, -1.155, 0.906, 0.067, 1.132, 0.933, 1.547, -0.389, 0.988, 0.636, 1, 1.129, -1.09, 0.549, 1.148, -1.25, -0.273, 1.206, -0.832, -0.878, 1.318, 0.087, -0.935, 1.351, 1.196, -0.431, 1.392, 0.114, 0.793, 1.399, 0.672, -0.696, 1.399, 1.1, -0.089, 1.412, -0.849, 0.721, 1.453, -0.921, -0.568, 1.507, -0.462, -0.827, 1.614, -0.9, 0.354, 1.647, 0.075, -0.587, 1.655, 0.705, -0.334, 1.663, 0.733, 0.111, 1.673, -1.004, -0.149, 1.682, -0.449, 0.584, 1.824, 0.157, 0.374, 1.826, -0.527, -0.433, 1.9, 0.113, -0.143, 1.935, -0.497, 0.094)
+
+[sub_resource type="ConvexPolygonShape3D" id="shape_stones"]
+points = PackedVector3Array(-1.287, -0.425, 0.461, -1.265, -0.726, 0.096, -1.217, -0.563, 0.729, -1.194, -0.216, -0.096, -1.186, 0.187, 0.111, -1.144, -0.061, 0.666, -1.092, -0.775, 0.632, -1.055, -0.971, 0.201, -0.991, 0.34, -0.397, -0.986, -0.914, -0.202, -0.964, -0.502, -0.577, -0.96, 0.257, 0.711, -0.944, -0.467, 0.923, -0.92, 0.66, -0.229, -0.856, -0.042, -0.736, -0.785, 0.725, 0.145, -0.71, -0.924, 0.584, -0.684, -0.788, -0.61, -0.684, 0.322, -0.845, -0.668, 0.655, 0.679, -0.665, -0.982, 0.112, -0.659, 0.24, 0.963, -0.642, 0.982, -0.364, -0.574, 0.029, -1.196, -0.562, -0.667, 0.917, -0.496, -1.009, -0.299, -0.451, 0.512, -0.877, -0.422, -0.263, -1.268, -0.391, 1.002, 0.48, -0.389, -0.605, -1.069, -0.38, -0.953, 0.415, -0.364, 1.137, -0.038, -0.282, -0.009, -1.405, -0.259, -0.139, 1.104, -0.223, 1.03, -0.501, -0.196, -0.903, -0.642, -0.094, -0.815, 0.777, -0.079, 0.921, 0.853, -0.059, 1.2, 0.52, 0.017, -0.699, -0.917, 0.027, 1.172, -0.073, 0.059, -0.124, -1.396, 0.162, 0.225, 1.186, 0.164, -0.509, -1.121, 0.234, 0.662, 1.153, 0.247, 1.214, 0.529, 0.278, -0.377, 1.113, 0.322, 0.898, -0.528, 0.395, 1.127, -0.07, 0.411, 0.115, -1.204, 0.419, -0.826, 0.756, 0.453, 0.846, 0.89, 0.528, 0.522, -0.987, 0.541, -0.67, 1.031, 0.592, 0.263, 1.005, 0.619, -0.304, -1.089, 0.717, 1.032, -0.134, 0.728, -0.581, -0.606, 0.735, 0.333, -1.001, 0.742, -0.373, 0.951, 0.784, -0.686, 0.442, 0.791, -0.69, 0.801, 0.834, 0.718, -0.551, 0.871, -0.038, -0.875, 0.915, 0.931, 0.38, 0.97, -0.343, -0.646, 0.982, 0.494, 0.573, 0.989, -0.513, 0.604, 1.096, -0.494, -0.236, 1.11, 0.375, -0.395, 1.114, -0.169, 0.532, 1.134, -0.548, 0.246, 1.135, 0.713, 0.177, 1.206, -0.111, -0.363, 1.268, 0.297, 0.098, 1.311, -0.324, 0.073, 1.321, -0.005, 0.243)
+
+[sub_resource type="ConvexPolygonShape3D" id="shape_log"]
+points = PackedVector3Array(-0.275, 0.244, 0.671, -0.273, 0.231, -0.67, -0.273, 0.266, -0.651, -0.261, 0.156, 0.65, -0.258, 0.153, -0.67, -0.258, 0.333, 0.67, -0.252, 0.352, -0.672, -0.247, 0.123, -0.65, -0.247, 0.368, 0.647, -0.242, 0.123, 0.67, -0.196, 0.441, 0.649, -0.195, 0.052, -0.671, -0.195, 0.437, -0.672, -0.191, 0.049, 0.675, -0.124, 0.49, -0.651, -0.122, 0.492, 0.647, -0.12, 0.001, -0.67, -0.107, -0.007, 0.672, -0.092, -0.016, -0.646, -0.089, 0.505, 0.65, -0.088, 0.503, -0.67, -0.021, -0.028, 0.651, -0.015, -0.031, -0.646, -0.001, 0.52, 0.671, 0.001, 0.52, -0.671, 0.015, -0.031, 0.646, 0.021, -0.028, -0.651, 0.088, 0.503, 0.671, 0.088, 0.506, -0.651, 0.091, -0.016, 0.646, 0.107, -0.007, -0.672, 0.12, 0.001, 0.671, 0.123, 0.492, -0.647, 0.124, 0.49, 0.651, 0.191, 0.049, -0.675, 0.195, 0.052, 0.671, 0.195, 0.437, 0.672, 0.196, 0.441, -0.649, 0.242, 0.123, -0.67, 0.247, 0.123, 0.651, 0.247, 0.368, -0.647, 0.252, 0.352, 0.672, 0.258, 0.154, 0.67, 0.258, 0.333, -0.671, 0.261, 0.157, -0.651, 0.273, 0.231, 0.67, 0.273, 0.266, 0.651, 0.275, 0.244, -0.671)
+
+[node name="Zagajniki" type="Node3D"]
+
+[node name="CmentarzIRuinyWschodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(16, 0, -71)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(5.25, 12.95, 214, 0.72, -13.06, -1.05, 230, 0.71, 15, 4.86, 179, 1.12, 10.57, -11.79, 341, 0.87, -10.11, -10.65, 201, 0.76, 14.51, 10.66, 243, 1.1, 17.15, -5.22, 319, 1.05, 24.37, 11.68, 182, 0.89, -15.62, 8.59, 125, 0.79, 12.16, -10.3, 280, 0.96, -5.36, 12.44, 5, 0.94, -7.99, 13.83, 252, 0.84, -7.07, 12.24, 100, 0.74, -1.68, 13.09, 330, 0.93, -9.26, -3.53, 14, 0.78, -14.59, 1.04, 203, 0.71, -15.1, -2.77, 286, 0.95, -11.4, 1.69, 23, 0.65, -14.96, 2.63, 258, 0.77, 7.98, -12.94, 271, 0.85, 7.38, -12.82, 50, 0.56, 9.84, -10.29, 246, 0.73, 4.17, -11.56, 65, 0.55, 8.7, -9.42, 24, 0.87)
+
+[node name="CmentarzIRuinyWschodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(18, 0, -72)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(3.95, 12.5, 72, 1.1, 0.67, 10.93, 82, 0.84, 28.96, -6.93, 266, 0.97, 23.9, 6.62, 61, 0.75, -15.81, 3.53, 193, 0.81, 8.79, 12.33, 310, 1.01, 7.93, 10.33, 230, 0.99, 3.94, -11.96, 193, 1.01, 22.34, -7.4, 27, 0.76, 22.6, -0.85, 349, 0.93, -11.86, -1.91, 243, 1.04, -14.39, -5.61, 257, 0.68, 9.49, -9.83, 109, 0.71, 6.49, 9.48, 328, 0.73, 8.65, 11.23, 41, 0.75, -6.31, 13.99, 197, 0.58, -9.04, 13.51, 79, 0.99, -15.98, 5.75, 163, 0.99, -16.09, 7.97, 122, 0.73, -17.42, 6.58, 145, 0.71, -17.46, 11.23, 97, 0.55, -10.58, -3.78, 158, 0.73, -14.2, 1.28, 181, 0.94, -16.53, -4.67, 216, 0.67, -14.37, 4.94, 342, 0.72, -10.16, -0.18, 283, 0.89, -10.88, -0.66, 148, 0.62, 7.5, -9.41, 76, 0.9, 8.29, -11.83, 210, 0.9, 8.19, -11.83, 256, 0.55, 4.88, -11.85, 135, 0.58, 6.63, -10.88, 320, 0.9, 9.01, -9.35, 153, 0.92, 9.36, -8.33, 235, 0.9)
+
+[node name="CmentarzIRuinyWschodLog" type="MultiMeshInstance3D" parent="."]
+position = Vector3(26, 0, -63)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("log")
+obstacle = SubResource("shape_log")
+placements = PackedVector4Array(-0.2, 0, 163, 1.92)
+
+[node name="CmentarzIRuinyWschodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(25, 0, -68)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(-5.91, 10.32, 179, 0.97, -1.54, 8.34, 290, 0.67, -24.06, -5.1, 168, 0.65, 5.38, 1.63, 168, 0.88, 5.25, 3.3, 268, 0.87, -1.57, 7.7, 208, 0.63, 1.79, -15.82, 157, 1.1, 17.18, 4.61, 307, 0.97, 11.07, -4.88, 202, 0.61, 15.36, 6.66, 260, 1.14, -18.76, -9.52, 28, 0.82, 2.27, -10.66, 277, 0.85, -0.36, 5, 34, 1.02)
+
+[node name="CmentarzIRuinyWschodSnag" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(29, 0, -70)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("snag")
+obstacle = SubResource("shape_snag")
+obstacle_height = 1.425
+placements = PackedVector4Array(-27, -0.5, 235, 0.91, 0, 3.8, 176, 1.19, -4.2, 8.9, 272, 0.87, -4.8, -12.6, 229, 1.3, -25.2, -12.7, 321, 0.82, 3.26, 8.68, 178, 0.94, 9.4, -7.95, 15, 1.05, 2.39, -6.72, 351, 0.97, 10.15, 9.02, 220, 0.98, 12.74, 4.35, 148, 1.1, 6.05, -1.85, 169, 0.76, 13.22, 10.03, 203, 1.01, 10.16, -3.79, 173, 1.06)
+
+[node name="CmentarzIRuinyWschodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(37, 0, -65)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(-1.65, 7.21, 5, 0.98, -17.95, 6.25, 217, 0.84, 11.32, -11.58, 223, 0.76, 7.72, -0.69, 77, 0.88)
+
+[node name="CmentarzIRuinyWschodStones" type="MultiMeshInstance3D" parent="."]
+position = Vector3(11, 0, -73)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("stones")
+obstacle = SubResource("shape_stones")
+placements = PackedVector4Array(-11, 8, 36, 0.69, -6, -2, 95, 0.7, 17, -7, 17, 0.84)
+
+[node name="CmentarzIRuinyZachodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-24, 0, -69)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(-13.38, 8.89, 284, 1.04, -10.32, 0.79, 273, 0.95, -15.87, -11.61, 209, 1.03, -5.76, -10.23, 52, 0.9, -4.11, -7.1, 118, 1.09, -15.88, -8.44, 353, 0.84, -18.77, -11.31, 184, 0.8, -18.56, -5.23, 307, 1.12, -9.45, -8.57, 296, 0.9, -11.45, -14.15, 280, 0.78, 23.3, 2.39, 357, 1.03, -4.99, 11.73, 312, 0.68, 8.83, 11.55, 233, 0.76, 7.47, 9.71, 307, 0.96, 5.09, 9.19, 80, 0.53, 19.45, 2.89, 179, 0.73, 23.5, 4.05, 131, 0.88, 20.25, 8.46, 212, 0.54, 20.05, 2.58, 220, 0.66, 23.08, 4.14, 219, 0.55, 22.76, 8.9, 330, 0.97, -2.94, 11.46, 349, 0.91, -1.33, 9.11, 250, 0.99, -7.36, -2.35, 94, 0.71, -10.07, -7.33, 203, 0.76, -5.39, -10.7, 280, 0.79, -10.17, -9.17, 235, 0.68, -10.53, -10.95, 219, 0.99)
+
+[node name="CmentarzIRuinyZachodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-21, 0, -66)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(4.78, 7.07, 134, 0.8, 4.49, 8.69, 132, 0.72, -3.95, -17.07, 246, 0.97, -19.52, 3.79, 143, 1.04, -9.34, -10.35, 108, 0.6, -13.89, -6.1, 343, 1.03, -9.6, -9.83, 259, 0.75, 2.89, 7.62, 169, 1.07, 19.58, -0.97, 323, 0.73, 3.65, 7.54, 344, 0.52, 17.94, 3.73, 35, 0.83, 18.49, 5.86, 279, 0.58, 19.15, 4.92, 285, 0.58, 20.31, 3.15, 19, 0.99, -10.74, 7.63, 96, 0.63, -8.42, 5.68, 358, 0.61, -10.67, 8.15, 155, 0.69, -11.56, -13.99, 353, 0.92, -13.57, -12.55, 165, 0.87, -9.33, -11.47, 282, 0.53)
+
+[node name="CmentarzIRuinyZachodOutcrop" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-29, 0, -60)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("outcrop")
+obstacle = SubResource("shape_outcrop")
+placements = PackedVector4Array(-0.2, 0, 148, 1.12)
+
+[node name="CmentarzIRuinyZachodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-29, 0, -71)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(-3.97, 1.95, 59, 0.87, -4.49, -5.9, 178, 1.12, 6.22, -10.76, 64, 0.9, 5.34, -11.1, 266, 1.05, 1.78, 12.59, 1, 1.13, 1.41, 11.33, 154, 0.89, -4.84, 7.48, 106, 1.08, -1.2, 10.13, 54, 0.73, 0.46, -12.71, 34, 1.1)
+
+[node name="CmentarzIRuinyZachodSnag" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-36, 0, -75)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("snag")
+obstacle = SubResource("shape_snag")
+obstacle_height = 1.425
+placements = PackedVector4Array(6.5, -2.5, 116, 1.18, -0.29, 4.71, 204, 1.02, -1.93, -1.24, 296, 1.03, -6.44, -3.35, 31, 1.16, -5.07, 1.61, 248, 1.03, 1.97, -3.39, 119, 0.94, -0.16, -5.48, 149, 1, -0.58, 11.81, 250, 0.8, 5.82, 1.69, 318, 1.05)
+
+[node name="CmentarzIRuinyZachodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-34, 0, -69)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(3.2, 6.6, 71, 0.99, 2.1, 0.5, 349, 1.11, 1, -6.4, 294, 1.1, 10.4, -15, 146, 0.87, -5.35, 10.71, 16, 0.85, -6.06, 5.4, 315, 0.94, -1.41, 2.33, 290, 1.03, -7.58, -12.28, 49, 0.84, 3.78, 3.8, 323, 0.83)
+
+[node name="CmentarzIRuinyZachodStones" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-20, 0, -58)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("stones")
+obstacle = SubResource("shape_stones")
+placements = PackedVector4Array(0.4, -0.1, 239, 0.84)
+
+[node name="DrogaDoMlynaWschodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(13, 0, -16)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(-0.03, 3.19, 102, 0.98, -2.05, 3.37, 102, 1.05, -3.4, 1.63, 355, 1.13, 30.52, 10.65, 201, 0.61, 16.41, 11.09, 29, 0.91, 23.22, 1.66, 298, 0.99, -2.86, 10.46, 283, 0.76, 1.97, -2.97, 258, 0.81, 2.86, 0.31, 200, 0.99, -4.96, -7.78, 189, 1.07, 33.6, 12.19, 208, 1.12, 14.53, -10.18, 221, 0.89, 13.18, -8.83, 215, 0.75, 26.44, -10.1, 230, 0.73, -3.01, -9.37, 233, 1.08, 18.83, 14.32, 313, 1.13, -7.08, 8.16, 89, 1.11, -7.9, -5.26, 80, 0.62, -8.32, -1.78, 31, 0.88, -7.08, 4.99, 89, 1.09, -9.37, -10.75, 208, 1.14, -5.87, 6.46, 65, 0.74, -5.63, 11.61, 88, 0.59, -2.98, 7.77, 259, 0.62, -3.55, 7.05, 98, 0.67, -6.33, 8.85, 290, 0.84, -9.16, 11.19, 358, 0.92, -9.69, -1.34, 74, 0.6, -10.24, -6.72, 167, 0.85, -5.3, -0.67, 92, 0.61, -5.91, 2.63, 187, 0.97, -7.08, -6.69, 198, 0.95, -6.38, -6.49, 53, 0.75, -9.76, -0.28, 36, 0.87, -9.65, -6.64, 223, 0.56, -5.41, -12.92, 349, 0.89, -4.35, -12.25, 302, 0.63, -6.87, -7.63, 43, 0.59, -9.72, -11.29, 164, 0.85, -9.37, -13.07, 10, 0.79)
+
+[node name="DrogaDoMlynaWschodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(21, 0, -16)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(-2.13, -10.73, 122, 0.64, 17.49, 13.08, 353, 0.68, 19.56, -5.59, 85, 0.89, -2.22, -0.14, 355, 1.08, -14.1, 8.77, 218, 0.92, -11.23, 11.06, 308, 0.86, -12.4, -3.7, 129, 1.02, 8.63, -7.85, 264, 0.76, 16.71, -12.75, 278, 1.08, -16.9, 3.12, 317, 0.82)
+
+[node name="DrogaDoMlynaWschodLog" type="MultiMeshInstance3D" parent="."]
+position = Vector3(6, 0, -20)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("log")
+obstacle = SubResource("shape_log")
+placements = PackedVector4Array(-0.5, 0.6, 281, 1.62, 0.4, 8, 254, 1.95, -0.5, -8.3, 231, 1.72)
+
+[node name="DrogaDoMlynaWschodOak" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(30, 0, -14)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("oak")
+obstacle = SubResource("shape_oak")
+obstacle_height = 1.7
+placements = PackedVector4Array(-20, 1, 337, 1.2, -10.2, -11.5, 121, 1.06, 12.39, 10.26, 347, 0.86, 1.19, 10.08, 284, 0.81, 5.61, 11.59, 150, 0.77, 12.4, -7.59, 269, 0.98, 3.62, -4.48, 214, 1.22, -10.61, -3.88, 265, 0.97, 8.25, -2.26, 27, 1.04)
+
+[node name="DrogaDoMlynaWschodOrchard" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(27, 0, -17)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("orchard")
+obstacle = SubResource("shape_orchard")
+obstacle_height = 1.2
+placements = PackedVector4Array(-21.5, 10.2, 4, 1.03, -15.5, 11.3, 107, 0.83, -12.2, 0.7, 241, 1.2, -19.5, -5, 148, 0.94, 13.87, 16.36, 343, 0.98, 18.49, 15.57, 190, 1.2, -0.96, -9.98, 253, 0.79, 1.29, -7.21, 323, 1.15, 8.48, -12.01, 166, 0.86, 9.98, -6.54, 118, 0.94, 12.12, -10.54, 238, 1.07)
+
+[node name="DrogaDoMlynaWschodSedge" type="MultiMeshInstance3D" parent="."]
+position = Vector3(11, 0, -18)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("sedge")
+placements = PackedVector4Array(10.14, -8.18, 14, 0.85, 6.63, -5.93, 113, 0.8, 21.27, 1.66, 102, 1.06, 5.85, 0.6, 58, 0.85, 11.2, 0.39, 1, 0.86, -0.83, 12.25, 79, 1.05, 30.15, 18.8, 155, 1, 25.86, -9.77, 39, 0.74, -2.29, -7.96, 341, 1.13, 24.47, 13.41, 270, 1.12, -5.95, 8.74, 121, 0.85, -1.97, 8.51, 215, 1.11, -6.73, -2.18, 353, 1.13, -6.01, -11.17, 100, 1.09, -5.59, 14.33, 120, 0.97, -0.73, 6.67, 275, 0.79, -2.19, 6.55, 95, 0.98, -7.68, 7.71, 33, 0.86, -7.5, 13.78, 58, 0.7, -7.34, 12.32, 155, 0.88, -4.15, -4.61, 260, 0.54, -7.81, -0.81, 348, 0.64, -3.06, 1.98, 26, 0.81, -6.8, 4.74, 111, 0.8, -3.51, -2.66, 233, 0.98, -5.7, -2.9, 71, 0.91, -2.69, -3.57, 254, 0.54, -2.29, -3.2, 18, 0.59, -7.72, 0.44, 31, 0.62, -4.91, -4.87, 141, 0.64, -7.02, -3.3, 33, 0.67, -5.24, 2.21, 291, 0.67, -8.14, -6.4, 298, 0.96, -4.82, -6.51, 238, 0.8, -5.26, -9.98, 254, 0.77, -8.33, -5.47, 235, 0.92, -7.81, -10.71, 112, 0.84, -3.74, -6.62, 147, 0.63)
+
+[node name="DrogaDoMlynaWschodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(12, 0, -15)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(24.63, 15.79, 22, 0.91, -6.26, 10.64, 325, 1.13, -5.41, 8.04, 92, 0.81, 5.13, -3.14, 214, 1.1, -3.11, -7.86, 49, 0.91, 15.12, -10.12, 174, 0.77, 15.51, -10.22, 270, 0.75, 14.74, -9.42, 268, 0.62, 24.86, -10.06, 91, 0.99, -3.68, -13.54, 255, 1.04, -7.51, 5, 93, 0.84, -6.74, 7.41, 131, 0.96, -7.38, 10.27, 24, 0.99, -8.13, 6.52, 70, 0.66, -4.09, 7.69, 329, 0.67, -8.65, 11.19, 356, 0.91, -5.31, 5.15, 28, 0.9, -2.1, 10.64, 359, 0.73, -2.76, 4.08, 323, 0.85, -2.65, 10.3, 176, 0.99, -6.26, -10.75, 325, 0.75, -6.18, -12.18, 101, 0.79, -3.04, -9.84, 260, 0.69, -8.5, -7.89, 187, 0.63, -2.77, -7.65, 153, 0.69)
+
+[node name="DrogaDoMlynaWschodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(26, 0, -12)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(-16.7, -16, 129, 1.02, 8.64, 6.58, 200, 1.17, 7, 10.66, 261, 0.93)
+
+[node name="DrogaDoMlynaWschodStones" type="MultiMeshInstance3D" parent="."]
+position = Vector3(7, 0, -9)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("stones")
+obstacle = SubResource("shape_stones")
+placements = PackedVector4Array(0, 0.4, 340, 0.55)
+
+[node name="DrogaDoMlynaZachodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-18, 0, -18)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(-5.09, 1.36, 74, 0.66, -24.35, -10.34, 231, 1, -28.3, -8.47, 300, 0.9, -20.25, -9.89, 234, 1.05, 5.62, 8.71, 76, 0.87, 2.18, 2.09, 180, 0.76, -3.65, -10.99, 37, 0.97, -1.71, -7.51, 82, 0.75, -24.59, 2.35, 199, 0.9, -24.05, -3.1, 112, 1.13, -20.45, -4.34, 333, 0.62, 8.3, 2.32, 61, 0.82, 12.85, 12.32, 253, 0.99, 9.07, -0.32, 46, 0.87, 2.91, 1.92, 11, 0.83, 6.52, 2.74, 186, 0.67, 13.36, 15.06, 177, 0.82, 14.36, 10.88, 164, 1, 11.08, 11.98, 123, 0.56, 9.66, 14.18, 225, 0.68, 10.95, 13.52, 289, 0.69, 4.96, 7.18, 347, 0.8, 11.84, 3.78, 52, 0.75, 8.84, 2.27, 79, 0.66, 9.29, 3.7, 28, 0.96, 2.72, -0.71, 34, 0.72, 3.8, -1.44, 43, 0.87, 0.91, -3.44, 95, 0.9, 0.04, -4.13, 348, 0.76, 5.48, -0.02, 81, 0.74, -3.5, -11.32, 359, 0.53, -3.85, -10.95, 78, 0.56, -3.7, -7.25, 54, 0.99, -0.97, -9.16, 253, 0.72, -4.42, -10.76, 215, 0.58)
+
+[node name="DrogaDoMlynaZachodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-13, 0, -12)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(6.91, 2.21, 40, 0.92, 5.3, 6.27, 169, 0.93, -0.76, -2.81, 258, 0.98, -36.47, -5.23, 250, 0.62, 5.89, 0.23, 204, 0.69, 2.28, -6.05, 281, 0.61, 1.61, 1.18, 169, 0.98, -0.93, 1.14, 99, 0.82, -0.68, 1.43, 321, 0.99, 2.16, -0.31, 202, 0.63, 2.04, 1.43, 156, 0.55, 1.3, -3.69, 170, 0.98, 2.28, 2.64, 309, 0.86, 0.62, 1.47, 228, 0.75, 5.14, -3.15, 146, 0.99, 4.09, 2.32, 136, 0.97, -0.75, -4.24, 88, 0.92)
+
+[node name="DrogaDoMlynaZachodLog" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-10, 0, -13)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("log")
+obstacle = SubResource("shape_log")
+placements = PackedVector4Array(2.7, 8.2, 336, 1.7, -0.1, -6.2, 36, 1.86, -4, -3.1, 80, 1.6)
+
+[node name="DrogaDoMlynaZachodOak" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-32, 0, -19)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("oak")
+obstacle = SubResource("shape_oak")
+obstacle_height = 1.7
+placements = PackedVector4Array(24.4, 11.8, 175, 0.96, 11, 2, 346, 1.25, 17, 4, 29, 0.78, -9.4, 19.69, 235, 0.79, -9.12, -8.05, 154, 0.83, -15.61, -7.16, 30, 1.03, -11.86, -4.79, 56, 0.79, -1.5, -9.96, 56, 1.09, -5.05, -10.19, 171, 0.94)
+
+[node name="DrogaDoMlynaZachodOrchard" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-16, 0, -18)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("orchard")
+obstacle = SubResource("shape_orchard")
+obstacle_height = 1.2
+placements = PackedVector4Array(4.7, 8.4, 4, 0.91, 0, -0.7, 288, 1.13, -5, -9, 295, 0.97)
+
+[node name="DrogaDoMlynaZachodSedge" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-15, 0, -16)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("sedge")
+placements = PackedVector4Array(-7.1, -3.73, 75, 0.64, -0.56, 3.51, 280, 0.66, -27.42, -7.97, 279, 0.89, 4.94, 7.42, 202, 0.86, 3.57, 5.29, 303, 0.88, -0.9, -1.7, 202, 0.99, 5.34, 4.22, 96, 0.79, 7.67, 12.34, 321, 0.68, 9.17, 14.92, 354, 0.59, 10.63, 12.71, 232, 0.63, 7.54, 11.74, 294, 0.65, 6.59, 14.38, 344, 0.9, 3.12, -0.38, 298, 0.6, 1.66, 0.1, 61, 0.89, 8.71, 5.35, 355, 0.79, 2.5, -5.18, 357, 0.89, -3.26, -2.68, 312, 0.99, 0.05, -1.55, 5, 0.89, -3.63, -3.47, 47, 0.73, -3.68, -2.14, 345, 0.57, 1.83, -4.19, 92, 0.59, 1.55, -3.11, 181, 0.95, 2.94, -5.38, 258, 0.69, -1.73, -2.52, 308, 0.82, -2.41, -4.48, 176, 0.56, -4.27, -9.83, 335, 0.86, -2.42, -8.73, 241, 0.62, -6.52, -10.64, 107, 0.85, -7.99, -10.21, 29, 0.87)
+
+[node name="DrogaDoMlynaZachodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-12, 0, -11)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(3.7, 5.25, 198, 0.82, -8.24, -6.67, 65, 1.04, -5.21, -4.88, 348, 0.61, -5.02, -8.85, 221, 1.04, -10, -16.28, 149, 0.78, -19.15, -18.38, 264, 0.97, 3.81, 5.7, 269, 1.04, 4.31, -8.22, 249, 0.69, -2.03, -6.88, 359, 0.96, 7.53, 9.49, 30, 0.62, 3.88, 9.78, 293, 0.91, 7.4, 4.87, 241, 0.65, 7.13, 5.29, 135, 0.55, 5.03, 10.29, 261, 1, 3.75, 9.96, 211, 0.62, 7.38, 10.26, 311, 0.96)
+
+[node name="DrogaDoMlynaZachodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-43, 0, -18)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(0.7, 4.85, 224, 1.19, -0.66, -2.06, 155, 0.73, -7.02, 1.94, 25, 0.85, 5.74, -5.97, 42, 0.91)
+
+[node name="DrogaDoMlynaZachodStones" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-10, 0, -13)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("stones")
+obstacle = SubResource("shape_stones")
+placements = PackedVector4Array(0.2, -0.1, 13, 0.62)
+
+[node name="KaplicaWschodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(23, 0, -96)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(-7.55, 6.5, 211, 0.88, 13.88, -1.16, 31, 0.78, 3.02, 0.84, 294, 0.63, 5.6, -1.56, 237, 0.84, 2.18, 0.24, 152, 0.71, -0.31, -1.34, 332, 0.69, -4.51, -1.29, 286, 0.97, -5.93, -1.56, 76, 0.71, -8.13, 1.4, 61, 0.53)
+
+[node name="KaplicaWschodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(24, 0, -94)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(-6.91, 6.43, 177, 0.71, 4.18, -0.22, 251, 0.96, 3.75, 1.74, 224, 0.87, 13.75, 3.95, 297, 0.89, -0.79, 4.49, 300, 1.03, -2.59, -4.8, 214, 0.75, 1.51, -3.42, 3, 0.78, 15.03, -5.87, 256, 0.69, 8.6, 5.97, 149, 0.68, -20.49, 9.03, 357, 0.81, -9.09, -4.21, 229, 0.68, 5.63, -6.61, 168, 0.83, 9.81, -2.59, 80, 0.67, 2.26, -8.62, 271, 1.13, 3.53, -6.34, 169, 0.97, -6.52, 0.82, 106, 0.68, -5.94, 2.84, 83, 1.12, -0.79, 9.2, 324, 0.79, -9.11, 1.88, 116, 0.69)
+
+[node name="KaplicaWschodOutcrop" type="MultiMeshInstance3D" parent="."]
+position = Vector3(19, 0, -92)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("outcrop")
+obstacle = SubResource("shape_outcrop")
+placements = PackedVector4Array(0, 0, 307, 1.02)
+
+[node name="KaplicaWschodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(22, 0, -93)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(-4.75, 5.24, 40, 1.1, 5.83, -1.13, 214, 0.97, 4.49, 0.48, 212, 1.13, 3.45, 1.14, 109, 1.13, -19.44, 8.53, 16, 1.08, -6.15, -5.73, 78, 0.96, -4.25, -2.99, 103, 1.1, 20.36, 3.44, 239, 0.67, 3.11, -7.63, 191, 0.67, -5.66, 1.76, 118, 0.93)
+
+[node name="KaplicaWschodSnag" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(30, 0, -97)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("snag")
+obstacle = SubResource("shape_snag")
+obstacle_height = 1.425
+placements = PackedVector4Array(-14.1, -0.5, 65, 1.14, 2.54, -4.15, 152, 0.79, 11.98, 5.26, 258, 1.08, 4.76, 1.5, 207, 0.81, -3.61, -4.34, 227, 0.84)
+
+[node name="KaplicaWschodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(29, 0, -94)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(-13.5, 5.5, 115, 1.25, -2.03, 0.51, 354, 1, 9.56, -1.77, 89, 1.16, 7.23, 1.45, 316, 0.92, -2.47, -3.6, 116, 0.97, -4.98, 1.9, 162, 0.95, -5.53, -5.23, 195, 0.72, 12.62, -6.06, 336, 0.97, 2.14, 7.09, 60, 1.02)
+
+[node name="KaplicaZachodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-19, 0, -91)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(4.57, 2.57, 308, 1.05, 2.84, -2.03, 353, 1.05, -16.29, -3.59, 257, 0.79, -19.9, -2.49, 29, 0.63, -9.63, -3.55, 300, 1.01, 18.58, 5.88, 129, 1, 16.21, 2.68, 89, 0.61, -0.71, -12.33, 22, 1.13, -0.16, 5.08, 175, 0.58, -2.54, 0.89, 90, 0.81, -1.47, 2.92, 298, 0.99, 2.63, 6.04, 63, 0.9)
+
+[node name="KaplicaZachodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-27, 0, -95)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(13.31, 6.32, 45, 1.11, -12.7, -7.36, 145, 0.67, -12.44, -7.97, 160, 1.03, -17.48, -4.18, 216, 0.78, -3.54, 0.84, 271, 0.77, -1.83, -0.61, 194, 1.05, -7.75, 8.45, 223, 0.71, 23.65, 8.49, 53, 1, 6.93, 6.26, 328, 0.74, 6.58, 2.7, 9, 0.68, 10.1, -9.03, 173, 1.06)
+
+[node name="KaplicaZachodOak" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-40, 0, -87)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("oak")
+obstacle = SubResource("shape_oak")
+obstacle_height = 1.7
+placements = PackedVector4Array(-2.94, 1.39, 273, 0.74, 2.87, -2.15, 46, 0.96)
+
+[node name="KaplicaZachodOutcrop" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-24, 0, -96)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("outcrop")
+obstacle = SubResource("shape_outcrop")
+placements = PackedVector4Array(-6, 10, 257, 0.97, 6, -9, 68, 0.9)
+
+[node name="KaplicaZachodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-29, 0, -90)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(-12.02, 5.16, 313, 0.93, -10.84, 0.41, 128, 0.96, -17.15, -9.13, 357, 1.07, -15.82, 0.54, 168, 0.78, -16.91, -5.02, 95, 0.63, -8.92, 1.83, 50, 1.07, -10.31, -2.31, 227, 0.66, 8.16, 2.39, 200, 1.14, 10.11, 4.54, 327, 0.93, 11.97, 0.32, 174, 0.97, 14.78, 2.52, 32, 0.73, 13.49, 3.44, 134, 0.87, 10.33, -0.36, 326, 0.84, 13.08, -0.23, 111, 0.83, 14.7, 2.12, 328, 0.72)
+
+[node name="KaplicaZachodSnag" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-2, 0, -86)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("snag")
+obstacle = SubResource("shape_snag")
+obstacle_height = 1.425
+placements = PackedVector4Array(0.5, 0, 191, 1.22)
+
+[node name="KaplicaZachodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-38, 0, -94)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(22.5, 3, 177, 1.03, 1.2, -7.97, 217, 1.05, -8.54, -3.17, 10, 0.81, -1.73, -7.06, 103, 0.76, 3.75, -0.87, 174, 1.17, -8.44, 5.03, 159, 0.8, -9.08, -6.3, 212, 1.07, -2.26, -0.49, 281, 0.89, 8.72, 0.43, 57, 0.99, -6.24, -0.06, 229, 1.14, -0.88, 7.49, 38, 0.79, -2.81, 2.99, 205, 0.92, 2.02, 8.11, 291, 0.85)
+
+[node name="KaplicaZachodStones" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-22, 0, -90)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("stones")
+obstacle = SubResource("shape_stones")
+placements = PackedVector4Array(0, 0, 205, 0.7)
+
+[node name="PrzeleczWschodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(24, 0, -117)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(3.21, -1.56, 318, 0.89, 3.85, -3.25, 306, 0.72, 10.89, -4, 133, 1.1, 11.31, 4.72, 98, 0.68, 11.38, 3.66, 143, 0.6, -5, -2.02, 152, 0.87, -19.12, 0.56, 225, 0.64, -18.34, -0.75, 152, 0.79)
+
+[node name="PrzeleczWschodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(20, 0, -117)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(4.31, -1.33, 32, 0.83, 3.91, -0.59, 95, 1.01, 4.5, 0.05, 125, 0.89, 2.88, 5.71, 86, 1.02, 3.68, 2.09, 93, 0.65, 7.73, -4.28, 98, 1.09, -1.09, 0, 235, 0.7, 1.3, -0.13, 356, 0.87, 7.24, -5.32, 140, 0.91, 8.32, -2.57, 179, 1.01, 4.11, -4.14, 38, 0.84, 3.75, -4.82, 272, 1, 3.54, -1.4, 342, 0.85, -0.54, 3.15, 229, 1.09, -1.62, 2.76, 178, 0.65, -1.49, 5.39, 61, 0.83, 1.17, 1.15, 213, 0.96, -2.2, 2.32, 169, 0.8, -16.8, -4.09, 61, 1.04, -12.22, -3.42, 60, 0.77, -13.59, -0.15, 28, 1.07, 0.02, 7.51, 256, 0.84, 0.31, 7.24, 53, 0.8)
+
+[node name="PrzeleczWschodOak" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(27, 0, -118)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("oak")
+obstacle = SubResource("shape_oak")
+obstacle_height = 1.7
+placements = PackedVector4Array(-3.93, 1.17, 354, 0.74, 0.03, 0.53, 357, 0.76, -3.09, 4.15, 236, 1.01, -0.69, -3.61, 284, 1.12, 9.44, -3.78, 138, 0.81, -6.55, -0.71, 248, 1.13, 2.3, -3.36, 25, 0.94, -2.82, -2.03, 32, 0.87, 6.88, 3.16, 291, 0.93)
+
+[node name="PrzeleczWschodOutcrop" type="MultiMeshInstance3D" parent="."]
+position = Vector3(19, 0, -109)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("outcrop")
+obstacle = SubResource("shape_outcrop")
+placements = PackedVector4Array(0, 0, 247, 0.88)
+
+[node name="PrzeleczWschodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(20, 0, -118)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(8.45, 1.3, 243, 0.83, 6.99, -0.64, 137, 0.87, 5.43, 3.4, 348, 0.88, 5.11, -3.62, 44, 0.62, 1.95, -2.04, 220, 0.68, 8.26, -3.53, 2, 1.02, -13.72, 0.32, 177, 0.66, -19.95, -0.79, 164, 0.94, -1.87, 7.98, 246, 0.99)
+
+[node name="PrzeleczWschodSnag" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(5, 0, -119)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("snag")
+obstacle = SubResource("shape_snag")
+obstacle_height = 1.425
+placements = PackedVector4Array(0.78, -1.59, 212, 1.2, -0.39, 0.78, 326, 0.81)
+
+[node name="PrzeleczWschodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(25, 0, -114)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(-4.62, 0.75, 283, 0.76, 11.68, 0.41, 208, 0.94, -5.84, -2.23, 20, 0.84)
+
+[node name="PrzeleczZachodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-18, 0, -114)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(-14.55, -0.4, 161, 0.93, -10.7, -7.77, 109, 0.72, -1.13, 3.82, 339, 0.86, -16.19, 4.38, 245, 0.96, 16.57, -2.57, 250, 1.08, 13.2, -2.48, 194, 0.94, 10.61, -4.3, 190, 0.68, -1.12, 7.41, 181, 0.79)
+
+[node name="PrzeleczZachodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-21, 0, -116)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(-21.87, -0.17, 298, 1.03, -9.65, -3.34, 306, 1.11, -16.56, 6.37, 29, 1.09, -17.56, -2.81, 230, 0.7, -9.65, -2.59, 143, 0.94, 1.61, 4.33, 252, 0.88, 0.33, 3.65, 86, 0.67, -6.3, 0.16, 246, 1.1, -3.68, -0.04, 66, 0.97, -3.95, -0.2, 299, 0.7, 3.96, -2.45, 176, 1.12, 6.23, -0.78, 221, 0.65, -9.58, 2.92, 79, 0.68, -8.4, 1.04, 78, 1.04, 18.16, 1.61, 213, 1.01, 14.02, -1.01, 351, 1.11, 17.34, -3.4, 102, 1.12, 16.67, -1.89, 32, 1.12, 11.75, 1.38, 4, 0.61, 9.72, -1.51, 57, 1.13)
+
+[node name="PrzeleczZachodOak" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-36, 0, -116)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("oak")
+obstacle = SubResource("shape_oak")
+obstacle_height = 1.7
+placements = PackedVector4Array(-5.69, -0.9, 178, 1.1, 5.43, -5.7, 310, 1.02, -1.2, 5.12, 226, 0.94, -2.82, -4.08, 271, 1.1, 4.87, 3.63, 136, 1.16)
+
+[node name="PrzeleczZachodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-16, 0, -118)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(-14.28, -1.45, 255, 0.96, -17.62, 8.82, 84, 0.8, -2.4, 1.73, 215, 0.81, -11.68, 1.58, 253, 0.66, 7.48, -2.36, 69, 0.86, 12.87, -3.24, 173, 0.74, 13.45, 1.34, 319, 0.6, 14.92, -3.28, 23, 0.68)
+
+[node name="PrzeleczZachodSnag" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-6, 0, -118)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("snag")
+obstacle = SubResource("shape_snag")
+obstacle_height = 1.425
+placements = PackedVector4Array(4.64, -1.01, 197, 1.09, -3.85, 1.22, 168, 1.2)
+
+[node name="PrzeleczZachodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-20, 0, -116)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(-8.35, -3.35, 252, 1.19, -11.3, 6.26, 259, 0.78, -0.79, 4.65, 344, 1.16, -13.84, 5.34, 315, 1.13, -4.86, -1.32, 350, 1.21, 3.91, -1.94, 130, 0.74, -8.05, 1.76, 40, 1.11, 16.9, -0.55, 29, 0.85, 11.82, -3.35, 263, 0.78, 14.82, -3.39, 119, 0.76)
+
+[node name="RozstajeWschodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(18, 0, -44)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(14.05, 11.31, 333, 0.8, 18.37, 6.51, 245, 1.13, -6.76, 5.79, 21, 0.69, -7.19, 7.31, 139, 1, -4.15, -8.47, 302, 0.98, 21.41, 12.71, 74, 1.01, 12.86, 13.28, 206, 0.79, 3.56, -10.23, 255, 0.98, 20.69, -9.48, 76, 0.65, 3.39, -12.38, 292, 1.01, 14.39, -4.83, 317, 1.06, 12.64, -4.3, 198, 0.97, -3.6, 0.5, 50, 0.92, -3.66, 8.9, 167, 0.88, -2.54, 3.91, 213, 0.79, -2.61, 5.04, 1, 0.84, -17.62, 5.87, 166, 0.94, -12.08, 4.61, 220, 0.6, -17.1, 6.83, 52, 0.56, -8.97, 0.52, 200, 0.67, -5.31, -4.11, 56, 0.77, -3.22, 0.42, 247, 0.63, -6.11, -10.13, 70, 0.75, -4.63, -9.16, 335, 0.73, -5.89, -12.09, 330, 0.96, -9.15, -12.95, 263, 0.79)
+
+[node name="RozstajeWschodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(17, 0, -48)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(14.5, 15.16, 355, 0.68, -3.97, 8.72, 151, 0.85, -3.34, -4.43, 204, 0.74, -3.49, -3.68, 352, 1.11, 18.26, 6.82, 19, 0.67, 30.51, 6.39, 272, 1.12, 23.49, 0.89, 134, 1.08, 25.33, 13.43, 243, 1.13, 4.35, -5.74, 240, 1.07, 17.05, -8.9, 241, 0.61, 15.31, -8.43, 38, 0.91, 7.71, -0.44, 143, 0.71, 9.04, -3.38, 266, 0.76, 8.03, -3.1, 200, 0.85, -7.19, 2.44, 91, 0.66, -5.46, 6.17, 304, 0.86, -6, 5.97, 209, 1.01, 2.33, -4.17, 58, 0.81, 4.15, -3.5, 93, 0.74, 0.39, -3.7, 328, 0.67, -4.95, 1.91, 104, 0.86, -1.88, 4.66, 129, 0.68, -4.26, -7.09, 162, 0.71, -8.12, -8.97, 320, 1.08, -4.59, -7.56, 136, 0.67, -5.92, -0.04, 199, 1, -2.98, -4.38, 97, 0.88, -1.82, -1.69, 240, 1.05, -4.27, -4.48, 57, 0.84, -14.29, 9.19, 221, 0.59, -14.75, 10.14, 222, 0.55, -10.83, 7.14, 260, 0.61, -2.36, 4.25, 220, 0.63, -7.99, 3.1, 41, 0.69, -6.23, 1.74, 215, 0.97, -6.67, -0.12, 277, 0.52, -4.38, -6.34, 197, 0.83, -8.71, -6.52, 201, 0.99, -4.4, -6.2, 235, 0.76, -5.85, -8.29, 330, 0.78, -6.46, -5.07, 97, 0.95, -7.16, -5.57, 339, 0.96)
+
+[node name="RozstajeWschodLog" type="MultiMeshInstance3D" parent="."]
+position = Vector3(15, 0, -37)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("log")
+obstacle = SubResource("shape_log")
+placements = PackedVector4Array(-0.4, -0.4, 275, 1.94)
+
+[node name="RozstajeWschodOak" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(38, 0, -36)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("oak")
+obstacle = SubResource("shape_oak")
+obstacle_height = 1.7
+placements = PackedVector4Array(-8.65, 4.09, 343, 1.14, 10.34, -3.42, 68, 1.17, -1.97, 0.72, 342, 0.89)
+
+[node name="RozstajeWschodOutcrop" type="MultiMeshInstance3D" parent="."]
+position = Vector3(13, 0, -50)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("outcrop")
+obstacle = SubResource("shape_outcrop")
+placements = PackedVector4Array(-0.4, 3.5, 163, 1.05, 1.5, -0.8, 211, 1.38, -2.2, -4.2, 104, 0.8)
+
+[node name="RozstajeWschodSedge" type="MultiMeshInstance3D" parent="."]
+position = Vector3(24, 0, -37)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("sedge")
+placements = PackedVector4Array(7.14, 4.61, 311, 0.67, -15.69, -2.67, 329, 1.05, -10.51, -4.21, 192, 0.93, 20.01, 3.78, 347, 0.78)
+
+[node name="RozstajeWschodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(13, 0, -44)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(36.23, 5.3, 254, 0.93, -0.35, 2.78, 344, 0.7, 8.81, -6.61, 96, 1.12, 22.88, -7.78, 28, 1.06, 16.68, -3.96, 321, 1.11, -0.68, -3.51, 254, 0.79, -0.18, -0.78, 261, 0.71, 1.06, -8.34, 302, 0.61, -4.42, -11.24, 25, 0.84, 0.15, -11.2, 209, 1.13, -6.93, 13.05, 247, 0.9, -8.42, 7.12, 37, 0.86, -8.4, 3.71, 226, 0.62, -7.94, 3.72, 35, 0.93, -10.3, 7, 257, 0.76, -10.27, 3.36, 300, 0.83, -7.78, 6.13, 104, 0.52, -8.66, 5.27, 65, 0.79, -9.84, 6.76, 350, 0.95, -0.73, -1.84, 217, 0.57, -1.73, -0.21, 287, 0.78, 1.45, -3.35, 57, 0.6, -1.74, 0.99, 32, 0.67, 0.73, -3.48, 100, 0.99)
+
+[node name="RozstajeWschodSnag" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(15, 0, -47)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("snag")
+obstacle = SubResource("shape_snag")
+obstacle_height = 1.425
+placements = PackedVector4Array(-4, 2.7, 301, 1.05, 4.19, -3.5, 65, 0.78)
+
+[node name="RozstajeWschodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(32, 0, -44)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(-22, 6, 247, 0.94, -18, 4, 59, 1.05, -17.9, -10.4, 357, 0.95, 3.79, 0.02, 60, 1.04, 9.42, 11.79, 51, 1.25, 16.06, 1.09, 125, 0.81, 9.92, -1.56, 154, 1.25, 0.36, 12.11, 288, 0.85, 6.84, 13.35, 189, 0.96, 9.33, 7.17, 26, 0.81, 12.14, 13.46, 15, 1.11, -9.89, -8.21, 64, 1.07, 5.31, -6.6, 28, 0.98, 8.7, -11.37, 38, 1.24, -8.96, -12.72, 332, 0.72, -1.23, -12.99, 35, 0.79, -2.07, -5.97, 16, 0.89, -5.41, -4.8, 194, 0.72)
+
+[node name="RozstajeWschodStones" type="MultiMeshInstance3D" parent="."]
+position = Vector3(12, 0, -50)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("stones")
+obstacle = SubResource("shape_stones")
+placements = PackedVector4Array(1.2, 6.1, 57, 0.8, -1, -6.8, 237, 0.85)
+
+[node name="RozstajeZachodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-19, 0, -45)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(-12.89, 14.15, 40, 0.73, 0.9, 11.89, 85, 0.69, -1.45, 14.34, 69, 0.68, -11.98, 6.87, 85, 0.7, -29.62, 14.24, 205, 0.84, -18.05, -0.5, 208, 0.96, -12.53, 12.89, 307, 0.62, 5.71, -0.58, 253, 0.88, 8.62, 0.06, 279, 0.8, 3.19, -5.39, 64, 0.61, 2.92, -2.05, 109, 0.95, -1.57, -7.15, 93, 0.89, 9.36, 0.11, 225, 0.72, -23.92, 14.51, 198, 0.68, -4.37, 3.72, 150, 0.84, -4.23, 5.92, 73, 0.86, -3.56, 6.43, 263, 1.02, -8.04, -7.28, 349, 1.07, -8.06, -5.67, 298, 0.85, -6.82, -7.52, 286, 1.06, 4.59, -7.09, 117, 1.05, 4.28, -8.39, 54, 1, 0.08, -11.14, 237, 0.88, -1.61, -11.93, 17, 1.09, 6.4, -7.81, 189, 0.94, 6.76, 0.57, 134, 1.12, 1.15, -7.36, 81, 1.12, -0.46, 12.07, 180, 0.92, 1.66, 6.13, 173, 0.86, 0.8, 8.1, 54, 0.7, 7.35, 2.6, 91, 0.54, 11.5, 3.46, 173, 0.53, 10.3, 1.3, 5, 0.59, 10.12, 1.49, 280, 0.86, 8.41, 3.65, 190, 0.77, 11.47, 2.95, 31, 0.71, 6.43, -2.88, 183, 0.68, 11.5, 0.54, 72, 0.63, 11.26, -2.45, 72, 0.71, 8.01, -1.88, 74, 0.62, 8.56, -1.71, 111, 0.52, 4.05, 1.39, 45, 0.96, 3.6, -8.76, 230, 0.54, 5.71, -10.92, 309, 0.58, 1.45, -5.04, 231, 0.85, 2.58, -11.23, 142, 0.89, 0.09, -9.45, 281, 0.65, -10.84, -11.1, 258, 0.72, -6.72, -11.9, 114, 0.64)
+
+[node name="RozstajeZachodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-18, 0, -49)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(-6.37, 13.79, 177, 1.13, -16.65, 0.19, 247, 0.87, -17.38, 0.24, 128, 0.7, 7.38, 3.76, 124, 0.97, 2.18, 2.54, 15, 0.95, -0.67, -3.26, 64, 0.81, -1.14, -5.68, 258, 0.93, 8.98, 4.81, 120, 1.11, 8.52, 4.53, 55, 1.02, -17.44, -5.66, 110, 0.67, -26.06, -3.12, 125, 0.6, 4.38, -5, 318, 1.11, -3.79, -2.1, 186, 0.93, -5.15, -2.13, 75, 0.88, -4.39, -0.77, 315, 0.61, 5.14, 5.07, 16, 0.67, 7.37, 2.99, 259, 0.8, -1.94, -5.45, 26, 0.72, 9.07, 6.06, 284, 0.56, 9.93, 8.43, 142, 0.61, 9.07, 8.16, 355, 0.56, 9.51, 7.08, 155, 0.56, 9.53, 7.87, 134, 0.7, 5.43, 1.79, 200, 0.89, 3.01, 5.1, 282, 0.85, 4.87, 3.93, 86, 0.68, 9.66, 2.91, 205, 0.63, 5.9, 2.61, 244, 0.55, 9.69, 5.63, 271, 0.7, 1.87, -5.94, 76, 0.73, 1.28, -5.84, 45, 0.92, 3.49, -1.99, 42, 0.79, 1.91, -6.76, 126, 0.84, 0.09, -3.53, 353, 0.69, 3.6, -6, 12, 0.75, 4.86, -2.1, 329, 0.62, -10.03, -7.49, 291, 0.67, -6.73, -6.84, 25, 0.71, -11.5, -6.88, 344, 0.72, -13.32, -6.42, 275, 0.79)
+
+[node name="RozstajeZachodLog" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-15, 0, -50)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("log")
+obstacle = SubResource("shape_log")
+placements = PackedVector4Array(2.3, 3.7, 313, 2.23, -2.2, -3.4, 184, 1.69)
+
+[node name="RozstajeZachodOak" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-34, 0, -43)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("oak")
+obstacle = SubResource("shape_oak")
+obstacle_height = 1.7
+placements = PackedVector4Array(12, 7, 126, 1.1, -5.22, 9.74, 128, 0.93, 2.08, -5.6, 120, 1.14, -8.85, -7.13, 174, 0.83, -1.22, -4.38, 275, 0.75)
+
+[node name="RozstajeZachodOrchard" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-34, 0, -35)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("orchard")
+obstacle = SubResource("shape_orchard")
+obstacle_height = 1.2
+placements = PackedVector4Array(14, 3, 146, 0.82, 2.74, 3.57, 8, 1.18, 0.35, -3.69, 4, 0.99, -13.25, 2.86, 239, 1.04, -4.52, -7.92, 189, 1.15, 1.02, 0.86, 208, 1.1)
+
+[node name="RozstajeZachodOutcrop" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-17, 0, -52)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("outcrop")
+obstacle = SubResource("shape_outcrop")
+placements = PackedVector4Array(5.8, 0.2, 13, 1, -5.3, 0, 335, 0.82)
+
+[node name="RozstajeZachodSedge" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-20, 0, -35)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("sedge")
+placements = PackedVector4Array(-3.42, -1.86, 123, 0.68, -2.44, 0.67, 14, 1.02, 2.16, 1.49, 201, 0.6, -1.26, 3.09, 337, 0.64, -0.97, 3.63, 53, 0.61, -0.99, 4.41, 329, 0.62, 2.44, -2.86, 134, 0.56, 1.58, 0.3, 218, 0.68, 1.42, -0.56, 254, 0.91, 2.38, -0.8, 301, 0.87, 1.73, -3.69, 314, 0.66, 1.61, -3.67, 144, 0.58)
+
+[node name="RozstajeZachodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-19, 0, -49)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(-20.59, 14.8, 9, 0.95, -24.09, -3.36, 13, 1.05, 5.07, -7.86, 114, 1.05, -20.91, -2.79, 103, 1.05, -5.89, -5.76, 82, 0.85, 5.76, 6.26, 22, 1.02, 2, 5.67, 227, 0.9, 7.51, -4.99, 298, 1.09, 5.48, -3.69, 73, 1.13, 1.43, -2.45, 197, 0.85, 8.94, -0.54, 353, 0.94, 4.41, 5.52, 289, 0.8, 4.47, -0.26, 273, 0.52, 6.88, -0.67, 121, 0.74, 6.52, 2.82, 185, 0.67, 5.83, -1.25, 19, 0.56)
+
+[node name="RozstajeZachodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-26, 0, -49)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(13.6, 5.9, 339, 0.94, 10.9, 1, 115, 0.98, 5.9, -4.8, 271, 1.17, 10.6, -7.6, 219, 0.79, 17.2, 3.5, 235, 0.83, -16.31, 17.22, 27, 0.97, 1.54, 9.7, 164, 1.11, -13.59, -1.73, 112, 1.22, -8.43, -5.01, 113, 0.98, -0.91, -7.95, 267, 1.13, -0.53, -4.29, 79, 1.1, -17.44, -4.35, 18, 1.15)
+
+[node name="RozstajeZachodStones" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-14, 0, -47)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("stones")
+obstacle = SubResource("shape_stones")
+placements = PackedVector4Array(-1.4, 6, 279, 1, 0.5, -5.7, 139, 1.12)
+
+[node name="SkrajOsadyWschodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(30, 0, 15)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(-5.54, -3.84, 269, 1.05, 10.81, 3.35, 311, 0.89, -0.73, 8.31, 228, 0.99, 0.42, 13.71, 358, 1.12, -1.47, -11.17, 264, 0.62, -0.62, -8.77, 279, 1.11)
+
+[node name="SkrajOsadyWschodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(31, 0, 8)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(-6.52, 4.23, 341, 1.07, 3.22, -4.77, 20, 0.79, -4.64, 7.62, 284, 1.14, 9.55, -5.62, 219, 0.92)
+
+[node name="SkrajOsadyWschodOak" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(36, 0, 15)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("oak")
+obstacle = SubResource("shape_oak")
+obstacle_height = 1.7
+placements = PackedVector4Array(-10.5, -3, 25, 1.08, 4.27, 6.18, 317, 1, 6.29, 8.58, 334, 0.97, -5.68, 6.35, 76, 1.22, -0.83, -2.76, 287, 1.17, 6.59, 4.97, 115, 0.82, 0.63, -13.08, 126, 0.81, -2.21, -9.96, 327, 0.85)
+
+[node name="SkrajOsadyWschodOrchard" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(34, 0, 19)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("orchard")
+obstacle = SubResource("shape_orchard")
+obstacle_height = 1.2
+placements = PackedVector4Array(1.32, 10.4, 165, 1.03, 7.09, -2.41, 314, 0.94, -2.38, 9.51, 23, 1.17, -7.96, -1.56, 69, 0.97, -3.6, -2.07, 71, 0.83, 7.52, -16.32, 38, 1)
+
+[node name="SkrajOsadyWschodSedge" type="MultiMeshInstance3D" parent="."]
+position = Vector3(34, 0, 12)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("sedge")
+placements = PackedVector4Array(-10.17, -1.83, 29, 0.91, 10.98, 10.57, 311, 0.89, -5.66, 6.84, 31, 0.86, 9.18, -8.28, 277, 0.78, -2.22, -7.54, 199, 0.82)
+
+[node name="SkrajOsadyWschodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(35, 0, 19)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(-0.6, -4.81, 48, 1, 7.19, -0.21, 238, 0.7, 1.03, 11.68, 122, 0.62, 7.08, -2.58, 184, 0.73, -10.51, -1.23, 132, 0.72, -6.88, -2.25, 281, 1.05)
+
+[node name="SkrajOsadyWschodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(36, 0, 6)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(6.29, 0.43, 267, 1.08, -6.52, -1.1, 275, 1.05)
+
+[node name="SkrajOsadyZachodGrass" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-38, 0, 15)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("grass")
+placements = PackedVector4Array(10.83, -1.48, 276, 0.79, -4.36, 11.59, 346, 0.74, 2.31, 8.19, 51, 1.09, -0.23, 4.52, 131, 0.85, 0.06, -11.87, 4, 0.69, -7.07, -8.79, 257, 0.9)
+
+[node name="SkrajOsadyZachodHeath" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-37, 0, 11)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("heath")
+placements = PackedVector4Array(9.39, 2.04, 175, 0.66, -11.47, 13.36, 49, 0.8, -6.93, -3.67, 98, 0.61, 0.18, -9.1, 81, 1.08, 7.56, -3.29, 120, 0.97)
+
+[node name="SkrajOsadyZachodOak" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-39, 0, 17)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("oak")
+obstacle = SubResource("shape_oak")
+obstacle_height = 1.7
+placements = PackedVector4Array(13, -5, 329, 1.3, -5.26, 10.3, 67, 1.17, -6.41, 3.06, 190, 1.06, 5.56, 6.87, 286, 0.74, -0.84, 3.19, 159, 0.75, 2.78, 6.76, 106, 1.1, -7.8, 7.95, 152, 1.2, -3.57, -1.32, 187, 0.9, 4.48, 0.93, 41, 0.91, 1.16, -11.09, 216, 1.13, -7.26, -10.5, 174, 0.75, 3.26, -14.46, 309, 0.9)
+
+[node name="SkrajOsadyZachodOrchard" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-30, 0, 20)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("orchard")
+obstacle = SubResource("shape_orchard")
+obstacle_height = 1.2
+placements = PackedVector4Array(-0.25, 0.32, 221, 1.03)
+
+[node name="SkrajOsadyZachodSedge" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-33, 0, 14)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("sedge")
+placements = PackedVector4Array(6.67, 0.54, 49, 0.9, -5.28, 9.46, 336, 0.75, -10.04, 0.72, 92, 1.03, 0.14, 5.52, 188, 1.14, 8.87, -9.6, 252, 0.71, 1.92, -4.4, 344, 0.97)
+
+[node name="SkrajOsadyZachodShrub" type="MultiMeshInstance3D" parent="."]
+position = Vector3(-35, 0, 9)
+material_override = SubResource("woodland")
+cast_shadow = 0
+visibility_range_end = 48.0
+visibility_range_end_margin = 6.0
+script = ExtResource("patch")
+model = ExtResource("shrub")
+placements = PackedVector4Array(-9.76, 8.54, 9, 0.79, -0.99, 8.47, 355, 1.09, -9.16, -7.7, 121, 0.84, 8.39, -4.87, 57, 0.66, 6.87, -5.2, 336, 1.13, 7.13, 0.16, 251, 0.7)
+
+[node name="SkrajOsadyZachodSpruce" type="MultiMeshInstance3D" parent="." groups=["map_trees"]]
+position = Vector3(-33, 0, 6)
+material_override = SubResource("woodland")
+script = ExtResource("patch")
+model = ExtResource("spruce")
+obstacle = SubResource("shape_spruce")
+obstacle_height = 2.4
+placements = PackedVector4Array(7.42, -1.17, 272, 1.19, 3.85, 2.78, 119, 0.89, -12.04, -2.36, 353, 0.95)

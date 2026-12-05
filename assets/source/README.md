@@ -1,8 +1,21 @@
 # Katalog materiałów źródłowych
 
+Nowe paczki wrzucaj do [moje assety/](../../moje%20assety/). Poniżej są oryginały archiwalne. Godot ładuje wybrane pliki z [prototype/art/](../../prototype/art/).
+
 | Materiały | Zawartość i zastosowanie |
 | --- | --- |
-| [Low Poly People](characters/low-poly-people.zip) | 18 wariantów postaci w GLB i FBX. Każdy GLB zawiera szkielet bez klipów animacji. Modele do wyboru wyglądu w kreatorze. |
+| [Low Poly People](characters/low-poly-people.zip) | 18 wariantów postaci w GLB i FBX. Każdy GLB zawiera szkielet bez klipów animacji. Modele mieszkańców i pierwotne wyglądy starszych postaci. |
+| [KayKit Adventurers](characters/adventurers/) | Animowani bohaterowie graczy. |
+| [Fantasy Props MegaKit](props/quaternius/) | Oryginały Quaternius, m.in. zabudowa stanowisk handlowych, ozdoby i wyposażenie osady. |
+| [Fantasy Weapons Bits 1.0](weapons/KayKit_FantasyWeaponsBits_1.0_FREE.zip) | Broń biała Dobromira, modele do ręki i ikony w plecaku. |
+| [Forest Nature Pack 1.0](environment/KayKit_Forest_Nature_Pack_1.0_FREE.zip) | Drzewa, krzewy i podszyt na Trakcie. |
+| [Resource Bits 1.0](items/KayKit_ResourceBits_1.0_FREE.zip) | Ruda żelaza i drewno. |
+| [RPG Tools Bits 1.0](tools/KayKit_RPGToolsBits_1.0_FREE.zip) | Narzędzia górnicze. |
+| [Dungeon Pack 1.1](environment/KayKit_Dungeon_Pack_1.1_FREE.zip) | Wyposażenie podziemi. |
+| [Skeletons 1.1](enemies/skeleton/KayKit_Skeletons_1.1_FREE.zip) | Oryginały modeli i wyposażenia szkieletów KayKit. |
+| [Zombie](enemies/zombie/) i [szczur](enemies/szczur/) | Oryginalne zasoby przeciwników. |
+| [Ikonki przedmiotów](ui/ikonki/) | Źródłowe zestawy ikon. |
+| [Arkusz monet](items/monety/monety.png) | Oryginalna grafika monet gracza. |
 | [Rycerz](characters/) | Trzy archiwa RAR serii Knight — Basic, Advanced Combat i Extended Movement. Zgodność z modelami Low Poly People wymaga sprawdzenia. |
 | [Przeciwnicy](enemies/) | Arkusz grella. Wyciętą klatkę wykorzystuje prototyp. |
 | [Gotycki interfejs](ui/gothic/) | Gothic Pixel UI — pełny arkusz oraz osobne ramki, narożniki i paski do menu, kart postaci i HUD-u. |
@@ -18,9 +31,9 @@
 
 ## Pliki gotowe do pracy w Godot
 
-- [Modele graczy](../../prototype/art/characters/people/) — 18 scen GLB oraz palety kolorów. Modele mają szkielety bez klipów ruchu.
+- [Bohaterowie graczy](../../prototype/art/characters/adventurers/) — sześć animowanych wyglądów KayKit. [Low Poly People](../../prototype/art/characters/people/) obejmuje 18 pierwotnych modeli.
 - [Szkielet](../../prototype/art/enemies/skeleton/) — klatki animacji na arkuszach PNG, pogrupowane według ruchu i wyposażenia. Do wyświetlenia na mapie nadaje się AnimatedSprite3D.
 - [Interfejs](../../prototype/art/ui/) — gotyckie elementy, arkusz horror oraz klawisze i ikony myszy używane w sterowaniu gry.
 - Smart UI — arkusz i dołączoną licencję przygotowuje się lokalnie. Folder `art/ui/smart_local/` jest pomijany przez Git.
 
-Aby odtworzyć wybór plików z oryginalnych paczek, uruchom z katalogu repozytorium `python tools/prepare_art.py` (Windows: `py tools/prepare_art.py`), a następnie otwórz `prototype/project.godot`. Gotowe zasoby można obejrzeć w panelu FileSystem pod `res://art/`. Paczki rycerza, alternatywne formaty wyposażenia i projekt referencyjny pozostają w archiwach źródłowych.
+Aby odtworzyć zestaw Low Poly People, sprite’y szkieletów i podstawowe elementy interfejsu, uruchom z katalogu repozytorium `python tools/prepare_art.py` (Windows: `py tools/prepare_art.py`), a następnie otwórz `prototype/project.godot`. Gotowe zasoby można obejrzeć w panelu FileSystem pod `res://art/`. Paczki rycerza, alternatywne formaty wyposażenia i projekt referencyjny pozostają w archiwach źródłowych.

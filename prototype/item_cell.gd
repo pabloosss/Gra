@@ -23,21 +23,31 @@ func show_item(value: String, quantity: int):
 	if value == item and quantity == count: return
 	item = value
 	count = quantity
-	icon = null if item.is_empty() else Gear.texture(item)
+	if item.is_empty():
+		icon = preload("res://art/sword_icon.png") if key == "melee_weapon" else null
+	else:
+		icon = Gear.texture(item)
 	text = str(count) if item == "potion" else ""
 	self_modulate = Color.WHITE if item.is_empty() else Gear.COLORS[Gear.tier(item)]
 	if not item.is_empty() and Gear.tier(item) > 0:
 		text = ["","Ⅰ","Ⅱ","✦","◆"][Gear.tier(item)]
 	tooltip_text = Bag.NAMES.get(key,"Wolne pole") if item.is_empty() else Economy.item_tip(item)
+	if key == "melee_weapon" and item.is_empty(): tooltip_text = "Podstawowy miecz · używany po zdjęciu kupionej broni."
 
 func _get_tooltip(_position: Vector2) -> String:
 	if item.is_empty() or wearer.is_empty() or not Bag.is_bag(key): return tooltip_text
 	return Economy.compare_tip(wearer,item)
 
 func _gui_input(event):
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.double_click and item == "potion":
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.double_click or not event.pressed: return
+	if item.is_empty() or wearer.is_empty(): return
+	if item == "potion":
 		consumed.emit()
-		accept_event()
+	else:
+		var target := Gear.slot(item) if Bag.is_bag(key) else Bag.first_free(wearer.bag)
+		if target.is_empty(): return
+		moved.emit(key,target,item,Bag.item_at(wearer,target))
+	accept_event()
 
 func _get_drag_data(_position: Vector2):
 	if item.is_empty(): return null
