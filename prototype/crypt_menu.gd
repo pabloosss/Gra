@@ -1,5 +1,13 @@
 extends ColorRect
 
+signal heal_requested
+const Quests := preload("res://quests.gd")
+var quest_states := {}
+var tracked_npc := ""
+var journal_owner := ""
+var story_stage := 0
+var journal_open := false
+var dialog_npc := ""
 signal switch_requested
 signal item_requested(item: String)
 var vault_open := false
@@ -112,6 +120,8 @@ func action(parent: Control, caption: String, icon_name: String, callback: Calla
 	return button
 
 func clear_page():
+	dialog_npc = ""
+	journal_open = false
 	vault_open = false
 	vault_lists.clear()
 	vault_snapshot.clear()
@@ -143,7 +153,8 @@ func home():
 	lobby.visible = not in_session and not signed_in
 	if in_session:
 		action(page, "Wróć do gry", "play", func(): resume_requested.emit())
-		action(page,"Mapa i dziennik  [M]","join",open_map)
+		action(page,"Mapa Traktu  [M]","join",open_map)
+		action(page,"Dziennik zadań  [J]","join",open_journal)
 		action(page, "Ekwipunek", "settings", inventory)
 		action(page, "Statystyki i rozwój", "settings", inventory.bind(false,true))
 		action(page, "Zmień postać", "back", func(): switch_requested.emit())
@@ -518,6 +529,8 @@ func open_map():
 	page.add_child(chart)
 	chart.setup(map_world)
 	inventory_text = Label.new()
+	inventory_text.custom_minimum_size.x = 510
+	inventory_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(inventory_text)
 	var buttons := HBoxContainer.new()
 	page.add_child(buttons)
@@ -529,12 +542,19 @@ func open_map():
 		chart.town_plan = on
 		heading.text = "Osada pod Dzwonnicą" if on else "Mapa i dziennik"
 		chart.queue_redraw())
+	action(buttons,"Zadania  [J]","join",open_journal)
 	action(buttons,"Wróć do gry  [M]","back",func(): resume_requested.emit())
 
 func update_map(p: Dictionary, angle: float):
 	if not map_open: return
 	chart.locate(p.p,angle,p.chapel)
-	inventory_text.text = "Milczący dzwon   ·   " + Journey.QUEST[p.chapel]
+	if tracked_npc.is_empty():
+		chart.target = null
+		inventory_text.text = "Milczący dzwon   ·   " + Journey.QUEST[p.chapel]
+	else:
+		var step := Quests.progress(quest_states,tracked_npc)
+		chart.target = map_world.get_node(Quests.target_path(tracked_npc,step))
+		inventory_text.text = Quests.JOBS[tracked_npc].title + "   ·   " + Quests.objective(tracked_npc,step)
 
 func settings():
 	clear_page()
@@ -574,17 +594,107 @@ func toggle(caption: String, key: String, initial: bool):
 	page.add_child(box)
 	box.toggled.connect(func(value): save_value(key, value))
 
-func talk_to_watch(stage: int):
+func sync_quests(states: Dictionary, chapel: int, owner: String):
+	if owner == journal_owner and states == quest_states and chapel == story_stage: return
+	if owner != journal_owner:
+		journal_owner = owner
+		tracked_npc = prefs.get_value("journal",owner,"")
+	else:
+		for npc in states:
+			if not quest_states.has(npc): select_track(npc)
+	if not tracked_npc.is_empty() and (not states.has(tracked_npc) or states[tracked_npc] > Quests.goal(tracked_npc)):
+		select_track("")
+	quest_states = states.duplicate()
+	story_stage = chapel
+	if not dialog_npc.is_empty(): open_dialogue(dialog_npc)
+	elif journal_open: open_journal()
+
+func select_track(npc: String):
+	tracked_npc = npc
+	prefs.set_value("journal",journal_owner,npc)
+	prefs.save(PATH)
+
+func track_button(entries: Control, npc: String):
+	var button := action(entries,"Śledzone" if tracked_npc == npc else "Śledź na mapie","join",func():
+		select_track(npc)
+		open_journal())
+	button.disabled = tracked_npc == npc
+
+func quest_line(parent: Control, text: String, width: int, tint := Color.WHITE):
+	var line := Label.new()
+	line.text = text
+	line.custom_minimum_size.x = width
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.modulate = tint
+	parent.add_child(line)
+
+func open_dialogue(npc: String):
 	clear_page()
 	inventory_open = false
-	heading.text = "Warta przy bramie"
-	var words := Label.new()
-	words.custom_minimum_size.x = 390
-	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.text = preload("res://town.gd").BRIEFING[stage]
-	page.add_child(words)
-	action(page,"Pokaż trasę na mapie","join",open_map)
+	dialog_npc = npc
+	var job: Dictionary = Quests.JOBS[npc]
+	var stage := Quests.progress(quest_states,npc)
+	var target := Quests.goal(npc)
+	heading.text = job.name
+	var conversation := HBoxContainer.new()
+	conversation.add_theme_constant_override("separation",18)
+	page.add_child(conversation)
+	var portrait := preview(conversation,142)
+	portrait.call(preload("res://town.gd").FOLK[npc])
+	var speech := VBoxContainer.new()
+	speech.add_theme_constant_override("separation",7)
+	conversation.add_child(speech)
+	quest_line(speech,job.title,385,CryptTheme.GOLD)
+	var words: String = job.offer
+	if stage == target: words = job.ready
+	elif stage > target: words = job.thanks
+	elif stage >= 0: words = job.reminder
+	quest_line(speech,words,385)
+	if stage >= 0 and stage < target: quest_line(speech,Quests.objective(npc,stage),385,CryptTheme.GOLD)
+	if stage <= target: caption(page,"Nagroda · " + Quests.reward_text(npc))
+	if stage < 0: action(page,"Przyjmij zadanie","join",func(): item_requested.emit("quest/accept/" + npc))
+	elif stage == target: action(page,"Oddaj zadanie i odbierz nagrodę","join",func(): item_requested.emit("quest/claim/" + npc))
+	match npc:
+		"Kupiec": action(page,"Pokaż towary","play",inventory.bind(true))
+		"Zielarka": action(page,"Poproś o leczenie","play",func():
+			heal_requested.emit()
+			resume_requested.emit())
+		"Strazniczka": action(page,"Zapytaj o dzwonnicę","play",func():
+			clear_page()
+			heading.text = "Warta przy bramie"
+			quest_line(page,preload("res://town.gd").BRIEFING[story_stage],420)
+			action(page,"Pokaż trasę","join",open_map)
+			action(page,"Wróć do rozmowy","back",open_dialogue.bind(npc)))
 	action(page,"Zakończ rozmowę","back",func(): resume_requested.emit())
+
+func open_journal():
+	clear_page()
+	inventory_open = false
+	journal_open = true
+	heading.text = "Dziennik zadań"
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(504,237)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	var entries := VBoxContainer.new()
+	entries.add_theme_constant_override("separation",7)
+	scroll.add_child(entries)
+	quest_line(entries,"Milczący dzwon · główna wyprawa",470,CryptTheme.GOLD)
+	quest_line(entries,Journey.QUEST[story_stage],470)
+	if not quest_states.is_empty() and story_stage < 2: track_button(entries,"")
+	if quest_states.is_empty(): quest_line(entries,"Porozmawiaj z mieszkańcami osady, aby poznać ich sprawy.",470)
+	for npc in Quests.JOBS:
+		var stage := Quests.progress(quest_states,npc)
+		if stage < 0: continue
+		var job: Dictionary = Quests.JOBS[npc]
+		entries.add_child(HSeparator.new())
+		quest_line(entries,"%s · %s" % [job.title,job.name],470,CryptTheme.GOLD)
+		quest_line(entries,Quests.objective(npc,stage),470)
+		if stage <= Quests.goal(npc): track_button(entries,npc)
+	var actions := HBoxContainer.new()
+	page.add_child(actions)
+	action(actions,"Mapa Traktu","join",open_map)
+	action(actions,"Wróć do gry  [J]","back",func(): resume_requested.emit())
 
 func open_vault():
 	clear_page()

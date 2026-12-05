@@ -1,12 +1,13 @@
 extends Node3D
 
+const Quests := preload("res://quests.gd")
 const People := preload("res://people.gd")
 const REACH := 2.1
 const FOLK := {"Kupiec":8,"Zielarka":4,"Strazniczka":10}
 const PROMPTS := {
-	"Kupiec":"[E] Dobromir · handel",
-	"Zielarka":"[E] Ruta · leczenie",
-	"Strazniczka":"[E] Warta · zapytaj o Trakt",
+	"Kupiec":"[E] Porozmawiaj z Dobromirem",
+	"Zielarka":"[E] Porozmawiaj z Rutą",
+	"Strazniczka":"[E] Porozmawiaj z Wartą",
 	"Schowek":"[E] Otwórz osobisty schowek",
 	"KamienOsady":"[E] Kamień osady",
 	"KamienMlyna":"[E] Kamień młyna"
@@ -17,8 +18,10 @@ const BRIEFING := [
 	"Słyszysz? Od kaplicy aż po bramę. Pierwsza warta od dawna, podczas której słychać nasz dzwon."
 ]
 var waiting := FOLK.keys()
+var titles := {}
 
 func _ready():
+	for npc in FOLK: titles[npc] = get_node(NodePath(npc + "/Nazwa")).text
 	set_process("--server" not in OS.get_cmdline_user_args())
 
 func _process(_delta):
@@ -36,8 +39,21 @@ func point(key: String) -> Vector2:
 
 func nearby(pos: Vector2) -> String:
 	for key in PROMPTS:
-		if pos.distance_squared_to(point(key)) <= REACH * REACH: return key
+		var reach := preload("res://economy.gd").REACH if key == "Kupiec" else REACH
+		if pos.distance_squared_to(point(key)) <= reach * reach: return key
 	return ""
 
 static func safe(pos: Vector2) -> bool:
 	return absf(pos.x) <= 14.0 and pos.y >= 2.0 and pos.y <= 31.0
+
+func show_jobs(states: Dictionary):
+	for npc in Quests.JOBS:
+		var label: Label3D = get_node(NodePath(npc + "/Nazwa"))
+		var stage := Quests.progress(states,npc)
+		label.text = titles[npc]
+		label.modulate = Color("#ecd6a7")
+		if stage < 0:
+			label.text += "  ·  Nowe zadanie"
+		elif stage == Quests.goal(npc):
+			label.text += "  ·  Odbierz nagrodę"
+			label.modulate = Color("#9fe1ba")

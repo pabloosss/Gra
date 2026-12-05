@@ -37,11 +37,23 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 - Kufer przy zachodniej chacie przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
 - Przy pierwszej wizycie dotknij kamienia obok młyna. Od tej chwili możesz podróżować w obie strony między nim a kamieniem na rynku. Przed użyciem zgub pościg.
 
+### Zlecenia mieszkańców
+
+Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. W rozmowie zobaczysz cel i zapłatę. **J** otwiera dziennik. Wybierz **Śledź na mapie**, aby pokazać bieżący cel na HUD i oznaczyć go złotym kręgiem na mapie. Możesz prowadzić wszystkie trzy zlecenia jednocześnie, niezależnie od wyprawy do dzwonnicy.
+
+| Mieszkaniec | Zadanie | Nagroda po powrocie |
+| --- | --- | --- |
+| Dobromir | **Ziarno na zimę**. Pokonaj dwa szczury przy Spalonym Młynie. | 8 złota i 4 PD |
+| Ruta | **Ziele z pogorzeliska**. Zerwij srebrnik przed ruiną w wypalonej wsi. | 5 złota, 5 PD i na stałe +2 maksymalnej many |
+| Warta | **Ostatni meldunek**. Pokonaj wartownika na cmentarzu i zabierz księgę z pulpitu przy nagrobkach. | 12 złota i 8 PD |
+
+Srebrnik i księgę zbierasz klawiszem **E**. Trafiają do dziennika danej postaci. Wspólna walka zalicza cel żywym uczestnikom w pobliżu, którzy przyjęli odpowiednie zlecenie. Przywołania treningowe nie dają postępu. Po wykonaniu celu wróć do zleceniodawcy i wybierz **Oddaj zadanie i odbierz nagrodę**. Postęp i odbiór zapłaty zapisują się oddzielnie dla każdej postaci.
+
 ### Łup i zakupy
 
 Monety i sprzęt leżą na ziemi do podniesienia. Podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
 
-W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia miecza, Iskra obrażenia kuli ognia, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. W panelu **C** za 10 złota kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many.
+W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia miecza, Iskra obrażenia kuli ognia, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. W panelu **C** za 10 złota kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many.
 
 ### Polana treningowa
 

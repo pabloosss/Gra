@@ -11,6 +11,7 @@ const PLACES := {
 const SERVICES := {"Kupiec":"Handel","Zielarka":"Leczenie","Strazniczka":"Brama Traktu","Schowek":"Schowek","KamienOsady":"Kamień podróży"}
 var services := {}
 var town_plan := false
+var target: Node3D
 var roads: Array[PackedVector2Array] = []
 var places := {}
 var pos := Vector2.ZERO
@@ -60,6 +61,7 @@ func _draw():
 		var title: String = PLACES[id]
 		if left: start.x -= font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
 		draw_string(font,start,title,HORIZONTAL_ALIGNMENT_LEFT,-1,14,accent)
+	draw_target(false)
 	draw_player(to_page(pos))
 
 func town_page(point: Vector2) -> Vector2:
@@ -76,7 +78,16 @@ func draw_town(font: Font):
 		var offset := Vector2(8,5)
 		if key in ["Schowek","Zielarka"]: offset.x = -9 - font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
 		draw_string(font,point+offset,title,HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
+	draw_target(true)
 	if preload("res://town.gd").safe(pos): draw_player(town_page(pos))
+
+func draw_target(local: bool):
+	if not is_instance_valid(target): return
+	var destination := Vector2(target.global_position.x,target.global_position.z)
+	if local and not preload("res://town.gd").safe(destination): return
+	var center := town_page(destination) if local else to_page(destination)
+	draw_arc(center,8,0,TAU,24,Color("#ffc55c"),2,true)
+	draw_circle(center,2,Color("#ffc55c"))
 
 func draw_player(origin: Vector2):
 	var forward := Vector2(-sin(yaw),-cos(yaw))

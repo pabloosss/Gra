@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://quest_relics.tscn" id="quest_sites"]
 [ext_resource type="Script" path="res://trakt_walk.gd" id="walk"]
 
 [ext_resource type="Script" path="res://enemy_spawn.gd" id="enemy_spawn"]
@@ -2408,3 +2409,5 @@ script = ExtResource("enemy_spawn")
 species = "skeleton"
 
 [node name="Rynek" parent="." instance=ExtResource("town_square")]
+
+[node name="Slady" parent="." instance=ExtResource("quest_sites")]

@@ -6,7 +6,9 @@ const Town := preload("res://town.gd")
 var town: Town
 var nearby_site := ""
 var in_refuge := false
-var journal_stage := 0
+const Quests := preload("res://quests.gd")
+const QuestSites := preload("res://quest_relics.gd")
+var quest_sites: QuestSites
 const Journey := preload("res://journey.gd")
 const Bag := preload("res://backpack.gd")
 const Vitals := preload("res://vitals.gd")
@@ -208,6 +210,7 @@ func _ready():
 	panel.create_requested.connect(func(n: String, c: int, oath: String): create_character.rpc_id(1,n,c,oath))
 	panel.enter_requested.connect(request_entry)
 	panel.preferences_changed.connect(apply_settings)
+	panel.heal_requested.connect(func(): press_station.rpc_id(1))
 	panel.item_requested.connect(func(item: String): use_item.rpc_id(1,item))
 	panel.resume_requested.connect(resume_game)
 	panel.switch_requested.connect(func(): choose_another.rpc_id(1))
@@ -231,6 +234,8 @@ func apply_settings():
 		DisplayServer.window_set_mode(mode)
 
 func resume_game():
+	panel.dialog_npc = ""
+	panel.journal_open = false
 	panel.vault_open = false
 	panel.map_open = false
 	panel.inventory_open = false
@@ -494,6 +499,7 @@ func add_player(id:int,entry:Dictionary):
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
 	p.chapel = lives.get_value(entry.id,"chapel",0)
+	p.quests = lives.get_value(entry.id,"quests",{}).duplicate()
 	p.vault = lives.get_value(entry.id,"vault",[]).duplicate()
 	p.mill_known = lives.get_value(entry.id,"mill_known",false)
 	p.travel_after = 0
@@ -516,6 +522,20 @@ func use_item(item: String):
 func apply_item(id: int, item: String):
 	if not players.has(id) or players[id].hp <= 0: return
 	var p: Dictionary = players[id]
+	if item.begins_with("quest/"):
+		var request := item.split("/")
+		if request.size() != 3 or town.nearby(p.p) != request[2]: return
+		var previous := p.duplicate(true)
+		if Quests.speak(p,request[2],request[1]):
+			if save_gear(id) != OK:
+				players[id] = previous
+				save_gear(id)
+				tell_player(id,"Serwer nie zapisał zadania. Spróbuj ponownie.")
+				return
+			var update := "Przyjęto zadanie · " + str(Quests.JOBS[request[2]].title)
+			if request[1] == "claim": update = "Odebrano nagrodę · " + Quests.reward_text(request[2])
+			tell_player(id,update)
+		return
 	if item.begins_with("vault/"):
 		if town.nearby(p.p) != "Schowek": return
 		var fields := item.split("/",true)
@@ -569,10 +589,10 @@ func apply_item(id: int, item: String):
 	if p.potions == 0: p.bag.erase(p.bag.find_key("potion"))
 	save_gear(id)
 
-func save_gear(id: int):
-	for key in ["vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
+func save_gear(id: int) -> Error:
+	for key in ["quests","vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
-	lives.save(save_path)
+	return lives.save(save_path)
 
 @rpc("any_peer","reliable")
 func choose_another():
@@ -670,6 +690,7 @@ func reward_encounter(enemy: Enemy, killer: int):
 		if not players.has(id): continue
 		var p: Dictionary = players[id]
 		if p.hp <= 0 or (id != killer and enemy.pos.distance_to(p.p) > 18.0): continue
+		var job := Quests.record_kill(p.quests,enemy.kind,enemy.home)
 		var before := Journey.level(p.xp)
 		Journey.gain_xp(p,Enemy.XP[enemy.kind])
 		if id == killer: p.kills += 1
@@ -680,6 +701,7 @@ func reward_encounter(enemy: Enemy, killer: int):
 			message = "Zdobywasz serce dzwonu. Zanieś je pod dzwonnicę."
 		save_gear(id)
 		if not message.is_empty(): tell_player(id,message)
+		if not job.is_empty(): tell_player(id,Quests.objective(job,p.quests[job]))
 
 func tell_player(id: int, message: String):
 	if id == 1: receive_notice(message)
@@ -858,7 +880,14 @@ func press_station():
 
 func activate_station(id: int):
 	if not players.has(id) or players[id].hp <= 0: return
-	var site := town.nearby(players[id].p)
+	var actor: Dictionary = players[id]
+	var found := quest_sites.nearby(actor.quests,actor.p)
+	if not found.is_empty():
+		actor.quests[found] += 1
+		save_gear(id)
+		tell_player(id,Quests.objective(found,actor.quests[found]))
+		return
+	var site := town.nearby(actor.p)
 	if site in ["KamienOsady","KamienMlyna"]:
 		travel_stone(id,site)
 		return
@@ -908,6 +937,14 @@ func travel_stone(id: int, site: String):
 
 func _input(event):
 	if server_only: return
+	if event is InputEventKey and event.keycode == KEY_J and event.pressed and not event.echo and alive:
+		if panel.journal_open: resume_game()
+		else:
+			panel.open_journal()
+			panel.show()
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.keycode == KEY_M and event.pressed and not event.echo and alive:
 		if panel.map_open: resume_game()
 		else:
@@ -943,9 +980,9 @@ func _input(event):
 			return
 		if event.keycode == KEY_E:
 			var location := Vector2(camera.position.x,camera.position.z)
-			if nearby_site in ["Schowek","Strazniczka"]:
+			if nearby_site == "Schowek" or Quests.JOBS.has(nearby_site):
 				if nearby_site == "Schowek": panel.open_vault()
-				else: panel.talk_to_watch(journal_stage)
+				else: panel.open_dialogue(nearby_site)
 				panel.show()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				return
@@ -1095,7 +1132,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and (not p.has("chapel") or not p.has("mill_known")):
+	if entering and (not p.has("chapel") or not p.has("quests")):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
@@ -1129,7 +1166,6 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	vitals.refresh(p)
 	shown_stamina = p.stamina
 	panel.update_inventory(p)
-	panel.update_map(p,yaw)
 	equip(equipped)
 	for key in projectiles:
 		if not shot_nodes.has(key):
@@ -1167,13 +1203,22 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
-	journal_stage = p.chapel
 	nearby_site = town.nearby(p.p)
+	if not panel.dialog_npc.is_empty() and (nearby_site != panel.dialog_npc or not alive): resume_game()
+	if entering or panel.quest_states != p.quests:
+		town.show_jobs(p.quests)
+		quest_sites.display(p.quests)
+	panel.sync_quests(p.quests,p.chapel,p.character_id)
+	panel.update_map(p,yaw)
 	if panel.vault_open:
 		if nearby_site == "Schowek" and alive: panel.refresh_vault(p)
 		else: resume_game()
 	var objective: String = Journey.QUEST[p.chapel]
-	if nearby_site != "":
+	if not panel.tracked_npc.is_empty(): objective = Quests.objective(panel.tracked_npc,p.quests[panel.tracked_npc])
+	var found := quest_sites.nearby(p.quests,p.p)
+	if not found.is_empty():
+		objective = QuestSites.SITES[found][2]
+	elif nearby_site != "":
 		objective = Town.PROMPTS[nearby_site]
 		if nearby_site == "KamienOsady" and p.mill_known: objective = "[E] Przenieś się do młyna"
 		if nearby_site == "KamienMlyna": objective = "[E] Wróć do osady" if p.mill_known else "[E] Przebudź kamień młyna"
@@ -1181,7 +1226,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		objective = "[E] Odpocznij przy ogniu"
 	elif p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH:
 		objective = "[E] Pociągnij za linę dzwonu"
-	hud.text = "%s   ·   %s\n%d złota   ·   [Q] Mikstury %d   ·   [M] Mapa   ·   Online %d\n%s" % [
+	hud.text = "%s   ·   %s\n%d złota   ·   [Q] Mikstury %d   ·   [M] Mapa   ·   [J] Zadania   ·   Online %d\n%s" % [
 		"Osada · bezpieczna przystań" if Town.safe(p.p) else Journey.region(p.p),Journey.progress(p.xp),p.gold,p.potions,state.size(),objective]
 
 	if not alive:
@@ -1268,6 +1313,7 @@ func load_world():
 	world.get_node("Wedrowiec").free()
 	add_child(world)
 	town = world.get_node("Rynek")
+	quest_sites = world.get_node("Slady")
 	var bell: Vector3 = world.get_node("ZabudowaniaTraktu/Dzwon").global_position
 	bell_site = Vector2(bell.x,bell.z)
 	var hearth: Vector3 = world.get_node("ZabudowaniaTraktu/PaleniskoOsady").global_position
