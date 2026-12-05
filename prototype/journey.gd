@@ -1,0 +1,40 @@
+extends RefCounted
+
+const OATHS := {
+	"spring": ["Źródło", "Mikstura odnawia dodatkowe 2 życia."],
+	"iron": ["Żelazo", "Miecz zadaje dodatkowy 1 punkt obrażeń."],
+	"ember": ["Żar", "Kula ognia zadaje dodatkowy 1 punkt obrażeń."]
+}
+const THRESHOLDS := [0,8,24,48,80]
+const BELL_REACH := 2.4
+const QUEST := [
+	"Dojdź do kaplicy i pokonaj Dzwonnika.",
+	"Zanieś serce dzwonu do kaplicy i pociągnij za linę.",
+	"Dzwon znów rozbrzmiewa nad Traktem."
+]
+
+static func level(xp: int) -> int:
+	var result := 1
+	while result < THRESHOLDS.size() and xp >= THRESHOLDS[result]:
+		result += 1
+	return result
+
+static func progress(xp: int) -> String:
+	var rank := level(xp)
+	if rank == THRESHOLDS.size(): return "Poziom %d" % rank
+	return "Poziom %d   ·   %d / %d PD" % [rank,xp,THRESHOLDS[rank]]
+
+static func gain_xp(p: Dictionary, amount: int):
+	var before := level(p.xp)
+	p.xp = mini(p.xp + amount,THRESHOLDS.back())
+	var gained := level(p.xp) - before
+	p.max_hp += gained
+	p.max_mana += gained
+	p.hp += gained
+	p.mana += gained
+
+static func region(pos: Vector2) -> String:
+	if pos.y <= -91: return "Kaplica Popiołu"
+	if pos.y <= -55: return "Cmentarz przy rozstajach" if pos.x < 0 else "Wypalona wieś"
+	if pos.y < -18: return "Spalony Młyn"
+	return "Osada pod Dzwonnicą" if pos.y >= 1 else "Trakt pielgrzymów"

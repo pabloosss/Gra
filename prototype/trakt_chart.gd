@@ -1,0 +1,60 @@
+extends Control
+
+const Journey := preload("res://journey.gd")
+const GOLD := Color("#e6bc76")
+const INK := Color("#282325")
+const PAPER := Color("#d6c6a9")
+const PLACES := {
+	"Chata":"Osada pod Dzwonnicą","Mlyn":"Spalony Młyn",
+	"Nagrobek1":"Cmentarz","Ruina":"Wypalona wieś","Kaplica":"Kaplica Popiołu"
+}
+var roads: Array[PackedVector2Array] = []
+var places := {}
+var pos := Vector2.ZERO
+var yaw := 0.0
+var stage := 0
+
+func setup(world: Node3D):
+	custom_minimum_size = Vector2(510,287)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in world.get_children():
+		if not child is MeshInstance3D or not child.name.begins_with("Droga"): continue
+		var road: MeshInstance3D = child
+		var half := Vector3.BACK * (road.mesh as BoxMesh).size.z * 0.5
+		var a := road.to_global(-half)
+		var b := road.to_global(half)
+		roads.append(PackedVector2Array([Vector2(a.x,a.z),Vector2(b.x,b.z)]))
+	for id in PLACES:
+		var point: Vector3 = world.get_node(NodePath(id)).global_position
+		places[id] = Vector2(point.x,point.z)
+
+func locate(p: Vector2, angle: float, quest: int):
+	pos = p
+	yaw = angle
+	stage = quest
+	queue_redraw()
+
+func to_page(point: Vector2) -> Vector2:
+	return Vector2(size.x*0.49 + point.x*2.15, 25.0 + (point.y+110.0)*1.82)
+
+func _draw():
+	draw_rect(Rect2(Vector2.ZERO,size),INK)
+	draw_rect(Rect2(Vector2(1,1),size-Vector2(2,2)),Color("#71604c"),false,1)
+	var font := get_theme_default_font()
+	for path in roads:
+		draw_line(to_page(path[0]),to_page(path[1]),Color("#927b59"),4,true)
+	for id in places:
+		var point := to_page(places[id])
+		var accent := GOLD if id == "Kaplica" and stage < 2 else PAPER
+		draw_circle(point,4.0,accent)
+		var left: bool = id in ["Mlyn","Nagrobek1","Chata"]
+		var start := point + Vector2(-11 if left else 11,4)
+		var title: String = PLACES[id]
+		if left: start.x -= font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
+		draw_string(font,start,title,HORIZONTAL_ALIGNMENT_LEFT,-1,14,accent)
+	draw_string(font,Vector2(14,22),"N  ↑",HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
+	var origin := to_page(pos)
+	var forward := Vector2(-sin(yaw),-cos(yaw))
+	var side := forward.orthogonal()
+	draw_circle(origin,9,Color("#362820"))
+	draw_colored_polygon(PackedVector2Array([origin+forward*8,origin-forward*5+side*5,origin-forward*5-side*5]),Color("#98dacd"))

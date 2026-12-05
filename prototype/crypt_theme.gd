@@ -1,7 +1,7 @@
 extends Theme
 
-const INK := Color("#181c20")
-const GOLD := Color("#ddbf85")
+const INK := Color("#181516")
+const GOLD := Color("#daba84")
 const PAPER := Color("#eee8db")
 
 static func surface(base: Color, edge: Color, padding: int) -> StyleBoxFlat:
@@ -16,11 +16,16 @@ static func surface(base: Color, edge: Color, padding: int) -> StyleBoxFlat:
 		box.set_content_margin(side,padding / 2.0)
 	return box
 
+static func heading_font() -> SystemFont:
+	var face := SystemFont.new()
+	face.font_names = PackedStringArray(["Georgia","Noto Serif","DejaVu Serif"])
+	return face
+
 func _init():
 	default_font_size = 15
 	set_color("font_color","Label",PAPER)
-	var normal := surface(Color("#292d2f"),Color("#534e44"),10)
-	var hover := surface(Color("#343a3b"),Color("#b28f58"),10)
+	var normal := surface(Color("#302725"),Color("#534e44"),10)
+	var hover := surface(Color("#45342b"),Color("#b28f58"),10)
 	var active := surface(Color("#514437"),GOLD,10)
 	var focus := surface(Color.TRANSPARENT,GOLD,0)
 	focus.draw_center = false
@@ -35,7 +40,7 @@ func _init():
 		set_color("font_pressed_color",type,GOLD)
 	set_stylebox("normal","LineEdit",surface(INK,Color("#716551"),10))
 	set_stylebox("focus","LineEdit",focus)
-	set_stylebox("panel","PanelContainer",surface(INK,Color("#75654e"),18))
+	set_stylebox("panel","PanelContainer",surface(INK,Color("#796347"),18))
 	set_stylebox("panel","PopupMenu",normal)
 	set_constant("separation","VBoxContainer",5)
 	set_constant("separation","HBoxContainer",8)

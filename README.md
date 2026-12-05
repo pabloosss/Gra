@@ -1,6 +1,6 @@
-# Popielny Trakt — Krypta
+# Popielny Trakt
 
-Gra 2.5D w Godot. Gracz wybiera postać ze swojego konta i wchodzi do krypty współdzielonej z innymi graczami.
+Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osady przez Spalony Młyn do Kaplicy Popiołu. Wybierz przysięgę, zdobądź wyposażenie i przywróć głos dzwonnicy, samotnie lub z innymi graczami.
 
 | Katalog | Zawartość |
 | --- | --- |

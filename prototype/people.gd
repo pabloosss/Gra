@@ -34,6 +34,8 @@ static func spawn(i: int) -> Node3D:
 	if not scenes.has(i):
 		scenes[i] = ResourceLoader.load_threaded_get(path_for(i)) if pending.erase(i) else load(path_for(i))
 	var model: Node3D = scenes[i].instantiate()
+	for rig: Skeleton3D in model.find_children("*","Skeleton3D",true,false):
+		rig.ready.connect(pose_idle.bind(rig),Object.CONNECT_ONE_SHOT)
 	var bounds := AABB()
 	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		var transform := mesh.transform
@@ -49,3 +51,13 @@ static func spawn(i: int) -> Node3D:
 	model.scale *= factor
 	model.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z) * factor
 	return actor
+
+static func pose_idle(rig: Skeleton3D):
+	for limb in ["UpperArm.L","UpperArm.R"]:
+		var bone := rig.find_bone(limb)
+		if bone < 0: continue
+		var parent := rig.get_bone_parent(bone)
+		var axis := rig.get_bone_global_rest(parent).basis.inverse() * Vector3.BACK
+		var tilt := deg_to_rad(-67.0 if limb.ends_with(".L") else 67.0)
+		var idle := Quaternion(axis.normalized(),tilt) * rig.get_bone_pose_rotation(bone)
+		rig.set_bone_pose_rotation(bone,idle)

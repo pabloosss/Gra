@@ -1,7 +1,7 @@
 extends RefCounted
 
 const SIZE := 16
-const SLOTS := {"seer_mask":"head","runner_legs":"legs","ember_ring":"ring","iron_ring":"ring","well_ring":"ring","helm":"head", "pants":"legs", "power":"charm", "magic":"charm"}
+const Gear := preload("res://gear.gd")
 const NAMES := {"head":"Głowa", "legs":"Nogi", "charm":"Amulet","ring":"Pierścień"}
 
 static func bag_key(i: int) -> String:
@@ -21,7 +21,7 @@ static func restore(p: Dictionary, saved: Dictionary):
 	var remaining: Array = p.owned.duplicate()
 	for slot in NAMES:
 		var item: String = p[slot]
-		if item in remaining and SLOTS.get(item) == slot: remaining.erase(item)
+		if item in remaining and Gear.slot(item) == slot: remaining.erase(item)
 		else: p[slot] = ""
 	if p.potions > 0: remaining.append("potion")
 	for key in saved:
@@ -36,7 +36,7 @@ static func item_at(p: Dictionary, key: String) -> String:
 	return p.get(key,"") if NAMES.has(key) else ""
 
 static func accepts(key: String, item: String) -> bool:
-	return is_bag(key) or (NAMES.has(key) and (item == "" or SLOTS.get(item) == key))
+	return is_bag(key) or (NAMES.has(key) and (item == "" or Gear.slot(item) == key))
 
 static func put(p: Dictionary, key: String, item: String):
 	if is_bag(key):

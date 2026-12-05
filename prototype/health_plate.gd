@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+var actor_name := ""
 var target: Node3D
 var caption := Label.new()
 var gauge := ProgressBar.new()
@@ -28,7 +29,7 @@ func update_health(hp: int, maximum := 5):
 	if caption.text.is_empty() or gauge.value != hp or gauge.max_value != maximum:
 		gauge.max_value = maximum
 		gauge.value = hp
-		caption.text = "%d / %d HP" % [hp, maximum]
+		caption.text = ("%s   " % actor_name if not actor_name.is_empty() else "") + "%d / %d HP" % [hp, maximum]
 
 func _process(_delta):
 	if not is_instance_valid(target):

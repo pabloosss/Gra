@@ -1,10 +1,18 @@
 extends Node3D
 
 const Economy := preload("res://economy.gd")
+const Gear := preload("res://gear.gd")
+const Journey := preload("res://journey.gd")
 const Bag := preload("res://backpack.gd")
+const Vitals := preload("res://vitals.gd")
+const Menu := preload("res://crypt_menu.gd")
 const PORT := 9080
+const TRAINING_PORT := 9081
 const STEP := 0.05
-const SAVE := "user://crypt_lives.cfg"
+var save_path := "user://crypt_lives.cfg"
+var training_server := false
+var training_ground: Node3D
+var local_port := 0
 const EYE_HEIGHT := 1.65
 const BODY_CENTER := 0.91
 var start_marker: Marker3D
@@ -24,29 +32,28 @@ var rat_frames: SpriteFrames
 var spawn_lock := 0
 var skeleton_frames: SpriteFrames
 var zombie_frames: SpriteFrames
-const STATIONS := [Vector2(-2,6), Vector2(2,6), Vector2(5,5)]
-const COIN_VALUES := [1,5,10]
+const STATIONS := [Vector2(-16,14), Vector2(-16,10), Vector2(-16,6)]
 var tick := 0
 var elapsed := 0.0
 var yaw := 0.0
 var pitch := 0.0
 var swing := 0.0
-var camera := Camera3D.new()
-var sword := preload("res://held_sword.gd").new()
+var camera: Camera3D
+var sword: Node3D
 var strike_pending := false
 var impact_pause := 0.0
 enum Weapon { SWORD, FIREBALL }
 var equipped := Weapon.SWORD
-var held_fire := Node3D.new()
-var held_flame := Sprite3D.new()
-var slot_label := Label.new()
-var weapon_icon := TextureRect.new()
-var whoosh := AudioStreamPlayer.new()
-var impact := AudioStreamPlayer.new()
+var held_fire: Node3D
+var held_flame: Sprite3D
+var slot_label: Label
+var weapon_icon: TextureRect
+var whoosh: AudioStreamPlayer
+var impact: AudioStreamPlayer
 const NOTICE_RADIUS := 5.0
 const CHASE_RADIUS := NOTICE_RADIUS * 2.0
 const SKELETON_HEIGHT := 0.896 * 1.5
-var vitals := preload("res://vitals.gd").new()
+var vitals: Vitals
 var shown_stamina := 20.0
 var figures := {}
 var shots := {}
@@ -60,17 +67,23 @@ var shot_nodes := {}
 var destinations := {}
 var last_hits := 0
 var flash := 0.0
-var aim := Label.new()
-var fps := Label.new()
+var aim: Label
+var fps: Label
 var fps_timer := 0.0
-var panel := preload("res://crypt_menu.gd").new()
+var panel: Menu
 var sensitivity := 0.003
-var address := LineEdit.new()
+var address: LineEdit
 var sessions := {}
 const People := preload("res://people.gd")
-var account := LineEdit.new()
-var status := Label.new()
-var hud := Label.new()
+var account: LineEdit
+var status: Label
+var hud: Label
+var notice: Label
+var notice_until := 0
+var bell_audio: AudioStreamPlayer3D
+var bell_site: Vector2
+var hearth_site: Vector2
+var show_ranges := true
 var alive := false
 var personal_token := ""
 var server_only := false
@@ -86,13 +99,18 @@ func _ready():
 	load_world()
 	if server_only:
 		local_server = "--local" in OS.get_cmdline_user_args()
+		training_server = "--training" in OS.get_cmdline_user_args()
+		if training_server: save_path = "user://crypt_training.cfg"
 		Engine.max_fps = 60
 		host()
 		return
 	build_room()
+	camera = Camera3D.new()
 	camera.position = start_marker.global_position + Vector3.UP * EYE_HEIGHT
 	add_child(camera)
+	sword = preload("res://held_sword.gd").new()
 	camera.add_child(sword)
+	weapon_icon = TextureRect.new()
 	add_child(weapon_icon)
 	weapon_icon.texture = preload("res://art/sword_icon.png")
 	weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -103,13 +121,17 @@ func _ready():
 	weapon_icon.offset_bottom = -20
 	weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	weapon_icon.hide()
+	whoosh = AudioStreamPlayer.new()
 	add_child(whoosh)
+	impact = AudioStreamPlayer.new()
 	add_child(impact)
 	whoosh.stream = preload("res://art/swing.wav")
 	impact.stream = preload("res://art/impact.wav")
 	sword.hide()
+	held_fire = Node3D.new()
 	camera.add_child(held_fire)
 	held_fire.position = Vector3(0.23,-0.23,-0.51)
+	held_flame = Sprite3D.new()
 	held_fire.add_child(held_flame)
 	held_flame.texture = preload("res://art/fire_hand.png")
 	held_flame.hframes = 4
@@ -128,31 +150,57 @@ func _ready():
 	sleeve.position = Vector3(0.036,-0.04,0.12)
 	sleeve.rotation_degrees = Vector3(17,21,0)
 	held_fire.hide()
+	slot_label = Label.new()
 	add_child(slot_label)
 	slot_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	slot_label.offset_left = 22
 	slot_label.offset_top = -27
 	slot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot_label.hide()
+	aim = Label.new()
 	add_child(aim)
 	aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	aim.text = "+"
 	aim.hide()
+	fps = Label.new()
 	add_child(fps)
 	fps.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	fps.offset_left = -90
 	fps.offset_top = 12
 	personal_token = read_token()
+	bell_audio = AudioStreamPlayer3D.new()
+	bell_audio.stream = preload("res://art/trakt/bell.ogg")
+	bell_audio.position = Vector3(bell_site.x,3,bell_site.y)
+	bell_audio.unit_size = 12.0
+	add_child(bell_audio)
+	notice = Label.new()
+	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice.offset_left = -320
+	notice.offset_right = 320
+	notice.offset_top = -86
+	notice.offset_bottom = -42
+	notice.add_theme_constant_override("outline_size",5)
+	notice.modulate = Color("#ffda99")
+	add_child(notice)
+	hud = Label.new()
 	add_child(hud)
 	hud.add_theme_constant_override("outline_size",4)
 	hud.add_theme_font_size_override("font_size",14)
 	hud.position = Vector2(16,103)
+	vitals = Vitals.new()
 	add_child(vitals)
+	panel = Menu.new()
 	add_child(panel)
+	address = LineEdit.new()
+	account = LineEdit.new()
+	status = Label.new()
 	account.text = personal_token
+	panel.map_world = get_node("PopielnyTrakt")
 	panel.setup(account, address, status, join_game)
-	panel.create_requested.connect(func(n: String, c: int): create_character.rpc_id(1,n,c))
+	panel.create_requested.connect(func(n: String, c: int, oath: String): create_character.rpc_id(1,n,c,oath))
 	panel.enter_requested.connect(request_entry)
 	panel.preferences_changed.connect(apply_settings)
 	panel.item_requested.connect(func(item: String): use_item.rpc_id(1,item))
@@ -172,11 +220,13 @@ func apply_settings():
 	AudioServer.set_bus_mute(0, volume <= 0.0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume,0.0001)))
 	fps.visible = prefs.get_value("game","fps",true)
+	show_ranges = prefs.get_value("game","ranges",true)
 	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if prefs.get_value("game","fullscreen",false) else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != mode:
 		DisplayServer.window_set_mode(mode)
 
 func resume_game():
+	panel.map_open = false
 	panel.inventory_open = false
 	panel.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if alive else Input.MOUSE_MODE_VISIBLE
@@ -197,6 +247,9 @@ func reset_menu(message:String):
 	multiplayer.multiplayer_peer = null
 	clear_world_view()
 	panel.signed_in = false
+	panel.training = false
+	training_server = false
+	training_ground.hide()
 	panel.roster.clear()
 	panel.in_session = false
 	panel.home()
@@ -205,6 +258,9 @@ func reset_menu(message:String):
 	hud.text = ""
 
 func clear_world_view():
+	bell_audio.stop()
+	notice_until = 0
+	notice.text = ""
 	entering_character = ""
 	vitals.hide()
 	panel.in_session = false
@@ -232,30 +288,38 @@ func clear_world_view():
 
 func host():
 	var peer := WebSocketMultiplayerPeer.new()
-	if peer.create_server(PORT, "127.0.0.1" if local_server else "*") != OK:
+	var port := TRAINING_PORT if training_server else PORT
+	multiplayer.server_relay = false
+	if peer.create_server(port, "127.0.0.1" if local_server else "*") != OK:
 		if server_only: get_tree().quit(1)
-		else: status.text = "Port 9080 jest zajęty."
+		else: status.text = "Port %d jest zajęty." % port
 		return
 	multiplayer.multiplayer_peer = peer
-	lives.load(SAVE)
-	print("Krypta nasłuchuje na porcie ",PORT)
+	lives.load(save_path)
+	print("Krypta nasłuchuje na porcie ",port)
 
 
-func join_game():
+func join_game(practice := false):
 	if connect_deadline > 0: return
 	var key := account.text.strip_edges()
 	if key.length() != 48 or not key.is_valid_hex_number(false):
 		status.text = "Klucz konta musi mieć 48 znaków szesnastkowych."
 		return
-	panel.save_value("address", address.text.strip_edges())
-	endpoint = address.text.strip_edges()
+	if not practice: panel.save_value("address",address.text.strip_edges())
+	endpoint = "ws://127.0.0.1:%d" % TRAINING_PORT if practice else address.text.strip_edges().trim_suffix("/")
+	local_port = 0
+	for port in [PORT,TRAINING_PORT]:
+		if endpoint in ["ws://localhost:%d" % port,"ws://127.0.0.1:%d" % port]:
+			local_port = port
+			endpoint = "ws://127.0.0.1:%d" % port
+			break
 	local_attempts = 0
 	connect_deadline = Time.get_ticks_msec() + 12000
 	connect_peer()
 
 func connect_peer():
 	var peer := WebSocketMultiplayerPeer.new()
-	if peer.create_client("ws://127.0.0.1:9080" if local_attempts > 0 else endpoint) != OK:
+	if peer.create_client(endpoint) != OK:
 		reset_menu("Sprawdź adres ws:// lub wss://")
 		return
 	multiplayer.multiplayer_peer = peer
@@ -263,7 +327,7 @@ func connect_peer():
 
 func on_connection_failed():
 	if connect_deadline == 0: return
-	if endpoint.trim_suffix("/") not in ["ws://localhost:9080", "ws://127.0.0.1:9080"]:
+	if local_port == 0:
 		reset_menu("Brak połączenia z %s. Sprawdź adres i dostępność serwera." % endpoint)
 		return
 	if local_attempts == 0:
@@ -271,6 +335,7 @@ func on_connection_failed():
 		if OS.has_feature("editor"):
 			args.append_array(["--path", ProjectSettings.globalize_path("res://")])
 		args.append_array(["--", "--server", "--local"])
+		if local_port == TRAINING_PORT: args.append("--training")
 		if OS.create_instance(args) < 0:
 			reset_menu("Nie udało się uruchomić lokalnego serwera.")
 			return
@@ -297,7 +362,7 @@ func login(key:String):
 		var legacy_id := Crypto.new().generate_random_bytes(16).hex_encode()
 		lives.set_value(legacy_id,"hp",lives.get_value(key,"hp",5))
 		lives.set_value(owner_key,"roster",[{"id":legacy_id,"name":"Wędrowiec","cloak":0}])
-		if lives.save(SAVE) != OK:
+		if lives.save(save_path) != OK:
 			lives.erase_section(legacy_id)
 			lives.erase_section(owner_key)
 			login_failed.rpc_id(id,"Błąd zapisu na serwerze.")
@@ -319,14 +384,19 @@ func send_roster(id:int, preferred := ""):
 		entry.gold = lives.get_value(entry.id,"gold",0)
 		entry.hp = lives.get_value(entry.id,"hp",5)
 		entry.max_hp = lives.get_value(entry.id,"max_hp",5)
-	receive_roster.rpc_id(id,list,preferred)
+		entry.xp = lives.get_value(entry.id,"xp",0)
+		entry.chapel = lives.get_value(entry.id,"chapel",0)
+	receive_roster.rpc_id(id,list,preferred,training_server)
 
 @rpc("authority","reliable")
 func login_failed(message:String):
 	reset_menu(message)
 
 @rpc("authority","reliable")
-func receive_roster(list:Array, preferred := ""):
+func receive_roster(list:Array, preferred := "", practice := false):
+	training_server = practice
+	training_ground.visible = practice
+	panel.training = practice
 	entering_character = ""
 	if panel.in_session: clear_world_view()
 	connect_deadline = 0
@@ -349,12 +419,12 @@ func show_error(message:String):
 	status.text = message
 
 @rpc("any_peer","reliable")
-func create_character(character_name:String, model:int):
+func create_character(character_name:String, model:int, oath := "spring"):
 	var id := multiplayer.get_remote_sender_id()
 	if not server_only or not sessions.has(id) or players.has(id): return
 	var list: Array = lives.get_value(sessions[id],"roster",[])
 	var clean := character_name.strip_edges()
-	if list.size() >= 4 or clean.length() < 2 or clean.length() > 20 or model < 0 or model >= People.COUNT or not clean.is_valid_filename():
+	if not Journey.OATHS.has(oath) or list.size() >= 4 or clean.length() < 2 or clean.length() > 20 or model < 0 or model >= People.COUNT or not clean.is_valid_filename():
 		show_error.rpc_id(id,"Sprawdź imię i liczbę wolnych miejsc.")
 		return
 	for entry in list:
@@ -362,10 +432,13 @@ func create_character(character_name:String, model:int):
 			show_error.rpc_id(id,"Masz już postać o tym imieniu.")
 			return
 	var updated := list.duplicate()
-	updated.append({"id":Crypto.new().generate_random_bytes(16).hex_encode(),"name":clean,"model":model})
+	updated.append({"id":Crypto.new().generate_random_bytes(16).hex_encode(),"name":clean,"model":model,"oath":oath})
+	var new_id: String = updated.back().id
+	lives.set_value(new_id,"potions",1)
 	lives.set_value(sessions[id],"roster",updated)
-	if lives.save(SAVE) != OK:
+	if lives.save(save_path) != OK:
 		lives.set_value(sessions[id],"roster",list)
+		lives.erase_section(new_id)
 		show_error.rpc_id(id,"Błąd zapisu postaci na serwerze.")
 		return
 	send_roster(id,updated.back().id)
@@ -412,6 +485,9 @@ func add_player(id:int,entry:Dictionary):
 	for key in ["gold","strength","spell_power","max_hp","max_mana"]:
 		var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6}
 		p[key] = lives.get_value(entry.id,key,defaults[key])
+	p.oath = entry.get("oath","spring")
+	p.xp = lives.get_value(entry.id,"xp",0)
+	p.chapel = lives.get_value(entry.id,"chapel",0)
 	p.stamina = 20.0
 	p.sprint = false
 	p.rest_until = 0
@@ -436,10 +512,23 @@ func apply_item(id: int, item: String):
 		if fields.size()==5 and Bag.transfer(p,fields[1],fields[2],fields[3],fields[4]):
 			save_gear(id)
 		return
+	if item.begins_with("sell/"):
+		var fields := item.split("/")
+		if fields.size() != 3 or not Bag.is_bag(fields[1]) or p.bag.get(fields[1],"") != fields[2]: return
+		if Economy.SHOP.distance_to(p.p) > Economy.REACH or fields[2].is_empty(): return
+		var price := Economy.sell_price(fields[2])
+		if price <= 0: return
+		if fields[2] == "potion": p.potions -= 1
+		else: p.owned.erase(fields[2])
+		if fields[2] != "potion" or p.potions == 0: p.bag.erase(fields[1])
+		p.gold += price
+		save_gear(id)
+		return
 	var chest := item.begins_with("take/")
+	if chest and not training_server: return
 	if chest or item.begins_with("buy/"):
 		var product := item.substr(item.find("/") + 1)
-		if product in Economy.STORE_ITEMS:
+		if product in (Economy.training_items if chest else Economy.STORE_ITEMS):
 			var station := Economy.CHEST if chest else Economy.SHOP
 			if station.distance_to(p.p) > Economy.REACH or Economy.item_status(p,product,chest) != "": return
 			if product != "potion" or p.potions == 0:
@@ -462,14 +551,14 @@ func apply_item(id: int, item: String):
 		return
 	if item != "potion" or p.potions <= 0 or p.hp >= p.max_hp: return
 	p.potions -= 1
-	p.hp = mini(p.hp + 2, p.max_hp)
+	p.hp = mini(p.hp + Economy.potion_heal(p), p.max_hp)
 	if p.potions == 0: p.bag.erase(p.bag.find_key("potion"))
 	save_gear(id)
 
 func save_gear(id: int):
-	for key in ["chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
+	for key in ["xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
-	lives.save(SAVE)
+	lives.save(save_path)
 
 @rpc("any_peer","reliable")
 func choose_another():
@@ -487,6 +576,8 @@ func leave_world(id:int):
 	if players.has(id): save_gear(id)
 	for enemy in enemies:
 		if enemy.target == id: enemy.target = 0
+		enemy.contributors.erase(id)
+		if enemy.swing_target == id: enemy.swing_target = 0
 	for key in shots.keys():
 		if shots[key].owner == id: shots.erase(key)
 	if walkers.has(id):
@@ -535,19 +626,78 @@ func deal_damage(id: int, enemy: Enemy, damage: int):
 	var dealt := enemy.hit(damage,tick)
 	if players.has(id):
 		players[id].hits += 1
+		enemy.contributors[id] = true
 		if enemy.hp > 0 and enemy.pos.distance_to(players[id].p) <= CHASE_RADIUS:
 			enemy.target = id
 	if enemy.hp == 0:
-		drop_serial += 1
-		drops[drop_serial] = {"p":enemy.pos,"ready":tick+14,"value":COIN_VALUES.pick_random()}
-		if players.has(id):
-			players[id].kills += 1
-			save_gear(id)
+		if enemy.training:
+			drop_serial += 1
+			drops[drop_serial] = {"p":enemy.pos,"ready":tick+14,"value":1}
+			if players.has(id):
+				players[id].kills += 1
+				save_gear(id)
+		else:
+			reward_encounter(enemy,id)
 	var point := Vector3(enemy.pos.x,0.85 if enemy.kind == "rat" else 2.95,enemy.pos.y)
 	for viewer in players:
 		if viewer == 1: show_damage(point, dealt)
 		elif multiplayer.multiplayer_peer.get_peer(viewer).get_ready_state() == WebSocketPeer.STATE_OPEN:
 			show_damage.rpc_id(viewer, point, dealt)
+
+func reward_encounter(enemy: Enemy, killer: int):
+	var first_kill: bool = players.has(killer) and players[killer].xp == 0
+	drop_serial += 1
+	drops[drop_serial] = {"p":enemy.pos,"ready":tick+14,"value":Enemy.COINS[enemy.kind].pick_random()}
+	if first_kill or randf() < Enemy.DROP_CHANCE[enemy.kind]:
+		drop_serial += 1
+		drops[drop_serial] = {"p":enemy.pos+Vector2(0.35,0),"ready":tick+14,"item":Gear.roll(enemy.kind)}
+	for id in enemy.contributors:
+		if not players.has(id): continue
+		var p: Dictionary = players[id]
+		if p.hp <= 0 or (id != killer and enemy.pos.distance_to(p.p) > 18.0): continue
+		var before := Journey.level(p.xp)
+		Journey.gain_xp(p,Enemy.XP[enemy.kind])
+		if id == killer: p.kills += 1
+		var message := ""
+		if before < Journey.level(p.xp): message = "Nowy poziom %d    ·    +1 życia i many" % Journey.level(p.xp)
+		if enemy.kind == "warden" and p.chapel == 0:
+			p.chapel = 1
+			message = "Zdobywasz serce dzwonu. Zanieś je pod dzwonnicę."
+		save_gear(id)
+		if not message.is_empty(): tell_player(id,message)
+
+func tell_player(id: int, message: String):
+	if id == 1: receive_notice(message)
+	else: receive_notice.rpc_id(id,message)
+
+@rpc("authority","reliable")
+func receive_notice(message: String):
+	# A loot pickup can arrive in the same frame as a level-up.
+	if Time.get_ticks_msec() >= notice_until: notice.text = message
+	else: notice.text = notice.text.get_slice("\n",notice.text.get_slice_count("\n")-1) + "\n" + message
+	notice_until = Time.get_ticks_msec() + 3800
+
+@rpc("authority","reliable")
+func sound_bell():
+	if not bell_audio.playing: bell_audio.play()
+
+func ring_chapel_bell(id: int):
+	var p: Dictionary = players[id]
+	if p.chapel != 1 or p.hp <= 0 or bell_site.distance_to(p.p) > Journey.BELL_REACH: return
+	if "bellheart" not in p.owned:
+		var space := Bag.first_free(p.bag)
+		if space.is_empty():
+			tell_player(id,"Zwolnij jedno miejsce w plecaku na relikwię.")
+			return
+		p.bag[space] = "bellheart"
+		p.owned.append("bellheart")
+	p.chapel = 2
+	p.gold += 15
+	save_gear(id)
+	tell_player(id,"Dzwon znów bije. Głos Popiołu trafia do plecaka.   +15 złota")
+	for viewer in players:
+		if viewer == 1: sound_bell()
+		else: sound_bell.rpc_id(viewer)
 
 @rpc("authority","reliable")
 func show_damage(point: Vector3, amount: int):
@@ -569,17 +719,30 @@ func collect_drops():
 	for key in drops.keys():
 		var drop: Dictionary = drops[key]
 		if tick < drop.ready: continue
+		var item: String = drop.get("item","")
 		var nearest := PICKUP_RADIUS
 		var winner := 0
 		for id in players:
-			var distance: float = players[id].p.distance_to(drop.p)
-			if players[id].hp > 0 and distance <= nearest:
-				winner = id
-				nearest = distance
-		if winner:
-			players[winner].gold += drop.value
-			save_gear(winner)
-			drops.erase(key)
+			var p: Dictionary = players[id]
+			var distance: float = p.p.distance_to(drop.p)
+			if p.hp <= 0 or distance > nearest: continue
+			if not item.is_empty() and item not in p.owned and Bag.first_free(p.bag).is_empty(): continue
+			winner = id
+			nearest = distance
+		if winner == 0: continue
+		var p: Dictionary = players[winner]
+		if item.is_empty():
+			p.gold += drop.value
+		elif item in p.owned:
+			var gold := Economy.sell_price(item)
+			p.gold += gold
+			tell_player(winner,"Powtórzony łup: %s   ·   +%d złota" % [Gear.title(item),gold])
+		else:
+			p.bag[Bag.first_free(p.bag)] = item
+			p.owned.append(item)
+			tell_player(winner,"Do plecaka: " + Gear.title(item))
+		save_gear(winner)
+		drops.erase(key)
 
 func sync_drops(visible_drops: Dictionary):
 	for key in drop_nodes.keys():
@@ -589,22 +752,36 @@ func sync_drops(visible_drops: Dictionary):
 	for key in visible_drops:
 		if drop_nodes.has(key): continue
 		var point: Vector2 = visible_drops[key].p
-		var coin := Sprite3D.new()
-		coin.texture = preload("res://art/arena/coin.png")
-		coin.hframes = 6
-		coin.pixel_size = 0.009
-		coin.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		match int(visible_drops[key].value):
-			1: coin.texture = preload("res://art/arena/bronze.png")
-			5: coin.texture = preload("res://art/arena/silver.png")
-		coin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		add_child(coin)
-		drop_nodes[key] = coin
-		coin.position = Vector3(point.x,0.65,point.y)
-		var arc := coin.create_tween()
-		arc.tween_property(coin,"position:y",1.3,0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		arc.tween_property(coin,"position:y",0.21,0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		coin.create_tween().set_loops().tween_method(func(frame: float): coin.frame = mini(5,int(frame)),0.0,6.0,0.72)
+		var sprite := Sprite3D.new()
+		var item: String = visible_drops[key].get("item","")
+		if item.is_empty():
+			sprite.texture = preload("res://art/arena/coin.png")
+			sprite.hframes = 6
+			sprite.pixel_size = 0.009
+			match int(visible_drops[key].value):
+				1: sprite.texture = preload("res://art/arena/bronze.png")
+				5: sprite.texture = preload("res://art/arena/silver.png")
+		else:
+			sprite.texture = Gear.texture(item)
+			sprite.pixel_size = 0.016
+			var label := Label3D.new()
+			label.text = Gear.title(item)
+			label.modulate = Gear.COLORS[Gear.tier(item)]
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.pixel_size = 0.003
+			label.position.y = 0.45
+			label.visibility_range_end = 10.0
+			sprite.add_child(label)
+		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		add_child(sprite)
+		drop_nodes[key] = sprite
+		sprite.position = Vector3(point.x,0.65,point.y)
+		var arc := sprite.create_tween()
+		arc.tween_property(sprite,"position:y",1.3,0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		arc.tween_property(sprite,"position:y",0.26,0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		if item.is_empty():
+			sprite.create_tween().set_loops().tween_method(func(frame: float): sprite.frame = mini(5,int(frame)),0.0,6.0,0.72)
 
 @rpc("any_peer","reliable")
 func cast(direction:Vector3):
@@ -665,11 +842,23 @@ func press_station():
 	activate_station(multiplayer.get_remote_sender_id())
 
 func activate_station(id: int):
-	if not players.has(id) or players[id].hp <= 0 or tick < spawn_lock: return
+	if not players.has(id) or players[id].hp <= 0: return
+	if hearth_site.distance_to(players[id].p) <= Economy.REACH:
+		var p: Dictionary = players[id]
+		if p.hp != p.max_hp or p.mana != p.max_mana:
+			p.hp = p.max_hp
+			p.mana = p.max_mana
+			save_gear(id)
+			tell_player(id,"Odpoczywasz przy ogniu. Życie i mana odnowione.")
+		return
+	if bell_site.distance_to(players[id].p) <= Journey.BELL_REACH:
+		ring_chapel_bell(id)
+		return
+	if not training_server or tick < spawn_lock: return
 	for i in STATIONS.size():
 		if STATIONS[i].distance_to(players[id].p) > 1.6: continue
 		var origin := training_marker.global_position
-		var training := Enemy.new(["skeleton","zombie","rat"][i],Vector2(origin.x,origin.z))
+		var training := Enemy.new(["skeleton","zombie","rat"][i],Vector2(origin.x,origin.z),true)
 		if enemies.size() == training_index: enemies.append(training)
 		else: enemies[training_index] = training
 		spawn_lock = tick + 20
@@ -677,10 +866,18 @@ func activate_station(id: int):
 
 func _input(event):
 	if server_only: return
+	if event is InputEventKey and event.keycode == KEY_M and event.pressed and not event.echo and alive:
+		if panel.map_open: resume_game()
+		else:
+			panel.open_map()
+			panel.show()
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.keycode in [KEY_I,KEY_C] and event.pressed and not event.echo and alive:
 		var want_stats: bool = event.keycode == KEY_C
 		if panel.inventory_open and not panel.shop_open and panel.stats_open == want_stats: resume_game()
-		elif panel.inventory_open or not panel.visible:
+		elif panel.inventory_open or panel.map_open or not panel.visible:
 			panel.inventory(false,want_stats)
 			panel.show()
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -699,9 +896,12 @@ func _input(event):
 		return
 	if panel.visible or not alive: return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_Q:
+			use_item.rpc_id(1,"potion")
+			return
 		if event.keycode == KEY_E:
 			var location := Vector2(camera.position.x,camera.position.z)
-			var at_chest := Economy.CHEST.distance_to(location) <= Economy.REACH
+			var at_chest := training_server and Economy.CHEST.distance_to(location) <= Economy.REACH
 			if at_chest or Economy.SHOP.distance_to(location) <= Economy.REACH:
 				panel.inventory(true,false,at_chest)
 				panel.show()
@@ -743,15 +943,15 @@ func _physics_process(dt):
 	for id in players:
 		var p:Dictionary=players[id]
 		if p.hp<=0: continue
-		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + 1 + int(p.ring == "well_ring"))
+		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + 1 + int(Gear.base(p.ring) == "well_ring"))
 		var running: bool = p.sprint and inputs[id] != Vector2.ZERO and p.stamina >= 0.25
 		if running:
-			p.stamina -= 0.20 if p.legs == "pants" else 0.25
+			p.stamina -= 0.20 if Gear.base(p.legs) == "pants" else 0.25
 			p.rest_until = tick + 20
 		elif tick >= p.rest_until and (not p.sprint or inputs[id] == Vector2.ZERO):
 			p.stamina = minf(20.0, p.stamina + 0.15)
 		var speed := 4.0
-		if running: speed = 6.9 if p.legs == "runner_legs" else 6.0
+		if running: speed = 6.9 if Gear.base(p.legs) == "runner_legs" else 6.0
 		var walker: CharacterBody3D = walkers[id]
 		walker.position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
 		var step: Vector2 = inputs[id]*STEP*speed
@@ -776,6 +976,12 @@ func advance_enemy(enemy: Enemy):
 	if enemy.hp == 0:
 		if tick >= enemy.respawn_at: enemy.respawn()
 		return
+	if enemy.strike_at > 0:
+		if tick < enemy.strike_at:
+			enemy.motion = "windup"
+			return
+		resolve_enemy_strike(enemy)
+		return
 	var target := enemy.target
 	if not players.has(target) or players[target].hp <= 0 or enemy.pos.distance_to(players[target].p) > CHASE_RADIUS:
 		target = 0
@@ -790,7 +996,7 @@ func advance_enemy(enemy: Enemy):
 	var goal: Vector2 = players[target].p if target else enemy.home
 	var distance := enemy.pos.distance_to(goal)
 	enemy.motion = "idle"
-	if distance > (1.0 if target else 0.01):
+	if distance > (float(Enemy.REACH[enemy.kind]) if target else 0.01):
 		var running := target != 0 and distance > 2.5
 		var step := STEP * float(Enemy.SPEED[enemy.kind]) * (1.8 if running else 1.15)
 		var dest := enemy.pos.move_toward(goal,step)
@@ -798,14 +1004,29 @@ func advance_enemy(enemy: Enemy):
 			enemy.pos = dest
 			enemy.motion = "run" if running else "walk"
 	elif target and tick >= enemy.next_attack and clear_path(enemy.pos,goal):
-		enemy.attack_until = tick + 12
-		enemy.next_attack = tick + (36 if enemy.kind == "zombie" else 25)
-		var damage := 3 if enemy.kind == "zombie" else 1
-		if players[target].head == "helm": damage = maxi(1,damage-1)
-		players[target].hp = maxi(0,players[target].hp-damage)
-		save_gear(target)
+		enemy.swing_target = target
+		enemy.strike_at = tick + Enemy.WINDUP[enemy.kind]
+		enemy.motion = "windup"
+		return
 	if tick < enemy.attack_until: enemy.motion = "attack"
 	if tick < enemy.hurt_until: enemy.motion = "hurt"
+
+func resolve_enemy_strike(enemy: Enemy):
+	enemy.strike_at = 0
+	enemy.motion = "attack"
+	enemy.attack_until = tick + 6
+	enemy.next_attack = tick + Enemy.COOLDOWN[enemy.kind]
+	if enemy.kind == "warden" and enemy.hp <= Enemy.HEALTH.warden / 2:
+		enemy.next_attack -= 12
+	var victims := players.keys() if enemy.kind == "warden" else [enemy.swing_target]
+	for id in victims:
+		if not players.has(id): continue
+		var p: Dictionary = players[id]
+		if p.hp <= 0 or enemy.pos.distance_to(p.p) > Enemy.REACH[enemy.kind]: continue
+		if not clear_path(enemy.pos,p.p): continue
+		var damage := int(Enemy.DAMAGE[enemy.kind]) - int(Gear.base(p.head) == "helm")
+		p.hp = maxi(0,p.hp-maxi(1,damage))
+		save_gear(id)
 
 @rpc("authority","unreliable_ordered")
 func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible_drops:Dictionary):
@@ -813,7 +1034,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and not p.has("character_id"):
+	if entering and (not p.has("chapel") or not p.has("oath")):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
@@ -846,6 +1067,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	vitals.refresh(p)
 	shown_stamina = p.stamina
 	panel.update_inventory(p)
+	panel.update_map(p,yaw)
 	equip(equipped)
 	for key in projectiles:
 		if not shot_nodes.has(key):
@@ -866,9 +1088,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			shot_nodes[key].queue_free()
 			shot_nodes.erase(key)
 	aim.visible = alive
-	var names:=PackedStringArray()
 	for id in state:
-		names.append(str(state[id].name))
 		if id==me: continue
 		if not figures.has(id):
 			if not People.ready_to_show(state[id].model): continue
@@ -883,7 +1103,14 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
-	hud.text="Złoto %d   •   Online: %s\nI  Plecak     C  Statystyki     Esc  Menu" % [p.gold,", ".join(names)]
+	var objective: String = Journey.QUEST[p.chapel]
+	if hearth_site.distance_to(p.p) <= Economy.REACH:
+		objective = "[E] Odpocznij przy ogniu"
+	elif p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH:
+		objective = "[E] Pociągnij za linę dzwonu"
+	hud.text = "%s   ·   %s\n%d złota   ·   [Q] Mikstury %d   ·   [M] Mapa   ·   Online %d\n%s" % [
+		Journey.region(p.p),Journey.progress(p.xp),p.gold,p.potions,state.size(),objective]
+
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
@@ -911,6 +1138,7 @@ func _process(dt):
 			idle_time = idle_time + dt if multiplayer.get_peers().is_empty() else 0.0
 			if idle_time > 20.0: get_tree().quit()
 		return
+	if not notice.text.is_empty() and Time.get_ticks_msec() >= notice_until: notice.text = ""
 	if connect_deadline > 0 and Time.get_ticks_msec() >= connect_deadline:
 		reset_menu("Serwer %s nie odpowiedział na czas." % endpoint)
 	for node in destinations:
@@ -951,7 +1179,7 @@ func _process(dt):
 	camera.rotation.z = 0.012 * sin(PI*flash/0.23)
 
 
-func box(size:Vector3,pos:Vector3,color:Color) -> MeshInstance3D:
+func box(size:Vector3,pos:Vector3,color:Color,parent: Node3D = self) -> MeshInstance3D:
 	var mesh:=MeshInstance3D.new()
 	mesh.mesh=BoxMesh.new()
 	mesh.mesh.size=size
@@ -959,13 +1187,17 @@ func box(size:Vector3,pos:Vector3,color:Color) -> MeshInstance3D:
 	var material:=StandardMaterial3D.new()
 	material.albedo_color=color
 	mesh.material_override=material
-	add_child(mesh)
+	parent.add_child(mesh)
 	return mesh
 
 func load_world():
 	var world := preload("res://popielny_trakt.tscn").instantiate()
 	world.get_node("Wedrowiec").free()
 	add_child(world)
+	var bell: Vector3 = world.get_node("ZabudowaniaTraktu/Dzwon").global_position
+	bell_site = Vector2(bell.x,bell.z)
+	var hearth: Vector3 = world.get_node("ZabudowaniaTraktu/PaleniskoOsady").global_position
+	hearth_site = Vector2(hearth.x,hearth.z)
 	start_marker = world.get_node("PunktyStartowe/Gracz")
 	training_marker = world.get_node("PunktyStartowe/Trening")
 	if server_only:
@@ -997,17 +1229,21 @@ func build_room():
 	skeleton_frames = frames
 	zombie_frames = creature_frames("zombie")
 	rat_frames = creature_frames("rat")
+	training_ground = Node3D.new()
+	training_ground.hide()
+	add_child(training_ground)
 	for i in STATIONS.size():
 		var pos: Vector2 = STATIONS[i]
 		var base := Vector3(pos.x,0.42,pos.y)
-		box(Vector3(0.85,0.84,0.85),base,Color("#605555"))
-		box(Vector3(0.56,0.12,0.56),base+Vector3.UP*0.47,Color("#68a674") if i else Color("#bc8856"))
+		box(Vector3(0.85,0.84,0.85),base,Color("#605555"),training_ground)
+		box(Vector3(0.56,0.12,0.56),base+Vector3.UP*0.47,Color("#68a674") if i else Color("#bc8856"),training_ground)
 		var caption := Label3D.new()
 		caption.text = ["[E] Przywołaj szkielet","[E] Przywołaj zombie","[E] Przywołaj szczura"][i]
 		caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		caption.pixel_size = 0.004
+		caption.visibility_range_end = 8
 		caption.position = base + Vector3.UP*0.86
-		add_child(caption)
+		training_ground.add_child(caption)
 	add_waypost(Vector3(2.7,0,9),"Trakt do młyna  ↑")
 	add_waypost(Vector3(-2,0,-50),"Cmentarz  ↖     ↗  Ruina\nKaplica za rozstajami")
 	var counter := Vector3(Economy.SHOP.x,0.5,Economy.SHOP.y)
@@ -1017,20 +1253,22 @@ func build_room():
 	sign.text = "[E] Sklep"
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign.pixel_size = 0.006
+	sign.visibility_range_end = 12
 	sign.position = counter+Vector3.UP*1.1
 	add_child(sign)
 	var chest := Vector3(Economy.CHEST.x,0.34,Economy.CHEST.y)
-	box(Vector3(1.45,0.68,0.82),chest,Color("#70472f"))
-	box(Vector3(1.51,0.18,0.87),chest+Vector3.UP*0.36,Color("#a36f40"))
+	box(Vector3(1.45,0.68,0.82),chest,Color("#70472f"),training_ground)
+	box(Vector3(1.51,0.18,0.87),chest+Vector3.UP*0.36,Color("#a36f40"),training_ground)
 	for x in [-0.48,0.48]:
-		box(Vector3(0.10,0.82,0.89),chest+Vector3(x,0.06,0),Color("#49474a"))
-	box(Vector3(0.17,0.20,0.08),chest+Vector3(0,0.20,0.44),Color("#d4ae60"))
+		box(Vector3(0.10,0.82,0.89),chest+Vector3(x,0.06,0),Color("#49474a"),training_ground)
+	box(Vector3(0.17,0.20,0.08),chest+Vector3(0,0.20,0.44),Color("#d4ae60"),training_ground)
 	var chest_sign := Label3D.new()
-	chest_sign.text = "[E] Skrzynia osady"
+	chest_sign.text = "[E] Skrzynia treningowa"
 	chest_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	chest_sign.pixel_size = 0.005
+	chest_sign.visibility_range_end = 12
 	chest_sign.position = chest+Vector3.UP*1.1
-	add_child(chest_sign)
+	training_ground.add_child(chest_sign)
 
 func add_waypost(base: Vector3, directions: String):
 	box(Vector3(0.13,1.9,0.13),base+Vector3.UP*0.95,Color("#594334"))
@@ -1046,7 +1284,8 @@ func sync_enemies(encounters: Array):
 	for i in encounters.size():
 		var entry: Dictionary = encounters[i]
 		var is_rat: bool = entry.kind == "rat"
-		var height := 0.56 if is_rat else SKELETON_HEIGHT
+		var boss: bool = entry.kind == "warden"
+		var height := 0.56 if is_rat else SKELETON_HEIGHT * (1.38 if boss else 1.0)
 		var pos := Vector3(entry.p.x,height,entry.p.y)
 		var foe: AnimatedSprite3D = enemy_nodes.get(i)
 		if not foe:
@@ -1055,21 +1294,33 @@ func sync_enemies(encounters: Array):
 			add_child(foe)
 			foe.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 			foe.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			add_range_ring(foe,NOTICE_RADIUS,Color("#e3aa5b"))
-			add_range_ring(foe,CHASE_RADIUS,Color("#69b9dd"))
+			add_range_ring(foe,NOTICE_RADIUS,Color("#e3aa5b88")).name = "Wykrycie"
+			add_range_ring(foe,CHASE_RADIUS,Color("#69b9dd77")).name = "Poscig"
 			make_plate(foe,Color("#cf514a"))
 		if foe.get_meta("species","") != entry.kind:
 			foe.set_meta("species",entry.kind)
 			foe.sprite_frames = rat_frames if is_rat else zombie_frames if entry.kind == "zombie" else skeleton_frames
-			foe.pixel_size = 0.035 if is_rat else 0.084
-			foe.set_meta("plate_offset",0.16 if is_rat else 1.65)
+			foe.pixel_size = 0.035 if is_rat else 0.084 * (1.38 if boss else 1.0)
+			foe.set_meta("plate_offset",0.16 if is_rat else 1.65 * (1.38 if boss else 1.0))
 			for ring in foe.get_children(): ring.position.y = 0.035-height
+			foe.get_meta("plate").actor_name = Enemy.NAMES[entry.kind]
+			if boss:
+				var warning := add_range_ring(foe,float(Enemy.REACH.warden),Color("#ff8144"))
+				warning.name = "Uderzenie"
+				warning.position.y = 0.06-height
 			foe.position = pos
 		if not foe.visible: foe.position = pos
 		destinations[foe] = pos
 		foe.visible = entry.hp > 0
-		if foe.animation != StringName(entry.motion) or not foe.is_playing(): foe.play(entry.motion)
-		foe.modulate = Color("#ff7355") if entry.motion == "hurt" else Color.WHITE
+		var windup: bool = entry.motion == "windup"
+		var animation: StringName = "idle" if windup else entry.motion
+		if foe.animation != animation or not foe.is_playing(): foe.play(animation)
+		foe.modulate = Color("#ebbc80") if boss else Color.WHITE
+		if windup: foe.modulate = Color("#ffad55")
+		elif entry.motion == "hurt": foe.modulate = Color("#ff7355")
+		foe.get_node("Wykrycie").visible = show_ranges
+		foe.get_node("Poscig").visible = show_ranges
+		if boss: foe.get_node("Uderzenie").visible = windup
 		foe.get_meta("plate").update_health(entry.hp,Enemy.HEALTH[entry.kind])
 
 func creature_frames(kind: String) -> SpriteFrames:
@@ -1090,7 +1341,7 @@ func creature_frames(kind: String) -> SpriteFrames:
 			result.add_frame(anim,cell)
 	return result
 
-func add_range_ring(foe: Node3D, radius: float, color: Color):
+func add_range_ring(foe: Node3D, radius: float, color: Color) -> MeshInstance3D:
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = radius - 0.035
@@ -1101,10 +1352,13 @@ func add_range_ring(foe: Node3D, radius: float, color: Color):
 	var paint := StandardMaterial3D.new()
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.albedo_color = color
+	if color.a < 1.0: paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ring.material_override = paint
+	ring.visibility_range_end = 24.0
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.position.y = 0.035 - SKELETON_HEIGHT
 	foe.add_child(ring)
+	return ring
 
 func make_plate(actor:Node3D, tint:Color):
 	var plate := preload("res://health_plate.gd").new()

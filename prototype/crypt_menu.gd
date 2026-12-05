@@ -8,10 +8,16 @@ var inventory_text: Label
 signal logout_requested
 signal resume_requested
 signal preferences_changed
-signal create_requested(character_name: String, model: int)
+signal create_requested(character_name: String, model: int, oath: String)
 signal enter_requested(character_id: String)
+const Gear := preload("res://gear.gd")
+const Journey := preload("res://journey.gd")
 const People := preload("res://people.gd")
 const CryptTheme := preload("res://crypt_theme.gd")
+const Chart := preload("res://trakt_chart.gd")
+var chart: Chart
+var map_open := false
+var map_world: Node3D
 var selected_id := ""
 var creating := false
 var stats_open := false
@@ -23,7 +29,10 @@ var prefs := ConfigFile.new()
 var page := VBoxContainer.new()
 var lobby := VBoxContainer.new()
 var heading := Label.new()
+var backdrop := preload("res://login_backdrop.gd").new()
+var placement := HBoxContainer.new()
 var in_session := false
+var training := false
 var settings_open := false
 const PATH := "user://settings.cfg"
 
@@ -32,38 +41,58 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	theme = CryptTheme.new()
 	color = Color("#120f16df")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var backdrop := preload("res://login_backdrop.gd").new()
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	lobby.visibility_changed.connect(func(): backdrop.visible = lobby.visible)
-	var center := CenterContainer.new()
-	add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var frame := MarginContainer.new()
+	add_child(frame)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.add_theme_constant_override("margin_left",32)
+	frame.add_theme_constant_override("margin_right",32)
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	frame.add_child(column)
+	column.add_child(placement)
 	var card := PanelContainer.new()
-	center.add_child(card)
+	placement.add_child(card)
 	var stack := VBoxContainer.new()
 	card.add_child(stack)
-	stack.custom_minimum_size.x = 400
+	stack.custom_minimum_size.x = 338
 	stack.add_theme_constant_override("separation", 8)
 	stack.add_child(heading)
-	heading.add_theme_font_size_override("font_size", 29)
+	heading.add_theme_font_size_override("font_size", 34)
+	heading.add_theme_font_override("font",CryptTheme.heading_font())
 	heading.modulate = CryptTheme.GOLD
 	stack.add_child(HSeparator.new())
 	stack.add_child(lobby)
-	caption(lobby,"Serwer")
-	lobby.add_child(address)
+	var chapter := Label.new()
+	chapter.text = "WYPRAWA   /   MILCZĄCY DZWON"
+	chapter.add_theme_font_size_override("font_size",13)
+	chapter.modulate = CryptTheme.GOLD
+	lobby.add_child(chapter)
+	caption(lobby,"Za młynem milczy dzwonnica.\nZ osady prowadzą do niej dwie drogi.")
+	var play := action(lobby,"Zaloguj się","play",join)
+	play.custom_minimum_size.y = 42
+	play.add_theme_stylebox_override("normal",CryptTheme.surface(Color("#573027"),CryptTheme.GOLD,14))
+	var connection := VBoxContainer.new()
+	var options := action(lobby,"Serwer i klucz konta","settings",func(): connection.visible = not connection.visible)
+	options.tooltip_text = "Adres serwera, przeniesienie konta na inne urządzenie"
+	lobby.add_child(connection)
+	caption(connection,"Adres serwera")
+	connection.add_child(address)
 	address.text = prefs.get_value("game", "address", "ws://localhost:9080")
 	address.placeholder_text = "Adres wspólnego serwera"
-	caption(lobby,"Klucz konta")
-	lobby.add_child(account)
+	caption(connection,"Klucz konta")
+	connection.add_child(account)
 	account.secret = true
 	account.max_length = 48
 	account.placeholder_text = "Klucz konta"
 	var reveal := CheckButton.new()
 	reveal.text = "Pokaż klucz konta"
 	reveal.toggled.connect(func(on): account.secret = not on)
-	lobby.add_child(reveal)
-	action(lobby, "Zaloguj się", "join", join)
+	connection.add_child(reveal)
+	var practice := action(connection,"Trening lokalny","play",join.bind(true))
+	practice.tooltip_text = "Osobny zapis postaci ze skrzynią wyposażenia i przywoływaniem potworów."
+	connection.hide()
 	stack.add_child(page)
 	feedback = status
 	stack.add_child(status)
@@ -80,6 +109,8 @@ func action(parent: Control, caption: String, icon_name: String, callback: Calla
 	return button
 
 func clear_page():
+	map_open = false
+	chart = null
 	for item in page.get_children():
 		page.remove_child(item)
 		item.queue_free()
@@ -93,6 +124,8 @@ func show_loading(message: String):
 	show()
 
 func home():
+	backdrop.visible = not in_session
+	placement.alignment = BoxContainer.ALIGNMENT_CENTER if in_session else BoxContainer.ALIGNMENT_BEGIN
 	page.show()
 	color = Color("#120f16df")
 	creating = false
@@ -104,11 +137,12 @@ func home():
 	lobby.visible = not in_session and not signed_in
 	if in_session:
 		action(page, "Wróć do gry", "play", func(): resume_requested.emit())
+		action(page,"Mapa i dziennik  [M]","join",open_map)
 		action(page, "Ekwipunek", "settings", inventory)
 		action(page, "Statystyki i rozwój", "settings", inventory.bind(false,true))
 		action(page, "Zmień postać", "back", func(): switch_requested.emit())
 	elif signed_in:
-		heading.text = "Twoje postacie"
+		heading.text = "Postacie treningowe" if training else "Twoje postacie"
 		if roster.is_empty():
 			caption(page,"Nie masz jeszcze postaci na tym koncie.")
 			action(page, "Stwórz pierwszą postać", "join", creator)
@@ -145,7 +179,10 @@ func character_selection():
 		list.add_child(button)
 		button.pressed.connect(func():
 			selected_id = entry.id
-			summary.text = "%s   ·   %d/%d HP   ·   %d złota" % [entry.name,entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0)]
+			var oath: String = entry.get("oath","spring")
+			summary.text = "%s   ·   %s\nPrzysięga: %s   ·   %d/%d HP   ·   %d złota\n%s" % [
+				entry.name,Journey.progress(entry.get("xp",0)),Journey.OATHS[oath][0],
+				entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0),Journey.QUEST[entry.get("chapel",0)]]
 			portrait.call(People.index(entry))
 			enter.tooltip_text = "Wejdź jako %s" % entry.name)
 		if chosen == null or entry.id == selected_id: chosen = button
@@ -179,7 +216,16 @@ func creator():
 	var update := func(_i): show_model.call(index_for.call())
 	for picker in [body,model,variant]: picker.item_selected.connect(update)
 	update.call(0)
-	var submit := action(detail, "Stwórz postać", "play", func(): create_requested.emit(edit.text.strip_edges(),index_for.call()))
+	var oaths := Journey.OATHS.keys()
+	var names := []
+	for oath in oaths: names.append(Journey.OATHS[oath][0])
+	var pledge := choice(detail,"Przysięga",names)
+	var effect := Label.new()
+	effect.text = Journey.OATHS[oaths[0]][1]
+	detail.add_child(effect)
+	pledge.item_selected.connect(func(i): effect.text = Journey.OATHS[oaths[i]][1])
+	var submit := action(detail,"Stwórz postać","play",func():
+		create_requested.emit(edit.text.strip_edges(),index_for.call(),oaths[pledge.selected]))
 	submit.disabled = true
 	edit.text_changed.connect(func(value): submit.disabled = value.strip_edges().length() < 2)
 	action(detail, "Wróć do listy", "back", home)
@@ -199,11 +245,30 @@ func preview(parent: Control = page, width := 280) -> Callable:
 	parent.add_child(display)
 	var view := SubViewport.new()
 	view.own_world_3d = true
+	var studio := Environment.new()
+	studio.background_mode = Environment.BG_COLOR
+	studio.background_color = Color("#282124")
+	studio.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	studio.ambient_light_color = Color("#ab9890")
+	studio.ambient_light_energy = 0.55
 	display.add_child(view)
 	var camera := Camera3D.new()
 	view.add_child(camera)
 	camera.position = Vector3(0,0.86,3.8)
 	camera.fov = 29
+	camera.environment = studio
+	var dais := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.63
+	disc.bottom_radius = 0.71
+	disc.height = 0.12
+	disc.radial_segments = 12
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color("#7d6249")
+	disc.material = bronze
+	dais.mesh = disc
+	dais.position.y = -0.07
+	view.add_child(dais)
 	var light := DirectionalLight3D.new()
 	view.add_child(light)
 	light.rotation_degrees = Vector3(-30,25,0)
@@ -225,6 +290,9 @@ func preview(parent: Control = page, width := 280) -> Callable:
 
 const Economy := preload("res://economy.gd")
 var offers := {}
+var sale_list: VBoxContainer
+var sale_items := {}
+var selling := false
 var shop_open := false
 var chest_open := false
 const Bag := preload("res://backpack.gd")
@@ -248,7 +316,9 @@ func caption(parent: Control, value: String):
 	parent.add_child(label)
 
 
-func inventory(shop := false, stats := false, chest := false):
+func inventory(shop := false, stats := false, chest := false, sell := false):
+	selling = shop and not chest and sell
+	sale_items.clear()
 	chest_open = chest and shop
 	stats_open = stats and not shop
 	stat_values.clear()
@@ -260,37 +330,48 @@ func inventory(shop := false, stats := false, chest := false):
 	inventory_open = true
 	settings_open = false
 	lobby.hide()
-	heading.text = "Skrzynia osady" if chest_open else "Sklep" if shop else "Statystyki i rozwój" if stats_open else "Ekwipunek"
+	heading.text = "Skrzynia treningowa" if chest_open else "Sklep" if shop else "Statystyki i rozwój" if stats_open else "Ekwipunek"
 	character_stats = Label.new()
 	page.add_child(character_stats)
 	page.add_child(HSeparator.new())
 	inventory_text = Label.new()
 	page.add_child(inventory_text)
 	if shop:
+		if not chest_open:
+			var actions := HBoxContainer.new()
+			page.add_child(actions)
+			action(actions,"Kup","join",inventory.bind(true)).disabled = not selling
+			action(actions,"Sprzedaj z plecaka","back",inventory.bind(true,false,false,true)).disabled = selling
 		var goods := GridContainer.new()
 		goods.columns = 2 if chest_open else 3
 		goods.add_theme_constant_override("h_separation",24)
 		goods.add_theme_constant_override("v_separation",6)
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(480,240)
+		scroll.custom_minimum_size = Vector2(480,180)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.follow_focus = true
 		page.add_child(scroll)
+		if selling:
+			sale_list = VBoxContainer.new()
+			scroll.add_child(sale_list)
+			goods.free()
+			action(page,"Wróć do gry","back",func(): resume_requested.emit())
+			return
 		scroll.add_child(goods)
 		caption(goods,"Przedmiot")
 		if not chest_open: caption(goods,"Cena")
 		caption(goods,"Odbiór" if chest_open else "Zakup")
-		for key in Economy.STORE_ITEMS:
+		for key in (Economy.training_items if chest_open else Economy.STORE_ITEMS):
 			var row := HBoxContainer.new()
 			goods.add_child(row)
 			var image := TextureRect.new()
-			image.texture = load("res://art/shop/%s.png" % key)
+			image.texture = Gear.texture(key)
 			image.custom_minimum_size = Vector2(32,32)
 			image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			row.add_child(image)
-			caption(row,Economy.LABELS[key])
+			caption(row,Gear.title(key))
 			row.tooltip_text = Economy.item_tip(key)
 			for child in row.get_children(): child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			if not chest_open: caption(goods,"%d złota" % Economy.PRICES[key])
@@ -353,12 +434,12 @@ func inventory(shop := false, stats := false, chest := false):
 	action(page, "Wróć do gry", "back", func(): resume_requested.emit())
 
 func portrait_accepts(_position: Vector2, data: Variant) -> bool:
-	if not data is Dictionary or not Bag.SLOTS.has(data.get("item","")): return false
-	var slot: String = Bag.SLOTS[data.item]
+	if not data is Dictionary: return false
+	var slot := Gear.slot(data.get("item",""))
 	return cells.has(slot) and cells[slot]._can_drop_data(Vector2.ZERO,data)
 
 func portrait_drop(_position: Vector2, data: Variant):
-	cells[Bag.SLOTS[data.item]]._drop_data(Vector2.ZERO,data)
+	cells[Gear.slot(data.item)]._drop_data(Vector2.ZERO,data)
 
 func add_offer(key: String, container: Control = null):
 	var button := Button.new()
@@ -371,8 +452,13 @@ func add_offer(key: String, container: Control = null):
 
 func update_inventory(p: Dictionary):
 	if not inventory_open: return
-	character_stats.text = "%s     ·     %d złota" % [p.name,p.gold]
+	character_stats.text = "%s   ·   %s   ·   %d złota" % [p.name,Journey.progress(p.xp),p.gold]
 	if shop_open:
+		if selling:
+			inventory_text.text = "Plecak jest pusty." if p.bag.is_empty() else "Wybierz przedmiot z plecaka, aby go sprzedać."
+			if p.bag != sale_items:
+				refresh_sales(p)
+			return
 		inventory_text.text = "Każda postać może odebrać po jednej sztuce." if chest_open else "Mikstury w plecaku: %d" % p.potions
 		for key in offers:
 			var status := Economy.item_status(p,key,chest_open)
@@ -384,7 +470,7 @@ func update_inventory(p: Dictionary):
 		for key in stat_values:
 			var amount: int = 20 if key=="stamina" else p[key]
 			stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]
-		inventory_text.text = "Obrażenia z wyposażeniem    ·    Miecz %d    ·    Kula ognia %d" % [Economy.sword_damage(p),Economy.spell_damage(p)]
+		inventory_text.text = "Przysięga: %s     Miecz %d     Kula ognia %d     Mikstura +%d HP" % [Journey.OATHS[p.oath][0],Economy.sword_damage(p),Economy.spell_damage(p),Economy.potion_heal(p)]
 		return
 	inventory_text.text = "Przeciągnij przedmiot na slot lub do plecaka. Miksturę wypij podwójnym kliknięciem."
 	if last_model != p.model:
@@ -392,7 +478,47 @@ func update_inventory(p: Dictionary):
 		preview_model.call(last_model)
 	for key in cells:
 		var item := Bag.item_at(p,key)
+		cells[key].wearer = p
 		cells[key].show_item(item,p.potions if item=="potion" else 1)
+
+func refresh_sales(p: Dictionary):
+	sale_items = p.bag.duplicate()
+	for row in sale_list.get_children():
+		sale_list.remove_child(row)
+		row.queue_free()
+	for i in Bag.SIZE:
+		var key := Bag.bag_key(i)
+		var item := Bag.item_at(p,key)
+		if item.is_empty(): continue
+		var price := Economy.sell_price(item)
+		var label := "%s    ·    %d złota" % [Gear.title(item),price]
+		if price == 0: label = Gear.title(item) + "   ·   Relikwia osobista"
+		var button := Button.new()
+		button.text = label
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.tooltip_text = Economy.item_tip(item)
+		button.modulate = Gear.COLORS[Gear.tier(item)]
+		button.disabled = price == 0
+		button.pressed.connect(func(): item_requested.emit("sell/%s/%s" % [key,item]))
+		sale_list.add_child(button)
+
+func open_map():
+	clear_page()
+	inventory_open = false
+	settings_open = false
+	map_open = true
+	heading.text = "Mapa i dziennik"
+	chart = Chart.new()
+	page.add_child(chart)
+	chart.setup(map_world)
+	inventory_text = Label.new()
+	page.add_child(inventory_text)
+	action(page,"Wróć do gry  [M]","back",func(): resume_requested.emit())
+
+func update_map(p: Dictionary, angle: float):
+	if not map_open: return
+	chart.locate(p.p,angle,p.chapel)
+	inventory_text.text = "Milczący dzwon   ·   " + Journey.QUEST[p.chapel]
 
 func settings():
 	clear_page()
@@ -404,6 +530,7 @@ func settings():
 	slider("Pole widzenia", "fov", 55, 100, 75, "°")
 	toggle("Pełny ekran", "fullscreen", false)
 	toggle("Pokaż licznik FPS", "fps", true)
+	toggle("Kręgi wykrycia i pościgu potworów", "ranges", true)
 	action(page, "Wstecz", "back", home)
 
 func save_value(key: String, value: Variant):

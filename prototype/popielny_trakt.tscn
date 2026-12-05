@@ -4,8 +4,16 @@
 
 [ext_resource type="Script" path="res://enemy_spawn.gd" id="enemy_spawn"]
 
-[sub_resource type="StandardMaterial3D" id="r0"]
-albedo_color = Color(0.3176470588235294,0.2980392156862745,0.2235294117647059,1)
+[ext_resource type="Shader" path="res://art/trakt/weathered.gdshader" id="weathered"]
+[ext_resource type="Texture2D" path="res://art/trakt/grain.png" id="grain"]
+[ext_resource type="PackedScene" path="res://trakt_landmarks.tscn" id="landmarks"]
+
+[sub_resource type="ShaderMaterial" id="r0"]
+shader = ExtResource("weathered")
+shader_parameter/grain = ExtResource("grain")
+shader_parameter/low_tone = Color(0.2039,0.2196,0.1765,1)
+shader_parameter/high_tone = Color(0.4,0.3765,0.2784,1)
+shader_parameter/pattern = 0
 
 [sub_resource type="BoxMesh" id="r1"]
 material = SubResource("r0")
@@ -14,8 +22,12 @@ size = Vector3(110,1,160)
 [sub_resource type="BoxShape3D" id="r2"]
 size = Vector3(110,1,160)
 
-[sub_resource type="StandardMaterial3D" id="r3"]
-albedo_color = Color(0.5058823529411764,0.4392156862745098,0.3333333333333333,1)
+[sub_resource type="ShaderMaterial" id="r3"]
+shader = ExtResource("weathered")
+shader_parameter/grain = ExtResource("grain")
+shader_parameter/low_tone = Color(0.3333,0.2902,0.2667,1)
+shader_parameter/high_tone = Color(0.6196,0.5569,0.4392,1)
+shader_parameter/pattern = 1
 
 [sub_resource type="BoxMesh" id="r4"]
 material = SubResource("r3")
@@ -25,8 +37,12 @@ size = Vector3(30,0.06,22)
 material = SubResource("r3")
 size = Vector3(28,0.06,21)
 
-[sub_resource type="StandardMaterial3D" id="r6"]
-albedo_color = Color(0.5372549019607843,0.4745098039215686,0.3686274509803922,1)
+[sub_resource type="ShaderMaterial" id="r6"]
+shader = ExtResource("weathered")
+shader_parameter/grain = ExtResource("grain")
+shader_parameter/low_tone = Color(0.4,0.3255,0.2706,1)
+shader_parameter/high_tone = Color(0.6784,0.5922,0.4549,1)
+shader_parameter/pattern = 1
 
 [sub_resource type="BoxMesh" id="r7"]
 material = SubResource("r6")
@@ -56,8 +72,12 @@ size = Vector3(4.8,0.08,37.6197)
 material = SubResource("r6")
 size = Vector3(4.8,0.08,34.121)
 
-[sub_resource type="StandardMaterial3D" id="r14"]
-albedo_color = Color(0.47058823529411764,0.4,0.3254901960784314,1)
+[sub_resource type="ShaderMaterial" id="r14"]
+shader = ExtResource("weathered")
+shader_parameter/grain = ExtResource("grain")
+shader_parameter/low_tone = Color(0.5098,0.4471,0.3725,1)
+shader_parameter/high_tone = Color(0.7333,0.6667,0.5294,1)
+shader_parameter/pattern = 2
 
 [sub_resource type="BoxMesh" id="r15"]
 material = SubResource("r14")
@@ -66,8 +86,12 @@ size = Vector3(6,3,7)
 [sub_resource type="BoxShape3D" id="r16"]
 size = Vector3(6,3,7)
 
-[sub_resource type="StandardMaterial3D" id="r17"]
-albedo_color = Color(0.3176470588235294,0.25098039215686274,0.2784313725490196,1)
+[sub_resource type="ShaderMaterial" id="r17"]
+shader = ExtResource("weathered")
+shader_parameter/grain = ExtResource("grain")
+shader_parameter/low_tone = Color(0.251,0.2275,0.2392,1)
+shader_parameter/high_tone = Color(0.4431,0.3882,0.3765,1)
+shader_parameter/pattern = 3
 
 [sub_resource type="BoxMesh" id="r18"]
 material = SubResource("r17")
@@ -155,8 +179,12 @@ albedo_color = Color(0.3607843137254902,0.27058823529411763,0.20784313725490197,
 material = SubResource("r40")
 size = Vector3(7,1,1)
 
-[sub_resource type="StandardMaterial3D" id="r42"]
-albedo_color = Color(0.4666666666666667,0.4588235294117647,0.5019607843137255,1)
+[sub_resource type="ShaderMaterial" id="r42"]
+shader = ExtResource("weathered")
+shader_parameter/grain = ExtResource("grain")
+shader_parameter/low_tone = Color(0.4,0.4,0.4157,1)
+shader_parameter/high_tone = Color(0.6667,0.6392,0.5922,1)
+shader_parameter/pattern = 4
 
 [sub_resource type="BoxMesh" id="r43"]
 material = SubResource("r42")
@@ -178,12 +206,20 @@ size = Vector3(0.7,5,0.7)
 [sub_resource type="StandardMaterial3D" id="r48"]
 albedo_color = Color(0.21568627450980393,0.27450980392156865,0.24313725490196078,1)
 
-[sub_resource type="BoxMesh" id="r49"]
+[sub_resource type="CylinderMesh" id="r49"]
 material = SubResource("r48")
-size = Vector3(3,5,3)
+radial_segments = 7
+rings = 1
+top_radius = 0.0
+bottom_radius = 2.35
+height = 6.4
 
-[sub_resource type="StandardMaterial3D" id="r50"]
-albedo_color = Color(0.28627450980392155,0.2823529411764706,0.24313725490196078,1)
+[sub_resource type="ShaderMaterial" id="r50"]
+shader = ExtResource("weathered")
+shader_parameter/grain = ExtResource("grain")
+shader_parameter/low_tone = Color(0.2941,0.2863,0.2706,1)
+shader_parameter/high_tone = Color(0.4353,0.4039,0.3569,1)
+shader_parameter/pattern = 4
 
 [sub_resource type="BoxMesh" id="r51"]
 material = SubResource("r50")
@@ -199,19 +235,37 @@ size = Vector3(110,5,1)
 [sub_resource type="BoxShape3D" id="r54"]
 size = Vector3(110,5,1)
 
+[sub_resource type="ProceduralSkyMaterial" id="dusk"]
+sky_top_color = Color(0.17,0.21,0.28,1)
+sky_horizon_color = Color(0.50,0.39,0.37,1)
+sky_curve = 0.28
+ground_horizon_color = Color(0.44,0.39,0.38,1)
+ground_bottom_color = Color(0.23,0.20,0.20,1)
+sun_angle_max = 8.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("dusk")
+
 [sub_resource type="Environment" id="r55"]
-background_mode = 1
+background_mode = 2
+sky = SubResource("sky")
 background_color = Color(0.39,0.36,0.40,1)
 ambient_light_source = 2
-ambient_light_color = Color(0.76,0.72,0.72,1)
+ambient_light_color = Color(0.72,0.71,0.78,1)
+ambient_light_sky_contribution = 0.15
+ambient_light_energy = 0.63
 fog_enabled = true
-fog_density = 0.009
+fog_density = 0.008
+fog_light_color = Color(0.42,0.40,0.43,1)
+fog_sky_affect = 0.13
 
 [sub_resource type="CapsuleShape3D" id="r56"]
 radius = 0.35
 height = 1.8
 
 [node name="PopielnyTrakt" type="Node3D"]
+
+[node name="ZabudowaniaTraktu" parent="." instance=ExtResource("landmarks")]
 
 [node name="Ziemia" type="MeshInstance3D" parent="."]
 mesh = SubResource("r1")
@@ -2293,7 +2347,8 @@ environment = SubResource("r55")
 
 [node name="Slonce" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.9,-0.6,0)
-light_color = Color(1,0.82,0.62,1)
+light_color = Color(0.96,0.78,0.67,1)
+light_energy = 0.62
 shadow_enabled = true
 
 [node name="Wedrowiec" type="CharacterBody3D" parent="."]
@@ -2312,7 +2367,7 @@ position = Vector3(0,0.73,0)
 position = Vector3(0,0.04,20)
 
 [node name="Trening" type="Marker3D" parent="PunktyStartowe"]
-position = Vector3(11,0,-5)
+position = Vector3(-18,0,1)
 
 [node name="Potwory" type="Node3D" parent="PunktyStartowe"]
 
@@ -2336,12 +2391,17 @@ position = Vector3(16,0,-73)
 script = ExtResource("enemy_spawn")
 species = "zombie"
 
-[node name="SzkieletPrzyKaplicy" type="Marker3D" parent="PunktyStartowe/Potwory"]
+[node name="DzwonnikPrzyKaplicy" type="Marker3D" parent="PunktyStartowe/Potwory"]
 position = Vector3(-6,0,-99)
 script = ExtResource("enemy_spawn")
-species = "skeleton"
+species = "warden"
 
 [node name="ZombieZaRozstajami" type="Marker3D" parent="PunktyStartowe/Potwory"]
 position = Vector3(7,0,-61)
 script = ExtResource("enemy_spawn")
 species = "zombie"
+
+[node name="WartownikPrzyNagrobkach" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(-18,0,-80)
+script = ExtResource("enemy_spawn")
+species = "skeleton"
