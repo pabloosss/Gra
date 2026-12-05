@@ -1,0 +1,252 @@
+extends Control
+
+const CryptTheme := preload("res://crypt_theme.gd")
+const Vitals := preload("res://vitals.gd")
+const Quill := preload("res://art/ui/gothic/24px/24px_inkwell_and_quill.png")
+const Scrollwork := preload("res://art/ui/gothic/frames and bars/light_boundary_large.png")
+const ITEMS := [
+	preload("res://art/sword_icon.png"),
+	preload("res://art/fire_icon.png"),
+	preload("res://art/shop/potion.png")
+]
+const MUTED := Color("#c2b9a7")
+const PANEL_COLOR := Color("#19171bf0")
+const EDGE := Color("#715c43")
+var location_card := PanelContainer.new()
+var quest_card := PanelContainer.new()
+var objective := Label.new()
+var quest_title := Label.new()
+var area := Label.new()
+var region_status := Label.new()
+var fps := Label.new()
+var online := Label.new()
+var reward_notice := Label.new()
+var prompt := PanelContainer.new()
+var prompt_key := Label.new()
+var prompt_text := Label.new()
+var vitals := Vitals.new()
+var belt := VBoxContainer.new()
+var belt_title := Label.new()
+var slots: Array[PanelContainer] = []
+var quantity := Label.new()
+var supplies := Label.new()
+var chosen_weapon := -1
+var amber_frame: StyleBoxFlat
+var plain_frame: StyleBoxFlat
+var panel_font := CryptTheme.heading_font()
+
+func _ready():
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	build_location()
+	build_quest()
+	build_prompt()
+	build_belt()
+	add_child(vitals)
+	add_child(reward_notice)
+	label(reward_notice,14,CryptTheme.GOLD)
+	reward_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reward_notice.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	reward_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reward_notice.add_theme_constant_override("outline_size",5)
+	resized.connect(place_panels)
+	place_panels()
+	hide()
+
+func label(node: Label, pixels: int, color: Color):
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.add_theme_font_size_override("font_size",pixels)
+	node.add_theme_color_override("font_color",color)
+
+func card(node: PanelContainer, pad := 11):
+	add_child(node)
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var skin := CryptTheme.surface(PANEL_COLOR,EDGE,pad)
+	skin.set_corner_radius_all(1)
+	skin.shadow_color = Color("#07050968")
+	skin.shadow_size = 2
+	node.add_theme_stylebox_override("panel",skin)
+
+func keycap(node: Label, key: String):
+	label(node,12,CryptTheme.GOLD)
+	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	node.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	node.custom_minimum_size = Vector2(22,18)
+	node.text = key
+	var frame := CryptTheme.surface(Color("#343032"),Color("#8e765a"),0)
+	node.add_theme_stylebox_override("normal",frame)
+
+func icon(parent: Control, texture: Texture2D, pixels: int) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = texture
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.custom_minimum_size = Vector2.ONE*pixels
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(rect)
+	return rect
+
+func build_location():
+	card(location_card)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation",1)
+	location_card.add_child(stack)
+	var name_row := HBoxContainer.new()
+	stack.add_child(name_row)
+	label(area,18,CryptTheme.PAPER)
+	area.add_theme_font_override("font",panel_font)
+	area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	area.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_row.add_child(area)
+	var map_key := Label.new()
+	keycap(map_key,"M")
+	name_row.add_child(map_key)
+	label(region_status,12,CryptTheme.GOLD)
+	stack.add_child(region_status)
+	var telemetry := HBoxContainer.new()
+	telemetry.add_theme_constant_override("separation",10)
+	stack.add_child(telemetry)
+	label(online,11,MUTED)
+	telemetry.add_child(online)
+	label(fps,11,MUTED)
+	telemetry.add_child(fps)
+
+func build_quest():
+	card(quest_card,12)
+	quest_card.minimum_size_changed.connect(func(): quest_card.size.y = 0)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation",4)
+	quest_card.add_child(stack)
+	var title_row := HBoxContainer.new()
+	stack.add_child(title_row)
+	icon(title_row,Quill,23)
+	label(quest_title,17,CryptTheme.GOLD)
+	quest_title.add_theme_font_override("font",panel_font)
+	quest_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quest_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_row.add_child(quest_title)
+	var journal_key := Label.new()
+	keycap(journal_key,"J")
+	title_row.add_child(journal_key)
+	var trim := icon(stack,Scrollwork,0)
+	trim.custom_minimum_size.y = 7
+	trim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	trim.modulate = Color("#c8ad83cf")
+	label(objective,14,CryptTheme.PAPER)
+	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(objective)
+
+func build_prompt():
+	card(prompt)
+	prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	prompt.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation",9)
+	prompt.add_child(line)
+	keycap(prompt_key,"E")
+	line.add_child(prompt_key)
+	label(prompt_text,15,CryptTheme.PAPER)
+	line.add_child(prompt_text)
+	prompt.hide()
+
+func build_belt():
+	add_child(belt)
+	belt.add_theme_constant_override("separation",3)
+	label(supplies,13,CryptTheme.GOLD)
+	supplies.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	supplies.add_theme_constant_override("outline_size",4)
+	belt.add_child(supplies)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation",4)
+	belt.add_child(row)
+	plain_frame = CryptTheme.surface(PANEL_COLOR,EDGE,3)
+	amber_frame = CryptTheme.surface(Color("#3a2b26f0"),CryptTheme.GOLD,3)
+	amber_frame.border_width_bottom = 3
+	for i in ITEMS.size():
+		var slot := PanelContainer.new()
+		slot.custom_minimum_size = Vector2(44,40)
+		slot.add_theme_stylebox_override("panel",plain_frame)
+		slots.append(slot)
+		row.add_child(slot)
+		var overlay := Control.new()
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(overlay)
+		var item := icon(overlay,ITEMS[i],25)
+		item.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		item.offset_left = 6
+		item.offset_top = 3
+		item.offset_right = -3
+		item.offset_bottom = -3
+		var shortcut := Label.new()
+		label(shortcut,11,CryptTheme.PAPER)
+		shortcut.add_theme_constant_override("outline_size",3)
+		shortcut.text = ["1","2","Q"][i]
+		overlay.add_child(shortcut)
+		if i == 2:
+			label(quantity,11,CryptTheme.PAPER)
+			quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			quantity.add_theme_constant_override("outline_size",3)
+			overlay.add_child(quantity)
+			quantity.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			quantity.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			quantity.offset_right = -1
+	label(belt_title,12,CryptTheme.PAPER)
+	belt_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	belt_title.add_theme_constant_override("outline_size",4)
+	belt.add_child(belt_title)
+
+func place_panels():
+	var compact := size.x < 660
+	var inset := 8 if compact else 16
+	var quest_width := clampf(size.x*0.32,240,350)
+	if compact: quest_width = minf(size.x-inset*2,310.0)
+	location_card.position = Vector2(inset,inset)
+	location_card.size = Vector2(minf(size.x-inset*2,244.0 if compact else 280.0),0)
+	var quest_y := inset+location_card.size.y+6.0 if compact else float(inset)
+	quest_card.position = Vector2(inset if compact else size.x-inset-quest_width,quest_y)
+	quest_card.size = Vector2(quest_width,0)
+	vitals.size = Vector2(clampf(size.x*0.225,192,265),78)
+	vitals.position = Vector2(inset,size.y-inset-vitals.size.y)
+	belt.size = belt.get_combined_minimum_size()
+	belt.position = Vector2(size.x-inset-belt.size.x,size.y-inset-belt.size.y)
+	align_prompt()
+	reward_notice.position = Vector2(inset,size.y-198)
+	reward_notice.size = Vector2(size.x-inset*2,47)
+
+func align_prompt():
+	prompt.size = prompt.get_combined_minimum_size()
+	prompt.position = Vector2((size.x-prompt.size.x)*0.5,size.y-132)
+
+func refresh(p: Dictionary, region: String, zone: String, title: String, task: String, peers: int, safe: bool):
+	vitals.refresh(p)
+	if area.text != region: area.text = region
+	if region_status.text != zone: region_status.text = zone
+	var player_count := ("Azyl   ·   " if safe else "") + "Online %d" % peers
+	if online.text != player_count: online.text = player_count
+	var resources := "%d złota" % p.gold
+	if supplies.text != resources: supplies.text = resources
+	var item_count := str(p.potions)
+	if quantity.text != item_count: quantity.text = item_count
+	if quest_title.text != title or objective.text != task:
+		quest_title.text = title
+		objective.text = task
+
+func set_action(key: String, action: String):
+	if prompt_text.text == action and prompt_key.text == key: return
+	prompt_key.text = key
+	prompt_text.text = action
+	prompt.visible = not action.is_empty()
+	align_prompt()
+
+func set_weapon(code: int, safe: bool, alive: bool):
+	if chosen_weapon != code and not slots.is_empty():
+		for i in 2:
+			slots[i].add_theme_stylebox_override("panel",amber_frame if i == code else plain_frame)
+		chosen_weapon = code
+	belt.visible = alive
+	var text := "Broń schowana" if safe else ("Miecz" if code == 0 else "Kula ognia")
+	if belt_title.text != text: belt_title.text = text

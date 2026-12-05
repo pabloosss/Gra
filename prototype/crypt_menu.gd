@@ -54,6 +54,7 @@ const PATH := "user://settings.cfg"
 var card := PanelContainer.new()
 var frame := MarginContainer.new()
 var front_columns: BoxContainer
+var session_actions: GridContainer
 var sign_in := VBoxContainer.new()
 var connection := VBoxContainer.new()
 var entry_button: Button
@@ -80,6 +81,10 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	scroll.add_child(column)
 	column.add_child(placement)
 	placement.add_child(card)
+	card.draw.connect(func():
+		if in_session:
+			var end := heading.global_position.y - card.global_position.y + heading.size.y + 2.0
+			CryptTheme.draw_session_header(card,end))
 	var stack := VBoxContainer.new()
 	card.add_child(stack)
 	stack.custom_minimum_size.x = 295
@@ -138,21 +143,25 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	home()
 
 func fit_front():
+	fit_map()
 	var narrow := size.x < 620
 	for side in ["margin_left","margin_right"]:
 		frame.add_theme_constant_override(side,10 if narrow else 34)
 	for side in ["margin_top","margin_bottom"]:
 		frame.add_theme_constant_override(side,8)
+	if is_instance_valid(session_actions): session_actions.columns = 1 if size.x < 480 else 2
 	if is_instance_valid(front_columns):
 		front_columns.vertical = narrow
 		front_columns.add_theme_constant_override("separation",10 if narrow else 20)
 
 func front_card(landing := false):
 	backdrop.visible = not in_session
+	feedback.visible = not in_session
 	placement.alignment = BoxContainer.ALIGNMENT_CENTER if in_session else BoxContainer.ALIGNMENT_BEGIN
-	if in_session: card.remove_theme_stylebox_override("panel")
+	if in_session: card.add_theme_stylebox_override("panel",CryptTheme.session_panel())
 	else: card.add_theme_stylebox_override("panel",CryptTheme.front_panel(landing))
-	heading.add_theme_font_size_override("font_size",46 if landing else 30)
+	heading.add_theme_font_size_override("font_size",46 if landing else 26 if in_session else 30)
+	card.queue_redraw()
 	title_rule.visible = not in_session
 	title_rule.modulate = Color("#bea17e")
 
@@ -170,10 +179,22 @@ func show_connection():
 	feedback.text = ""
 	server_field.grab_focus()
 
+const ACTION_ICONS := {
+	"play":preload("res://art/menu/play.png"),
+	"join":preload("res://art/menu/join.png"),
+	"back":preload("res://art/menu/back.png"),
+	"settings":preload("res://art/menu/settings.png"),
+	"exit":preload("res://art/menu/exit.png"),
+	"map":preload("res://art/ui/gothic/24px/24px_pocketwatch.png"),
+	"journal":preload("res://art/ui/gothic/24px/24px_inkwell_and_quill.png"),
+	"bag":preload("res://art/ui/gothic/24px/24px_satchel.png"),
+	"stats":preload("res://art/ui/gothic/24px/24px_potion.png")
+}
+
 func action(parent: Control, caption: String, icon_name: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.icon = load("res://art/menu/%s.png" % icon_name)
+	button.icon = ACTION_ICONS[icon_name]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(callback)
@@ -212,7 +233,7 @@ func home():
 	connection.hide()
 	sign_in.show()
 	page.show()
-	color = Color("#120f16df")
+	color = Color("#100e1499") if in_session else Color("#120f16df")
 	creating = false
 	stats_open = false
 	inventory_open = false
@@ -221,12 +242,22 @@ func home():
 	heading.text = "Popielny Trakt"
 	lobby.visible = not in_session and not signed_in
 	if in_session:
-		action(page, "Wróć do gry", "play", func(): resume_requested.emit())
-		action(page,"Mapa Traktu  [M]","join",open_map)
-		action(page,"Dziennik zadań  [J]","join",open_journal)
-		action(page, "Ekwipunek", "settings", inventory)
-		action(page, "Statystyki i rozwój", "settings", inventory.bind(false,true))
-		action(page, "Zmień postać", "back", func(): switch_requested.emit())
+		var resume := action(page,"Wróć do gry","play",func(): resume_requested.emit())
+		CryptTheme.primary(resume)
+		focus_when_shown.call_deferred(resume)
+		session_actions = GridContainer.new()
+		session_actions.columns = 1 if size.x < 480 else 2
+		session_actions.add_theme_constant_override("h_separation",6)
+		session_actions.add_theme_constant_override("v_separation",6)
+		page.add_child(session_actions)
+		action(session_actions,"Mapa Traktu  [M]","map",open_map)
+		action(session_actions,"Dziennik zadań  [J]","journal",open_journal)
+		action(session_actions,"Ekwipunek  [I]","bag",inventory)
+		action(session_actions,"Statystyki i rozwój  [C]","stats",inventory.bind(false,true))
+		for control: Button in session_actions.get_children():
+			control.custom_minimum_size.y = 42
+		page.add_child(HSeparator.new())
+		action(page,"Zmień postać","back",func(): switch_requested.emit())
 	elif signed_in:
 		heading.text = "Postacie treningowe" if training else "Twoje postacie"
 		if roster.is_empty():
@@ -239,8 +270,9 @@ func home():
 	action(footer, "Ustawienia", "settings", settings)
 	if signed_in: action(footer,"Wyloguj","back",func(): logout_requested.emit())
 	action(footer,"Wyjdź z gry","exit",func(): get_tree().quit())
-	if not signed_in and not in_session:
+	if in_session or not signed_in:
 		for button in footer.get_children(): button.flat = true
+	if not signed_in and not in_session:
 		focus_when_shown.call_deferred(entry_button)
 
 func character_selection():
@@ -636,15 +668,15 @@ func open_map():
 	inventory_open = false
 	settings_open = false
 	map_open = true
-	heading.text = "Mapa i dziennik"
+	heading.text = "Mapa Traktu"
 	chart = Chart.new()
 	page.add_child(chart)
 	chart.setup(map_world)
 	inventory_text = Label.new()
-	inventory_text.custom_minimum_size.x = 510
 	inventory_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inventory_text.add_theme_color_override("font_color",CryptTheme.PAPER)
 	page.add_child(inventory_text)
-	var buttons := HBoxContainer.new()
+	var buttons := HFlowContainer.new()
 	page.add_child(buttons)
 	var plan := Button.new()
 	plan.toggle_mode = true
@@ -652,24 +684,31 @@ func open_map():
 	buttons.add_child(plan)
 	plan.toggled.connect(func(on):
 		chart.town_plan = on
-		heading.text = "Osada pod Dzwonnicą" if on else "Mapa i dziennik"
-		chart.queue_redraw())
-	action(buttons,"Zadania  [J]","join",open_journal)
+		heading.text = "Plan osady" if on else "Mapa Traktu")
+	action(buttons,"Dziennik  [J]","join",open_journal)
 	action(buttons,"Wróć do gry  [M]","back",func(): resume_requested.emit())
+	fit_map()
+	refresh_map_quest()
+
+func fit_map():
+	if not map_open or not is_instance_valid(chart): return
+	chart.custom_minimum_size = Vector2(clampf(size.x - (68 if size.x < 620 else 142),240,620),clampf(size.y-174,200,300))
+
+func refresh_map_quest():
+	if not map_open or not is_instance_valid(chart): return
+	var target_path := QuestGuide.target_path(tracked_npc,quest_states,story_stage,expedition)
+	chart.target = null if target_path.is_empty() else map_world.get_node_or_null(target_path)
+	var data := quest_entry(tracked_npc)
+	if data.is_empty(): return
+	var index: int = data.index
+	var instruction: String = data.steps[index] if index < data.steps.size() else data.hint
+	if data.status == "offered" and Quests.JOBS.has(tracked_npc): instruction = Quests.JOBS[tracked_npc].meet
+	inventory_text.text = "%s  ·  %s" % [data.title,instruction]
 
 func update_map(p: Dictionary, angle: float):
 	if not map_open: return
 	chart.locate(p.p,angle,p.chapel)
-	if tracked_npc == Expedition.TRACK:
-		chart.target = map_world.get_node("Rynek/Strazniczka" if expedition.state == "ready" else "Jaskinia/Wejscie")
-		inventory_text.text = Expedition.objective(expedition,cave_size,story_stage)
-	elif tracked_npc.is_empty():
-		chart.target = null
-		inventory_text.text = "Milczący dzwon   ·   " + Journey.QUEST[p.chapel]
-	else:
-		var step := Quests.progress(quest_states,tracked_npc)
-		chart.target = map_world.get_node(Quests.target_path(tracked_npc,step))
-		inventory_text.text = Quests.JOBS[tracked_npc].title + "   ·   " + Quests.objective(tracked_npc,step)
+	if not chart.town_plan: heading.text = "Plan wyrobiska" if Chart.Cave.inside(p.p) else "Mapa Traktu"
 
 func settings():
 	front_card()
@@ -712,150 +751,149 @@ func toggle(caption: String, key: String, initial: bool):
 	page.add_child(box)
 	box.toggled.connect(func(value): save_value(key, value))
 
+const QuestGuide := preload("res://quest_guide.gd")
+const QuestFolio := preload("res://quest_folio.gd")
+var journal_selection := ""
+
 func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {}, total := 0):
 	if contract.is_empty(): contract = Expedition.restore({})
 	if owner == journal_owner and states == quest_states and chapel == story_stage and contract == expedition and total == cave_size: return
-	if owner == journal_owner and expedition.state == "idle" and contract.state == "active": select_track(Expedition.TRACK)
-	expedition = contract.duplicate(true)
-	cave_size = total
 	if owner != journal_owner:
 		journal_owner = owner
 		tracked_npc = prefs.get_value("journal",owner,"")
+		if tracked_npc != Expedition.TRACK and not tracked_npc.is_empty() and not Quests.JOBS.has(tracked_npc):
+			tracked_npc = ""
+		journal_selection = tracked_npc
 	else:
+		if expedition.state == "idle" and contract.state == "active": select_track(Expedition.TRACK)
 		for npc in states:
 			if not quest_states.has(npc): select_track(npc)
-	if tracked_npc == Expedition.TRACK:
-		if expedition.state == "idle": select_track("")
-	elif not tracked_npc.is_empty() and (not states.has(tracked_npc) or states[tracked_npc] > Quests.goal(tracked_npc)):
+		if tracked_npc == Expedition.TRACK and expedition.state == "ready" and contract.state == "idle":
+			select_track("")
+	if Quests.JOBS.has(tracked_npc) and Quests.progress(states,tracked_npc) > Quests.goal(tracked_npc):
 		select_track("")
 	quest_states = states.duplicate()
 	story_stage = chapel
+	expedition = contract.duplicate(true)
+	cave_size = total
+	refresh_map_quest()
 	if cave_dialogue and not dialog_npc.is_empty(): open_expedition()
 	elif not dialog_npc.is_empty(): open_dialogue(dialog_npc)
 	elif journal_open: open_journal()
 
 func select_track(npc: String):
 	tracked_npc = npc
-	prefs.set_value("journal",journal_owner,npc)
-	prefs.save(PATH)
+	refresh_map_quest()
+	journal_selection = npc
+	if not journal_owner.is_empty():
+		prefs.set_value("journal",journal_owner,npc)
+		prefs.save(PATH)
 
-func track_button(entries: Control, npc: String):
-	var button := action(entries,"Śledzone" if tracked_npc == npc else "Śledź na mapie","join",func():
-		select_track(npc)
-		open_journal())
-	button.disabled = tracked_npc == npc
+func quest_entry(id: String) -> Dictionary:
+	return QuestGuide.entry(id,quest_states,story_stage,expedition,cave_size)
 
-func quest_line(parent: Control, text: String, width: int, tint := Color.WHITE):
-	var line := Label.new()
-	line.text = text
-	line.custom_minimum_size.x = width
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.modulate = tint
-	parent.add_child(line)
-
-func open_dialogue(npc: String):
+func dialogue_sheet(npc: String, data: Dictionary, words: String) -> HFlowContainer:
 	clear_page()
 	inventory_open = false
 	dialog_npc = npc
+	heading.text = Quests.JOBS[npc].name
+	var book := QuestFolio.new()
+	page.add_child(book)
+	book.dialogue(npc,data,words)
+	var buttons := HFlowContainer.new()
+	buttons.add_theme_constant_override("h_separation",6)
+	buttons.add_theme_constant_override("v_separation",5)
+	page.add_child(buttons)
+	focus_dialogue.call_deferred(buttons)
+	return buttons
+
+func focus_dialogue(buttons: HFlowContainer):
+	if not is_instance_valid(buttons) or not buttons.is_visible_in_tree() or buttons.get_child_count() == 0: return
+	var first := buttons.get_child(0) as Button
+	first.grab_focus()
+	# The outer menu follows focus. Keep the start of the letter visible on a short screen.
+	var scroll := frame.get_child(0) as ScrollContainer
+	if scroll: scroll.set_deferred("scroll_vertical",0)
+
+func open_dialogue(npc: String):
 	var job: Dictionary = Quests.JOBS[npc]
-	var stage := Quests.progress(quest_states,npc)
-	var target := Quests.goal(npc)
-	heading.text = job.name
-	var conversation := HBoxContainer.new()
-	conversation.add_theme_constant_override("separation",18)
-	page.add_child(conversation)
-	var portrait := preview(conversation,142)
-	portrait.call(preload("res://town.gd").FOLK[npc])
-	var speech := VBoxContainer.new()
-	speech.add_theme_constant_override("separation",7)
-	conversation.add_child(speech)
-	quest_line(speech,job.title,385,CryptTheme.GOLD)
-	var words: String = job.offer
-	if stage == target: words = job.ready
-	elif stage > target: words = job.thanks
-	elif stage >= 0: words = job.reminder
-	quest_line(speech,words,385)
-	if stage >= 0 and stage < target: quest_line(speech,Quests.objective(npc,stage),385,CryptTheme.GOLD)
-	if stage <= target: caption(page,"Nagroda · " + Quests.reward_text(npc))
-	if stage < 0: action(page,"Przyjmij zadanie","join",func(): item_requested.emit("quest/accept/" + npc))
-	elif stage == target: action(page,"Oddaj zadanie i odbierz nagrodę","join",func(): item_requested.emit("quest/claim/" + npc))
+	var data := quest_entry(npc)
+	var lines := {"offered":"offer","active":"reminder","ready":"ready","done":"thanks"}
+	# Standing beside the giver, show the way out instead of directions back to them.
+	if data.status == "offered": data.hint = job.hints[0]
+	elif data.status == "ready": data.hint = ""
+	var buttons := dialogue_sheet(npc,data,job[lines[data.status]])
+	match data.status:
+		"offered":
+			CryptTheme.primary(action(buttons,"Przyjmij zadanie","join",func(): item_requested.emit("quest/accept/" + npc)))
+		"ready":
+			CryptTheme.primary(action(buttons,"Oddaj zadanie i odbierz nagrodę","join",func(): item_requested.emit("quest/claim/" + npc)))
+		"active":
+			action(buttons,"Pokaż cel na mapie","map",map_for_quest.bind(npc))
 	match npc:
-		"Kupiec": action(page,"Pokaż towary","play",inventory.bind(true))
-		"Zielarka": action(page,"Poproś o leczenie","play",func():
+		"Kupiec": action(buttons,"Pokaż towary","play",inventory.bind(true))
+		"Zielarka": action(buttons,"Poproś o leczenie","play",func():
 			heal_requested.emit()
 			resume_requested.emit())
 		"Strazniczka":
-			var topics := HBoxContainer.new()
-			page.add_child(topics)
 			var topic := "Jaskinia pod Traktem"
 			if expedition.state == "ready": topic += " · odbierz zapłatę"
-			action(topics,topic,"join",open_expedition)
-			action(topics,"Zapytaj o dzwonnicę","play",func():
-				clear_page()
-				heading.text = "Warta przy bramie"
-				quest_line(page,preload("res://town.gd").BRIEFING[story_stage],420)
-				action(page,"Pokaż trasę","join",open_map)
-				action(page,"Wróć do rozmowy","back",open_dialogue.bind(npc)))
-	action(page,"Zakończ rozmowę","back",func(): resume_requested.emit())
+			action(buttons,topic,"join",open_expedition)
+			action(buttons,"Zapytaj o dzwonnicę","play",open_briefing)
+	action(buttons,"Zakończ rozmowę","back",func(): resume_requested.emit())
+
+func map_for_quest(id: String):
+	select_track(id)
+	open_map()
+
+func open_briefing():
+	var buttons := dialogue_sheet("Strazniczka",quest_entry(""),preload("res://town.gd").BRIEFING[story_stage])
+	if story_stage < 2: action(buttons,"Pokaż trasę","map",map_for_quest.bind(""))
+	action(buttons,"Inne sprawy","back",open_dialogue.bind("Strazniczka"))
+	action(buttons,"Zakończ rozmowę","back",func(): resume_requested.emit())
 
 func open_expedition():
-	clear_page()
-	inventory_open = false
-	cave_dialogue = true
-	dialog_npc = "Strazniczka"
-	heading.text = "Warta przy bramie"
 	var depth := Expedition.depth(expedition)
-	var title := Expedition.TITLE if depth == 0 else "Próba głębi %d" % depth
-	quest_line(page,title,420,CryptTheme.GOLD)
-	var words := "Spod rozstajów słychać kroki. Zejdź do starego wyrobiska i obejdź każdą komorę. Wróć do mnie, kiedy ucichnie ostatnie echo."
-	if depth > 0: words = "W kopalni poruszyło się kolejne gniazdo. Na tej głębi potwory są wytrzymalsze i uderzają mocniej. Rynek zapłaci za oczyszczenie komór."
-	if depth >= 3: words = "W ostatniej komorze czeka Nadzorca Żyły. Gdy zacznie zamach, wyjdź poza ognisty krąg. Jego cios dosięgnie każdego, kto w nim zostanie."
-	if expedition.state == "ready": words = "Pierwszy wóz już zjechał po rudę. Górnicy prosili, żebym ci podziękowała. Oto umówiona zapłata."
-	quest_line(page,words,420)
-	quest_line(page,Expedition.objective(expedition,cave_size,story_stage),420)
-	caption(page,"Zapłata · " + Expedition.terms(expedition))
-	if not expedition.prize.is_empty(): quest_line(page,Gear.title(expedition.prize),420,Gear.COLORS[2])
+	var data := quest_entry(Expedition.TRACK)
+	var words := "Spod rozstajów słychać kroki. Górnicy zostawili w środku narzędzia. Chcą wrócić, ale żaden nie wejdzie tam pierwszy."
+	if depth > 0: words = "Górnicy znaleźli kolejne gniazdo. Na tej głębi nawet stary popielnik potrafi przeżyć kilka dobrych cięć."
+	if depth >= 3: words = "Przy błękitnej żyle czeka Nadzorca. Kiedy wokół niego zapłonie krąg, uskocz. Jego cios sięga każdego, kto zostanie w środku."
+	if data.status == "locked": words = "Z głębszych chodników niczego tu nie usłyszymy. Najpierw niech znowu odezwie się dzwon kaplicy."
+	if data.status == "ready": words = "Pierwszy wóz już zjechał po rudę. Górnicy prosili, żebym ci podziękowała. Oto umówiona zapłata."
+	if data.status == "offered":
+		var count := "całą załogę" if cave_size <= 0 else "wszystkich przeciwników (%d)" % cave_size
+		data.hint = "Za młynem znajdź skalne wejście z latarnią [E]. Obejdź obie odnogi, pokonaj %s i wróć do Warty." % count
+	elif data.status == "ready":
+		data.hint = "Zostaw wolne miejsce w plecaku na zapłatę w sprzęcie." if not expedition.prize.is_empty() else ""
+	if not expedition.prize.is_empty(): data.reward += " · " + Gear.title(expedition.prize)
+	var buttons := dialogue_sheet("Strazniczka",data,words)
+	cave_dialogue = true
 	var revision := str(expedition.clears)
-	if expedition.state == "idle" and (depth == 0 or story_stage == 2):
-		action(page,"Przyjmij wyprawę","join",func(): item_requested.emit("cave/accept/"+revision))
-	elif expedition.state == "ready":
-		action(page,"Odbierz zapłatę","join",func(): item_requested.emit("cave/claim/"+revision))
-	var footer := HBoxContainer.new()
-	page.add_child(footer)
-	action(footer,"Inne sprawy","back",open_dialogue.bind("Strazniczka"))
-	action(footer,"Zakończ rozmowę","back",func(): resume_requested.emit())
+	match data.status:
+		"offered": CryptTheme.primary(action(buttons,"Przyjmij wyprawę","join",func(): item_requested.emit("cave/accept/"+revision)))
+		"ready": CryptTheme.primary(action(buttons,"Odbierz zapłatę","join",func(): item_requested.emit("cave/claim/"+revision)))
+		"active": action(buttons,"Pokaż cel na mapie","map",map_for_quest.bind(Expedition.TRACK))
+	action(buttons,"Inne sprawy","back",open_dialogue.bind("Strazniczka"))
+	action(buttons,"Zakończ rozmowę","back",func(): resume_requested.emit())
 
 func open_journal():
 	clear_page()
 	inventory_open = false
 	journal_open = true
 	heading.text = "Dziennik zadań"
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(504,237)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	page.add_child(scroll)
-	var entries := VBoxContainer.new()
-	entries.add_theme_constant_override("separation",7)
-	scroll.add_child(entries)
-	quest_line(entries,"Milczący dzwon · główna wyprawa",470,CryptTheme.GOLD)
-	quest_line(entries,Journey.QUEST[story_stage],470)
-	if (not quest_states.is_empty() or expedition.state != "idle") and story_stage < 2: track_button(entries,"")
-	entries.add_child(HSeparator.new())
-	quest_line(entries,Expedition.TITLE + (" · głębia %d" % Expedition.depth(expedition) if expedition.clears else ""),470,CryptTheme.GOLD)
-	quest_line(entries,Expedition.objective(expedition,cave_size,story_stage),470)
-	if expedition.state != "idle": track_button(entries,Expedition.TRACK)
-	if quest_states.is_empty(): quest_line(entries,"Porozmawiaj z mieszkańcami osady, aby poznać ich sprawy.",470)
-	for npc in Quests.JOBS:
-		var stage := Quests.progress(quest_states,npc)
-		if stage < 0: continue
-		var job: Dictionary = Quests.JOBS[npc]
-		entries.add_child(HSeparator.new())
-		quest_line(entries,"%s · %s" % [job.title,job.name],470,CryptTheme.GOLD)
-		quest_line(entries,Quests.objective(npc,stage),470)
-		if stage <= Quests.goal(npc): track_button(entries,npc)
-	var actions := HBoxContainer.new()
+	var entries := {}
+	for id in ["","Kupiec","Zielarka","Strazniczka",Expedition.TRACK]:
+		entries[id] = quest_entry(id)
+	var book := QuestFolio.new()
+	page.add_child(book)
+	book.entry_selected.connect(func(id: String): journal_selection = id)
+	book.track_requested.connect(func(id: String):
+		select_track(id)
+		open_journal())
+	book.journal(entries,journal_selection,tracked_npc)
+	var actions := HFlowContainer.new()
 	page.add_child(actions)
-	action(actions,"Mapa Traktu","join",open_map)
+	action(actions,"Mapa Traktu","map",open_map)
 	action(actions,"Wróć do gry  [J]","back",func(): resume_requested.emit())
 
 func open_vault():

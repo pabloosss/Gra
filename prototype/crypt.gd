@@ -15,7 +15,7 @@ const QuestSites := preload("res://quest_relics.gd")
 var quest_sites: QuestSites
 const Journey := preload("res://journey.gd")
 const Bag := preload("res://backpack.gd")
-const Vitals := preload("res://vitals.gd")
+const FieldHUD := preload("res://field_hud.gd")
 const Menu := preload("res://crypt_menu.gd")
 const PORT := 9080
 const TRAINING_PORT := 9081
@@ -59,14 +59,11 @@ enum Weapon { SWORD, FIREBALL }
 var equipped := Weapon.SWORD
 var held_fire: Node3D
 var held_flame: Sprite3D
-var slot_label: Label
-var weapon_icon: TextureRect
 var whoosh: AudioStreamPlayer
 var impact: AudioStreamPlayer
 const NOTICE_RADIUS := 5.0
 const CHASE_RADIUS := NOTICE_RADIUS * 2.0
 const SKELETON_HEIGHT := 0.896 * 1.5
-var vitals: Vitals
 var shown_stamina := 20.0
 var figures := {}
 var shots := {}
@@ -91,7 +88,8 @@ var sessions := {}
 const People := preload("res://people.gd")
 var account: LineEdit
 var status: Label
-var hud: Label
+const TOWN_LABEL_LAYER := 20
+var hud: FieldHUD
 var notice: Label
 var notice_until := 0
 var bell_audio: AudioStreamPlayer3D
@@ -124,17 +122,6 @@ func _ready():
 	add_child(camera)
 	sword = preload("res://held_sword.gd").new()
 	camera.add_child(sword)
-	weapon_icon = TextureRect.new()
-	add_child(weapon_icon)
-	weapon_icon.texture = preload("res://art/sword_icon.png")
-	weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	weapon_icon.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	weapon_icon.offset_left = 20
-	weapon_icon.offset_top = -76
-	weapon_icon.offset_right = 76
-	weapon_icon.offset_bottom = -20
-	weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	weapon_icon.hide()
 	whoosh = AudioStreamPlayer.new()
 	add_child(whoosh)
 	impact = AudioStreamPlayer.new()
@@ -164,49 +151,31 @@ func _ready():
 	sleeve.position = Vector3(0.036,-0.04,0.12)
 	sleeve.rotation_degrees = Vector3(17,21,0)
 	held_fire.hide()
-	slot_label = Label.new()
-	add_child(slot_label)
-	slot_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	slot_label.offset_left = 22
-	slot_label.offset_top = -27
-	slot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot_label.hide()
-	aim = Label.new()
-	add_child(aim)
-	aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	aim.text = "+"
-	aim.hide()
-	fps = Label.new()
-	add_child(fps)
-	fps.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	fps.offset_left = -90
-	fps.offset_top = 12
 	personal_token = read_token()
 	bell_audio = AudioStreamPlayer3D.new()
 	bell_audio.stream = preload("res://art/trakt/bell.ogg")
 	bell_audio.position = Vector3(bell_site.x,3,bell_site.y)
 	bell_audio.unit_size = 12.0
 	add_child(bell_audio)
-	notice = Label.new()
-	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	notice.offset_left = -320
-	notice.offset_right = 320
-	notice.offset_top = -86
-	notice.offset_bottom = -42
-	notice.add_theme_constant_override("outline_size",5)
-	notice.modulate = Color("#ffda99")
-	add_child(notice)
-	hud = Label.new()
+	hud = FieldHUD.new()
 	add_child(hud)
-	hud.add_theme_constant_override("outline_size",4)
-	hud.add_theme_font_size_override("font_size",14)
-	hud.position = Vector2(16,103)
-	vitals = Vitals.new()
-	add_child(vitals)
+	fps = hud.fps
+	notice = hud.reward_notice
+	aim = Label.new()
+	hud.add_child(aim)
+	aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	aim.offset_left = -12
+	aim.offset_right = 12
+	aim.offset_top = -12
+	aim.offset_bottom = 12
+	aim.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aim.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	aim.add_theme_constant_override("outline_size",2)
+	aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aim.text = "+"
+	aim.hide()
 	panel = Menu.new()
+	panel.z_index = 5
 	add_child(panel)
 	address = LineEdit.new()
 	account = LineEdit.new()
@@ -214,6 +183,11 @@ func _ready():
 	account.text = personal_token
 	panel.map_world = get_node("PopielnyTrakt")
 	panel.setup(account, address, status, join_game)
+	for service in Town.PROMPTS:
+		var sign: Label3D = town.get_node(NodePath(service + "/Nazwa"))
+		sign.layers = 1 << (TOWN_LABEL_LAYER-1)
+	panel.visibility_changed.connect(update_world_overlays)
+	update_world_overlays()
 	panel.create_requested.connect(func(n: String, c: int, oath: String): create_character.rpc_id(1,n,c,oath))
 	panel.enter_requested.connect(request_entry)
 	panel.preferences_changed.connect(apply_settings)
@@ -226,6 +200,11 @@ func _ready():
 	multiplayer.connected_to_server.connect(func(): login.rpc_id(1,account.text.strip_edges()))
 	multiplayer.connection_failed.connect(on_connection_failed)
 	multiplayer.server_disconnected.connect(func(): reset_menu("Serwer rozłączony."))
+
+func update_world_overlays():
+	var playing := panel.in_session and not panel.visible
+	hud.visible = playing
+	camera.set_cull_mask_value(TOWN_LABEL_LAYER,playing)
 
 func apply_settings():
 	var prefs := panel.prefs
@@ -258,7 +237,6 @@ func read_token() -> String:
 	return key
 
 func reset_menu(message:String):
-	vitals.hide()
 	connect_deadline = 0
 	if multiplayer.has_multiplayer_peer():
 		multiplayer.multiplayer_peer.close()
@@ -273,18 +251,17 @@ func reset_menu(message:String):
 	panel.home()
 	panel.show()
 	status.text = message
-	hud.text = ""
+	hud.hide()
 
 func clear_world_view():
 	bell_audio.stop()
 	notice_until = 0
 	notice.text = ""
 	entering_character = ""
-	vitals.hide()
+	hud.hide()
 	panel.in_session = false
 	alive = false
 	equip(Weapon.SWORD)
-	weapon_icon.hide()
 	sword.hide()
 	for foe in enemy_nodes.values(): foe.queue_free()
 	enemy_nodes.clear()
@@ -426,7 +403,7 @@ func receive_roster(list:Array, preferred := "", practice := false):
 	panel.home()
 	panel.show()
 	status.text = ""
-	hud.text = ""
+	hud.hide()
 
 @rpc("authority","reliable")
 func show_error(message:String):
@@ -435,7 +412,7 @@ func show_error(message:String):
 		if not entering_character.is_empty(): panel.home()
 		entering_character = ""
 		panel.show()
-		hud.text = ""
+		hud.hide()
 	status.text = message
 
 @rpc("any_peer","reliable")
@@ -992,10 +969,7 @@ func equip(slot: Weapon):
 	equipped = slot
 	sword.visible = alive and not in_refuge and slot == Weapon.SWORD
 	held_fire.visible = alive and not in_refuge and slot == Weapon.FIREBALL
-	weapon_icon.texture = preload("res://art/sword_icon.png") if slot == Weapon.SWORD else preload("res://art/fire_icon.png")
-	weapon_icon.visible = alive
-	slot_label.visible = alive
-	slot_label.text = "Broń schowana" if in_refuge else ("1 • Miecz" if slot == Weapon.SWORD else "2 • Kula ognia")
+	hud.set_weapon(slot,in_refuge,alive)
 
 @rpc("any_peer","reliable")
 func press_station():
@@ -1340,7 +1314,6 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	last_hits = p.hits
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
-	vitals.refresh(p)
 	shown_stamina = p.stamina
 	panel.update_inventory(p)
 	equip(equipped)
@@ -1398,36 +1371,49 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if panel.vault_open:
 		if nearby_site == "Schowek" and alive: panel.refresh_vault(p)
 		else: resume_game()
+	var title := "Milczący dzwon"
 	var objective: String = Journey.QUEST[p.chapel]
-	if panel.tracked_npc == Expedition.TRACK: objective = Expedition.objective(p.expedition,p.cave_size,p.chapel)
-	elif not panel.tracked_npc.is_empty(): objective = Quests.objective(panel.tracked_npc,p.quests[panel.tracked_npc])
-	if Cave.inside(p.p):
+	if panel.tracked_npc == Expedition.TRACK:
+		title = Expedition.TITLE
+		if Expedition.depth(p.expedition) > 0: title = "Próba głębi %d" % Expedition.depth(p.expedition)
+		objective = Expedition.objective(p.expedition,p.cave_size,p.chapel)
+	elif Quests.JOBS.has(panel.tracked_npc):
+		var job: Dictionary = Quests.JOBS[panel.tracked_npc]
+		title = job.title
+		var stage := Quests.progress(p.quests,panel.tracked_npc)
+		objective = Quests.objective(panel.tracked_npc,stage)
+	var zone := Journey.progress(p.xp)
+	if below:
 		var stratum := "Głębia %d" % p.cave_tier if p.cave_tier > 0 else "Pierwsze wyrobisko"
-		objective = "%s · Pozostali wrogowie: %d/%d" % [stratum,p.cave_remaining,p.cave_size]
-		if p.cave_remaining == 0: objective = "Wyrobisko oczyszczone · wróć do osady"
-	var found := quest_sites.nearby(p.quests,p.p)
-	var gate := cave.portal(p.p)
-	if not gate.is_empty():
-		objective = "[E] Wejdź do wyrobiska" if gate == "Wejscie" else "[E] Wyjdź na Trakt"
-	elif not found.is_empty():
-		objective = QuestSites.SITES[found][2]
-	elif nearby_site != "":
-		objective = Town.PROMPTS[nearby_site]
-		if nearby_site == "KamienOsady" and p.mill_known: objective = "[E] Przenieś się do młyna"
-		if nearby_site == "KamienMlyna": objective = "[E] Wróć do osady" if p.mill_known else "[E] Przebudź kamień młyna"
-	elif hearth_site.distance_to(p.p) <= Economy.REACH:
-		objective = "[E] Odpocznij przy ogniu"
-	elif p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH:
-		objective = "[E] Pociągnij za linę dzwonu"
-	hud.text = "%s   ·   %s\n%d złota   ·   [Q] Mikstury %d   ·   [M] Mapa   ·   [J] Zadania   ·   Online %d\n%s" % [
-		"Osada · bezpieczna przystań" if Town.safe(p.p) else Journey.region(p.p),Journey.progress(p.xp),p.gold,p.potions,state.size(),objective]
-
-	if not alive:
+		zone = "%s   ·   Pozostali wrogowie %d/%d" % [stratum,p.cave_remaining,p.cave_size]
+		if p.cave_remaining == 0: zone = "Oczyszczone   ·   Wyjście przy torach [E]"
+	hud.refresh(p,Journey.region(p.p),zone,title,objective,state.size(),in_refuge)
+	if alive:
+		hud.set_action("E",world_action(p))
+	else:
+		hud.set_action("N","Odrodź się w osadzie")
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-		hud.text+="\nPostać poległa. N — rozpocznij nowe życie."
 		if not panel.visible and Input.is_key_pressed(KEY_N):
 			if me==1: new_life(1)
 			else: rebirth.rpc_id(1)
+
+func world_action(p: Dictionary) -> String:
+	var gate := cave.portal(p.p)
+	if not gate.is_empty(): return "Wejdź do wyrobiska" if gate == "Wejscie" else "Wyjdź na Trakt"
+	var found := quest_sites.nearby(p.quests,p.p)
+	if not found.is_empty(): return str(QuestSites.SITES[found][2]).trim_prefix("[E] ")
+	if not nearby_site.is_empty():
+		if nearby_site == "KamienOsady" and p.mill_known: return "Przenieś się do młyna"
+		if nearby_site == "KamienMlyna": return "Wróć do osady" if p.mill_known else "Przebudź kamień młyna"
+		return str(Town.PROMPTS[nearby_site]).trim_prefix("[E] ")
+	if hearth_site.distance_to(p.p) <= Economy.REACH: return "Odpocznij przy ogniu"
+	if p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH: return "Pociągnij za linę dzwonu"
+	if training_server:
+		if Economy.CHEST.distance_to(p.p) <= Economy.REACH: return "Otwórz skrzynię treningową"
+		for i in STATIONS.size():
+			if STATIONS[i].distance_to(p.p) <= 1.6:
+				return ["Przywołaj szkieleta","Przywołaj popielnika","Przywołaj szczura"][i]
+	return ""
 
 @rpc("any_peer","reliable")
 func rebirth():
@@ -1489,7 +1475,6 @@ func _process(dt):
 	var sweep := cut-recover
 	sword.position = Vector3(0.28+0.07*lift-0.44*sweep,-0.24+0.04*lift-0.035*sweep,-0.53-0.08*sweep)
 	sword.rotation_degrees = Vector3(-38+19*lift-38*sweep,-12-16*lift+26*sweep,8-42*lift+109*sweep)
-	weapon_icon.modulate = Color.WHITE.lerp(Color("#837769"),swing)
 	camera.rotation.z = 0.012 * sin(PI*flash/0.23)
 
 
@@ -1716,7 +1701,8 @@ func add_range_ring(foe: Node3D, radius: float, color: Color) -> MeshInstance3D:
 
 func make_plate(actor:Node3D, tint:Color):
 	var plate := preload("res://health_plate.gd").new()
-	add_child(plate)
+	plate.z_index = -1
+	hud.add_child(plate)
 	plate.setup(actor,tint)
 	actor.set_meta("plate",plate)
 

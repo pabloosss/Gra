@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Guide := preload("res://quest_guide.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 const Quests := preload("res://quests.gd")
 var failures := PackedStringArray()
@@ -9,11 +10,40 @@ func check(ok: bool, message: String):
 
 func _initialize(): call_deferred("run")
 
+func check_guide(world: Node3D):
+	for npc in Quests.JOBS:
+		var goal := Quests.goal(npc)
+		for stage in range(-1,goal+2):
+			var states := {npc:stage}
+			var row := Guide.entry(npc,states,0,{},7)
+			var path := Guide.target_path(npc,states,0,{})
+			if stage > goal:
+				check(row.status == "done" and row.index == row.steps.size() and path.is_empty(),"Odebrane zlecenie ma zamknięte wszystkie kroki.")
+			else:
+				check(row.index < row.steps.size() and world.has_node(path),"Bieżący etap ma opis oraz rzeczywisty punkt na mapie.")
+	var mill := Guide.entry("Kupiec",{"Kupiec":1},0,{},7)
+	check("1/2" in mill.steps[mill.index] and "SzczurZaMlynem" in str(Guide.target_path("Kupiec",{"Kupiec":1},0,{})),"Drugi szczur ma czytelny licznik i prowadzi za młyn.")
+	var contract := Guide.Expedition.restore({"state":"active"})
+	check(Guide.entry("Wyrobisko",{},0,contract,7).index == 1,"Przed pierwszym wejściem dziennik prowadzi do latarni.")
+	contract.run = "wyprawa"
+	contract.slain = ["szczur"]
+	var mine := Guide.entry("Wyrobisko",{},0,contract,7)
+	check(mine.index == 2 and "1/7" in mine.steps[mine.index],"Po wejściu dziennik przechodzi do rzeczywistej liczby pokonanych.")
+	contract.state = "ready"
+	check(Guide.entry("Wyrobisko",{},0,contract,7).status == "ready" and Guide.target_path("Wyrobisko",{},0,contract) == ^"Rynek/Strazniczka","Po oczyszczeniu cel wraca do Warty.")
+	contract.state = "idle"
+	contract.clears = 1
+	var gated := Guide.entry("Wyrobisko",{},1,contract,7)
+	var rope := Guide.target_path("Wyrobisko",{},1,contract)
+	check(gated.status == "locked" and gated.index == 0 and rope == ^"ZabudowaniaTraktu/Dzwon" and world.has_node(rope),"Przy zablokowanej głębi mapa wskazuje linę dzwonu.")
+	check(Guide.entry("Wyrobisko",{},2,contract,7).status == "offered","Ukończenie dzwonnicy otwiera próbę głębi.")
+
 func run():
 	var g = load("res://crypt.tscn").instantiate()
 	root.add_child(g)
 	await physics_frame
 	g.set_physics_process(false)
+	check_guide(g.get_node("PopielnyTrakt"))
 	g.save_path = OS.get_temp_dir().path_join("quests-%s.cfg" % Crypto.new().generate_random_bytes(8).hex_encode())
 	var entry := {"id":"first","name":"Bruna","model":0}
 	g.add_player(1,entry)

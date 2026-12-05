@@ -25,11 +25,14 @@ static func xp(contract: Dictionary) -> int:
 
 static func objective(contract: Dictionary, total: int, chapel: int) -> String:
 	match contract.state:
-		"active": return "Pokonaj wszystkich w wyrobisku · %d/%d. Wejście przy rozstajach." % [contract.slain.size(),total]
-		"ready": return "Wyrobisko oczyszczone. Wróć po zapłatę do Warty przy bramie."
-	if contract.clears == 0: return "O wyrobisku porozmawiaj z Wartą przy bramie."
-	if chapel < 2: return "Po przywróceniu głosu dzwonnicy wróć do Warty po kolejną wyprawę."
-	return "Warta przyjmuje ochotników do zejścia na głębię %d." % depth(contract)
+		"active":
+			if contract.run.is_empty(): return "Za młynem znajdź wejście z latarnią. Zejdź do wyrobiska [E]."
+			if total <= 0: return "Oczyść obie odnogi wyrobiska. Mapa [M] pokazuje żywych wrogów."
+			return "Wyrobisko · pokonani %d/%d. Pozostałych znajdziesz na mapie [M]." % [contract.slain.size(),total]
+		"ready": return "Wróć do Warty przy bramie i odbierz zapłatę za wyrobisko."
+	if contract.clears == 0: return "Przy bramie osady zapytaj Wartę o jaskinię pod Traktem."
+	if chapel < 2: return "Ukończ „Milczący dzwon”, aby otworzyć drogę na pierwszą głębię."
+	return "Warta przy bramie wydaje zlecenie na głębię %d." % depth(contract)
 
 static func terms(contract: Dictionary) -> String:
 	var reward := "%d złota · %d PD" % [gold(contract),xp(contract)]

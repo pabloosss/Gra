@@ -8,9 +8,10 @@ const OATHS := {
 }
 const THRESHOLDS := [0,8,24,48,80,125,190,285,420,600]
 const BELL_REACH := 2.4
+const REWARD_TEXT := "15 złota · amulet Głos Popiołu (+2 do obrażeń miecza i zaklęcia)"
 const QUEST := [
-	"Dojdź do kaplicy i pokonaj Dzwonnika.",
-	"Zanieś serce dzwonu do kaplicy i pociągnij za linę.",
+	"Kaplica Popiołu · pokonaj Dzwonnika na podejściu do kaplicy.",
+	"Kaplica Popiołu · pociągnij za linę przed kaplicą [E].",
 	"Dzwon znów rozbrzmiewa nad Traktem."
 ]
 

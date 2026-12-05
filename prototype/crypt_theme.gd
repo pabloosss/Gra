@@ -1,19 +1,26 @@
 extends Theme
 
 const INK := Color("#181516")
+const PANEL := Color("#221d20")
+const BORDER := Color("#59473c")
 const GOLD := Color("#daba84")
 const PAPER := Color("#eee8db")
+const MUTED := Color("#beb2a4")
+const TRACK := Color("#a7bba3")
+const EMBER := Color("#de9875")
+const HEADER_ART := preload("res://art/trakt/obraz_traktu.webp")
+const FRAME_CORNER := preload("res://art/ui/gothic/frames and bars/16px_outer_corner_01.png")
 
 static func surface(base: Color, edge: Color, padding: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = base
 	box.border_color = edge
 	box.set_border_width_all(1)
-	box.set_corner_radius_all(3)
+	box.set_corner_radius_all(2)
 	for side in [SIDE_LEFT,SIDE_RIGHT]:
 		box.set_content_margin(side,padding)
 	for side in [SIDE_TOP,SIDE_BOTTOM]:
-		box.set_content_margin(side,padding / 2.0)
+		box.set_content_margin(side,padding * 0.5)
 	return box
 
 static func heading_font() -> SystemFont:
@@ -24,24 +31,52 @@ static func heading_font() -> SystemFont:
 func _init():
 	default_font_size = 15
 	set_color("font_color","Label",PAPER)
-	var normal := surface(Color("#302725"),Color("#534e44"),10)
-	var hover := surface(Color("#45342b"),Color("#b28f58"),10)
-	var active := surface(Color("#514437"),GOLD,10)
-	var focus := surface(Color.TRANSPARENT,GOLD,0)
+	var normal := surface(Color("#302829"),BORDER,10)
+	var hover := surface(Color("#47352f"),Color("#bd966a"),10)
+	var active := surface(Color("#50362e"),GOLD,10)
+	active.border_width_left = 3
+	var focus := surface(Color.TRANSPARENT,Color("#f9d99c"),0)
 	focus.draw_center = false
+	focus.set_border_width_all(2)
 	for type in ["Button","OptionButton"]:
 		set_stylebox("normal",type,normal)
 		set_stylebox("hover",type,hover)
 		set_stylebox("pressed",type,active)
 		set_stylebox("hover_pressed",type,active)
-		set_stylebox("disabled",type,surface(INK,Color("#383c3e"),10))
+		set_stylebox("disabled",type,surface(Color("#292427"),Color("#443c3a"),10))
 		set_stylebox("focus",type,focus)
 		set_color("font_color",type,PAPER)
+		set_color("font_hover_color",type,Color("#fff6e2"))
 		set_color("font_pressed_color",type,GOLD)
-	set_stylebox("normal","LineEdit",surface(INK,Color("#716551"),10))
+		set_color("font_disabled_color",type,Color("#b2a59a"))
+		set_constant("h_separation",type,8)
+	set_stylebox("normal","LineEdit",surface(Color("#141214"),Color("#766451"),10))
 	set_stylebox("focus","LineEdit",focus)
-	set_stylebox("panel","PanelContainer",surface(INK,Color("#796347"),18))
-	set_stylebox("panel","PopupMenu",normal)
+	set_color("caret_color","LineEdit",GOLD)
+	set_color("selection_color","LineEdit",Color("#714c37"))
+	set_stylebox("panel","PanelContainer",surface(PANEL,BORDER,16))
+	var popup := surface(Color("#231e20"),Color("#9c7951"),12)
+	popup.shadow_color = Color("#07050699")
+	popup.shadow_size = 6
+	set_stylebox("panel","PopupMenu",popup)
+	set_stylebox("hover","PopupMenu",hover)
+	set_stylebox("panel","TooltipPanel",popup)
+	set_color("font_color","TooltipLabel",PAPER)
+	var divider := StyleBoxLine.new()
+	divider.color = BORDER
+	set_stylebox("separator","HSeparator",divider)
+	for type in ["HScrollBar","VScrollBar"]:
+		set_stylebox("scroll",type,surface(INK,Color("#342c2c"),4))
+		set_stylebox("grabber",type,surface(Color("#76614f"),Color("#927656"),3))
+		set_stylebox("grabber_highlight",type,surface(Color("#988065"),GOLD,3))
+		set_stylebox("grabber_pressed",type,surface(GOLD,GOLD,3))
+	var rail := surface(Color("#151215"),Color("#6b5848"),6)
+	set_stylebox("slider","HSlider",rail)
+	set_stylebox("grabber_area","HSlider",surface(Color("#795038"),Color("#ad8051"),6))
+	set_stylebox("grabber_area_highlight","HSlider",surface(Color("#936347"),GOLD,6))
+	var handle := preload("res://art/ui/gothic/frames and bars/slider_handle_01.png")
+	set_icon("grabber","HSlider",handle)
+	set_icon("grabber_highlight","HSlider",handle)
 	set_constant("separation","VBoxContainer",5)
 	set_constant("separation","HBoxContainer",8)
 
@@ -55,6 +90,34 @@ static func front_panel(landing: bool) -> StyleBoxFlat:
 		box.shadow_color = Color("#07050699")
 		box.shadow_size = 8
 	return box
+
+static func session_panel() -> StyleBoxFlat:
+	var box := surface(Color("#211d1ffc"),Color("#917351"),16)
+	box.set_content_margin(SIDE_TOP,10)
+	box.set_content_margin(SIDE_BOTTOM,11)
+	box.shadow_color = Color("#09070bbb")
+	box.shadow_size = 10
+	box.set_corner_radius_all(0)
+	return box
+
+static func draw_session_header(card: PanelContainer, header_bottom: float):
+	var area := Rect2(2,2,card.size.x - 4,header_bottom - 2)
+	if area.size.x < 1 or area.size.y < 1: return
+	var original := HEADER_ART.get_size()
+	var crop_height := minf(original.y,area.size.y*original.x/area.size.x)
+	var crop := Rect2(0,(original.y-crop_height)*0.20,original.x,crop_height)
+	card.draw_texture_rect_region(HEADER_ART,area,crop,Color("#a99c8ed9"))
+	var left := Color("#171317f2")
+	var right := Color("#17131738")
+	card.draw_polygon(PackedVector2Array([area.position,Vector2(area.end.x,area.position.y),area.end,Vector2(area.position.x,area.end.y)]),PackedColorArray([left,right,right,left]))
+	card.draw_line(Vector2(2,header_bottom),Vector2(card.size.x-2,header_bottom),Color("#8d704f"))
+	# Mirror the original engraved corner into each corner of the cover.
+	for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.DOWN,Vector2.ONE]:
+		var origin: Vector2 = Vector2(1,1) + corner * (card.size-Vector2(2,2))
+		var mirror: Vector2 = Vector2.ONE-corner*2.0
+		card.draw_set_transform(origin,0,mirror)
+		card.draw_texture(FRAME_CORNER,Vector2.ZERO,Color("#d2b58b"))
+	card.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 static func primary(button: Button):
 	button.custom_minimum_size.y = 42

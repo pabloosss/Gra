@@ -6,31 +6,37 @@ const Journey := preload("res://journey.gd")
 # The step after the last objective records a paid reward.
 const JOBS := {
 	"Kupiec":{
-		"name":"Dobromir", "title":"Ziarno na zimę",
-		"offer":"Rozwiązałem dziś worek mąki. Na dnie siedział szczur, tłusty jak kuropatwa. Mam jeszcze dwa wozy przy młynie. Przepędź szkodniki, zanim dobiorą się do ziarna.",
-		"steps":["Pokonaj szczury przy Spalonym Młynie (0/2).","Pokonaj szczury przy Spalonym Młynie (1/2)."],
-		"reminder":"Dwa szczury mniej i wyprawię woźnicę po worki. Szukaj ich pod młynem.",
+		"name":"Dobromir", "title":"Ziarno na zimę", "location":"Wiata kupca na rynku",
+		"meet":"Porozmawiaj z Dobromirem pod wiatą na rynku [E].",
+		"offer":"Woźnica boi się ruszyć po ostatnie worki. Na drodze pod młynem siedzi szczur, a przy rozsypanym ziarnie widziałem następne. Ubij dwa i wróć do mnie. Wtedy puszczę wóz.",
+		"steps":["Spalony Młyn · pokonaj dwa szczury (0/2).","Spalony Młyn · pokonaj jeszcze jednego szczura (1/2)."],
+		"hints":["Wyjdź przez bramę przy Warcie i idź traktem do młyna. Pierwszego szczura wypatruj na skraju drogi.","Obejdź młyn. Kolejne szczury żerują przy rozsypanym ziarnie za budynkiem."],
+		"reminder":"Dwa szczury wystarczą. Poznasz miejsce po ziarnie rozsypanym za młynem.",
 		"return":"Wróć do Dobromira pod wiatę na rynku.",
-		"ready":"Woźnica właśnie wrócił. Przywiózł oba wozy, ani jednego worka mniej. Umowa to umowa.",
+		"ready":"Woźnica wrócił z oboma wozami. Rozwiązałem pierwszy worek. Ziarno całe, ani jednego zęba w płótnie. Oto twoja zapłata.",
 		"thanks":"Słyszysz żarna? Jutro w osadzie będzie świeży chleb.",
 		"gold":8, "xp":4
 	},
 	"Zielarka":{
-		"name":"Ruta", "title":"Ziele z pogorzeliska",
-		"offer":"Za młynem skręć w prawo. Przed drzwiami spalonego domu rośnie srebrnik. Poznasz go po bladych kwiatach. Przynieś mi jedną gałązkę, póki trzyma się na niej rosa.",
-		"steps":["Zerwij srebrnik przed drzwiami ruiny w wypalonej wsi [E]."],
-		"reminder":"Srebrnik lubi popiół. Zajrzyj pod próg spalonego domu przy prawej odnodze traktu.",
-		"return":"Zanieś gałązkę Rucie przy ogniu.",
-		"ready":"Daj, zanim zwiędnie. Rozetrzyj listek na języku. Poczujesz chłód. Dzięki niemu pomieścisz w sobie więcej magii.",
+		"name":"Ruta", "title":"Ziele z pogorzeliska", "location":"Palenisko na rynku",
+		"meet":"Porozmawiaj z Rutą przy palenisku na rynku [E].",
+		"offer":"Na progu spalonego domu zakwitł srebrnik. Jasne kwiaty widać nawet na popiele. Za młynem weź prawą odnogę do wypalonej wsi. Przynieś mi gałązkę, a odłożę dla ciebie łyk naparu.",
+		"steps":["Wypalona wieś · zerwij srebrnik przy ruinie [E]."],
+		"hints":["Za młynem skręć na rozstajach w prawo. Podejdź do jasnych kwiatów przed drzwiami spalonego domu i naciśnij E. Gałązka zapisze się w dzienniku."],
+		"reminder":"Szukaj jasnych kwiatów tuż przed drzwiami spalonego domu. Wystarczy jedna gałązka.",
+		"return":"Zanieś gałązkę Rucie przy palenisku na rynku.",
+		"ready":"Tak, to srebrnik. Patrz, jak niebieszczeje po zanurzeniu. Pij powoli. Nawet kiedy napar wystygnie, pomieścisz w sobie więcej magii.",
 		"thanks":"Odłamałam sadzonkę dla siebie. Może za rok srebrnik zakwitnie i tutaj.",
 		"gold":5, "xp":5, "mana":2
 	},
 	"Strazniczka":{
-		"name":"Warta", "title":"Ostatni meldunek",
-		"offer":"Mój brat prowadził księgę warty. Widziano ją przy nagrobkach na cmentarzu. Kościany wartownik wciąż trzyma tam straż. Pokonaj go i przynieś mi księgę.",
-		"steps":["Pokonaj kościanego wartownika na cmentarzu.","Zabierz księgę warty z pulpitu przy nagrobkach [E]."],
-		"reminder":"Pulpit stoi między nagrobkami. Kiedy wartownik padnie, sprawdź, czy księga nadal tam leży.",
-		"return":"Oddaj księgę Warcie przy bramie osady.",
+		"name":"Warta", "title":"Ostatni meldunek", "location":"Brama osady",
+		"meet":"Porozmawiaj z Wartą przy bramie osady [E].",
+		"offer":"Brat zapisywał nazwiska poległych. Jego księga została na pulpicie między nagrobkami. Za młynem idź lewą odnogą na cmentarz. Pokonaj kościanego wartownika i przynieś mi księgę.",
+		"steps":["Cmentarz · pokonaj jednego kościanego wartownika.","Cmentarz · zabierz księgę z pulpitu [E]."],
+		"hints":["Na rozstajach za młynem skręć w lewo, między nagrobki. Pokonaj jednego z kościanych wartowników na cmentarzu.","Zostań na cmentarzu. Między pierwszymi rzędami nagrobków stoi drewniany pulpit. Podejdź do otwartej księgi i naciśnij E."],
+		"reminder":"Wśród pierwszych nagrobków stoi pulpit. Brat zawsze kładł na nim otwartą księgę. Będę tu, przy bramie.",
+		"return":"Zanieś księgę Warcie przy bramie osady.",
 		"ready":"Poznaję to pismo. Na ostatniej stronie są nazwiska tych, którzy zostali przy bramie. Dobrze, że po nich poszliśmy.",
 		"thanks":"Przepisuję ich imiona. Przy tej bramie każdy z nich będzie miał swoją tabliczkę.",
 		"gold":12, "xp":8
@@ -44,7 +50,7 @@ static func goal(npc: String) -> int:
 	return JOBS[npc].steps.size()
 
 static func objective(npc: String, stage: int) -> String:
-	if stage < 0: return JOBS[npc].steps[0]
+	if stage < 0: return JOBS[npc].meet
 	if stage == goal(npc): return JOBS[npc]["return"]
 	if stage > goal(npc): return "Nagroda odebrana."
 	return JOBS[npc].steps[stage]
@@ -84,10 +90,11 @@ static func record_kill(states: Dictionary, species: String, home: Vector2) -> S
 	return npc
 
 static func target_path(npc: String, stage: int) -> NodePath:
-	if npc.is_empty() or stage < 0: return NodePath()
-	if stage == goal(npc): return NodePath("Rynek/" + npc)
+	if not JOBS.has(npc) or stage > goal(npc): return NodePath()
+	if stage < 0 or stage == goal(npc): return NodePath("Rynek/" + npc)
 	match npc:
-		"Kupiec": return NodePath("PunktyStartowe/Potwory/SzczurPrzyMlynie")
+		"Kupiec":
+			return NodePath("PunktyStartowe/Potwory/SzczurPrzyMlynie") if stage == 0 else NodePath("PunktyStartowe/Potwory/SzczurZaMlynem")
 		"Zielarka": return NodePath("Slady/Srebrnik")
 		"Strazniczka":
 			return NodePath("PunktyStartowe/Potwory/SzkieletNaCmentarzu") if stage == 0 else NodePath("Slady/Ksiega")

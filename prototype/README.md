@@ -20,7 +20,7 @@ Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klien
 
 ## Pierwsza wyprawa
 
-Zaczynasz w osadzie z jedną miksturą. Przy palenisku naciśnij **E**, żeby odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Za młynem możesz pójść przez cmentarz lub wypaloną wieś. Obie drogi prowadzą do Kaplicy Popiołu. **M** otwiera mapę z kierunkiem patrzenia i dziennik zadania *Milczący dzwon*.
+Zaczynasz w osadzie z jedną miksturą. Przy palenisku naciśnij **E**, żeby odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Za młynem możesz pójść przez cmentarz lub wypaloną wieś. Obie drogi prowadzą do Kaplicy Popiołu. **M** otwiera mapę z kierunkiem patrzenia, a **J** dziennik zadania *Milczący dzwon* i zleceń mieszkańców.
 
 | Przeciwnik | Życie | PD | Jak walczy |
 | --- | ---: | ---: | --- |
@@ -44,7 +44,9 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 
 ### Zlecenia mieszkańców
 
-Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. W rozmowie zobaczysz cel i zapłatę. **J** otwiera dziennik. Wybierz **Śledź na mapie**, aby pokazać bieżący cel na HUD i oznaczyć go złotym kręgiem na mapie. Możesz prowadzić wszystkie trzy zlecenia jednocześnie, niezależnie od wyprawy do dzwonnicy.
+Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. Na karcie obok portretu zobaczysz słowa mieszkańca, wskazówkę i zapłatę. **J** otwiera dziennik. Możesz przejrzeć również nieprzyjęte zlecenia. Wybierz wpis i **Śledź na mapie**, aby złoty romb zaprowadził cię do zleceniodawcy. Po przyjęciu zadania znacznik wskazuje kolejny cel, a po jego wykonaniu miejsce odbioru zapłaty. Bieżące polecenie widzisz też w rogu ekranu podczas gry. Możesz prowadzić wszystkie trzy zlecenia jednocześnie, niezależnie od wyprawy do dzwonnicy.
+
+![Rozmowa z Dobromirem i dziennik po pokonaniu pierwszego szczura](../reference/screenshots/dziennik-i-rozmowa.webp)
 
 | Mieszkaniec | Zadanie | Nagroda po powrocie |
 | --- | --- | --- |
@@ -97,5 +99,7 @@ Sprint i zamachy mieczem zużywają kondycję. Kula ognia kosztuje 2 many. Bazow
 Po zaimportowaniu projektu uruchom w katalogu `prototype` polecenie `godot --headless --script res://tests/loot_progression.gd`. Sprawdza wczytanie starszego ekwipunku, przenoszenie rytowanego przedmiotu, naliczanie premii i awanse. Reguły osady, schowka oraz podróży sprawdza polecenie `godot --headless --script res://tests/town_services.gd`.
 
 Testy `economy_balance.gd`, `surface_encounters.gd`, `enemy_presentation.gd`, `npc_quests.gd` i `cave_expedition.gd` uruchamia się tą samą komendą z odpowiednią nazwą pliku. Sprawdzają kolejno ceny i zakupy, rozmieszczenie spotkań, wyświetlanie potworów, zlecenia mieszkańców i kolejne wyprawy do wyrobiska.
+
+Przyciski dialogowe, wybór śledzonego zadania i odbiór nagrody sprawdza test `res://tests/quest_interface.gd`.
 
 Sprite grella pochodzi z arkusza Pawła „Nmn” Zarzyńskiego, Monster for 3d shooter – Sprite (CC0), OpenGameArt. Zastosowano wyciętą klatkę z przezroczystym tłem.
