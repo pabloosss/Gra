@@ -1,12 +1,17 @@
 extends VBoxContainer
 
-var actor_name := ""
+var actor_name := "":
+	set(value):
+		actor_name = value
+		if not caption.text.is_empty(): refresh_caption()
 var target: Node3D
 var caption := Label.new()
 var gauge := ProgressBar.new()
 
 func setup(actor: Node3D, tint: Color):
 	target = actor
+	target.visibility_changed.connect(update_visibility)
+	target.tree_exiting.connect(queue_free,Object.CONNECT_ONE_SHOT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 0)
 	custom_minimum_size.x = 80
@@ -29,7 +34,14 @@ func update_health(hp: int, maximum := 5):
 	if caption.text.is_empty() or gauge.value != hp or gauge.max_value != maximum:
 		gauge.max_value = maximum
 		gauge.value = hp
-		caption.text = ("%s   " % actor_name if not actor_name.is_empty() else "") + "%d / %d HP" % [hp, maximum]
+		refresh_caption()
+
+func refresh_caption():
+	caption.text = ("%s   " % actor_name if not actor_name.is_empty() else "") + "%d / %d HP" % [int(gauge.value),int(gauge.max_value)]
+
+func update_visibility():
+	set_process(target.is_visible_in_tree())
+	if not is_processing(): hide()
 
 func _process(_delta):
 	if not is_instance_valid(target):

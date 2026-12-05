@@ -6,6 +6,7 @@ Prototyp gry 2.5D w Godot 4.7.2. Oddzielny serwer prowadzi wspólny świat, sync
 Otwórz `prototype/project.godot` i naciśnij **F5**. Wybierz **Zaloguj się**. Gra połączy się z lokalnym serwerem na porcie 9080 lub uruchomi go automatycznie. Lokalny serwer kończy pracę po 20 sekundach bez klientów.
 
 ## Wspólny serwer dla kilku komputerów
+
 1. W katalogu zawierającym project.godot uruchom:
    ```sh
    godot --headless --editor --import
@@ -14,6 +15,8 @@ Otwórz `prototype/project.godot` i naciśnij **F5**. Wybierz **Zaloguj się**. 
 2. Otwórz projekt w Godot i uruchom grę przez F5. Na komputerze serwera użyj adresu ws://localhost:9080. Pozostali gracze wpisują ws://ADRES_SERWERA:9080. Do testów używaj sieci lokalnej lub VPN. Przy udostępnianiu przez internet skonfiguruj WSS na reverse proxy.
 3. Kliknij **Zaloguj się**. Przy pierwszym uruchomieniu klient przygotowuje osobisty klucz konta. Aby otworzyć te same postacie na drugim urządzeniu, pokaż klucz i wpisz go w drugim kliencie, po wylogowaniu z pierwszego. Zachowaj klucz w prywatnym miejscu.
 4. Utwórz postać. Wybierz imię, sylwetkę, model, wariant i przysięgę. **Żelazo** dodaje 1 do obrażeń miecza, **Żar** dodaje 1 do obrażeń kuli ognia, a **Źródło** dodaje 2 do leczenia miksturą. Kliknij **Wejdź na Trakt**. Konto ma cztery miejsca. W grze **Esc → Zmień postać** wraca do listy. Postacie ze starszych zapisów zachowują wyposażenie i otrzymują przysięgę Źródła.
+
+Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klienci.
 
 ## Pierwsza wyprawa
 
@@ -26,7 +29,9 @@ Zaczynasz w osadzie z jedną miksturą. Przy palenisku naciśnij **E**, żeby od
 | Popielnik | 10 | 8 | Porusza się powoli i uderza mocniej po długim zamachu. |
 | Dzwonnik z Pogorzeliska | 28 | 18 | Pomarańczowy krąg zapowiada uderzenie obszarowe. Poniżej połowy życia częściej ponawia atak. |
 
-Zwykłe potwory odradzają się po 12 sekundach, Dzwonnik po 45. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Na kolejnych poziomach zyskujesz po 1 życia i many. Po pokonaniu Dzwonnika podejdź pod dzwon przy kaplicy i naciśnij **E**. Nagrodę za zadanie, amulet **Głos Popiołu** i 15 złota, każda postać może odebrać raz. Zostaw na niego miejsce w plecaku.
+Na skraju młyna spotkasz jednego szczura, a przy rozsypanym ziarnie dwa kolejne. Na lewej odnodze szkielety strzegą cmentarnego katafalku. Na prawej popielniki stoją przy ruinach i wraku wozu. Dzwonnik trzyma straż na podejściu do kaplicy.
+
+Na powierzchni szczur odradza się po 24 sekundach, szkielet po 32, zombie po 40, a Dzwonnik po 90. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD. Po pokonaniu Dzwonnika podejdź pod dzwon przy kaplicy i naciśnij **E**. Nagrodę za zadanie, amulet **Głos Popiołu** i 15 złota, każda postać może odebrać raz. Zostaw na niego miejsce w plecaku.
 
 ### Rynek i powrót z wyprawy
 
@@ -49,11 +54,23 @@ Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. W rozmo
 
 Srebrnik i księgę zbierasz klawiszem **E**. Trafiają do dziennika danej postaci. Wspólna walka zalicza cel żywym uczestnikom w pobliżu, którzy przyjęli odpowiednie zlecenie. Przywołania treningowe nie dają postępu. Po wykonaniu celu wróć do zleceniodawcy i wybierz **Oddaj zadanie i odbierz nagrodę**. Postęp i odbiór zapłaty zapisują się oddzielnie dla każdej postaci.
 
+### Wyrobisko Głuchych Żył
+
+Przy bramie porozmawiaj z Wartą. Wybierz **Jaskinia pod Traktem → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
+
+W komorach jest łącznie siedmiu przeciwników. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Jaskinia pod Traktem → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
+
+Po odebraniu pierwszej zapłaty i uruchomieniu dzwonu Warta otwiera kolejno **głębie 1–5**. Każda próba wymaga ponownego oczyszczenia komór. Przeciwnicy mają więcej życia i zadają większe obrażenia. Od głębi 3 przy błękitnej żyle czeka **Nadzorca Żyły**. Kiedy wokół niego zapłonie krąg, masz 1,2 sekundy, żeby z niego wybiec. Każda postać, która pozostanie w zasięgu ciosu, może oberwać. Za pierwszą głębię dostajesz 15 złota, 13 PD i przedmiot z dwoma rytami. Na piątej jest to 24 złota, 25 PD i przedmiot. Jeśli plecak jest pełny, Warta zaczeka z wydaniem nowego przedmiotu. Głębię 5 możesz powtarzać.
+
 ### Łup i zakupy
 
 Monety i sprzęt leżą na ziemi do podniesienia. Podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
 
-W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia miecza, Iskra obrażenia kuli ognia, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. W panelu **C** za 10 złota kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many.
+W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia miecza, Iskra obrażenia kuli ognia, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety. W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+
+### Mistrzowskie zamówienia
+
+U Dobromira otwórz **Pokaż towary → Mistrzowskie**. Po odebraniu od Warty zapłaty za głębię 1 możesz za 120 złota zamówić sygnet dający +4 do obrażeń miecza lub pierścień dający +4 do obrażeń kuli ognia. Oba zwiększają leczenie miksturą o 1. Po rozliczeniu głębi 3 odblokujesz **Węzeł Głębi** za 190 złota. Ten amulet dodaje po 2 do obrażeń miecza, kuli ognia i leczenia miksturą. Najedź na ofertę, aby porównać efekt z założonym wyposażeniem.
 
 ### Polana treningowa
 
@@ -61,7 +78,7 @@ Na ekranie logowania wybierz **Serwer i klucz konta → Trening lokalny**. Ta sa
 
 ## Punkty odrodzenia w edytorze
 
-W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik wyznacza miejsce jednego przeciwnika na płaszczyźnie XZ. Aby dodać kolejnego, zduplikuj znacznik, przesuń go na otwarty teren i wybierz gatunek w polu **Species** w Inspektorze. Zapisz scenę i uruchom ponownie serwer. Znacznik **Gracz** wskazuje podłoże w osadzie, a **Trening** polanę dla przywołań.
+W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik wyznacza miejsce jednego przeciwnika na płaszczyźnie XZ. Aby dodać kolejnego, zduplikuj znacznik, przesuń go na otwarty teren i wybierz gatunek w polu **Species** w Inspektorze. Zapisz scenę i uruchom ponownie serwer. Znacznik **Gracz** wskazuje podłoże w osadzie, a **Trening** polanę dla przywołań. Pozycje podziemnych przeciwników są w scenie `hollow_cave.tscn`, pod węzłem **Potwory**. Nazwa każdego znacznika identyfikuje tego przeciwnika w zapisie wyprawy.
 
 ## Sterowanie
 
@@ -70,13 +87,15 @@ W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik
 | WASD, mysz, Shift | Ruch, rozglądanie się i sprint |
 | 1, 2, LPM | Wybór miecza lub kuli ognia i atak |
 | E, Q | Interakcja ze światem i wypicie mikstury |
-| I, C, M | Plecak, rozwój postaci, mapa i dziennik |
+| I, C, M, J | Plecak, rozwój postaci, mapa, dziennik zadań |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |
 
 Sprint i zamachy mieczem zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu. Ustawienia głośności, czułości myszy, pola widzenia, pełnego ekranu, licznika FPS i widoczności kręgów wykrycia zapisują się na urządzeniu.
 
-## Test plecaka i rozwoju
+## Testy gry
 
 Po zaimportowaniu projektu uruchom w katalogu `prototype` polecenie `godot --headless --script res://tests/loot_progression.gd`. Sprawdza wczytanie starszego ekwipunku, przenoszenie rytowanego przedmiotu, naliczanie premii i awanse. Reguły osady, schowka oraz podróży sprawdza polecenie `godot --headless --script res://tests/town_services.gd`.
+
+Testy `economy_balance.gd`, `surface_encounters.gd`, `enemy_presentation.gd`, `npc_quests.gd` i `cave_expedition.gd` uruchamia się tą samą komendą z odpowiednią nazwą pliku. Sprawdzają kolejno ceny i zakupy, rozmieszczenie spotkań, wyświetlanie potworów, zlecenia mieszkańców i kolejne wyprawy do wyrobiska.
 
 Sprite grella pochodzi z arkusza Pawła „Nmn” Zarzyńskiego, Monster for 3d shooter – Sprite (CC0), OpenGameArt. Zastosowano wyciętą klatkę z przezroczystym tłem.

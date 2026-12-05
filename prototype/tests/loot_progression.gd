@@ -30,10 +30,14 @@ func _initialize():
 	Journey.gain_xp(hero,17)
 	check(hero.xp == 24 and hero.hp == 5 and hero.max_hp == 7 and hero.mana == 5 and hero.max_mana == 8,
 		"Przekroczenie dwóch progów przyznaje oba poziomy i zachowuje odniesione obrażenia.")
-	Journey.gain_xp(hero,200)
+	Journey.gain_xp(hero,56)
+	check(Journey.level(hero.xp) == 5 and hero.xp == 80,"Dawny próg piątego poziomu zachowuje wartość.")
+	Journey.gain_xp(hero,45)
+	check(Journey.level(hero.xp) == 6 and hero.xp == 125,"Postać może rozwinąć się ponad dawny limit.")
+	Journey.gain_xp(hero,1000)
 	var max_hp: int = hero.max_hp
 	Journey.gain_xp(hero,18)
-	check(Journey.level(hero.xp) == 5 and hero.max_hp == max_hp,"Kolejne walki na ostatnim poziomie nie powielają premii.")
+	check(Journey.level(hero.xp) == 10 and hero.max_hp == max_hp,"Kolejne walki na ostatnim poziomie nie powielają premii.")
 
 	for kind in Gear.LOOT_POOLS:
 		for i in 60:

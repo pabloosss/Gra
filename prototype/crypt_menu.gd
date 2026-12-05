@@ -1,6 +1,10 @@
 extends ColorRect
 
 signal heal_requested
+const Expedition := preload("res://expedition.gd")
+var expedition: Dictionary = Expedition.restore({})
+var cave_size := 0
+var cave_dialogue := false
 const Quests := preload("res://quests.gd")
 var quest_states := {}
 var tracked_npc := ""
@@ -47,67 +51,124 @@ var training := false
 var settings_open := false
 const PATH := "user://settings.cfg"
 
+var card := PanelContainer.new()
+var frame := MarginContainer.new()
+var front_columns: BoxContainer
+var sign_in := VBoxContainer.new()
+var connection := VBoxContainer.new()
+var entry_button: Button
+var server_field: LineEdit
+var key_reveal := CheckButton.new()
+var loading := ProgressBar.new()
+var title_rule := TextureRect.new()
+
 func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	prefs.load(PATH)
 	theme = CryptTheme.new()
-	color = Color("#120f16df")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var frame := MarginContainer.new()
 	add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.add_theme_constant_override("margin_left",32)
-	frame.add_theme_constant_override("margin_right",32)
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
+	frame.add_child(scroll)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	frame.add_child(column)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(column)
 	column.add_child(placement)
-	var card := PanelContainer.new()
 	placement.add_child(card)
 	var stack := VBoxContainer.new()
 	card.add_child(stack)
-	stack.custom_minimum_size.x = 338
-	stack.add_theme_constant_override("separation", 8)
+	stack.custom_minimum_size.x = 295
+	stack.add_theme_constant_override("separation",7)
 	stack.add_child(heading)
-	heading.add_theme_font_size_override("font_size", 34)
 	heading.add_theme_font_override("font",CryptTheme.heading_font())
 	heading.modulate = CryptTheme.GOLD
-	stack.add_child(HSeparator.new())
+	stack.add_child(title_rule)
+	title_rule.texture = preload("res://art/ui/gothic/frames and bars/light_boundary_large.png")
+	title_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title_rule.custom_minimum_size.y = 12
+	title_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(lobby)
+	lobby.add_child(sign_in)
+	sign_in.add_theme_constant_override("separation",10)
 	var chapter := Label.new()
-	chapter.text = "WYPRAWA   /   MILCZĄCY DZWON"
-	chapter.add_theme_font_size_override("font_size",13)
-	chapter.modulate = CryptTheme.GOLD
-	lobby.add_child(chapter)
-	caption(lobby,"Za młynem milczy dzwonnica.\nZ osady prowadzą do niej dwie drogi.")
-	var play := action(lobby,"Zaloguj się","play",join)
-	play.custom_minimum_size.y = 42
-	play.add_theme_stylebox_override("normal",CryptTheme.surface(Color("#573027"),CryptTheme.GOLD,14))
-	var connection := VBoxContainer.new()
-	var options := action(lobby,"Serwer i klucz konta","settings",func(): connection.visible = not connection.visible)
-	options.tooltip_text = "Adres serwera, przeniesienie konta na inne urządzenie"
+	chapter.text = "Milczący dzwon"
+	chapter.add_theme_font_override("font",CryptTheme.heading_font())
+	chapter.add_theme_font_size_override("font_size",24)
+	sign_in.add_child(chapter)
+	caption(sign_in,"Za młynem milczy dzwonnica.\nObie drogi z osady prowadzą do kaplicy.")
+	entry_button = action(sign_in,"Zaloguj się","play",join)
+	CryptTheme.primary(entry_button)
+	action(sign_in,"Serwer i klucz konta","settings",show_connection)
 	lobby.add_child(connection)
 	caption(connection,"Adres serwera")
+	server_field = address
 	connection.add_child(address)
-	address.text = prefs.get_value("game", "address", "ws://localhost:9080")
+	address.text = prefs.get_value("game","address","ws://localhost:9080")
 	address.placeholder_text = "Adres wspólnego serwera"
 	caption(connection,"Klucz konta")
 	connection.add_child(account)
 	account.secret = true
 	account.max_length = 48
 	account.placeholder_text = "Klucz konta"
-	var reveal := CheckButton.new()
-	reveal.text = "Pokaż klucz konta"
-	reveal.toggled.connect(func(on): account.secret = not on)
-	connection.add_child(reveal)
+	key_reveal.text = "Pokaż klucz konta"
+	key_reveal.toggled.connect(func(on): account.secret = not on)
+	connection.add_child(key_reveal)
+	CryptTheme.primary(action(connection,"Połącz z serwerem","join",join))
 	var practice := action(connection,"Trening lokalny","play",join.bind(true))
 	practice.tooltip_text = "Osobny zapis postaci ze skrzynią wyposażenia i przywoływaniem potworów."
-	connection.hide()
+	action(connection,"Wróć","back",home)
 	stack.add_child(page)
+	loading.show_percentage = false
+	loading.indeterminate = true
+	loading.custom_minimum_size.y = 5
+	loading.add_theme_stylebox_override("background",CryptTheme.surface(CryptTheme.INK,CryptTheme.INK,0))
+	loading.add_theme_stylebox_override("fill",CryptTheme.surface(CryptTheme.GOLD,CryptTheme.GOLD,0))
+	stack.add_child(loading)
 	feedback = status
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.modulate = Color("#efce9e")
 	stack.add_child(status)
+	resized.connect(fit_front)
+	fit_front()
 	home()
+
+func fit_front():
+	var narrow := size.x < 620
+	for side in ["margin_left","margin_right"]:
+		frame.add_theme_constant_override(side,10 if narrow else 34)
+	for side in ["margin_top","margin_bottom"]:
+		frame.add_theme_constant_override(side,8)
+	if is_instance_valid(front_columns):
+		front_columns.vertical = narrow
+		front_columns.add_theme_constant_override("separation",10 if narrow else 20)
+
+func front_card(landing := false):
+	backdrop.visible = not in_session
+	placement.alignment = BoxContainer.ALIGNMENT_CENTER if in_session else BoxContainer.ALIGNMENT_BEGIN
+	if in_session: card.remove_theme_stylebox_override("panel")
+	else: card.add_theme_stylebox_override("panel",CryptTheme.front_panel(landing))
+	heading.add_theme_font_size_override("font_size",46 if landing else 30)
+	title_rule.visible = not in_session
+	title_rule.modulate = Color("#bea17e")
+
+func focus_when_shown(control: Control):
+	if is_instance_valid(control) and control.is_visible_in_tree() and control.is_inside_tree():
+		control.grab_focus()
+
+func show_connection():
+	front_card()
+	settings_open = true
+	sign_in.hide()
+	page.hide()
+	connection.show()
+	heading.text = "Połączenie"
+	feedback.text = ""
+	server_field.grab_focus()
 
 func action(parent: Control, caption: String, icon_name: String, callback: Callable) -> Button:
 	var button := Button.new()
@@ -120,6 +181,7 @@ func action(parent: Control, caption: String, icon_name: String, callback: Calla
 	return button
 
 func clear_page():
+	cave_dialogue = false
 	dialog_npc = ""
 	journal_open = false
 	vault_open = false
@@ -132,16 +194,23 @@ func clear_page():
 		item.queue_free()
 
 func show_loading(message: String):
+	front_card()
+	settings_open = false
 	lobby.hide()
 	page.hide()
+	loading.show()
 	heading.text = "Popielny Trakt"
 	feedback.text = message
 	color = CryptTheme.INK
 	show()
 
 func home():
-	backdrop.visible = not in_session
-	placement.alignment = BoxContainer.ALIGNMENT_CENTER if in_session else BoxContainer.ALIGNMENT_BEGIN
+	front_card(not in_session and not signed_in)
+	loading.hide()
+	front_columns = null
+	key_reveal.button_pressed = false
+	connection.hide()
+	sign_in.show()
 	page.show()
 	color = Color("#120f16df")
 	creating = false
@@ -162,49 +231,65 @@ func home():
 		heading.text = "Postacie treningowe" if training else "Twoje postacie"
 		if roster.is_empty():
 			caption(page,"Nie masz jeszcze postaci na tym koncie.")
-			action(page, "Stwórz pierwszą postać", "join", creator)
+			focus_when_shown.call_deferred(action(page, "Stwórz pierwszą postać", "join", creator))
 		else:
 			character_selection()
-	var footer := HBoxContainer.new()
+	var footer := HFlowContainer.new()
 	page.add_child(footer)
 	action(footer, "Ustawienia", "settings", settings)
-	if signed_in: action(footer, "Wyloguj", "back", func(): logout_requested.emit())
-	action(footer, "Wyjdź z gry", "exit", func(): get_tree().quit())
+	if signed_in: action(footer,"Wyloguj","back",func(): logout_requested.emit())
+	action(footer,"Wyjdź z gry","exit",func(): get_tree().quit())
+	if not signed_in and not in_session:
+		for button in footer.get_children(): button.flat = true
+		focus_when_shown.call_deferred(entry_button)
 
 func character_selection():
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation",24)
-	page.add_child(columns)
+	front_columns = BoxContainer.new()
+	page.add_child(front_columns)
+	fit_front()
 	var list := VBoxContainer.new()
-	list.custom_minimum_size.x = 225
-	columns.add_child(list)
+	list.custom_minimum_size.x = 182
+	front_columns.add_child(list)
 	caption(list,"Bohaterowie   %d / 4" % roster.size())
 	var detail := VBoxContainer.new()
-	columns.add_child(detail)
-	var portrait := preview(detail,235)
+	front_columns.add_child(detail)
+	var portrait := preview(detail,224,145)
+	var nameplate := Label.new()
+	nameplate.clip_text = true
+	nameplate.add_theme_font_override("font",CryptTheme.heading_font())
+	nameplate.add_theme_font_size_override("font_size",22)
+	nameplate.modulate = CryptTheme.GOLD
+	detail.add_child(nameplate)
 	var summary := Label.new()
+	summary.custom_minimum_size.x = 250
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(summary)
 	var enter := action(detail,"Wejdź na Trakt","play",func(): enter_requested.emit(selected_id))
+	CryptTheme.primary(enter)
 	var group := ButtonGroup.new()
 	var chosen: Button
 	for entry in roster:
 		var button := Button.new()
-		button.text = entry.name
+		button.text = "%s\nPoziom %d" % [entry.name,Journey.level(entry.get("xp",0))]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.clip_text = true
 		button.toggle_mode = true
 		button.button_group = group
 		list.add_child(button)
 		button.pressed.connect(func():
 			selected_id = entry.id
 			var oath: String = entry.get("oath","spring")
-			summary.text = "%s   ·   %s\nPrzysięga: %s   ·   %d/%d HP   ·   %d złota\n%s" % [
-				entry.name,Journey.progress(entry.get("xp",0)),Journey.OATHS[oath][0],
+			nameplate.text = entry.name
+			nameplate.tooltip_text = entry.name
+			summary.text = "%s   ·   %s\n%d/%d życia   ·   %d złota\n%s" % [
+				Journey.OATHS[oath][0],Journey.progress(entry.get("xp",0)),
 				entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0),Journey.QUEST[entry.get("chapel",0)]]
 			portrait.call(People.index(entry))
 			enter.tooltip_text = "Wejdź jako %s" % entry.name)
 		if chosen == null or entry.id == selected_id: chosen = button
 	chosen.button_pressed = true
 	chosen.pressed.emit()
+	focus_when_shown.call_deferred(chosen)
 	if roster.size() < 4: action(list,"Nowa postać","join",creator)
 
 func creator():
@@ -212,12 +297,12 @@ func creator():
 	creating = true
 	feedback.text = ""
 	heading.text = "Nowa postać"
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation",24)
-	page.add_child(columns)
+	front_columns = BoxContainer.new()
+	page.add_child(front_columns)
+	fit_front()
 	var form := VBoxContainer.new()
-	form.custom_minimum_size.x = 195
-	columns.add_child(form)
+	form.custom_minimum_size.x = 176
+	front_columns.add_child(form)
 	caption(form,"Imię postaci")
 	var edit := LineEdit.new()
 	edit.placeholder_text = "2–20 znaków"
@@ -227,8 +312,8 @@ func creator():
 	var model := choice(form,"Model",["Męski","Żeński"])
 	var variant := choice(form,"Wariant",["A","B","C"])
 	var detail := VBoxContainer.new()
-	columns.add_child(detail)
-	var show_model := preview(detail,245)
+	front_columns.add_child(detail)
+	var show_model := preview(detail,220,157)
 	var index_for := func(): return body.selected * 6 + model.selected * 3 + variant.selected
 	var update := func(_i): show_model.call(index_for.call())
 	for picker in [body,model,variant]: picker.item_selected.connect(update)
@@ -238,14 +323,18 @@ func creator():
 	for oath in oaths: names.append(Journey.OATHS[oath][0])
 	var pledge := choice(detail,"Przysięga",names)
 	var effect := Label.new()
+	effect.custom_minimum_size.x = 220
+	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	effect.modulate = CryptTheme.GOLD
 	effect.text = Journey.OATHS[oaths[0]][1]
 	detail.add_child(effect)
 	pledge.item_selected.connect(func(i): effect.text = Journey.OATHS[oaths[i]][1])
 	var submit := action(detail,"Stwórz postać","play",func():
 		create_requested.emit(edit.text.strip_edges(),index_for.call(),oaths[pledge.selected]))
+	CryptTheme.primary(submit)
 	submit.disabled = true
 	edit.text_changed.connect(func(value): submit.disabled = value.strip_edges().length() < 2)
-	action(detail, "Wróć do listy", "back", home)
+	action(form,"Wróć do listy","back",home)
 	edit.grab_focus()
 
 func choice(parent: Control, title: String, options: Array) -> OptionButton:
@@ -255,9 +344,9 @@ func choice(parent: Control, title: String, options: Array) -> OptionButton:
 	parent.add_child(picker)
 	return picker
 
-func preview(parent: Control = page, width := 280) -> Callable:
+func preview(parent: Control = page, width := 280, height := 145) -> Callable:
 	var display := SubViewportContainer.new()
-	display.custom_minimum_size = Vector2(width, 145)
+	display.custom_minimum_size = Vector2(width,height)
 	display.stretch = true
 	parent.add_child(display)
 	var view := SubViewport.new()
@@ -310,6 +399,8 @@ var offers := {}
 var sale_list: VBoxContainer
 var sale_items := {}
 var selling := false
+var master_shop := false
+var compared_loadout := []
 var shop_open := false
 var chest_open := false
 const Bag := preload("res://backpack.gd")
@@ -333,7 +424,9 @@ func caption(parent: Control, value: String):
 	parent.add_child(label)
 
 
-func inventory(shop := false, stats := false, chest := false, sell := false):
+func inventory(shop := false, stats := false, chest := false, sell := false, masters := false):
+	master_shop = shop and not chest and not sell and masters
+	compared_loadout.clear()
 	selling = shop and not chest and sell
 	sale_items.clear()
 	chest_open = chest and shop
@@ -357,7 +450,8 @@ func inventory(shop := false, stats := false, chest := false, sell := false):
 		if not chest_open:
 			var actions := HBoxContainer.new()
 			page.add_child(actions)
-			action(actions,"Kup","join",inventory.bind(true)).disabled = not selling
+			action(actions,"Kup","join",inventory.bind(true)).disabled = not selling and not master_shop
+			action(actions,"Mistrzowskie","join",inventory.bind(true,false,false,false,true)).disabled = master_shop
 			action(actions,"Sprzedaj z plecaka","back",inventory.bind(true,false,false,true)).disabled = selling
 		var goods := GridContainer.new()
 		goods.columns = 2 if chest_open else 3
@@ -378,7 +472,10 @@ func inventory(shop := false, stats := false, chest := false, sell := false):
 		caption(goods,"Przedmiot")
 		if not chest_open: caption(goods,"Cena")
 		caption(goods,"Odbiór" if chest_open else "Zakup")
-		for key in (Economy.training_items if chest_open else Economy.STORE_ITEMS):
+		var products := Economy.STORE_ITEMS
+		if chest_open: products = Economy.training_items
+		elif master_shop: products = Gear.MASTERWORKS.keys()
+		for key in products:
 			var row := HBoxContainer.new()
 			goods.add_child(row)
 			var image := TextureRect.new()
@@ -398,6 +495,7 @@ func inventory(shop := false, stats := false, chest := false, sell := false):
 			button.disabled = true
 			button.text = "Odbierz" if chest_open else "Kup"
 			button.tooltip_text = row.tooltip_text
+			button.set_meta("offer_row",row)
 			button.pressed.connect(func(): item_requested.emit(("take/" if chest_open else "buy/") + key))
 			offers[key] = button
 		action(page,"Postać i ekwipunek","back",inventory.bind(false))
@@ -460,10 +558,9 @@ func portrait_drop(_position: Vector2, data: Variant):
 
 func add_offer(key: String, container: Control = null):
 	var button := Button.new()
-	var gain := 2 if key in ["max_hp","max_mana"] else 1
-	button.text = "+%d   ·   %d złota" % [gain,Economy.PRICES[key]]
-	button.tooltip_text = Economy.DETAILS[key]
-	button.pressed.connect(func(): item_requested.emit("buy/" + key))
+	button.disabled = true
+	button.tooltip_text = Economy.DETAILS[key] + "\nCena rośnie po każdym zakupie tej statystyki."
+	button.pressed.connect(func(): item_requested.emit("train/%s/%d" % [key,button.get_meta("price")]))
 	(container if container else page).add_child(button)
 	offers[key] = button
 
@@ -477,13 +574,28 @@ func update_inventory(p: Dictionary):
 				refresh_sales(p)
 			return
 		inventory_text.text = "Każda postać może odebrać po jednej sztuce." if chest_open else "Mikstury w plecaku: %d" % p.potions
+		if master_shop:
+			inventory_text.text = "Rozliczone próby głębi: %d. Zamówienia odblokowuje wypłata u Warty." % Economy.veteran_clears(p)
+		var loadout := [p.head,p.legs,p.charm,p.ring,p.strength,p.spell_power,p.oath]
+		if compared_loadout != loadout:
+			compared_loadout = loadout
+			for key in offers:
+				var tip := Economy.compare_tip(p,key)
+				offers[key].tooltip_text = tip
+				offers[key].get_meta("offer_row").tooltip_text = tip
 		for key in offers:
 			var status := Economy.item_status(p,key,chest_open)
 			offers[key].disabled = not status.is_empty()
 			offers[key].text = status if not status.is_empty() else ("Odbierz" if chest_open else "Kup")
 		return
 	if stats_open:
-		for key in offers: offers[key].disabled = not Economy.available(p,key)
+		for key in offers:
+			var price := Economy.training_price(p,key)
+			var button: Button = offers[key]
+			var gain := 2 if key in ["max_hp","max_mana"] else 1
+			button.set_meta("price",price)
+			button.text = "+%d   ·   %d złota" % [gain,price]
+			button.disabled = p.hp <= 0 or p.gold < price
 		for key in stat_values:
 			var amount: int = 20 if key=="stamina" else p[key]
 			stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]
@@ -548,7 +660,10 @@ func open_map():
 func update_map(p: Dictionary, angle: float):
 	if not map_open: return
 	chart.locate(p.p,angle,p.chapel)
-	if tracked_npc.is_empty():
+	if tracked_npc == Expedition.TRACK:
+		chart.target = map_world.get_node("Rynek/Strazniczka" if expedition.state == "ready" else "Jaskinia/Wejscie")
+		inventory_text.text = Expedition.objective(expedition,cave_size,story_stage)
+	elif tracked_npc.is_empty():
 		chart.target = null
 		inventory_text.text = "Milczący dzwon   ·   " + Journey.QUEST[p.chapel]
 	else:
@@ -557,24 +672,26 @@ func update_map(p: Dictionary, angle: float):
 		inventory_text.text = Quests.JOBS[tracked_npc].title + "   ·   " + Quests.objective(tracked_npc,step)
 
 func settings():
+	front_card()
 	clear_page()
 	lobby.hide()
 	settings_open = true
 	heading.text = "Ustawienia"
-	slider("Głośność", "volume", 0, 100, 100)
+	var volume := slider("Głośność", "volume", 0, 100, 100)
 	slider("Czułość myszy", "sensitivity", 25, 200, 100)
 	slider("Pole widzenia", "fov", 55, 100, 75, "°")
 	toggle("Pełny ekran", "fullscreen", false)
 	toggle("Pokaż licznik FPS", "fps", true)
 	toggle("Kręgi wykrycia i pościgu potworów", "ranges", true)
 	action(page, "Wstecz", "back", home)
+	volume.grab_focus()
 
 func save_value(key: String, value: Variant):
 	prefs.set_value("game", key, value)
 	prefs.save(PATH)
 	preferences_changed.emit()
 
-func slider(caption: String, key: String, low: int, high: int, initial: int, unit := "%"):
+func slider(caption: String, key: String, low: int, high: int, initial: int, unit := "%") -> HSlider:
 	var label := Label.new()
 	var bar := HSlider.new()
 	bar.min_value = low
@@ -586,6 +703,7 @@ func slider(caption: String, key: String, low: int, high: int, initial: int, uni
 	bar.value_changed.connect(func(value):
 		label.text = "%s   %d%s" % [caption, value, unit]
 		save_value(key, value))
+	return bar
 
 func toggle(caption: String, key: String, initial: bool):
 	var box := CheckButton.new()
@@ -594,19 +712,26 @@ func toggle(caption: String, key: String, initial: bool):
 	page.add_child(box)
 	box.toggled.connect(func(value): save_value(key, value))
 
-func sync_quests(states: Dictionary, chapel: int, owner: String):
-	if owner == journal_owner and states == quest_states and chapel == story_stage: return
+func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {}, total := 0):
+	if contract.is_empty(): contract = Expedition.restore({})
+	if owner == journal_owner and states == quest_states and chapel == story_stage and contract == expedition and total == cave_size: return
+	if owner == journal_owner and expedition.state == "idle" and contract.state == "active": select_track(Expedition.TRACK)
+	expedition = contract.duplicate(true)
+	cave_size = total
 	if owner != journal_owner:
 		journal_owner = owner
 		tracked_npc = prefs.get_value("journal",owner,"")
 	else:
 		for npc in states:
 			if not quest_states.has(npc): select_track(npc)
-	if not tracked_npc.is_empty() and (not states.has(tracked_npc) or states[tracked_npc] > Quests.goal(tracked_npc)):
+	if tracked_npc == Expedition.TRACK:
+		if expedition.state == "idle": select_track("")
+	elif not tracked_npc.is_empty() and (not states.has(tracked_npc) or states[tracked_npc] > Quests.goal(tracked_npc)):
 		select_track("")
 	quest_states = states.duplicate()
 	story_stage = chapel
-	if not dialog_npc.is_empty(): open_dialogue(dialog_npc)
+	if cave_dialogue and not dialog_npc.is_empty(): open_expedition()
+	elif not dialog_npc.is_empty(): open_dialogue(dialog_npc)
 	elif journal_open: open_journal()
 
 func select_track(npc: String):
@@ -659,13 +784,46 @@ func open_dialogue(npc: String):
 		"Zielarka": action(page,"Poproś o leczenie","play",func():
 			heal_requested.emit()
 			resume_requested.emit())
-		"Strazniczka": action(page,"Zapytaj o dzwonnicę","play",func():
-			clear_page()
-			heading.text = "Warta przy bramie"
-			quest_line(page,preload("res://town.gd").BRIEFING[story_stage],420)
-			action(page,"Pokaż trasę","join",open_map)
-			action(page,"Wróć do rozmowy","back",open_dialogue.bind(npc)))
+		"Strazniczka":
+			var topics := HBoxContainer.new()
+			page.add_child(topics)
+			var topic := "Jaskinia pod Traktem"
+			if expedition.state == "ready": topic += " · odbierz zapłatę"
+			action(topics,topic,"join",open_expedition)
+			action(topics,"Zapytaj o dzwonnicę","play",func():
+				clear_page()
+				heading.text = "Warta przy bramie"
+				quest_line(page,preload("res://town.gd").BRIEFING[story_stage],420)
+				action(page,"Pokaż trasę","join",open_map)
+				action(page,"Wróć do rozmowy","back",open_dialogue.bind(npc)))
 	action(page,"Zakończ rozmowę","back",func(): resume_requested.emit())
+
+func open_expedition():
+	clear_page()
+	inventory_open = false
+	cave_dialogue = true
+	dialog_npc = "Strazniczka"
+	heading.text = "Warta przy bramie"
+	var depth := Expedition.depth(expedition)
+	var title := Expedition.TITLE if depth == 0 else "Próba głębi %d" % depth
+	quest_line(page,title,420,CryptTheme.GOLD)
+	var words := "Spod rozstajów słychać kroki. Zejdź do starego wyrobiska i obejdź każdą komorę. Wróć do mnie, kiedy ucichnie ostatnie echo."
+	if depth > 0: words = "W kopalni poruszyło się kolejne gniazdo. Na tej głębi potwory są wytrzymalsze i uderzają mocniej. Rynek zapłaci za oczyszczenie komór."
+	if depth >= 3: words = "W ostatniej komorze czeka Nadzorca Żyły. Gdy zacznie zamach, wyjdź poza ognisty krąg. Jego cios dosięgnie każdego, kto w nim zostanie."
+	if expedition.state == "ready": words = "Pierwszy wóz już zjechał po rudę. Górnicy prosili, żebym ci podziękowała. Oto umówiona zapłata."
+	quest_line(page,words,420)
+	quest_line(page,Expedition.objective(expedition,cave_size,story_stage),420)
+	caption(page,"Zapłata · " + Expedition.terms(expedition))
+	if not expedition.prize.is_empty(): quest_line(page,Gear.title(expedition.prize),420,Gear.COLORS[2])
+	var revision := str(expedition.clears)
+	if expedition.state == "idle" and (depth == 0 or story_stage == 2):
+		action(page,"Przyjmij wyprawę","join",func(): item_requested.emit("cave/accept/"+revision))
+	elif expedition.state == "ready":
+		action(page,"Odbierz zapłatę","join",func(): item_requested.emit("cave/claim/"+revision))
+	var footer := HBoxContainer.new()
+	page.add_child(footer)
+	action(footer,"Inne sprawy","back",open_dialogue.bind("Strazniczka"))
+	action(footer,"Zakończ rozmowę","back",func(): resume_requested.emit())
 
 func open_journal():
 	clear_page()
@@ -681,7 +839,11 @@ func open_journal():
 	scroll.add_child(entries)
 	quest_line(entries,"Milczący dzwon · główna wyprawa",470,CryptTheme.GOLD)
 	quest_line(entries,Journey.QUEST[story_stage],470)
-	if not quest_states.is_empty() and story_stage < 2: track_button(entries,"")
+	if (not quest_states.is_empty() or expedition.state != "idle") and story_stage < 2: track_button(entries,"")
+	entries.add_child(HSeparator.new())
+	quest_line(entries,Expedition.TITLE + (" · głębia %d" % Expedition.depth(expedition) if expedition.clears else ""),470,CryptTheme.GOLD)
+	quest_line(entries,Expedition.objective(expedition,cave_size,story_stage),470)
+	if expedition.state != "idle": track_button(entries,Expedition.TRACK)
 	if quest_states.is_empty(): quest_line(entries,"Porozmawiaj z mieszkańcami osady, aby poznać ich sprawy.",470)
 	for npc in Quests.JOBS:
 		var stage := Quests.progress(quest_states,npc)

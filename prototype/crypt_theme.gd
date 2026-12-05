@@ -44,3 +44,24 @@ func _init():
 	set_stylebox("panel","PopupMenu",normal)
 	set_constant("separation","VBoxContainer",5)
 	set_constant("separation","HBoxContainer",8)
+
+static func front_panel(landing: bool) -> StyleBoxFlat:
+	var box := surface(Color("#181417ed"),Color("#806041"),18)
+	box.set_corner_radius_all(0)
+	if landing:
+		box.bg_color = Color.TRANSPARENT
+		box.set_border_width_all(0)
+	else:
+		box.shadow_color = Color("#07050699")
+		box.shadow_size = 8
+	return box
+
+static func primary(button: Button):
+	button.custom_minimum_size.y = 42
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for state in ["normal","hover","pressed"]:
+		var fill: Color = {"normal":Color("#63332c"),"hover":Color("#7f4232"),"pressed":Color("#472921")}[state]
+		var trim := surface(fill,GOLD,14)
+		trim.set_corner_radius_all(1)
+		trim.border_width_bottom = 2
+		button.add_theme_stylebox_override(state,trim)

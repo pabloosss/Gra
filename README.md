@@ -1,6 +1,8 @@
 # Popielny Trakt
 
-Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osady przez Spalony Młyn do Kaplicy Popiołu. Wybierz przysięgę, zdobądź wyposażenie i przywróć głos dzwonnicy, samotnie lub z innymi graczami.
+Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osady przez Spalony Młyn do Kaplicy Popiołu. Wybierz przysięgę, zdobądź wyposażenie i przywróć głos dzwonnicy, samotnie lub z innymi graczami. Przy rozstajach można też zejść do Wyrobiska Głuchych Żył. Pierwszą wyprawę zleca Warta przy bramie osady. Po oczyszczeniu wyrobiska i uruchomieniu dzwonu otwierają się trudniejsze zejścia i mistrzowskie zamówienia u kupca.
+
+![Ekran logowania i oświetlony lampą chodnik Wyrobiska Głuchych Żył](reference/screenshots/trakt-wyrobisko.webp)
 
 | Katalog | Zawartość |
 | --- | --- |

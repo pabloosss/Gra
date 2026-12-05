@@ -46,13 +46,18 @@ func nearby(pos: Vector2) -> String:
 static func safe(pos: Vector2) -> bool:
 	return absf(pos.x) <= 14.0 and pos.y >= 2.0 and pos.y <= 31.0
 
-func show_jobs(states: Dictionary):
+func show_jobs(states: Dictionary, contract := {}, chapel := 0):
 	for npc in Quests.JOBS:
 		var label: Label3D = get_node(NodePath(npc + "/Nazwa"))
 		var stage := Quests.progress(states,npc)
 		label.text = titles[npc]
 		label.modulate = Color("#ecd6a7")
-		if stage < 0:
+		if npc == "Strazniczka" and contract.get("state","") == "ready":
+			label.text += "  ·  Zapłata za wyrobisko"
+			label.modulate = Color("#9fe1ba")
+		elif npc == "Strazniczka" and contract.get("state","") == "idle" and (contract.clears == 0 or chapel == 2) and stage != Quests.goal(npc):
+			label.text += "  ·  Zlecenie w wyrobisku"
+		elif stage < 0:
 			label.text += "  ·  Nowe zadanie"
 		elif stage == Quests.goal(npc):
 			label.text += "  ·  Odbierz nagrodę"

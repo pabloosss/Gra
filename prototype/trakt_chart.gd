@@ -1,12 +1,15 @@
 extends Control
 
 const Journey := preload("res://journey.gd")
+const Cave := preload("res://cave.gd")
+var cave: Cave
+var cave_foes := PackedVector2Array()
 const GOLD := Color("#e6bc76")
 const INK := Color("#282325")
 const PAPER := Color("#d6c6a9")
 const PLACES := {
 	"Chata":"Osada pod Dzwonnicą","Mlyn":"Spalony Młyn",
-	"Nagrobek1":"Cmentarz","Ruina":"Wypalona wieś","Kaplica":"Kaplica Popiołu"
+	"Jaskinia/Wejscie":"Wyrobisko","Nagrobek1":"Cmentarz","Ruina":"Wypalona wieś","Kaplica":"Kaplica Popiołu"
 }
 const SERVICES := {"Kupiec":"Handel","Zielarka":"Leczenie","Strazniczka":"Brama Traktu","Schowek":"Schowek","KamienOsady":"Kamień podróży"}
 var services := {}
@@ -19,6 +22,7 @@ var yaw := 0.0
 var stage := 0
 
 func setup(world: Node3D):
+	cave = world.get_node("Jaskinia")
 	custom_minimum_size = Vector2(510,287)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child in world.get_children():
@@ -49,6 +53,9 @@ func _draw():
 	draw_string(font,Vector2(14,22),"N  ↑",HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
 	if town_plan:
 		draw_town(font)
+		return
+	if Cave.inside(pos):
+		draw_cave(font)
 		return
 	for path in roads:
 		draw_line(to_page(path[0]),to_page(path[1]),Color("#927b59"),4,true)
@@ -84,6 +91,7 @@ func draw_town(font: Font):
 func draw_target(local: bool):
 	if not is_instance_valid(target): return
 	var destination := Vector2(target.global_position.x,target.global_position.z)
+	if Cave.inside(destination): destination = cave.point("Wejscie")
 	if local and not preload("res://town.gd").safe(destination): return
 	var center := town_page(destination) if local else to_page(destination)
 	draw_arc(center,8,0,TAU,24,Color("#ffc55c"),2,true)
@@ -94,3 +102,26 @@ func draw_player(origin: Vector2):
 	var side := forward.orthogonal()
 	draw_circle(origin,9,Color("#362820"))
 	draw_colored_polygon(PackedVector2Array([origin+forward*8,origin-forward*5+side*5,origin-forward*5-side*5]),Color("#98dacd"))
+
+
+func mark_cave_enemies(encounters: Array):
+	cave_foes.clear()
+	for enemy in encounters:
+		if enemy.hp > 0 and Cave.inside(enemy.p): cave_foes.append(enemy.p)
+
+func cave_page(p: Vector2) -> Vector2:
+	return Vector2(size.x*0.50, size.y-37) + (p-Cave.ORIGIN)*4.5
+
+func draw_cave(font: Font):
+	draw_string(font,Vector2(45,22),Cave.TITLE,HORIZONTAL_ALIGNMENT_LEFT,-1,15,GOLD)
+	var tile := Vector2.ONE*Cave.TILE*4.5
+	for cell in cave.cells:
+		var center := cave_page(Cave.ORIGIN + Vector2(cell)*Cave.TILE)
+		draw_rect(Rect2(center-tile*0.5,tile+Vector2(0.5,0.5)),Color("#65544a"))
+	for foe in cave_foes:
+		draw_circle(cave_page(foe),3.0,Color("#ef896c"))
+	draw_string(font,Vector2(12,size.y-12),"Przeciwnicy: %d" % cave_foes.size(),HORIZONTAL_ALIGNMENT_LEFT,-1,13,PAPER)
+	var door := cave_page(cave.point("Powrot"))
+	draw_circle(door,4.0,GOLD)
+	draw_string(font,door+Vector2(13,5),"Wyjście na Trakt",HORIZONTAL_ALIGNMENT_LEFT,-1,14,PAPER)
+	draw_player(cave_page(pos))

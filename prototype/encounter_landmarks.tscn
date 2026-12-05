@@ -1,0 +1,300 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="burlap"]
+albedo_color = Color(0.561,0.475,0.333,1)
+
+[sub_resource type="StandardMaterial3D" id="grain"]
+albedo_color = Color(0.839,0.686,0.341,1)
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.302,0.216,0.192,1)
+
+[sub_resource type="StandardMaterial3D" id="wax"]
+albedo_color = Color(0.816,0.667,0.506,1)
+
+[sub_resource type="StandardMaterial3D" id="drape"]
+albedo_color = Color(0.388,0.204,0.259,1)
+
+[sub_resource type="StandardMaterial3D" id="char"]
+albedo_color = Color(0.224,0.192,0.216,1)
+
+[sub_resource type="StandardMaterial3D" id="metal"]
+albedo_color = Color(0.357,0.357,0.349,1)
+
+[sub_resource type="StandardMaterial3D" id="fire"]
+albedo_color = Color(0.937,0.631,0.302,1)
+emission_enabled = true
+emission = Color(0.937,0.631,0.302,1)
+emission_energy_multiplier = 1.0
+
+[sub_resource type="SphereMesh" id="sack"]
+radius = 0.41
+height = 0.84
+radial_segments = 8
+rings = 3
+
+[sub_resource type="SphereMesh" id="seeds"]
+radius = 0.5
+height = 0.11
+radial_segments = 8
+rings = 3
+
+[sub_resource type="SphereMesh" id="flame"]
+radius = 0.06
+height = 0.22
+radial_segments = 8
+rings = 3
+
+[sub_resource type="BoxMesh" id="board"]
+size = Vector3(0.98, 0.16, 2.13)
+
+[sub_resource type="BoxMesh" id="shroud"]
+size = Vector3(0.78, 0.09, 1.66)
+
+[sub_resource type="BoxMesh" id="rail"]
+size = Vector3(0.08, 0.12, 2.48)
+
+[sub_resource type="BoxMesh" id="feet"]
+size = Vector3(1.25, 0.33, 0.23)
+
+[sub_resource type="BoxMesh" id="torn"]
+size = Vector3(0.16, 0.65, 0.16)
+
+[sub_resource type="BoxMesh" id="side"]
+size = Vector3(0.11, 0.47, 1.94)
+
+[sub_resource type="BoxMesh" id="shaft"]
+size = Vector3(0.13, 0.14, 1.78)
+
+[sub_resource type="BoxMesh" id="iron"]
+size = Vector3(0.31, 0.1, 0.27)
+
+[sub_resource type="CylinderMesh" id="mouth"]
+top_radius = 0.105
+bottom_radius = 0.18
+height = 0.16
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="wheel"]
+top_radius = 0.47
+bottom_radius = 0.47
+height = 0.105
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="hub"]
+top_radius = 0.15
+bottom_radius = 0.15
+height = 0.13
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="candle"]
+top_radius = 0.075
+bottom_radius = 0.075
+height = 0.29
+radial_segments = 10
+rings = 1
+
+[sub_resource type="BoxShape3D" id="footprint"]
+size = Vector3(1.05, 0.85, 2.12)
+
+[node name="SladyNaTrakcie" type="Node3D"]
+
+[node name="RozsypaneZiarno" type="Node3D" parent="."]
+position = Vector3(-6.7, 0, -23.5)
+rotation = Vector3(0, 0.4, 0)
+
+[node name="Worek0" type="MeshInstance3D" parent="RozsypaneZiarno"]
+mesh = SubResource("sack")
+material_override = SubResource("burlap")
+position = Vector3(0, 0.31, 0)
+rotation = Vector3(0.14, 0.08, 0.54)
+scale = Vector3(1.1, 0.9, 0.7)
+
+[node name="Sznur0" type="MeshInstance3D" parent="RozsypaneZiarno"]
+mesh = SubResource("mouth")
+material_override = SubResource("wood")
+position = Vector3(-0.15, 0.57, 0)
+
+[node name="Worek1" type="MeshInstance3D" parent="RozsypaneZiarno"]
+mesh = SubResource("sack")
+material_override = SubResource("burlap")
+position = Vector3(-0.58, 0.31, -0.38)
+rotation = Vector3(0.14, 0.08, 0.15)
+scale = Vector3(1.1, 0.9, 0.7)
+
+[node name="Sznur1" type="MeshInstance3D" parent="RozsypaneZiarno"]
+mesh = SubResource("mouth")
+material_override = SubResource("wood")
+position = Vector3(-0.73, 0.57, -0.38)
+
+[node name="Worek2" type="MeshInstance3D" parent="RozsypaneZiarno"]
+mesh = SubResource("sack")
+material_override = SubResource("burlap")
+position = Vector3(-0.92, 0.31, 0.1)
+rotation = Vector3(0.14, 0.08, 0.15)
+scale = Vector3(1.1, 0.9, 0.7)
+
+[node name="Sznur2" type="MeshInstance3D" parent="RozsypaneZiarno"]
+mesh = SubResource("mouth")
+material_override = SubResource("wood")
+position = Vector3(-1.07, 0.57, 0.1)
+
+[node name="Pasza0" type="MeshInstance3D" parent="RozsypaneZiarno"]
+mesh = SubResource("seeds")
+material_override = SubResource("grain")
+position = Vector3(0.6, 0.075, 0.12)
+scale = Vector3(1, 0.8, 0.7)
+
+[node name="Pasza1" type="MeshInstance3D" parent="RozsypaneZiarno"]
+mesh = SubResource("seeds")
+material_override = SubResource("grain")
+position = Vector3(0.98, 0.075, 0.21)
+scale = Vector3(0.65, 0.8, 0.45499999999999996)
+
+[node name="Pasza2" type="MeshInstance3D" parent="RozsypaneZiarno"]
+mesh = SubResource("seeds")
+material_override = SubResource("grain")
+position = Vector3(1.2, 0.075, 0.35)
+scale = Vector3(0.3, 0.8, 0.21)
+
+[node name="PusteMary" type="Node3D" parent="."]
+position = Vector3(-19.3, 0, -75.1)
+rotation = Vector3(0, -0.38, 0)
+
+[node name="Nosze" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("board")
+material_override = SubResource("wood")
+position = Vector3(0, 0.48, 0)
+
+[node name="Calun" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("shroud")
+material_override = SubResource("drape")
+position = Vector3(0, 0.585, 0.05)
+
+[node name="Podpora0" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("feet")
+material_override = SubResource("wood")
+position = Vector3(0, 0.27, -0.7)
+
+[node name="Podpora1" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("feet")
+material_override = SubResource("wood")
+position = Vector3(0, 0.27, 0.7)
+
+[node name="Drazek0" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("rail")
+material_override = SubResource("wood")
+position = Vector3(-0.53, 0.5, 0)
+
+[node name="Drazek1" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("rail")
+material_override = SubResource("wood")
+position = Vector3(0.53, 0.5, 0)
+
+[node name="Swieca0" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("candle")
+material_override = SubResource("wax")
+position = Vector3(-0.8, 0.16, 0.62)
+
+[node name="Plomien0" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("flame")
+material_override = SubResource("fire")
+position = Vector3(-0.8, 0.37, 0.62)
+
+[node name="Swieca1" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("candle")
+material_override = SubResource("wax")
+position = Vector3(-0.95, 0.16, 0.32)
+
+[node name="Plomien1" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("flame")
+material_override = SubResource("fire")
+position = Vector3(-0.95, 0.37, 0.32)
+
+[node name="Swieca2" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("candle")
+material_override = SubResource("wax")
+position = Vector3(0.72, 0.16, -0.71)
+
+[node name="Plomien2" type="MeshInstance3D" parent="PusteMary"]
+mesh = SubResource("flame")
+material_override = SubResource("fire")
+position = Vector3(0.72, 0.37, -0.71)
+
+[node name="SpalonyWoz" type="Node3D" parent="."]
+position = Vector3(18.7, 0, -78.3)
+rotation = Vector3(0, -0.48, 0)
+
+[node name="Dno" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("board")
+material_override = SubResource("char")
+position = Vector3(0, 0.52, 0)
+rotation = Vector3(0.07, 0, 0.32)
+
+[node name="Burta" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("side")
+material_override = SubResource("wood")
+position = Vector3(-0.5, 0.57, 0)
+rotation = Vector3(0.07, 0, 0.32)
+
+[node name="Listwa" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("rail")
+material_override = SubResource("wood")
+position = Vector3(0.52, 0.72, 0)
+rotation = Vector3(0.07, 0, 0.32)
+
+[node name="Dyszel0" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("shaft")
+material_override = SubResource("char")
+position = Vector3(-0.43, 0.34, 1.47)
+rotation = Vector3(-0.22, 0, -0.12)
+
+[node name="Dyszel1" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("shaft")
+material_override = SubResource("char")
+position = Vector3(0.43, 0.34, 1.47)
+rotation = Vector3(-0.22, 0, -0.12)
+
+[node name="Os" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("feet")
+material_override = SubResource("metal")
+position = Vector3(0, 0.38, -0.3)
+
+[node name="Kolo" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("wheel")
+material_override = SubResource("wood")
+position = Vector3(0.7, 0.47, -0.3)
+rotation = Vector3(0, 0, 1.5)
+
+[node name="Piasta" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("hub")
+material_override = SubResource("metal")
+position = Vector3(0.78, 0.47, -0.3)
+rotation = Vector3(0, 0, 1.5)
+
+[node name="ZlamaneKolo" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("wheel")
+material_override = SubResource("char")
+position = Vector3(-0.95, 0.17, 0.48)
+rotation = Vector3(0.18, 0, 0.2)
+
+[node name="Sworzen" type="MeshInstance3D" parent="SpalonyWoz"]
+mesh = SubResource("hub")
+material_override = SubResource("metal")
+position = Vector3(-0.95, 0.23, 0.48)
+rotation = Vector3(0.18, 0, 0.2)
+
+[node name="Body" type="StaticBody3D" parent="PusteMary"]
+position = Vector3(0,0.42,0)
+
+[node name="Shape" type="CollisionShape3D" parent="PusteMary/Body"]
+shape = SubResource("footprint")
+
+[node name="Body" type="StaticBody3D" parent="SpalonyWoz"]
+position = Vector3(0,0.42,0)
+
+[node name="Shape" type="CollisionShape3D" parent="SpalonyWoz/Body"]
+shape = SubResource("footprint")

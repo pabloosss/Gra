@@ -1,0 +1,1311 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://cave.gd" id="cave"]
+[ext_resource type="Script" path="res://enemy_spawn.gd" id="spawn"]
+
+[sub_resource type="StandardMaterial3D" id="ore"]
+albedo_color = Color(0.4118, 0.7137, 0.7176, 1)
+emission_enabled = true
+emission = Color(0.4118, 0.7137, 0.7176, 1)
+emission_energy_multiplier = 0.72
+
+[sub_resource type="StandardMaterial3D" id="grit"]
+albedo_color = Color(0.4, 0.3765, 0.4157, 1)
+
+[sub_resource type="StandardMaterial3D" id="rock"]
+albedo_color = Color(0.3451, 0.3373, 0.3765, 1)
+
+[sub_resource type="StandardMaterial3D" id="ash"]
+albedo_color = Color(0.502, 0.4392, 0.4667, 1)
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.3961, 0.2745, 0.2314, 1)
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.2157, 0.2235, 0.2549, 1)
+
+[sub_resource type="StandardMaterial3D" id="warm"]
+albedo_color = Color(1.0, 0.7294, 0.3647, 1)
+emission_enabled = true
+emission = Color(1.0, 0.7294, 0.3647, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="StandardMaterial3D" id="mouth"]
+albedo_color = Color(0.1255, 0.1137, 0.149, 1)
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="bone"]
+albedo_color = Color(0.6902, 0.6353, 0.5647, 1)
+
+[sub_resource type="SphereMesh" id="mboulder"]
+radius = 0.75
+height = 1.5
+radial_segments = 7
+rings = 2
+is_hemisphere = false
+
+[sub_resource type="BoxMesh" id="mslab"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="CylinderMesh" id="mshard"]
+top_radius = 0.02
+bottom_radius = 0.17
+height = 0.82
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mdrip"]
+top_radius = 0.26
+bottom_radius = 0.01
+height = 1.0
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mstump"]
+top_radius = 0.19
+bottom_radius = 0.21
+height = 1
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxShape3D" id="unit_box"]
+size = Vector3(1, 1, 1)
+
+[node name="Jaskinia" type="Node3D"]
+script = ExtResource("cave")
+
+[node name="Wejscie" type="Marker3D" parent="."]
+position = Vector3(5, 0, -48)
+
+[node name="Wylom" type="Node3D" parent="Wejscie"]
+position = Vector3(0, 0, -1.7)
+
+[node name="Cien" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(0, 1.35, -0.65)
+mesh = SubResource("mslab")
+material_override = SubResource("mouth")
+scale = Vector3(3.4, 2.7, 0.3)
+
+[node name="Skala0" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(-2.2, 1.3, -0.25)
+mesh = SubResource("mboulder")
+material_override = SubResource("grit")
+scale = Vector3(2.05, 2.5, 1.9)
+rotation = Vector3(-0.1005, 0.088003, 0.1284)
+
+[node name="Skala1" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(2.18, 1.2, -0.25)
+mesh = SubResource("mboulder")
+material_override = SubResource("ash")
+scale = Vector3(2.2, 2.5, 2.1)
+rotation = Vector3(0.16044, -0.13805, 0.13339)
+
+[node name="Skala2" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(0, 3, -0.7)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(3.8, 1.3, 1.9)
+rotation = Vector3(-0.1517, -1.3498, 0.058136)
+
+[node name="Skala3" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(-3.45, 0.63, -0.9)
+mesh = SubResource("mboulder")
+material_override = SubResource("grit")
+scale = Vector3(1.95, 1.6, 2.15)
+rotation = Vector3(-0.062546, -1.6584, -0.0092332)
+
+[node name="Skala4" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(3.62, 0.75, -0.8)
+mesh = SubResource("mboulder")
+material_override = SubResource("ash")
+scale = Vector3(2, 1.6, 1.95)
+rotation = Vector3(0.13958, 1.1709, 0.11672)
+
+[node name="Skala5" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(-1.63, 2.59, -1)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(2.3, 1.7, 1.9)
+rotation = Vector3(-0.017213, -1.34, -0.053149)
+
+[node name="Skala6" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(1.72, 2.7, -1.1)
+mesh = SubResource("mboulder")
+material_override = SubResource("grit")
+scale = Vector3(2.2, 1.5, 2.25)
+rotation = Vector3(0.040353, -0.26841, -0.14391)
+
+[node name="Skala7" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(-2.1, 1.28, -2.5)
+mesh = SubResource("mboulder")
+material_override = SubResource("ash")
+scale = Vector3(3.75, 2.85, 2.56)
+rotation = Vector3(-0.10837, -0.54993, 0.027472)
+
+[node name="Skala8" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(1.81, 1.51, -2.75)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(4, 3.1, 3.3)
+rotation = Vector3(-0.082993, -1.1537, 0.05747)
+
+[node name="Skala9" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(0, 1.77, -3.96)
+mesh = SubResource("mboulder")
+material_override = SubResource("grit")
+scale = Vector3(4, 3.9, 3.2)
+rotation = Vector3(0.069314, -1.5723, -0.03122)
+
+[node name="Stempel0" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(-1.26, 1.15, 0.18)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.28, 2.36, 0.32)
+rotation = Vector3(0, 0, 0.1)
+
+[node name="Stempel2" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(1.26, 1.15, 0.18)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.28, 2.36, 0.32)
+rotation = Vector3(0, 0, -0.1)
+
+[node name="Nadproze" type="MeshInstance3D" parent="Wejscie/Wylom"]
+position = Vector3(0, 2.42, 0.19)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(2.98, 0.32, 0.38)
+rotation = Vector3(0, 0, 0.05)
+
+[node name="Zawal" type="StaticBody3D" parent="Wejscie/Wylom"]
+position = Vector3(0, 1.8, -1.65)
+
+[node name="Bryla" type="CollisionShape3D" parent="Wejscie/Wylom/Zawal"]
+scale = Vector3(6.1, 3.5, 2.7)
+shape = SubResource("unit_box")
+
+[node name="Latarnia" type="Node3D" parent="Wejscie"]
+position = Vector3(-2.75, 0, 1.08)
+
+[node name="Noga" type="MeshInstance3D" parent="Wejscie/Latarnia"]
+position = Vector3(0, 0.52, 0)
+mesh = SubResource("mstump")
+material_override = SubResource("wood")
+scale = Vector3(1, 1.04, 1)
+
+[node name="Kosz" type="MeshInstance3D" parent="Wejscie/Latarnia"]
+position = Vector3(0, 1.09, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(0.48, 0.14, 0.42)
+
+[node name="Plomien" type="MeshInstance3D" parent="Wejscie/Latarnia"]
+position = Vector3(0, 1.39, 0)
+mesh = SubResource("mshard")
+material_override = SubResource("warm")
+scale = Vector3(1.2, 0.65, 1.2)
+rotation = Vector3(0.07, 0, 0.1)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wejscie/Latarnia"]
+position = Vector3(0, 1.64, 0)
+light_color = Color(1.0, 0.7059, 0.4784, 1)
+omni_range = 9.5
+light_energy = 1.55
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Napis" type="Label3D" parent="Wejscie"]
+text = "Wyrobisko Głuchych Żył"
+billboard = 1
+position = Vector3(0, 3.45, -1.8)
+pixel_size = 0.0035
+font_size = 39
+outline_size = 8
+modulate = Color(0.9373, 0.851, 0.7176, 1)
+visibility_range_end = 13
+
+[node name="Podklad0" type="MeshInstance3D" parent="Wejscie"]
+position = Vector3(0, 0.041, -1.43)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.3, 0.07, 0.17)
+
+[node name="Podklad1" type="MeshInstance3D" parent="Wejscie"]
+position = Vector3(0, 0.041, -0.92)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.3, 0.07, 0.17)
+
+[node name="Podklad2" type="MeshInstance3D" parent="Wejscie"]
+position = Vector3(0, 0.041, -0.41)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.3, 0.07, 0.17)
+
+[node name="Podklad3" type="MeshInstance3D" parent="Wejscie"]
+position = Vector3(0, 0.041, 0.1)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.3, 0.07, 0.17)
+
+[node name="Podklad4" type="MeshInstance3D" parent="Wejscie"]
+position = Vector3(0, 0.041, 0.61)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.3, 0.07, 0.17)
+
+[node name="Wnetrze" type="Node3D" parent="."]
+position = Vector3(160, 0, 0)
+
+[node name="Powrot" type="Marker3D" parent="."]
+position = Vector3(160, 0, 0.5)
+
+[node name="LunaWyjscia" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(0, 1.22, 1.39)
+mesh = SubResource("mslab")
+material_override = SubResource("ore")
+scale = Vector3(1.65, 2.43, 0.09)
+
+[node name="BelkaWyjscia0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.98, 1.25, 1.34)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.2, 2.6, 0.25)
+
+[node name="BelkaWyjscia1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(0.98, 1.25, 1.34)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.2, 2.6, 0.25)
+
+[node name="PoprzeczkaWyjscia" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(0, 2.56, 1.34)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(2.2, 0.24, 0.25)
+
+[node name="Wyjscie" type="Label3D" parent="Wnetrze"]
+text = "Wyjście na Trakt"
+billboard = 1
+position = Vector3(0, 2.87, 1.29)
+pixel_size = 0.0035
+font_size = 39
+outline_size = 8
+modulate = Color(0.9373, 0.851, 0.7176, 1)
+visibility_range_end = 10
+
+[node name="Stempel0_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-1.6, 1.84, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.22, 3.74, 0.22)
+rotation = Vector3(0, 0, -0.072)
+
+[node name="Stempel0_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(1.6, 1.84, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.22, 3.74, 0.22)
+rotation = Vector3(0, 0, 0.072)
+
+[node name="Dzwigar0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(0, 3.7, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(3.6, 0.24, 0.23)
+
+[node name="Stempel1_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-1.6, 1.84, -3.1)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.22, 3.74, 0.22)
+rotation = Vector3(0, 0, -0.072)
+
+[node name="Stempel1_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(1.6, 1.84, -3.1)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.22, 3.74, 0.22)
+rotation = Vector3(0, 0, 0.072)
+
+[node name="Dzwigar1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(0, 3.7, -3.1)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(3.6, 0.24, 0.23)
+
+[node name="Stempel2_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-1.6, 1.84, -8.1)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.22, 3.74, 0.22)
+rotation = Vector3(0, 0, -0.072)
+
+[node name="Stempel2_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(1.6, 1.84, -8.1)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.22, 3.74, 0.22)
+rotation = Vector3(0, 0, 0.072)
+
+[node name="Dzwigar2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(0, 3.7, -8.1)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(3.6, 0.24, 0.23)
+
+[node name="Stempel3_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-1.6, 1.84, -11)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.22, 3.74, 0.22)
+rotation = Vector3(0, 0, -0.072)
+
+[node name="Stempel3_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(1.6, 1.84, -11)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.22, 3.74, 0.22)
+rotation = Vector3(0, 0, 0.072)
+
+[node name="Dzwigar3" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(0, 3.7, -11)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(3.6, 0.24, 0.23)
+
+[node name="Szyna0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -0)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -1.15)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -2.3)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna3" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -3.45)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna4" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -4.6)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna5" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -5.75)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna6" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -6.9)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna7" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -8.05)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna8" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -9.2)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna9" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -10.35)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Szyna10" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.18, 0.04, -11.5)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.52, 0.06, 0.19)
+
+[node name="Prowadnica0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-0.72, 0.11, -5.7)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(0.085, 0.1, 12.05)
+
+[node name="Prowadnica1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(0.37, 0.11, -5.7)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(0.085, 0.1, 12.05)
+
+[node name="Kaganiec0" type="Node3D" parent="Wnetrze"]
+position = Vector3(1.25, 0, -6.2)
+
+[node name="Noga" type="MeshInstance3D" parent="Wnetrze/Kaganiec0"]
+position = Vector3(0, 0.52, 0)
+mesh = SubResource("mstump")
+material_override = SubResource("wood")
+scale = Vector3(1, 1.04, 1)
+
+[node name="Kosz" type="MeshInstance3D" parent="Wnetrze/Kaganiec0"]
+position = Vector3(0, 1.09, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(0.48, 0.14, 0.42)
+
+[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec0"]
+position = Vector3(0, 1.39, 0)
+mesh = SubResource("mshard")
+material_override = SubResource("warm")
+scale = Vector3(1.2, 0.65, 1.2)
+rotation = Vector3(0.07, 0, 0.1)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec0"]
+position = Vector3(0, 1.64, 0)
+light_color = Color(1.0, 0.7059, 0.4784, 1)
+omni_range = 9.5
+light_energy = 1.55
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Kaganiec1" type="Node3D" parent="Wnetrze"]
+position = Vector3(-4.3, 0, -12.1)
+
+[node name="Noga" type="MeshInstance3D" parent="Wnetrze/Kaganiec1"]
+position = Vector3(0, 0.52, 0)
+mesh = SubResource("mstump")
+material_override = SubResource("wood")
+scale = Vector3(1, 1.04, 1)
+
+[node name="Kosz" type="MeshInstance3D" parent="Wnetrze/Kaganiec1"]
+position = Vector3(0, 1.09, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(0.48, 0.14, 0.42)
+
+[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec1"]
+position = Vector3(0, 1.39, 0)
+mesh = SubResource("mshard")
+material_override = SubResource("warm")
+scale = Vector3(1.2, 0.65, 1.2)
+rotation = Vector3(0.07, 0, 0.1)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec1"]
+position = Vector3(0, 1.64, 0)
+light_color = Color(1.0, 0.7059, 0.4784, 1)
+omni_range = 9.5
+light_energy = 1.55
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Kaganiec2" type="Node3D" parent="Wnetrze"]
+position = Vector3(-10, 0, -16)
+
+[node name="Noga" type="MeshInstance3D" parent="Wnetrze/Kaganiec2"]
+position = Vector3(0, 0.52, 0)
+mesh = SubResource("mstump")
+material_override = SubResource("wood")
+scale = Vector3(1, 1.04, 1)
+
+[node name="Kosz" type="MeshInstance3D" parent="Wnetrze/Kaganiec2"]
+position = Vector3(0, 1.09, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(0.48, 0.14, 0.42)
+
+[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec2"]
+position = Vector3(0, 1.39, 0)
+mesh = SubResource("mshard")
+material_override = SubResource("warm")
+scale = Vector3(1.2, 0.65, 1.2)
+rotation = Vector3(0.07, 0, 0.1)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec2"]
+position = Vector3(0, 1.64, 0)
+light_color = Color(1.0, 0.7059, 0.4784, 1)
+omni_range = 9.5
+light_energy = 1.55
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Kaganiec3" type="Node3D" parent="Wnetrze"]
+position = Vector3(13, 0, -11.5)
+
+[node name="Noga" type="MeshInstance3D" parent="Wnetrze/Kaganiec3"]
+position = Vector3(0, 0.52, 0)
+mesh = SubResource("mstump")
+material_override = SubResource("wood")
+scale = Vector3(1, 1.04, 1)
+
+[node name="Kosz" type="MeshInstance3D" parent="Wnetrze/Kaganiec3"]
+position = Vector3(0, 1.09, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(0.48, 0.14, 0.42)
+
+[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec3"]
+position = Vector3(0, 1.39, 0)
+mesh = SubResource("mshard")
+material_override = SubResource("warm")
+scale = Vector3(1.2, 0.65, 1.2)
+rotation = Vector3(0.07, 0, 0.1)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec3"]
+position = Vector3(0, 1.64, 0)
+light_color = Color(1.0, 0.7059, 0.4784, 1)
+omni_range = 9.5
+light_energy = 1.55
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Kaganiec4" type="Node3D" parent="Wnetrze"]
+position = Vector3(16.9, 0, -28.5)
+
+[node name="Noga" type="MeshInstance3D" parent="Wnetrze/Kaganiec4"]
+position = Vector3(0, 0.52, 0)
+mesh = SubResource("mstump")
+material_override = SubResource("wood")
+scale = Vector3(1, 1.04, 1)
+
+[node name="Kosz" type="MeshInstance3D" parent="Wnetrze/Kaganiec4"]
+position = Vector3(0, 1.09, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(0.48, 0.14, 0.42)
+
+[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec4"]
+position = Vector3(0, 1.39, 0)
+mesh = SubResource("mshard")
+material_override = SubResource("warm")
+scale = Vector3(1.2, 0.65, 1.2)
+rotation = Vector3(0.07, 0, 0.1)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec4"]
+position = Vector3(0, 1.64, 0)
+light_color = Color(1.0, 0.7059, 0.4784, 1)
+omni_range = 9.5
+light_energy = 1.55
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Kaganiec5" type="Node3D" parent="Wnetrze"]
+position = Vector3(10, 0, -38.7)
+
+[node name="Noga" type="MeshInstance3D" parent="Wnetrze/Kaganiec5"]
+position = Vector3(0, 0.52, 0)
+mesh = SubResource("mstump")
+material_override = SubResource("wood")
+scale = Vector3(1, 1.04, 1)
+
+[node name="Kosz" type="MeshInstance3D" parent="Wnetrze/Kaganiec5"]
+position = Vector3(0, 1.09, 0)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(0.48, 0.14, 0.42)
+
+[node name="Plomien" type="MeshInstance3D" parent="Wnetrze/Kaganiec5"]
+position = Vector3(0, 1.39, 0)
+mesh = SubResource("mshard")
+material_override = SubResource("warm")
+scale = Vector3(1.2, 0.65, 1.2)
+rotation = Vector3(0.07, 0, 0.1)
+
+[node name="Swiatlo" type="OmniLight3D" parent="Wnetrze/Kaganiec5"]
+position = Vector3(0, 1.64, 0)
+light_color = Color(1.0, 0.7059, 0.4784, 1)
+omni_range = 9.5
+light_energy = 1.55
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Zyla0" type="Node3D" parent="Wnetrze"]
+position = Vector3(-5.3, 0, -19.9)
+
+[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla0"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(1.5, 0.65, 1.1)
+
+[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla0"]
+position = Vector3(-0.063239, 0.49375, -0.20696)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.77798, 1.3951, 0.67854)
+rotation = Vector3(-0.13581, 0.34552, 0.079314)
+
+[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla0"]
+position = Vector3(0.15091, 0.35504, 0.18804)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.0106, 0.97057, 1.0756)
+rotation = Vector3(0.078174, 0.64922, 0.083401)
+
+[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla0"]
+position = Vector3(-0.13932, 0.43252, 0.1962)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.9915, 1.1905, 0.75173)
+rotation = Vector3(0.0087261, 0.39652, -0.017229)
+
+[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla0"]
+position = Vector3(-0.22415, 0.65067, -0.14458)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.0236, 1.2323, 0.879)
+rotation = Vector3(-0.1724, 0.98221, 0.14754)
+
+[node name="Zyla1" type="Node3D" parent="Wnetrze"]
+position = Vector3(2.9, 0, -12)
+
+[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla1"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(1.5, 0.65, 1.1)
+
+[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla1"]
+position = Vector3(-0.11747, 0.41669, 0.17294)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.86986, 1.0434, 1.1144)
+rotation = Vector3(-0.25167, 0.25237, 0.35128)
+
+[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla1"]
+position = Vector3(0.22085, 0.47874, 0.1256)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.0088, 1.0282, 0.87171)
+rotation = Vector3(0.073037, 0.20222, -0.21866)
+
+[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla1"]
+position = Vector3(-0.064067, 0.58825, 0.256)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.71129, 1.2963, 1.057)
+rotation = Vector3(-0.24805, 0.32947, 0.24518)
+
+[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla1"]
+position = Vector3(-0.14654, 0.55466, 0.13925)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.82869, 1.4256, 0.76193)
+rotation = Vector3(-0.25391, 0.16066, 0.15428)
+
+[node name="Zyla2" type="Node3D" parent="Wnetrze"]
+position = Vector3(-16.9, 0, -36.95)
+
+[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla2"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(1.5, 0.65, 1.1)
+
+[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla2"]
+position = Vector3(0.29662, 0.48494, -0.018859)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.1014, 1.4092, 1.0865)
+rotation = Vector3(-0.11912, 0.23942, -0.30254)
+
+[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla2"]
+position = Vector3(0.057665, 0.63863, -0.066775)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.80776, 0.86176, 0.98396)
+rotation = Vector3(0.052359, 0.50354, 0.094223)
+
+[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla2"]
+position = Vector3(-0.33722, 0.56965, -0.21027)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.68012, 1.0783, 0.933)
+rotation = Vector3(0.13752, 0.57644, 0.36697)
+
+[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla2"]
+position = Vector3(-0.043349, 0.64085, 0.26989)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.96825, 0.98702, 0.71736)
+rotation = Vector3(0.107, 0.042663, -0.18986)
+
+[node name="Poswiata" type="OmniLight3D" parent="Wnetrze/Zyla2"]
+position = Vector3(0, 1.12, 0)
+light_color = Color(0.5059, 0.8196, 0.8667, 1)
+omni_range = 8.5
+light_energy = 1.18
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Zyla3" type="Node3D" parent="Wnetrze"]
+position = Vector3(-9.45, 0, -28.1)
+
+[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla3"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(1.5, 0.65, 1.1)
+
+[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla3"]
+position = Vector3(-0.33065, 0.61148, 0.10631)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.89107, 1.0018, 0.70159)
+rotation = Vector3(0.29374, 0.40711, -0.22718)
+
+[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla3"]
+position = Vector3(-0.35855, 0.59159, 0.0095531)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.81923, 0.80487, 1.0796)
+rotation = Vector3(-0.25359, 0.28111, 0.39433)
+
+[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla3"]
+position = Vector3(-0.31145, 0.37496, 0.21352)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.94809, 1.1233, 0.70753)
+rotation = Vector3(0.26183, 0.80929, -0.37961)
+
+[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla3"]
+position = Vector3(0.011223, 0.6403, 0.17472)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.69389, 1.1586, 0.91178)
+rotation = Vector3(-0.29217, 0.25624, -0.10025)
+
+[node name="Zyla4" type="Node3D" parent="Wnetrze"]
+position = Vector3(7.7, 0, -35.7)
+
+[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla4"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(1.5, 0.65, 1.1)
+
+[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla4"]
+position = Vector3(0.0060794, 0.4132, -0.23952)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.70237, 1.2018, 1.0629)
+rotation = Vector3(0.23171, 0.87267, -0.20584)
+
+[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla4"]
+position = Vector3(0.36266, 0.62183, -0.10691)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.98129, 1.3129, 0.66585)
+rotation = Vector3(-0.006179, 0.64077, 0.262)
+
+[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla4"]
+position = Vector3(-0.21052, 0.63544, -0.021323)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.69645, 0.92671, 1.0151)
+rotation = Vector3(-0.27146, 0.90576, -0.43741)
+
+[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla4"]
+position = Vector3(-0.29862, 0.67344, 0.24892)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.80474, 1.4019, 1.0134)
+rotation = Vector3(0.13895, 0.065301, -0.30734)
+
+[node name="Zyla5" type="Node3D" parent="Wnetrze"]
+position = Vector3(20.9, 0, -18.4)
+
+[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla5"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(1.5, 0.65, 1.1)
+
+[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla5"]
+position = Vector3(-0.19865, 0.51834, 0.077887)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.0658, 0.80561, 1.0188)
+rotation = Vector3(0.012786, 0.37451, 0.031156)
+
+[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla5"]
+position = Vector3(-0.13679, 0.49539, -0.1415)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.89351, 0.91731, 0.9142)
+rotation = Vector3(-0.27116, 0.93779, -0.090414)
+
+[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla5"]
+position = Vector3(-0.3489, 0.5461, 0.0051901)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.0693, 0.87957, 0.95465)
+rotation = Vector3(0.08207, 0.50644, -0.12805)
+
+[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla5"]
+position = Vector3(0.095655, 0.35534, 0.24559)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.98093, 0.97516, 1.0703)
+rotation = Vector3(0.10378, 0.74631, 0.23631)
+
+[node name="Poswiata" type="OmniLight3D" parent="Wnetrze/Zyla5"]
+position = Vector3(0, 1.12, 0)
+light_color = Color(0.5059, 0.8196, 0.8667, 1)
+omni_range = 8.5
+light_energy = 1.18
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Zyla6" type="Node3D" parent="Wnetrze"]
+position = Vector3(23.7, 0, -40.3)
+scale = Vector3(1.8, 1.9, 1.8)
+
+[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(1.5, 0.65, 1.1)
+
+[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
+position = Vector3(0.14795, 0.5329, 0.27263)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.78354, 1.3023, 0.85122)
+rotation = Vector3(-0.084944, 0.99408, 0.15634)
+
+[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
+position = Vector3(-0.33141, 0.66697, 0.25891)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.70523, 0.77827, 0.9955)
+rotation = Vector3(-0.15124, 0.25759, 0.25599)
+
+[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
+position = Vector3(-0.25081, 0.36898, -0.0061459)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.0352, 0.88434, 1.1312)
+rotation = Vector3(0.2251, 0.18501, 0.35363)
+
+[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla6"]
+position = Vector3(-0.3493, 0.66316, -0.00072534)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.71394, 0.72274, 0.66942)
+rotation = Vector3(0.17316, 0.29683, -0.18025)
+
+[node name="Poswiata" type="OmniLight3D" parent="Wnetrze/Zyla6"]
+position = Vector3(0, 1.12, 0)
+light_color = Color(0.5059, 0.8196, 0.8667, 1)
+omni_range = 8.5
+light_energy = 1.18
+omni_attenuation = 0.85
+distance_fade_enabled = true
+distance_fade_begin = 24.0
+distance_fade_length = 6.0
+
+[node name="Zyla7" type="Node3D" parent="Wnetrze"]
+position = Vector3(10, 0, -44.7)
+
+[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla7"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(1.5, 0.65, 1.1)
+
+[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla7"]
+position = Vector3(-0.20442, 0.51638, 0.25157)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.0223, 0.8383, 0.72571)
+rotation = Vector3(0.1244, 0.58227, -0.1118)
+
+[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla7"]
+position = Vector3(0.090903, 0.50982, -0.26904)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.82259, 1.3155, 0.66963)
+rotation = Vector3(-0.16177, 0.74261, 0.3197)
+
+[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla7"]
+position = Vector3(-0.046443, 0.67748, 0.1016)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.0896, 1.154, 0.96229)
+rotation = Vector3(-0.27911, 0.62248, -0.34591)
+
+[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla7"]
+position = Vector3(0.39704, 0.53518, -0.10528)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.89854, 1.2631, 0.87257)
+rotation = Vector3(-0.039312, 0.017273, 0.12166)
+
+[node name="Zyla8" type="Node3D" parent="Wnetrze"]
+position = Vector3(4.9, 0, -38)
+
+[node name="Gruz" type="MeshInstance3D" parent="Wnetrze/Zyla8"]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("mboulder")
+material_override = SubResource("rock")
+scale = Vector3(1.5, 0.65, 1.1)
+
+[node name="Kwarc0" type="MeshInstance3D" parent="Wnetrze/Zyla8"]
+position = Vector3(-0.19087, 0.44914, -0.018705)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.83219, 1.0037, 0.96886)
+rotation = Vector3(0.058592, 0.052679, -0.17171)
+
+[node name="Kwarc1" type="MeshInstance3D" parent="Wnetrze/Zyla8"]
+position = Vector3(-0.003495, 0.61135, -0.19382)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(1.0889, 0.90571, 0.87586)
+rotation = Vector3(-0.20249, 0.60521, -0.42966)
+
+[node name="Kwarc2" type="MeshInstance3D" parent="Wnetrze/Zyla8"]
+position = Vector3(-0.09266, 0.48827, -0.064077)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.79756, 1.4303, 0.96726)
+rotation = Vector3(0.07503, 0.10995, -0.15821)
+
+[node name="Kwarc3" type="MeshInstance3D" parent="Wnetrze/Zyla8"]
+position = Vector3(0.14475, 0.46351, -0.1289)
+mesh = SubResource("mshard")
+material_override = SubResource("ore")
+scale = Vector3(0.81736, 1.2738, 0.86252)
+rotation = Vector3(-0.057704, 0.10506, 0.102)
+
+[node name="Naciek0_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-3.6641, 4.1, -12.642)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.80909, 0.90395, 2.3266)
+
+[node name="Naciek0_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-4.3284, 4.1, -13.264)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(2.3542, 1.5823, 2.1531)
+
+[node name="Naciek0_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-4.0039, 4.1, -12.729)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.1083, 1.0493, 1.1722)
+
+[node name="Naciek1_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(4.3603, 4.1, -18.401)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.92648, 1.4716, 1.842)
+
+[node name="Naciek1_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(3.5628, 4.1, -17.76)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.9529, 1.323, 2.1142)
+
+[node name="Naciek1_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(3.7262, 4.1, -18.196)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(2.2081, 1.4905, 1.468)
+
+[node name="Naciek2_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(15.752, 4.1, -13.891)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.9461, 1.369, 2.1269)
+
+[node name="Naciek2_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(15.722, 4.1, -13.855)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.93933, 0.78827, 1.2961)
+
+[node name="Naciek2_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(15.603, 4.1, -14.241)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.1607, 1.2112, 0.91546)
+
+[node name="Naciek3_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(13.307, 4.1, -19.673)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.1343, 1.1232, 2.0495)
+
+[node name="Naciek3_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(13.44, 4.1, -19.303)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.4429, 1.345, 1.0826)
+
+[node name="Naciek3_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(12.703, 4.1, -19.594)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.99654, 1.548, 1.1614)
+
+[node name="Naciek4_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-14.642, 4.1, -32.597)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.9367, 0.8953, 1.5008)
+
+[node name="Naciek4_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-13.917, 4.1, -33.67)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.3499, 0.69602, 0.90615)
+
+[node name="Naciek4_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-14.139, 4.1, -33.497)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.94958, 1.4755, 2.0402)
+
+[node name="Naciek5_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-10.239, 4.1, -28.762)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(2.092, 1.3909, 2.1439)
+
+[node name="Naciek5_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-9.5115, 4.1, -29.052)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.5356, 0.69215, 2.0523)
+
+[node name="Naciek5_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-10.207, 4.1, -29.195)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(2.0577, 1.5753, 2.2626)
+
+[node name="Naciek6_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(8.3071, 4.1, -39.821)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.9759, 1.2573, 1.7054)
+
+[node name="Naciek6_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(9.0501, 4.1, -39.772)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.9412, 1.5508, 2.0123)
+
+[node name="Naciek6_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(8.414, 4.1, -39.117)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(2.1835, 0.87588, 2.1018)
+
+[node name="Naciek7_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(20.085, 4.1, -43.971)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.88946, 0.78553, 2.0247)
+
+[node name="Naciek7_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(19.783, 4.1, -44.109)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.4626, 0.68153, 1.6008)
+
+[node name="Naciek7_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(19.7, 4.1, -43.746)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.1697, 0.7893, 1.1787)
+
+[node name="Naciek8_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(2.6277, 4.1, -35.104)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.8183, 1.3575, 1.67)
+
+[node name="Naciek8_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(1.7628, 4.1, -35.952)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(0.92118, 1.454, 0.85193)
+
+[node name="Naciek8_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(2.2864, 4.1, -35.658)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.7703, 1.2923, 1.8411)
+
+[node name="Naciek9_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-2.8155, 4.1, -11.71)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.0507, 1.1589, 0.81174)
+
+[node name="Naciek9_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-3.0677, 4.1, -10.755)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(2.178, 1.3175, 1.6535)
+
+[node name="Naciek9_2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-3.1761, 4.1, -11.005)
+mesh = SubResource("mdrip")
+material_override = SubResource("grit")
+scale = Vector3(1.7791, 1.3259, 1.5877)
+
+[node name="Nosze0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-14.6, 0.39, -29.4)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.65, 0.12, 1.5)
+rotation = Vector3(0, -0.28, 0)
+
+[node name="Kosc0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-14.6, 0.54, -29.83)
+mesh = SubResource("mboulder")
+material_override = SubResource("bone")
+scale = Vector3(0.24, 0.31, 0.29)
+rotation = Vector3(0, 0.3, 0)
+
+[node name="Nosze1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-15.3, 0.39, -30.6)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.65, 0.12, 1.5)
+rotation = Vector3(0, -0.28, 0)
+
+[node name="Kosc1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-15.3, 0.54, -31.03)
+mesh = SubResource("mboulder")
+material_override = SubResource("bone")
+scale = Vector3(0.24, 0.31, 0.29)
+rotation = Vector3(0, 0.3, 0)
+
+[node name="Nosze2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-15.1, 0.39, -31.6)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(0.65, 0.12, 1.5)
+rotation = Vector3(0, -0.28, 0)
+
+[node name="Kosc2" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(-15.1, 0.54, -32.03)
+mesh = SubResource("mboulder")
+material_override = SubResource("bone")
+scale = Vector3(0.24, 0.31, 0.29)
+rotation = Vector3(0, 0.3, 0)
+
+[node name="WagonPodwozie" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(19, 0.46, -18.6)
+mesh = SubResource("mslab")
+material_override = SubResource("iron")
+scale = Vector3(1.05, 0.23, 1.72)
+
+[node name="WagonSkrzynia" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(19, 0.91, -18.6)
+mesh = SubResource("mslab")
+material_override = SubResource("wood")
+scale = Vector3(1.2, 0.72, 1.86)
+
+[node name="Kolo0_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(18.4, 0.28, -19.23)
+mesh = SubResource("mstump")
+material_override = SubResource("iron")
+scale = Vector3(1.32, 0.15, 1.32)
+rotation = Vector3(0, 0, 1.5708)
+
+[node name="Kolo0_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(18.4, 0.28, -17.96)
+mesh = SubResource("mstump")
+material_override = SubResource("iron")
+scale = Vector3(1.32, 0.15, 1.32)
+rotation = Vector3(0, 0, 1.5708)
+
+[node name="Kolo1_0" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(19.6, 0.28, -19.23)
+mesh = SubResource("mstump")
+material_override = SubResource("iron")
+scale = Vector3(1.32, 0.15, 1.32)
+rotation = Vector3(0, 0, 1.5708)
+
+[node name="Kolo1_1" type="MeshInstance3D" parent="Wnetrze"]
+position = Vector3(19.6, 0.28, -17.96)
+mesh = SubResource("mstump")
+material_override = SubResource("iron")
+scale = Vector3(1.32, 0.15, 1.32)
+rotation = Vector3(0, 0, 1.5708)
+
+[node name="Potwory" type="Node3D" parent="."]
+position = Vector3(160, 0, 0)
+
+[node name="SzczurPrzyTorach" type="Marker3D" parent="Potwory"]
+position = Vector3(-2, 0, -12)
+script = ExtResource("spawn")
+species = "rat"
+
+[node name="SzczurPrzyStemplu" type="Marker3D" parent="Potwory"]
+position = Vector3(2.4, 0, -17.2)
+script = ExtResource("spawn")
+species = "rat"
+
+[node name="WartownikWozowni" type="Marker3D" parent="Potwory"]
+position = Vector3(14, 0, -15.5)
+script = ExtResource("spawn")
+species = "skeleton"
+
+[node name="PopielnikWozowni" type="Marker3D" parent="Potwory"]
+position = Vector3(19.7, 0, -18)
+script = ExtResource("spawn")
+species = "zombie"
+
+[node name="WartownikKostnicy" type="Marker3D" parent="Potwory"]
+position = Vector3(-13.6, 0, -32.2)
+script = ExtResource("spawn")
+species = "skeleton"
+
+[node name="StrazZyly" type="Marker3D" parent="Potwory"]
+position = Vector3(11.4, 0, -40.4)
+script = ExtResource("spawn")
+species = "skeleton"
+
+[node name="GornikZyly" type="Marker3D" parent="Potwory"]
+position = Vector3(20.5, 0, -42.4)
+script = ExtResource("spawn")
+species = "zombie"

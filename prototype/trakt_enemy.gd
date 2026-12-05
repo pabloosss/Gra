@@ -4,14 +4,17 @@ const HEALTH := {"rat":3, "skeleton":7, "zombie":10, "warden":28}
 const SPEED := {"rat":1.85, "skeleton":1.25, "zombie":0.83, "warden":1.55}
 const NAMES := {"rat":"Szczur młynarza","skeleton":"Kościany wartownik","zombie":"Popielnik","warden":"Dzwonnik z Pogorzeliska"}
 const XP := {"rat":4,"skeleton":7,"zombie":8,"warden":18}
-const DROP_CHANCE := {"rat":0.18,"skeleton":0.32,"zombie":0.38,"warden":1.0}
-const COINS := {"rat":[1,1,1,1,5],"skeleton":[1,5,5,5,10],"zombie":[1,5,5,10],"warden":[10]}
+const DROP_CHANCE := {"rat":0.12,"skeleton":0.25,"zombie":0.30,"warden":1.0}
+const COINS := {"rat":[1,1,1,1,5],"skeleton":[1,1,5,5,5],"zombie":[1,5,5,5,10],"warden":[10]}
 # Distances in metres, timings in 20 Hz server ticks.
 const REACH := {"rat":0.95,"skeleton":1.5,"zombie":1.6,"warden":2.8}
 const WINDUP := {"rat":4,"skeleton":9,"zombie":16,"warden":20}
+const OVERSEER_REACH := 2.6
+const OVERSEER_WINDUP := 24
 const COOLDOWN := {"rat":24,"skeleton":29,"zombie":40,"warden":42}
 const DAMAGE := {"rat":1,"skeleton":2,"zombie":3,"warden":4}
-const RESPAWN_TICKS := 240
+const RESPAWN_TICKS := {"rat":480,"skeleton":640,"zombie":800,"warden":1800}
+var cave_id := ""
 var kind: String
 var home: Vector2
 var pos: Vector2
@@ -26,6 +29,7 @@ var respawn_at := 0
 var motion := "idle"
 var contributors := {}
 var training: bool
+var expedition_tier := 0
 
 func _init(species: String, origin: Vector2, practice := false):
 	kind = species
@@ -35,7 +39,7 @@ func _init(species: String, origin: Vector2, practice := false):
 
 func respawn():
 	pos = home
-	hp = HEALTH[kind]
+	hp = max_health()
 	target = 0
 	respawn_at = 0
 	next_attack = 0
@@ -46,8 +50,19 @@ func respawn():
 	contributors.clear()
 	motion = "idle"
 
+func max_health() -> int:
+	return ceili(float(HEALTH[kind]) * (1.0 + 0.30 * expedition_tier))
+
+func is_overseer() -> bool:
+	return expedition_tier >= 3 and cave_id == "GornikZyly"
+
+func attack_reach() -> float:
+	return OVERSEER_REACH if is_overseer() else float(REACH[kind])
+
 func snapshot() -> Dictionary:
-	return {"kind":kind,"p":pos,"hp":hp,"motion":motion}
+	var state := {"kind":kind,"p":pos,"hp":hp,"max_hp":max_health(),"tier":expedition_tier,"motion":motion}
+	if is_overseer(): state.overseer = true
+	return state
 
 func hit(amount: int, tick: int) -> int:
 	var dealt := mini(hp,amount)
@@ -55,7 +70,7 @@ func hit(amount: int, tick: int) -> int:
 	hurt_until = tick + 4
 	if strike_at == 0: motion = "hurt"
 	if hp == 0:
-		respawn_at = tick + (900 if kind == "warden" else RESPAWN_TICKS)
+		respawn_at = tick + int(RESPAWN_TICKS[kind])
 		target = 0
 		strike_at = 0
 	return dealt

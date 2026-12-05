@@ -1,11 +1,12 @@
 extends RefCounted
 
+const Cave := preload("res://cave.gd")
 const OATHS := {
 	"spring": ["Źródło", "Mikstura odnawia dodatkowe 2 życia."],
 	"iron": ["Żelazo", "Miecz zadaje dodatkowy 1 punkt obrażeń."],
 	"ember": ["Żar", "Kula ognia zadaje dodatkowy 1 punkt obrażeń."]
 }
-const THRESHOLDS := [0,8,24,48,80]
+const THRESHOLDS := [0,8,24,48,80,125,190,285,420,600]
 const BELL_REACH := 2.4
 const QUEST := [
 	"Dojdź do kaplicy i pokonaj Dzwonnika.",
@@ -34,6 +35,7 @@ static func gain_xp(p: Dictionary, amount: int):
 	p.mana += gained
 
 static func region(pos: Vector2) -> String:
+	if Cave.inside(pos): return Cave.TITLE
 	if pos.y <= -91: return "Kaplica Popiołu"
 	if pos.y <= -55: return "Cmentarz przy rozstajach" if pos.x < 0 else "Wypalona wieś"
 	if pos.y < -18: return "Spalony Młyn"

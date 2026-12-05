@@ -1,11 +1,15 @@
 extends Node3D
 
+const Cave := preload("res://cave.gd")
+var cave: Cave
 const Economy := preload("res://economy.gd")
 const Gear := preload("res://gear.gd")
 const Town := preload("res://town.gd")
 var town: Town
 var nearby_site := ""
 var in_refuge := false
+const Expedition := preload("res://expedition.gd")
+var cave_run := {}
 const Quests := preload("res://quests.gd")
 const QuestSites := preload("res://quest_relics.gd")
 var quest_sites: QuestSites
@@ -35,6 +39,8 @@ const Enemy := preload("res://trakt_enemy.gd")
 const EnemySpawn := preload("res://enemy_spawn.gd")
 var enemies: Array[Enemy] = []
 var enemy_nodes := {}
+var encounter_slots := 0
+var range_meshes := {}
 var rat_frames: SpriteFrames
 var spawn_lock := 0
 var skeleton_frames: SpriteFrames
@@ -68,6 +74,7 @@ var shot_number := 0
 
 var drops := {}
 var drop_nodes := {}
+var newest_drop_seen := 0
 var drop_serial := 0
 const PICKUP_RADIUS := 1.0
 var shot_nodes := {}
@@ -292,6 +299,7 @@ func clear_world_view():
 	shot_nodes.clear()
 	for coin in drop_nodes.values(): coin.queue_free()
 	drop_nodes.clear()
+	newest_drop_seen = 0
 	destinations.clear()
 	swing = 0
 	strike_pending = false
@@ -307,6 +315,7 @@ func host():
 		return
 	multiplayer.multiplayer_peer = peer
 	lives.load(save_path)
+	load_cave_run()
 	print("Krypta nasłuchuje na porcie ",port)
 
 
@@ -499,7 +508,15 @@ func add_player(id:int,entry:Dictionary):
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
 	p.chapel = lives.get_value(entry.id,"chapel",0)
+	p.expedition = Expedition.restore(lives.get_value(entry.id,"expedition",{}))
+	p.cave_size = cave.get_node("Potwory").get_child_count()
+	p.cave_remaining = p.cave_size
+	p.cave_tier = 0
 	p.quests = lives.get_value(entry.id,"quests",{}).duplicate()
+	if lives.has_section_key(entry.id,"training_ranks"):
+		p.training_ranks = lives.get_value(entry.id,"training_ranks").duplicate()
+	else:
+		p.training_ranks = Economy.legacy_training_ranks(p)
 	p.vault = lives.get_value(entry.id,"vault",[]).duplicate()
 	p.mill_known = lives.get_value(entry.id,"mill_known",false)
 	p.travel_after = 0
@@ -522,6 +539,9 @@ func use_item(item: String):
 func apply_item(id: int, item: String):
 	if not players.has(id) or players[id].hp <= 0: return
 	var p: Dictionary = players[id]
+	if item.begins_with("cave/"):
+		cave_contract_action(id,item)
+		return
 	if item.begins_with("quest/"):
 		var request := item.split("/")
 		if request.size() != 3 or town.nearby(p.p) != request[2]: return
@@ -546,42 +566,12 @@ func apply_item(id: int, item: String):
 		if fields.size()==5 and Bag.transfer(p,fields[1],fields[2],fields[3],fields[4]):
 			save_gear(id)
 		return
-	if item.begins_with("sell/"):
-		var fields := item.split("/")
-		if fields.size() != 3 or not Bag.is_bag(fields[1]) or p.bag.get(fields[1],"") != fields[2]: return
-		if Economy.SHOP.distance_to(p.p) > Economy.REACH or fields[2].is_empty(): return
-		var price := Economy.sell_price(fields[2])
-		if price <= 0: return
-		if fields[2] == "potion": p.potions -= 1
-		else: p.owned.erase(fields[2])
-		if fields[2] != "potion" or p.potions == 0: p.bag.erase(fields[1])
-		p.gold += price
-		save_gear(id)
-		return
-	var chest := item.begins_with("take/")
-	if chest and not training_server: return
-	if chest or item.begins_with("buy/"):
-		var product := item.substr(item.find("/") + 1)
-		if product in (Economy.training_items if chest else Economy.STORE_ITEMS):
-			var station := Economy.CHEST if chest else Economy.SHOP
-			if station.distance_to(p.p) > Economy.REACH or Economy.item_status(p,product,chest) != "": return
-			if product != "potion" or p.potions == 0:
-				p.bag[Bag.first_free(p.bag)] = product
-		elif chest or not Economy.available(p,product): return
-		if chest: p.chest_claimed = p.chest_claimed + [product]
-		else: p.gold -= Economy.PRICES[product]
-		match product:
-			"strength": p.strength += 1
-			"spell_power": p.spell_power += 1
-			"max_hp":
-				p.max_hp += 2
-				p.hp += 2
-			"max_mana":
-				p.max_mana += 2
-				p.mana += 2
-			"potion": p.potions += 1
-			_: p.owned = p.owned + [product]
-		save_gear(id)
+	if item.get_slice("/",0) in ["buy","sell","take","train"]:
+		var previous := p.duplicate(true)
+		if Economy.trade(p,item,training_server) and save_gear(id) != OK:
+			players[id] = previous
+			save_gear(id)
+			tell_player(id,"Serwer nie zapisał transakcji. Spróbuj ponownie.")
 		return
 	if item != "potion" or p.potions <= 0 or p.hp >= p.max_hp: return
 	p.potions -= 1
@@ -589,9 +579,130 @@ func apply_item(id: int, item: String):
 	if p.potions == 0: p.bag.erase(p.bag.find_key("potion"))
 	save_gear(id)
 
-func save_gear(id: int) -> Error:
-	for key in ["quests","vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
+func cave_contract_action(id: int, request: String):
+	var p: Dictionary = players[id]
+	var fields := request.split("/")
+	if fields.size() != 3 or town.nearby(p.p) != "Strazniczka": return
+	if fields[2] != str(p.expedition.clears): return
+	var previous := p.duplicate(true)
+	var message := ""
+	match fields[1]:
+		"accept":
+			if not Expedition.accept(p.expedition,p.chapel): return
+			message = "Warta zaznacza wejście do wyrobiska przy rozstajach."
+		"claim":
+			var prize: String = p.expedition.prize
+			message = "Zapłata Warty: %d złota · %d PD" % [Expedition.gold(p.expedition),Expedition.xp(p.expedition)]
+			if not prize.is_empty():
+				if prize in p.owned: message += " · +%d złota za duplikat" % Economy.sell_price(prize)
+				else: message += " · " + Gear.title(prize)
+			if not Expedition.claim(p):
+				if p.expedition.state == "ready": tell_player(id,"Zwolnij jedno miejsce w plecaku na nagrodę.")
+				return
+		_: return
+	if save_gear(id) != OK:
+		players[id] = previous
+		save_gear(id)
+		tell_player(id,"Nie udało się zapisać zlecenia. Spróbuj ponownie.")
+		return
+	tell_player(id,message)
+
+func restore_cave_enemies():
+	for enemy in enemies:
+		if enemy.cave_id.is_empty(): continue
+		enemy.expedition_tier = cave_run.tier
+		enemy.respawn()
+		if enemy.cave_id in cave_run.slain: enemy.hp = 0
+
+func current_cave_ids(saved: Array) -> Array:
+	var cleared := []
+	for enemy in enemies:
+		if not enemy.cave_id.is_empty() and enemy.cave_id in saved: cleared.append(enemy.cave_id)
+	return cleared
+
+func load_cave_run():
+	cave_run = lives.get_value("world","excavation",{}).duplicate(true)
+	if not cave_run.is_empty():
+		cave_run.slain = current_cave_ids(cave_run.slain)
+		restore_cave_enemies()
+
+func join_cave_run(id: int) -> bool:
+	var p: Dictionary = players[id]
+	var contract: Dictionary = p.expedition.duplicate(true)
+	var active: bool = contract.state == "active"
+	var tier := Expedition.depth(contract) if active else 0
+	var occupied := false
+	for peer in players:
+		if players[peer].hp > 0 and Cave.inside(players[peer].p):
+			occupied = true
+			break
+
+	var fresh_run := cave_run.is_empty()
+	if not fresh_run:
+		var cleared: bool = cave_run.slain.size() >= p.cave_size
+		if occupied and cleared and active:
+			tell_player(id,"Poprzednia drużyna oczyściła wyrobisko. Poczekaj, aż wyjdzie.")
+			return false
+		if not occupied:
+			if active: fresh_run = contract.run != cave_run.id or cleared
+			else: fresh_run = cave_run.tier > 0 or cleared
+	var wave := cave_run
+	if fresh_run:
+		var slain := current_cave_ids(contract.slain) if active else []
+		wave = {"id":Crypto.new().generate_random_bytes(12).hex_encode(),"tier":tier,"slain":slain}
+	var notice := ""
+	if active and wave.tier >= tier:
+		if contract.run == wave.id or contract.slain.is_empty() or not occupied:
+			contract.run = wave.id
+			contract.slain = wave.slain.duplicate()
+		else: notice = "Dołączasz do innej wyprawy. Jej ukończenie zaliczy także twoje zlecenie."
+	elif active: notice = "Pomagasz na niższej głębi. Własne zlecenie zaczniesz po wyjściu drużyny."
+
+	if fresh_run or contract != p.expedition:
+		cache_gear(id)
+		lives.set_value(tokens[id],"expedition",contract)
+		lives.set_value("world","excavation",wave)
+		if lives.save(save_path) != OK:
+			lives.set_value(tokens[id],"expedition",p.expedition)
+			if cave_run.is_empty(): lives.erase_section_key("world","excavation")
+			else: lives.set_value("world","excavation",cave_run)
+			tell_player(id,"Serwer nie zapisał wyprawy. Spróbuj ponownie.")
+			return false
+		p.expedition = contract
+		if fresh_run:
+			cave_run = wave
+			restore_cave_enemies()
+	p.cave_tier = wave.tier
+	p.cave_remaining = p.cave_size - wave.slain.size()
+	if not notice.is_empty(): tell_player(id,notice)
+	return true
+
+func record_cave_death(enemy: Enemy):
+	if enemy.hp > 0 or cave_run.is_empty() or enemy.cave_id in cave_run.slain: return
+	cave_run.slain.append(enemy.cave_id)
+	lives.set_value("world","excavation",cave_run)
+	for id in players:
+		var actor: Dictionary = players[id]
+		if not Cave.inside(actor.p): continue
+		actor.cave_remaining = actor.cave_size - cave_run.slain.size()
+		var contract: Dictionary = actor.expedition
+		if actor.hp <= 0 or contract.state != "active" or cave_run.tier < Expedition.depth(contract): continue
+		if actor.cave_remaining == 0:
+			contract.run = cave_run.id
+			contract.slain = cave_run.slain.duplicate()
+			Expedition.finish(contract)
+			tell_player(id,"Ostatni wróg padł. Warta czeka z zapłatą przy bramie.")
+		elif contract.run == cave_run.id:
+			contract.slain = cave_run.slain.duplicate()
+		lives.set_value(tokens[id],"expedition",contract)
+	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
+
+func cache_gear(id: int):
+	for key in ["training_ranks","expedition","quests","vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
+
+func save_gear(id: int) -> Error:
+	cache_gear(id)
 	return lives.save(save_path)
 
 @rpc("any_peer","reliable")
@@ -673,6 +784,7 @@ func deal_damage(id: int, enemy: Enemy, damage: int):
 				save_gear(id)
 		else:
 			reward_encounter(enemy,id)
+			if not enemy.cave_id.is_empty(): record_cave_death(enemy)
 	var point := Vector3(enemy.pos.x,0.85 if enemy.kind == "rat" else 2.95,enemy.pos.y)
 	for viewer in players:
 		if viewer == 1: show_damage(point, dealt)
@@ -690,16 +802,17 @@ func reward_encounter(enemy: Enemy, killer: int):
 		if not players.has(id): continue
 		var p: Dictionary = players[id]
 		if p.hp <= 0 or (id != killer and enemy.pos.distance_to(p.p) > 18.0): continue
-		var job := Quests.record_kill(p.quests,enemy.kind,enemy.home)
+		var job := Quests.record_kill(p.quests,enemy.kind,enemy.home) if enemy.cave_id.is_empty() else ""
 		var before := Journey.level(p.xp)
 		Journey.gain_xp(p,Enemy.XP[enemy.kind])
 		if id == killer: p.kills += 1
 		var message := ""
 		if before < Journey.level(p.xp): message = "Nowy poziom %d    ·    +1 życia i many" % Journey.level(p.xp)
-		if enemy.kind == "warden" and p.chapel == 0:
+		if enemy.cave_id.is_empty() and enemy.kind == "warden" and p.chapel == 0:
 			p.chapel = 1
 			message = "Zdobywasz serce dzwonu. Zanieś je pod dzwonnicę."
-		save_gear(id)
+		if enemy.cave_id.is_empty(): save_gear(id)
+		else: cache_gear(id) # record_cave_death commits rewards and the cleared spawn together.
 		if not message.is_empty(): tell_player(id,message)
 		if not job.is_empty(): tell_player(id,Quests.objective(job,p.quests[job]))
 
@@ -781,14 +894,16 @@ func collect_drops():
 		save_gear(winner)
 		drops.erase(key)
 
-func sync_drops(visible_drops: Dictionary):
+func sync_drops(visible_drops: Dictionary, underground: bool):
+	var previous_drop := newest_drop_seen
 	for key in drop_nodes.keys():
-		if not visible_drops.has(key):
+		if not visible_drops.has(key) or Cave.inside(visible_drops[key].p) != underground:
 			drop_nodes[key].queue_free()
 			drop_nodes.erase(key)
 	for key in visible_drops:
-		if drop_nodes.has(key): continue
+		newest_drop_seen = maxi(newest_drop_seen,key)
 		var point: Vector2 = visible_drops[key].p
+		if drop_nodes.has(key) or Cave.inside(point) != underground: continue
 		var sprite := Sprite3D.new()
 		var item: String = visible_drops[key].get("item","")
 		if item.is_empty():
@@ -813,10 +928,13 @@ func sync_drops(visible_drops: Dictionary):
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		add_child(sprite)
 		drop_nodes[key] = sprite
-		sprite.position = Vector3(point.x,0.65,point.y)
-		var arc := sprite.create_tween()
-		arc.tween_property(sprite,"position:y",1.3,0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		arc.tween_property(sprite,"position:y",0.26,0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		sprite.position = Vector3(point.x,0.26,point.y)
+		# A pile seen before changing zones is already lying on the ground.
+		if key > previous_drop:
+			sprite.position.y = 0.65
+			var arc := sprite.create_tween()
+			arc.tween_property(sprite,"position:y",1.3,0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			arc.tween_property(sprite,"position:y",0.26,0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		if item.is_empty():
 			sprite.create_tween().set_loops().tween_method(func(frame: float): sprite.frame = mini(5,int(frame)),0.0,6.0,0.72)
 
@@ -855,10 +973,16 @@ func advance_shots():
 		if victim:
 			deal_damage(shot.owner,victim,shot.damage)
 			shots.erase(key)
-		elif not wall.is_empty() or absf(end.x)>54 or end.z < -126 or end.z > 32 or end.y<0 or end.y>4:
+		elif not wall.is_empty() or not projectile_in_world(end):
 			shots.erase(key)
 		else:
 			shot.p = end
+
+func projectile_in_world(point: Vector3) -> bool:
+	if point.y < 0 or point.y > 4: return false
+	var pos := Vector2(point.x,point.z)
+	if Cave.inside(pos): return cave.walkable(pos)
+	return absf(pos.x) <= 54 and pos.y >= -126 and pos.y <= 32
 
 func equip(slot: Weapon):
 	if equipped != slot:
@@ -881,6 +1005,16 @@ func press_station():
 func activate_station(id: int):
 	if not players.has(id) or players[id].hp <= 0: return
 	var actor: Dictionary = players[id]
+	var gate := cave.portal(actor.p)
+	if not gate.is_empty():
+		if tick < actor.travel_after: return
+		if gate == "Wejscie" and not join_cave_run(id): return
+		var arrival := cave.point("Powrot") + Vector2(0,-3) if gate == "Wejscie" else cave.point("Wejscie") + Vector2(0,3)
+		actor.p = arrival
+		actor.travel_after = tick + 12
+		walkers[id].position = Vector3(arrival.x,start_marker.global_position.y + BODY_CENTER,arrival.y)
+		inputs[id] = Vector2.ZERO
+		return
 	var found := quest_sites.nearby(actor.quests,actor.p)
 	if not found.is_empty():
 		actor.quests[found] += 1
@@ -1043,7 +1177,10 @@ func _physics_process(dt):
 		var step: Vector2 = inputs[id]*STEP*speed
 		walker.move_and_collide(Vector3(step.x,0,0))
 		walker.move_and_collide(Vector3(0,0,step.y))
-		p.p = Vector2(walker.position.x,walker.position.z)
+		var resolved := Vector2(walker.position.x,walker.position.z)
+		if Cave.inside(p.p) and not cave.walkable(resolved):
+			walker.position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
+		else: p.p = resolved
 	for enemy in enemies: advance_enemy(enemy)
 	advance_shots()
 	collect_drops()
@@ -1070,9 +1207,38 @@ func enemy_snapshot() -> Array:
 	for enemy in enemies: result.append(enemy.snapshot())
 	return result
 
+# Unseen camps repopulate; a party sorting drops won't have enemies appear at its feet.
+func surface_spawn_clear(enemy: Enemy) -> bool:
+	for p in players.values():
+		if p.hp > 0 and enemy.home.distance_squared_to(p.p) <= NOTICE_RADIUS * NOTICE_RADIUS:
+			return false
+	return true
+
+func surface_approach(enemy: Enemy, goal: Vector2, step: float) -> Vector2:
+	var forward := enemy.pos.direction_to(goal)
+	var separation := Vector2.ZERO
+	if enemy.target != 0:
+		for other in enemies:
+			if other == enemy or other.hp == 0 or other.target != enemy.target: continue
+			var away := enemy.pos - other.pos
+			var space := away.length()
+			if space >= 1.15: continue
+			var normal := away / space if space > 0.001 else other.home.direction_to(enemy.home)
+			separation += normal * (1.15 - space)
+	var bearing := (forward + separation * 1.6).normalized()
+	var travel := minf(step,enemy.pos.distance_to(goal))
+	var dest := enemy.pos + bearing * travel
+	if clear_path(enemy.pos,dest): return dest
+	# Slide along a fence or cart, retaining a component toward the player.
+	for turn: float in [PI / 4,-PI / 4,PI / 2,-PI / 2]:
+		dest = enemy.pos + forward.rotated(turn) * travel
+		if clear_path(enemy.pos,dest): return dest
+	return enemy.pos
+
 func advance_enemy(enemy: Enemy):
 	if enemy.hp == 0:
-		if tick >= enemy.respawn_at: enemy.respawn()
+		if enemy.cave_id.is_empty() and tick >= enemy.respawn_at and (enemy.training or surface_spawn_clear(enemy)):
+			enemy.respawn()
 		return
 	if enemy.strike_at > 0:
 		if tick < enemy.strike_at:
@@ -1093,19 +1259,27 @@ func advance_enemy(enemy: Enemy):
 	enemy.target = target
 	var goal: Vector2 = players[target].p if target else enemy.home
 	var distance := enemy.pos.distance_to(goal)
+	var reach := enemy.attack_reach()
 	enemy.motion = "idle"
-	if distance > (float(Enemy.REACH[enemy.kind]) if target else 0.01):
+	if target and distance <= reach and clear_path(enemy.pos,goal):
+		if tick >= enemy.next_attack:
+			enemy.swing_target = target
+			enemy.strike_at = tick + (Enemy.OVERSEER_WINDUP if enemy.is_overseer() else int(Enemy.WINDUP[enemy.kind]))
+			enemy.motion = "windup"
+			return
+	elif distance > 0.01:
 		var running := target != 0 and distance > 2.5
 		var step := STEP * float(Enemy.SPEED[enemy.kind]) * (1.8 if running else 1.15)
-		var dest := enemy.pos.move_toward(goal,step)
-		if not Town.safe(dest) and clear_path(enemy.pos,dest):
+		var dest: Vector2
+		if Cave.inside(enemy.home):
+			var waypoint := goal if clear_path(enemy.pos,goal) else cave.route_point(enemy.pos,goal)
+			dest = enemy.pos.move_toward(waypoint,step)
+			if not cave.walkable(dest) or not clear_path(enemy.pos,dest): dest = enemy.pos
+		else:
+			dest = surface_approach(enemy,goal,step)
+		if not dest.is_equal_approx(enemy.pos) and not Town.safe(dest):
 			enemy.pos = dest
 			enemy.motion = "run" if running else "walk"
-	elif target and tick >= enemy.next_attack and clear_path(enemy.pos,goal):
-		enemy.swing_target = target
-		enemy.strike_at = tick + Enemy.WINDUP[enemy.kind]
-		enemy.motion = "windup"
-		return
 	if tick < enemy.attack_until: enemy.motion = "attack"
 	if tick < enemy.hurt_until: enemy.motion = "hurt"
 
@@ -1116,13 +1290,13 @@ func resolve_enemy_strike(enemy: Enemy):
 	enemy.next_attack = tick + Enemy.COOLDOWN[enemy.kind]
 	if enemy.kind == "warden" and enemy.hp <= Enemy.HEALTH.warden / 2:
 		enemy.next_attack -= 12
-	var victims := players.keys() if enemy.kind == "warden" else [enemy.swing_target]
+	var victims := players.keys() if enemy.kind == "warden" or enemy.is_overseer() else [enemy.swing_target]
 	for id in victims:
 		if not players.has(id): continue
 		var p: Dictionary = players[id]
-		if p.hp <= 0 or Town.safe(p.p) or enemy.pos.distance_to(p.p) > Enemy.REACH[enemy.kind]: continue
+		if p.hp <= 0 or Town.safe(p.p) or enemy.pos.distance_to(p.p) > enemy.attack_reach(): continue
 		if not clear_path(enemy.pos,p.p): continue
-		var damage := int(Enemy.DAMAGE[enemy.kind]) - int(Gear.base(p.head) == "helm")
+		var damage := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5) - int(Gear.base(p.head) == "helm")
 		p.hp = maxi(0,p.hp-maxi(1,damage))
 		save_gear(id)
 
@@ -1132,20 +1306,23 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and (not p.has("chapel") or not p.has("quests")):
+	if entering and not p.has_all(["chapel","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier"]):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
+	var below := Cave.inside(p.p)
+	var leaving_mine := Cave.inside(Vector2(camera.position.x,camera.position.z)) and not below and cave.point("Wejscie").distance_to(p.p) < 5
+	cave.present(camera,below)
 	var eye := Vector3(p.p.x,start_marker.global_position.y + EYE_HEIGHT,p.p.y)
 	if entering or (not alive and p.hp > 0) or camera.position.distance_squared_to(eye) > 400:
 		camera.position = eye
 		camera.reset_physics_interpolation()
-		yaw = 0.0
+		yaw = 2.55 if leaving_mine else 0.0
 		pitch = 0.0
 		camera.rotation = Vector3.ZERO
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if p.hp > 0 else Input.MOUSE_MODE_VISIBLE
 	destinations[camera] = eye
-	sync_drops(visible_drops)
+	sync_drops(visible_drops,below)
 	sync_enemies(encounters)
 	if entering:
 		connect_deadline = 0
@@ -1167,7 +1344,11 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	shown_stamina = p.stamina
 	panel.update_inventory(p)
 	equip(equipped)
+	var local_shots := {}
 	for key in projectiles:
+		var point: Vector3 = projectiles[key].p
+		if Cave.inside(Vector2(point.x,point.z)) != below: continue
+		local_shots[key] = true
 		if not shot_nodes.has(key):
 			var orb := Sprite3D.new()
 			orb.texture = preload("res://art/fire_projectile.png")
@@ -1181,13 +1362,13 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			shot_nodes[key] = orb
 		destinations[shot_nodes[key]] = projectiles[key].p
 	for key in shot_nodes.keys():
-		if not projectiles.has(key):
+		if not local_shots.has(key):
 			destinations.erase(shot_nodes[key])
 			shot_nodes[key].queue_free()
 			shot_nodes.erase(key)
 	aim.visible = alive and not in_refuge
 	for id in state:
-		if id==me: continue
+		if id==me or Cave.inside(state[id].p) != below: continue
 		if not figures.has(id):
 			if not People.ready_to_show(state[id].model): continue
 			var body := People.spawn(state[id].model)
@@ -1202,21 +1383,33 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		figures[id].visible=state[id].hp>0
 		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
-		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
+		if not state.has(id) or Cave.inside(state[id].p) != below:
+			destinations.erase(figures[id])
+			figures[id].queue_free()
+			figures.erase(id)
 	nearby_site = town.nearby(p.p)
 	if not panel.dialog_npc.is_empty() and (nearby_site != panel.dialog_npc or not alive): resume_game()
-	if entering or panel.quest_states != p.quests:
-		town.show_jobs(p.quests)
+	if entering or panel.quest_states != p.quests or panel.expedition != p.expedition or panel.story_stage != p.chapel:
+		town.show_jobs(p.quests,p.expedition,p.chapel)
 		quest_sites.display(p.quests)
-	panel.sync_quests(p.quests,p.chapel,p.character_id)
+	panel.sync_quests(p.quests,p.chapel,p.character_id,p.expedition,p.cave_size)
 	panel.update_map(p,yaw)
+	if below and panel.map_open: panel.chart.mark_cave_enemies(encounters)
 	if panel.vault_open:
 		if nearby_site == "Schowek" and alive: panel.refresh_vault(p)
 		else: resume_game()
 	var objective: String = Journey.QUEST[p.chapel]
-	if not panel.tracked_npc.is_empty(): objective = Quests.objective(panel.tracked_npc,p.quests[panel.tracked_npc])
+	if panel.tracked_npc == Expedition.TRACK: objective = Expedition.objective(p.expedition,p.cave_size,p.chapel)
+	elif not panel.tracked_npc.is_empty(): objective = Quests.objective(panel.tracked_npc,p.quests[panel.tracked_npc])
+	if Cave.inside(p.p):
+		var stratum := "Głębia %d" % p.cave_tier if p.cave_tier > 0 else "Pierwsze wyrobisko"
+		objective = "%s · Pozostali wrogowie: %d/%d" % [stratum,p.cave_remaining,p.cave_size]
+		if p.cave_remaining == 0: objective = "Wyrobisko oczyszczone · wróć do osady"
 	var found := quest_sites.nearby(p.quests,p.p)
-	if not found.is_empty():
+	var gate := cave.portal(p.p)
+	if not gate.is_empty():
+		objective = "[E] Wejdź do wyrobiska" if gate == "Wejscie" else "[E] Wyjdź na Trakt"
+	elif not found.is_empty():
 		objective = QuestSites.SITES[found][2]
 	elif nearby_site != "":
 		objective = Town.PROMPTS[nearby_site]
@@ -1259,8 +1452,11 @@ func _process(dt):
 	if not notice.text.is_empty() and Time.get_ticks_msec() >= notice_until: notice.text = ""
 	if connect_deadline > 0 and Time.get_ticks_msec() >= connect_deadline:
 		reset_menu("Serwer %s nie odpowiedział na czas." % endpoint)
+	var follow := 1.0-exp(-25.0*dt)
 	for node in destinations:
-		node.position = node.position.lerp(destinations[node],1.0-exp(-25.0*dt))
+		var goal: Vector3 = destinations[node]
+		if node.position != goal:
+			node.position = goal if node.position.is_equal_approx(goal) else node.position.lerp(goal,follow)
 	flash=maxf(0,flash-dt)
 	aim.text = "×" if flash>0 else "+"
 	aim.modulate = Color.ORANGE_RED if flash>0 else Color.WHITE
@@ -1313,6 +1509,8 @@ func load_world():
 	world.get_node("Wedrowiec").free()
 	add_child(world)
 	town = world.get_node("Rynek")
+	cave = world.get_node("Jaskinia")
+	cave.get_node("Wnetrze").hide()
 	quest_sites = world.get_node("Slady")
 	var bell: Vector3 = world.get_node("ZabudowaniaTraktu/Dzwon").global_position
 	bell_site = Vector2(bell.x,bell.z)
@@ -1325,6 +1523,11 @@ func load_world():
 			if marker is EnemySpawn:
 				var pos: Vector3 = marker.global_position
 				enemies.append(Enemy.new(marker.species,Vector2(pos.x,pos.z)))
+		for marker: Marker3D in cave.get_node("Potwory").get_children():
+			var pos: Vector3 = marker.global_position
+			var enemy := Enemy.new(marker.species,Vector2(pos.x,pos.z))
+			enemy.cave_id = str(marker.name)
+			enemies.append(enemy)
 		training_index = enemies.size()
 
 func build_room():
@@ -1394,13 +1597,27 @@ func add_waypost(base: Vector3, directions: String):
 	add_child(label)
 
 func sync_enemies(encounters: Array):
+	for i in range(encounters.size(),encounter_slots):
+		if enemy_nodes.has(i):
+			destinations.erase(enemy_nodes[i])
+			enemy_nodes[i].queue_free()
+			enemy_nodes.erase(i)
+	encounter_slots = encounters.size()
+	var underground := Cave.inside(Vector2(camera.position.x,camera.position.z))
 	for i in encounters.size():
 		var entry: Dictionary = encounters[i]
+		var foe: AnimatedSprite3D = enemy_nodes.get(i)
+		if entry.hp <= 0 or Cave.inside(entry.p) != underground:
+			if foe and foe.visible:
+				foe.hide()
+				foe.pause()
+				destinations.erase(foe)
+			continue
 		var is_rat: bool = entry.kind == "rat"
 		var boss: bool = entry.kind == "warden"
+		var overseer: bool = entry.get("overseer",false)
 		var height := 0.56 if is_rat else SKELETON_HEIGHT * (1.38 if boss else 1.0)
 		var pos := Vector3(entry.p.x,height,entry.p.y)
-		var foe: AnimatedSprite3D = enemy_nodes.get(i)
 		if not foe:
 			foe = AnimatedSprite3D.new()
 			enemy_nodes[i] = foe
@@ -1410,31 +1627,43 @@ func sync_enemies(encounters: Array):
 			add_range_ring(foe,NOTICE_RADIUS,Color("#e3aa5b88")).name = "Wykrycie"
 			add_range_ring(foe,CHASE_RADIUS,Color("#69b9dd77")).name = "Poscig"
 			make_plate(foe,Color("#cf514a"))
-		if foe.get_meta("species","") != entry.kind:
+		var species_changed: bool = foe.get_meta("species","") != entry.kind
+		if species_changed:
 			foe.set_meta("species",entry.kind)
 			foe.sprite_frames = rat_frames if is_rat else zombie_frames if entry.kind == "zombie" else skeleton_frames
 			foe.pixel_size = 0.035 if is_rat else 0.084 * (1.38 if boss else 1.0)
 			foe.set_meta("plate_offset",0.16 if is_rat else 1.65 * (1.38 if boss else 1.0))
 			for ring in foe.get_children(): ring.position.y = 0.035-height
-			foe.get_meta("plate").actor_name = Enemy.NAMES[entry.kind]
-			if boss:
-				var warning := add_range_ring(foe,float(Enemy.REACH.warden),Color("#ff8144"))
-				warning.name = "Uderzenie"
-				warning.position.y = 0.06-height
 			foe.position = pos
-		if not foe.visible: foe.position = pos
-		destinations[foe] = pos
-		foe.visible = entry.hp > 0
+		if not foe.visible:
+			foe.position = pos
+			foe.show()
+		if foe.position != pos: destinations[foe] = pos
+		else: destinations.erase(foe)
+		var tier: int = entry.get("tier",0)
+		if species_changed or foe.get_meta("tier",0) != tier or foe.get_meta("overseer",false) != overseer:
+			foe.set_meta("tier",tier)
+			foe.set_meta("overseer",overseer)
+			var title: String = "Nadzorca Żyły" if overseer else Enemy.NAMES[entry.kind]
+			foe.get_meta("plate").actor_name = title + (" · głębia %d" % tier if tier > 0 else "")
+			if boss or overseer:
+				var warning := foe.get_node_or_null("Uderzenie") as MeshInstance3D
+				if not warning:
+					warning = add_range_ring(foe,float(Enemy.REACH.warden),Color("#ff8144"))
+					warning.name = "Uderzenie"
+				var scale_factor := Enemy.OVERSEER_REACH / float(Enemy.REACH.warden) if overseer else 1.0
+				warning.scale = Vector3(scale_factor,1,scale_factor)
+				warning.position.y = 0.06-height
 		var windup: bool = entry.motion == "windup"
 		var animation: StringName = "idle" if windup else entry.motion
 		if foe.animation != animation or not foe.is_playing(): foe.play(animation)
-		foe.modulate = Color("#ebbc80") if boss else Color.WHITE
+		foe.modulate = Color("#ebbc80") if boss or overseer else Color.WHITE
 		if windup: foe.modulate = Color("#ffad55")
 		elif entry.motion == "hurt": foe.modulate = Color("#ff7355")
 		foe.get_node("Wykrycie").visible = show_ranges
 		foe.get_node("Poscig").visible = show_ranges
-		if boss: foe.get_node("Uderzenie").visible = windup
-		foe.get_meta("plate").update_health(entry.hp,Enemy.HEALTH[entry.kind])
+		if foe.has_node("Uderzenie"): foe.get_node("Uderzenie").visible = (boss or overseer) and windup
+		foe.get_meta("plate").update_health(entry.hp,entry.get("max_hp",Enemy.HEALTH[entry.kind]))
 
 func creature_frames(kind: String) -> SpriteFrames:
 	var result := SpriteFrames.new()
@@ -1456,17 +1685,29 @@ func creature_frames(kind: String) -> SpriteFrames:
 
 func add_range_ring(foe: Node3D, radius: float, color: Color) -> MeshInstance3D:
 	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = radius - 0.035
-	torus.outer_radius = radius + 0.035
-	torus.rings = 96
-	torus.ring_segments = 6
-	ring.mesh = torus
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.albedo_color = color
-	if color.a < 1.0: paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring.material_override = paint
+	# All enemies use the same three unlit ground markings.
+	var key := "%s@%s" % [radius,color.to_html()]
+	if not range_meshes.has(key):
+		var vertices := PackedVector3Array()
+		var segments := 96
+		for i in range(segments + 1):
+			var angle := TAU * float(i) / float(segments)
+			var direction := Vector3(cos(angle),0,sin(angle))
+			vertices.append(direction * (radius - 0.035))
+			vertices.append(direction * (radius + 0.035))
+		var surface := []
+		surface.resize(Mesh.ARRAY_MAX)
+		surface[Mesh.ARRAY_VERTEX] = vertices
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP,surface)
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+		paint.albedo_color = color
+		if color.a < 1.0: paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mesh.surface_set_material(0,paint)
+		range_meshes[key] = mesh
+	ring.mesh = range_meshes[key]
 	ring.visibility_range_end = 24.0
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.position.y = 0.035 - SKELETON_HEIGHT
