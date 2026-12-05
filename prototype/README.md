@@ -41,6 +41,10 @@ Od bramy prowadzi droga przez sad do młyna. Za rozstajami rozpoznasz drogę na 
 
 Na skraju młyna spotkasz jednego szczura, a przy rozsypanym ziarnie dwa kolejne. Na lewej odnodze szkielety strzegą cmentarnego katafalku. Na prawej popielniki stoją przy ruinach i wraku wozu. Dzwonnik trzyma straż na podejściu do kaplicy.
 
+Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę gracza. Kiedy unosi broń, masz około **0,45 sekundy**, żeby wyjść z zasięgu. Większy Dzwonnik pod kaplicą przygotowuje uderzenie przez **1 sekundę**. Na polanie treningowej możesz przywołać wartownika i przećwiczyć unik.
+
+![Kościany wartownik i zamach widziane przez gracza](../reference/screenshots/kosciany-wartownik.webp)
+
 Na powierzchni szczur odradza się po 24 sekundach, szkielet po 32, zombie po 40, a Dzwonnik po 90. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD. Po pokonaniu Dzwonnika podejdź pod dzwon przy kaplicy i naciśnij **E**. Nagrodę za zadanie, amulet **Głos Popiołu** i 15 złota, każda postać może odebrać raz. Zostaw na niego miejsce w plecaku.
 
 ### Rynek i powrót z wyprawy

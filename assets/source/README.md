@@ -12,7 +12,7 @@ Nowe paczki wrzucaj do [moje assety/](../../moje%20assety/). Poniżej są orygin
 | [Resource Bits 1.0](items/KayKit_ResourceBits_1.0_FREE.zip) | Ruda żelaza i drewno. |
 | [RPG Tools Bits 1.0](tools/KayKit_RPGToolsBits_1.0_FREE.zip) | Narzędzia górnicze. |
 | [Dungeon Pack 1.1](environment/KayKit_Dungeon_Pack_1.1_FREE.zip) | Wyposażenie podziemi. |
-| [Skeletons 1.1](enemies/skeleton/KayKit_Skeletons_1.1_FREE.zip) | Oryginały modeli i wyposażenia szkieletów KayKit. |
+| [Skeletons 1.1](enemies/skeleton/KayKit_Skeletons_1.1_FREE.zip) | Model kościanego wartownika i Dzwonnika, ich wyposażenie oraz animacje ruchu, trafienia i śmierci. Zamach mieczem jest animacją przygotowaną dla Traktu. |
 | [Zombie](enemies/zombie/) i [szczur](enemies/szczur/) | Oryginalne zasoby przeciwników. |
 | [Ikonki przedmiotów](ui/ikonki/) | Źródłowe zestawy ikon. |
 | [Arkusz monet](items/monety/monety.png) | Oryginalna grafika monet gracza. |
@@ -32,7 +32,7 @@ Nowe paczki wrzucaj do [moje assety/](../../moje%20assety/). Poniżej są orygin
 ## Pliki gotowe do pracy w Godot
 
 - [Bohaterowie graczy](../../prototype/art/characters/adventurers/) — sześć animowanych wyglądów KayKit. [Low Poly People](../../prototype/art/characters/people/) obejmuje 18 pierwotnych modeli.
-- [Szkielet](../../prototype/art/enemies/skeleton/) — klatki animacji na arkuszach PNG, pogrupowane według ruchu i wyposażenia. Do wyświetlenia na mapie nadaje się AnimatedSprite3D.
+- [Szkielet 3D](../../prototype/art/enemies/kaykit_skeleton/) — model KayKit Skeleton Warrior oraz klipy używane przez przeciwników. [Starsze arkusze 2D](../../prototype/art/enemies/skeleton/) zachowano jako materiał graficzny.
 - [Interfejs](../../prototype/art/ui/) — gotyckie elementy, arkusz horror oraz klawisze i ikony myszy używane w sterowaniu gry.
 - Smart UI — arkusz i dołączoną licencję przygotowuje się lokalnie. Folder `art/ui/smart_local/` jest pomijany przez Git.
 

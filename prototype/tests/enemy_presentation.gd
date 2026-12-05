@@ -30,11 +30,13 @@ func run():
 	check(game.drop_nodes.keys() == [2] and is_equal_approx(game.drop_nodes[2].position.y,0.26),"Starsza moneta ma od razu leżeć na ziemi.")
 	check(not surface.visible and not surface.get_node("Body/Collider").disabled and game.cave.get_node("Wnetrze").visible,"Ukrycie powierzchni ma zachować kolizje i wnętrze.")
 	game.sync_enemies(encounters)
-	var boss: AnimatedSprite3D = game.enemy_nodes[1]
+	var boss: Node3D = game.enemy_nodes[1]
 	var plate = boss.get_meta("plate")
 	check(not rat.visible and not rat.is_playing() and not rat_plate.is_processing(),"Po wejściu do jaskini szczur i jego pasek mają zostać uśpione.")
 	check(plate.caption.text.ends_with("8 / 24 HP") and "głębia 2" in plate.caption.text,"Pasek ma pokazywać bieżącą głębię i zdrowie.")
 	check(boss.get_node("Uderzenie").visible,"W jaskini musi pozostać widoczna zapowiedź uderzenia.")
+	var raise_weapon := boss.get_node("Motion") as AnimationPlayer
+	check(raise_weapon.current_animation == &"windup" and absf(raise_weapon.current_animation_length / raise_weapon.speed_scale - 1.0) < 0.02,"Zamach Dzwonnika trwa sekundę zgodnie z czasem ciosu serwera.")
 	encounters[1].tier = 3
 	game.sync_enemies(encounters)
 	check("głębia 3" in plate.caption.text,"Zmiana głębi ma odświeżyć napis także przy tym samym zdrowiu.")

@@ -38,6 +38,7 @@ var inputs := {}
 var tokens := {}
 var lives := ConfigFile.new()
 const Enemy := preload("res://trakt_enemy.gd")
+const SkeletonFoe := preload("res://skeleton_visual.gd")
 const EnemySpawn := preload("res://enemy_spawn.gd")
 var enemies: Array[Enemy] = []
 var enemy_nodes := {}
@@ -45,7 +46,6 @@ var encounter_slots := 0
 var range_meshes := {}
 var rat_frames: SpriteFrames
 var spawn_lock := 0
-var skeleton_frames: SpriteFrames
 var zombie_frames: SpriteFrames
 const STATIONS := [Vector2(-16,14), Vector2(-16,10), Vector2(-16,6)]
 var tick := 0
@@ -67,7 +67,7 @@ var whoosh: AudioStreamPlayer
 var impact: AudioStreamPlayer
 const NOTICE_RADIUS := 5.0
 const CHASE_RADIUS := NOTICE_RADIUS * 2.0
-const SKELETON_HEIGHT := 0.896 * 1.5
+const ZOMBIE_SPRITE_CENTER_Y := 1.344
 var shown_stamina := 20.0
 var figures := {}
 var shots := {}
@@ -811,6 +811,8 @@ func deal_damage(id: int, enemy: Enemy, damage: int):
 			reward_encounter(enemy,id)
 			if not enemy.cave_id.is_empty(): record_cave_death(enemy)
 	var point := Vector3(enemy.pos.x,0.85 if enemy.kind == "rat" else 2.95,enemy.pos.y)
+	if Enemy.uses_skeleton_model(enemy.kind):
+		point.y = SkeletonFoe.body_height(enemy.kind == "warden") + 0.28
 	for viewer in players:
 		if viewer == 1: show_damage(point, dealt)
 		elif multiplayer.multiplayer_peer.get_peer(viewer).get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -981,6 +983,7 @@ func launch(id:int, direction:Vector3):
 	shots[shot_number] = {"owner":id,"damage":Economy.spell_damage(players[id]),"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
 
 func advance_shots():
+	const HIT_RADIUS := 0.85
 	for key in shots.keys():
 		var shot:Dictionary = shots[key]
 		var start:Vector3 = shot.p
@@ -992,9 +995,17 @@ func advance_shots():
 		for enemy in enemies:
 			if enemy.hp <= 0: continue
 			var center := Vector3(enemy.pos.x,0.42 if enemy.kind == "rat" else 1.25,enemy.pos.y)
-			var nearest := Geometry3D.get_closest_point_to_segment(center,start,end)
+			var nearest: Vector3
+			if Enemy.uses_skeleton_model(enemy.kind):
+				var height := SkeletonFoe.body_height(enemy.kind == "warden")
+				var feet := Vector3(enemy.pos.x,0.0,enemy.pos.y)
+				var points := Geometry3D.get_closest_points_between_segments(start,end,feet + Vector3.UP * HIT_RADIUS,feet + Vector3.UP * (height - HIT_RADIUS))
+				nearest = points[0]
+				center = points[1]
+			else:
+				nearest = Geometry3D.get_closest_point_to_segment(center,start,end)
 			var distance := start.distance_squared_to(nearest)
-			if nearest.distance_squared_to(center) <= 0.85*0.85 and distance < closest:
+			if nearest.distance_squared_to(center) <= HIT_RADIUS*HIT_RADIUS and distance < closest:
 				if not clear_path(Vector2(nearest.x,nearest.z),enemy.pos): continue
 				victim = enemy
 				closest = distance
@@ -1302,6 +1313,7 @@ func advance_enemy(enemy: Enemy):
 			enemy.respawn()
 		return
 	if enemy.strike_at > 0:
+		if players.has(enemy.swing_target): enemy.face(players[enemy.swing_target].p - enemy.pos)
 		if tick < enemy.strike_at:
 			enemy.motion = "windup"
 			return
@@ -1323,6 +1335,7 @@ func advance_enemy(enemy: Enemy):
 	var reach := enemy.attack_reach()
 	enemy.motion = "idle"
 	if target and distance <= reach and clear_path(enemy.pos,goal):
+		enemy.face(goal - enemy.pos)
 		if tick >= enemy.next_attack:
 			enemy.swing_target = target
 			enemy.strike_at = tick + (Enemy.OVERSEER_WINDUP if enemy.is_overseer() else int(Enemy.WINDUP[enemy.kind]))
@@ -1339,6 +1352,7 @@ func advance_enemy(enemy: Enemy):
 		else:
 			dest = surface_approach(enemy,goal,step)
 		if not dest.is_equal_approx(enemy.pos) and not Town.safe(dest):
+			enemy.face(dest - enemy.pos)
 			enemy.pos = dest
 			enemy.motion = "run" if running else "walk"
 	if tick < enemy.attack_until: enemy.motion = "attack"
@@ -1558,6 +1572,9 @@ func _process(dt):
 	for body: Node3D in figures.values():
 		var heading: float = body.get_meta("facing")
 		body.rotation.y = lerp_angle(body.rotation.y,heading,follow)
+	for foe: Node3D in enemy_nodes.values():
+		if foe is SkeletonFoe and foe.visible:
+			foe.rotation.y = lerp_angle(foe.rotation.y,foe.get_meta("facing",0.0),follow)
 	for node in destinations:
 		var goal: Vector3 = destinations[node]
 		if node.position != goal:
@@ -1635,25 +1652,6 @@ func load_world():
 		training_index = enemies.size()
 
 func build_room():
-	var frames := SpriteFrames.new()
-	var sheets := {
-		"idle": preload("res://art/enemies/skeleton/Idle/Sword/Skeleton_Default_Idle_Sword.png"),
-		"walk": preload("res://art/enemies/skeleton/Walk/Sword/MP_Skeleton_Default_Walk_Sword.png"),
-		"run": preload("res://art/enemies/skeleton/Run/Sword/Skeleton_Default_Run_Sword.png"),
-		"attack": preload("res://art/enemies/skeleton/Attack/Sword/Skeleton_Default_Attack_Sword.png"),
-		"hurt": preload("res://art/enemies/skeleton/Hurt/Skeleton_Default_Hurt.png"),
-	}
-	for anim in sheets:
-		var sheet: Texture2D = sheets[anim]
-		frames.add_animation(anim)
-		frames.set_animation_speed(anim, 6 if anim == "idle" else 10)
-		frames.set_animation_loop(anim, anim not in ["attack","hurt"])
-		for n in range(sheet.get_width() / 64):
-			var frame := AtlasTexture.new()
-			frame.atlas = sheet
-			frame.region = Rect2(n*64,0,64,64)
-			frames.add_frame(anim,frame)
-	skeleton_frames = frames
 	zombie_frames = creature_frames("zombie")
 	rat_frames = creature_frames("rat")
 	training_ground = Node3D.new()
@@ -1697,56 +1695,110 @@ func add_waypost(base: Vector3, directions: String):
 	label.modulate = Color("#f1d7a4")
 	add_child(label)
 
+func remove_enemy_node(index: int):
+	var foe: Node3D = enemy_nodes.get(index)
+	if foe:
+		foe.hide()
+		destinations.erase(foe)
+		foe.queue_free()
+		enemy_nodes.erase(index)
+
+func suspend_enemy(foe: Node3D):
+	foe.hide()
+	destinations.erase(foe)
+	if foe is AnimatedSprite3D: foe.pause()
+	else: foe.process_mode = Node.PROCESS_MODE_DISABLED
+
+func finish_skeleton_death(foe: SkeletonFoe):
+	if foe.get_meta("dead",false):
+		suspend_enemy(foe)
+
+func start_skeleton_death(foe: SkeletonFoe, entry: Dictionary):
+	if foe.get_meta("dead",false): return
+	foe.set_meta("dead",true)
+	destinations[foe] = Vector3(entry.p.x,0,entry.p.y)
+	foe.get_node("Wykrycie").hide()
+	foe.get_node("Poscig").hide()
+	if foe.has_node("Uderzenie"): foe.get_node("Uderzenie").hide()
+	var plate = foe.get_meta("plate")
+	plate.update_health(0,entry.get("max_hp",Enemy.HEALTH[entry.kind]))
+	plate.set_process(false)
+	plate.hide()
+	foe.set_motion(&"death")
+
+func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
+	var foe: Node3D
+	if Enemy.uses_skeleton_model(entry.kind):
+		var skeleton := SkeletonFoe.new()
+		skeleton.death_finished.connect(finish_skeleton_death.bind(skeleton))
+		foe = skeleton
+	else:
+		var sprite := AnimatedSprite3D.new()
+		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sprite.sprite_frames = rat_frames if entry.kind == "rat" else zombie_frames
+		sprite.pixel_size = 0.035 if entry.kind == "rat" else 0.084
+		foe = sprite
+	foe.set_meta("species",entry.kind)
+	var label_height := 0.16 if entry.kind == "rat" else 1.65
+	# Unlike a centered sprite, the model's origin is at its feet.
+	if foe is SkeletonFoe:
+		label_height = SkeletonFoe.body_height(entry.kind == "warden") * 1.19
+	foe.set_meta("plate_offset",label_height)
+	add_child(foe)
+	var notice_ring := add_range_ring(foe,NOTICE_RADIUS,Color("#e3aa5b88"))
+	notice_ring.name = "Wykrycie"
+	notice_ring.position.y = 0.035 - height
+	var chase_ring := add_range_ring(foe,CHASE_RADIUS,Color("#69b9dd77"))
+	chase_ring.name = "Poscig"
+	chase_ring.position.y = 0.035 - height
+	make_plate(foe,Color("#cf514a"))
+	return foe
+
 func sync_enemies(encounters: Array):
-	for i in range(encounters.size(),encounter_slots):
-		if enemy_nodes.has(i):
-			destinations.erase(enemy_nodes[i])
-			enemy_nodes[i].queue_free()
-			enemy_nodes.erase(i)
+	for i in range(encounters.size(),encounter_slots): remove_enemy_node(i)
 	encounter_slots = encounters.size()
 	var underground := Cave.inside(Vector2(camera.position.x,camera.position.z))
 	for i in encounters.size():
 		var entry: Dictionary = encounters[i]
-		var foe: AnimatedSprite3D = enemy_nodes.get(i)
-		if entry.hp <= 0 or Cave.inside(entry.p) != underground:
-			if foe and foe.visible:
-				foe.hide()
-				foe.pause()
-				destinations.erase(foe)
+		var foe: Node3D = enemy_nodes.get(i)
+		if foe and foe.get_meta("species") != entry.kind:
+			remove_enemy_node(i)
+			foe = null
+		if Cave.inside(entry.p) != underground:
+			if foe and foe.visible: suspend_enemy(foe)
 			continue
-		var is_rat: bool = entry.kind == "rat"
+		if entry.hp <= 0:
+			if foe and foe.visible:
+				if foe is SkeletonFoe: start_skeleton_death(foe,entry)
+				else: suspend_enemy(foe)
+			continue
 		var boss: bool = entry.kind == "warden"
 		var overseer: bool = entry.get("overseer",false)
-		var height := 0.56 if is_rat else SKELETON_HEIGHT * (1.38 if boss else 1.0)
+		var height := 0.0
+		if entry.kind == "rat": height = 0.56
+		elif entry.kind == "zombie": height = ZOMBIE_SPRITE_CENTER_Y
 		var pos := Vector3(entry.p.x,height,entry.p.y)
-		if not foe:
-			foe = AnimatedSprite3D.new()
+		var spawned := not foe
+		if spawned:
+			foe = create_enemy_node(entry,height)
 			enemy_nodes[i] = foe
-			add_child(foe)
-			foe.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-			foe.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			add_range_ring(foe,NOTICE_RADIUS,Color("#e3aa5b88")).name = "Wykrycie"
-			add_range_ring(foe,CHASE_RADIUS,Color("#69b9dd77")).name = "Poscig"
-			make_plate(foe,Color("#cf514a"))
-		var species_changed: bool = foe.get_meta("species","") != entry.kind
-		if species_changed:
-			foe.set_meta("species",entry.kind)
-			foe.sprite_frames = rat_frames if is_rat else zombie_frames if entry.kind == "zombie" else skeleton_frames
-			foe.pixel_size = 0.035 if is_rat else 0.084 * (1.38 if boss else 1.0)
-			foe.set_meta("plate_offset",0.16 if is_rat else 1.65 * (1.38 if boss else 1.0))
-			for ring in foe.get_children(): ring.position.y = 0.035-height
+		var reappeared: bool = spawned or not foe.visible or foe.get_meta("dead",false)
+		if reappeared:
 			foe.position = pos
-		if not foe.visible:
-			foe.position = pos
+			foe.set_meta("dead",false)
+			foe.process_mode = Node.PROCESS_MODE_INHERIT
 			foe.show()
+			foe.get_meta("plate").update_visibility()
 		if foe.position != pos: destinations[foe] = pos
 		else: destinations.erase(foe)
 		var tier: int = entry.get("tier",0)
-		if species_changed or foe.get_meta("tier",0) != tier or foe.get_meta("overseer",false) != overseer:
+		if spawned or foe.get_meta("tier",0) != tier or foe.get_meta("overseer",false) != overseer:
 			foe.set_meta("tier",tier)
 			foe.set_meta("overseer",overseer)
 			var title: String = "Nadzorca Żyły" if overseer else Enemy.NAMES[entry.kind]
 			foe.get_meta("plate").actor_name = title + (" · głębia %d" % tier if tier > 0 else "")
+			if foe is SkeletonFoe: foe.configure(boss,overseer)
 			if boss or overseer:
 				var warning := foe.get_node_or_null("Uderzenie") as MeshInstance3D
 				if not warning:
@@ -1756,11 +1808,18 @@ func sync_enemies(encounters: Array):
 				warning.scale = Vector3(scale_factor,1,scale_factor)
 				warning.position.y = 0.06-height
 		var windup: bool = entry.motion == "windup"
-		var animation: StringName = "idle" if windup else entry.motion
-		if foe.animation != animation or not foe.is_playing(): foe.play(animation)
-		foe.modulate = Color("#ebbc80") if boss or overseer else Color.WHITE
-		if windup: foe.modulate = Color("#ffad55")
-		elif entry.motion == "hurt": foe.modulate = Color("#ff7355")
+		if foe is SkeletonFoe:
+			var heading: float = entry.get("facing",foe.rotation.y)
+			foe.set_meta("facing",heading)
+			if reappeared: foe.rotation.y = heading
+			foe.set_motion(entry.motion)
+		else:
+			var sprite := foe as AnimatedSprite3D
+			var animation: StringName = "idle" if windup else entry.motion
+			if sprite.animation != animation or not sprite.is_playing(): sprite.play(animation)
+			sprite.modulate = Color("#ebbc80") if overseer else Color.WHITE
+			if windup: sprite.modulate = Color("#ffad55")
+			elif entry.motion == "hurt": sprite.modulate = Color("#ff7355")
 		foe.get_node("Wykrycie").visible = show_ranges
 		foe.get_node("Poscig").visible = show_ranges
 		if foe.has_node("Uderzenie"): foe.get_node("Uderzenie").visible = (boss or overseer) and windup
@@ -1811,7 +1870,6 @@ func add_range_ring(foe: Node3D, radius: float, color: Color) -> MeshInstance3D:
 	ring.mesh = range_meshes[key]
 	ring.visibility_range_end = 24.0
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring.position.y = 0.035 - SKELETON_HEIGHT
 	foe.add_child(ring)
 	return ring
 

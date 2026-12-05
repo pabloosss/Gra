@@ -10,6 +10,17 @@ func check(ok: bool, message: String):
 
 func _initialize(): call_deferred("run")
 
+func check_skeleton_aim(game):
+	for kind: String in ["skeleton","warden"]:
+		var foe := Enemy.new(kind,Vector2(0,-8))
+		game.enemies.assign([foe])
+		var height: float = game.SkeletonFoe.body_height(kind == "warden")
+		for aim_y: float in [1.25,height-0.12,height+0.12]:
+			var hp := foe.hp
+			game.shots[1] = {"p":Vector3(0,aim_y,-7.6),"v":Vector3.FORWARD*13.0,"damage":1,"owner":1}
+			game.advance_shots()
+			check(foe.hp == hp - int(aim_y < height),"Kula na wysokości %.2f m a sylwetka %s." % [aim_y,kind])
+
 func run():
 	var game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
@@ -64,6 +75,8 @@ func run():
 	game.add_player(1,hero)
 	check(game.players[1].melee_weapon == "iron_mace","Ostatnia wyposażona broń zapisana na postaci")
 	game.leave_world(1)
+	game.shots.clear()
+	check_skeleton_aim(game)
 	game.free()
 	DirAccess.remove_absolute(temp_path)
 	for message in failures: printerr(message)

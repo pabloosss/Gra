@@ -27,6 +27,7 @@ var hurt_until := 0
 var attack_until := 0
 var respawn_at := 0
 var motion := "idle"
+var facing := 0.0
 var contributors := {}
 var training: bool
 var expedition_tier := 0
@@ -49,6 +50,14 @@ func respawn():
 	hurt_until = 0
 	contributors.clear()
 	motion = "idle"
+	facing = 0.0
+
+static func uses_skeleton_model(species: String) -> bool:
+	return species == "skeleton" or species == "warden"
+
+func face(direction: Vector2):
+	if uses_skeleton_model(kind) and direction.length_squared() > 0.000001:
+		facing = atan2(direction.x,direction.y)
 
 func max_health() -> int:
 	return ceili(float(HEALTH[kind]) * (1.0 + 0.30 * expedition_tier))
@@ -61,6 +70,7 @@ func attack_reach() -> float:
 
 func snapshot() -> Dictionary:
 	var state := {"kind":kind,"p":pos,"hp":hp,"max_hp":max_health(),"tier":expedition_tier,"motion":motion}
+	if uses_skeleton_model(kind): state.facing = facing
 	if is_overseer(): state.overseer = true
 	return state
 
