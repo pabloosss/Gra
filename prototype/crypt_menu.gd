@@ -25,6 +25,7 @@ signal resume_requested
 signal preferences_changed
 signal create_requested(character_name: String, model: int, oath: String)
 signal appearance_requested(character_id: String, model: int)
+signal delete_requested(character_id: String)
 signal enter_requested(character_id: String)
 const Gear := preload("res://gear.gd")
 const Journey := preload("res://journey.gd")
@@ -35,6 +36,8 @@ var chart: Chart
 var map_open := false
 var map_world: Node3D
 var selected_id := ""
+var confirming_id := ""
+var deleting_id := ""
 var creating := false
 var stats_open := false
 var stat_values := {}
@@ -203,6 +206,7 @@ func action(parent: Control, caption: String, icon_name: String, callback: Calla
 	return button
 
 func clear_page():
+	confirming_id = ""
 	cave_dialogue = false
 	dialog_npc = ""
 	journal_open = false
@@ -227,6 +231,7 @@ func show_loading(message: String):
 	show()
 
 func home():
+	deleting_id = ""
 	front_card(not in_session and not signed_in)
 	loading.hide()
 	front_columns = null
@@ -262,6 +267,7 @@ func home():
 	elif signed_in:
 		heading.text = "Postacie treningowe" if training else "Twoje postacie"
 		if roster.is_empty():
+			selected_id = ""
 			caption(page,"Nie masz jeszcze postaci na tym koncie.")
 			focus_when_shown.call_deferred(action(page, "Stwórz pierwszą postać", "join", creator))
 		else:
@@ -325,6 +331,46 @@ func character_selection():
 	focus_when_shown.call_deferred(chosen)
 	action(list,"Zmień wygląd","settings",edit_appearance)
 	if roster.size() < 4: action(list,"Nowa postać","join",creator)
+	var remove := action(list,"Usuń postać","exit",confirm_deletion)
+	remove.flat = true
+	remove.modulate = CryptTheme.EMBER
+
+func confirm_deletion():
+	if not signed_in or in_session or not deleting_id.is_empty(): return
+	for entry in roster:
+		if entry.id != selected_id: continue
+		clear_page()
+		confirming_id = entry.id
+		creating = true
+		feedback.text = ""
+		heading.text = "Usunąć postać?"
+		var hero := Label.new()
+		hero.text = entry.name
+		hero.add_theme_font_override("font",CryptTheme.heading_font())
+		hero.add_theme_font_size_override("font_size",24)
+		hero.modulate = CryptTheme.GOLD
+		page.add_child(hero)
+		caption(page,"Poziom %d   ·   %s" % [Journey.level(entry.get("xp",0)),People.caption(People.index(entry))])
+		var warning := Label.new()
+		warning.custom_minimum_size.x = minf(385,maxf(size.x-80,220))
+		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		warning.text = "Trwale usuniesz tę postać wraz ze złotem, postępem zadań i wszystkimi przedmiotami, także w schowku."
+		page.add_child(warning)
+		var buttons := HFlowContainer.new()
+		page.add_child(buttons)
+		var cancel := action(buttons,"Anuluj","back",home)
+		var remove := action(buttons,"Usuń na stałe","exit",submit_deletion.bind(entry.id))
+		remove.modulate = CryptTheme.EMBER
+		focus_when_shown(cancel)
+		return
+
+func submit_deletion(character_id: String):
+	if character_id.is_empty() or not signed_in or in_session or confirming_id != character_id or selected_id != character_id: return
+	confirming_id = ""
+	deleting_id = character_id
+	creating = false
+	show_loading("Usuwanie postaci…")
+	delete_requested.emit(character_id)
 
 func creator():
 	clear_page()

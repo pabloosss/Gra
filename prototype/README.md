@@ -24,6 +24,8 @@ Do wyboru są barbarzyńca, rycerz, mag, tropiciel, łotrzyk i zakapturzony łot
 
 Na liście postaci wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Starsza postać zachowuje dotychczasową sylwetkę do czasu zmiany. W tym samym oknie możesz później wybrać jej pierwotny wygląd. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
 
+Aby zwolnić miejsce na koncie, zaznacz bohatera na liście i wybierz **Usuń postać**. Sprawdź imię i wybierz **Usuń na stałe**. Razem z postacią znikają jej złoto, przedmioty w plecaku i schowku oraz postęp zadań. **Anuluj** lub **Esc** wraca do listy.
+
 ![Stoisko Dobromira, widok drugiego gracza w osadzie i sześć wyglądów z kreatora](../reference/screenshots/bohaterowie-rynek.webp)
 
 ## Pierwsza wyprawa

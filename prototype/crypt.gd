@@ -193,6 +193,7 @@ func _ready():
 	update_world_overlays()
 	panel.create_requested.connect(func(n: String, c: int, oath: String): create_character.rpc_id(1,n,c,oath))
 	panel.appearance_requested.connect(func(character_id: String, model: int): change_appearance.rpc_id(1,character_id,model))
+	panel.delete_requested.connect(request_deletion)
 	panel.enter_requested.connect(request_entry)
 	panel.preferences_changed.connect(apply_settings)
 	panel.heal_requested.connect(func(): press_station.rpc_id(1))
@@ -296,6 +297,10 @@ func host():
 		else: status.text = "Port %d jest zajęty." % port
 		return
 	multiplayer.multiplayer_peer = peer
+	if recover_character_save() != OK:
+		push_error("Nie udało się przywrócić pliku zapisu postaci: " + save_path)
+		get_tree().quit(1)
+		return
 	lives.load(save_path)
 	load_cave_run()
 	print("Krypta nasłuchuje na porcie ",port)
@@ -380,7 +385,13 @@ func request_entry(character_id: String):
 	if rpc_id(1,"enter_world",character_id) != OK:
 		reset_menu("Utracono połączenie. Zaloguj się ponownie.")
 
-func send_roster(id:int, preferred := ""):
+func request_deletion(character_id: String):
+	if not panel.signed_in or panel.in_session or panel.deleting_id != character_id: return
+	connect_deadline = Time.get_ticks_msec() + 8000
+	if rpc_id(1,"delete_character",character_id) != OK:
+		reset_menu("Utracono połączenie. Zaloguj się ponownie.")
+
+func send_roster(id:int, preferred := "", deleted_id := ""):
 	var list: Array = lives.get_value(sessions[id],"roster",[]).duplicate(true)
 	for entry in list:
 		entry.gold = lives.get_value(entry.id,"gold",0)
@@ -388,33 +399,47 @@ func send_roster(id:int, preferred := ""):
 		entry.max_hp = lives.get_value(entry.id,"max_hp",5)
 		entry.xp = lives.get_value(entry.id,"xp",0)
 		entry.chapel = lives.get_value(entry.id,"chapel",0)
-	receive_roster.rpc_id(id,list,preferred,training_server)
+	receive_roster.rpc_id(id,list,preferred,training_server,deleted_id)
 
 @rpc("authority","reliable")
 func login_failed(message:String):
 	reset_menu(message)
 
 @rpc("authority","reliable")
-func receive_roster(list:Array, preferred := "", practice := false):
+func receive_roster(list:Array, preferred := "", practice := false, deleted_id := ""):
 	training_server = practice
 	training_ground.visible = practice
 	panel.training = practice
 	entering_character = ""
 	if panel.in_session: clear_world_view()
 	connect_deadline = 0
-	panel.roster = list
 	panel.selected_id = preferred if not preferred.is_empty() else str(panel.prefs.get_value("game","last_character",""))
+	var message := ""
+	if not deleted_id.is_empty():
+		message = "Postać została usunięta."
+		for i in panel.roster.size():
+			var old: Dictionary = panel.roster[i]
+			if old.id != deleted_id: continue
+			message = "Usunięto postać „%s”." % old.name
+			panel.selected_id = "" if list.is_empty() else str(list[mini(i,list.size()-1)].id)
+			break
+		if panel.prefs.has_section_key("journal",deleted_id):
+			panel.prefs.erase_section_key("journal",deleted_id)
+		if panel.prefs.get_value("game","last_character","") == deleted_id:
+			panel.prefs.set_value("game","last_character",panel.selected_id)
+		panel.prefs.save(panel.PATH)
+	panel.roster = list
 	panel.signed_in = true
 	panel.home()
 	panel.show()
-	status.text = ""
+	status.text = message
 	hud.hide()
 
 @rpc("authority","reliable")
 func show_error(message:String):
 	if panel.signed_in and not panel.in_session:
 		connect_deadline = 0
-		if not entering_character.is_empty(): panel.home()
+		if not entering_character.is_empty() or not panel.deleting_id.is_empty(): panel.home()
 		entering_character = ""
 		panel.show()
 		hud.hide()
@@ -466,6 +491,69 @@ func change_appearance(character_id: String, model: int):
 		send_roster(id,character_id)
 		return
 	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
+
+@rpc("any_peer","reliable")
+func delete_character(character_id: String):
+	var id := multiplayer.get_remote_sender_id()
+	if not server_only or not sessions.has(id) or players.has(id): return
+	var result := remove_roster_character(sessions[id],character_id)
+	if result == ERR_DOES_NOT_EXIST:
+		show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
+	elif result != OK:
+		show_error.rpc_id(id,"Nie udało się zapisać zmiany. Postać nadal jest na liście.")
+	else:
+		send_roster(id,"",character_id)
+
+func remove_roster_character(owner: String, character_id: String) -> Error:
+	var roster: Array = lives.get_value(owner,"roster",[])
+	var index := roster.find_custom(func(entry): return entry.id == character_id)
+	if index < 0: return ERR_DOES_NOT_EXIST
+	var remaining := roster.duplicate()
+	remaining.remove_at(index)
+	var progress := {}
+	if lives.has_section(character_id):
+		for key in lives.get_section_keys(character_id):
+			progress[key] = lives.get_value(character_id,key)
+		lives.erase_section(character_id)
+	lives.set_value(owner,"roster",remaining)
+
+	var result := replace_character_save()
+	if result != OK:
+		lives.set_value(owner,"roster",roster)
+		for key in progress: lives.set_value(character_id,key,progress[key])
+	return result
+
+func replace_character_save() -> Error:
+	var temporary := save_path + ".tmp"
+	var file := FileAccess.open(temporary,FileAccess.WRITE)
+	if file == null: return FileAccess.get_open_error()
+	var data := lives.encode_to_text().to_utf8_buffer()
+	var complete := file.store_buffer(data)
+	file.close()
+	var result := ERR_FILE_CANT_WRITE
+	if complete and FileAccess.get_size(temporary) == data.size():
+		if OS.get_name() == "Windows" and FileAccess.file_exists(save_path):
+			result = replace_save_with_backup(temporary)
+		else:
+			result = DirAccess.rename_absolute(temporary,save_path)
+	if result != OK: DirAccess.remove_absolute(temporary)
+	return result
+
+func replace_save_with_backup(temporary: String) -> Error:
+	# Windows removes an existing rename target first. Keep the old file until the new one is in place.
+	var previous := save_path + ".before-delete"
+	var result := DirAccess.rename_absolute(save_path,previous)
+	if result != OK: return result
+	result = DirAccess.rename_absolute(temporary,save_path)
+	recover_character_save()
+	return result
+
+func recover_character_save() -> Error:
+	var previous := save_path + ".before-delete"
+	if not FileAccess.file_exists(previous): return OK
+	if not FileAccess.file_exists(save_path): return DirAccess.rename_absolute(previous,save_path)
+	DirAccess.remove_absolute(previous)
+	return OK
 
 @rpc("any_peer","reliable")
 func enter_world(character_id:String):
