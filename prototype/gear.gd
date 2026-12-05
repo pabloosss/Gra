@@ -3,15 +3,14 @@ extends RefCounted
 # Item keys in saves have the form base, base~mark or base~mark~mark.
 const WeaponData := preload("res://weapon_data.gd")
 const SLOTS := {
-	"guard_sword":"melee_weapon", "raider_axe":"melee_weapon", "iron_mace":"melee_weapon",
 	"helm":"head","seer_mask":"head","pants":"legs","runner_legs":"legs",
 	"power":"charm","magic":"charm","bellheart":"charm",
 	"ember_ring":"ring","iron_ring":"ring","well_ring":"ring",
 	"seam_signet":"ring","slag_ring":"ring","miners_knot":"charm"
 }
 const MARKS := {
-	"edge":["Ostrze","+1 do obrażeń broni białej"],
-	"cinder":["Iskra","+1 do obrażeń kuli ognia"],
+	"edge":["Ostrze","+1 do obrażeń broni białej i łuków"],
+	"cinder":["Iskra","+1 do obrażeń kuli ognia i broni magicznej"],
 	"herb":["Bylica","+1 do leczenia miksturą"]
 }
 const MASTERWORKS := {
@@ -34,7 +33,10 @@ static func base(item: String) -> String:
 	return item.get_slice("~",0)
 
 static func slot(item: String) -> String:
-	return SLOTS.get(base(item),"")
+	var id := base(item)
+	if not id.is_empty() and WeaponData.STATS.has(id):
+		return "offhand" if WeaponData.stats(id).kind == "shield" else "melee_weapon"
+	return SLOTS.get(id,"")
 
 static func tier(item: String) -> int:
 	if MASTERWORKS.has(item): return 4
@@ -42,19 +44,20 @@ static func tier(item: String) -> int:
 
 static func title(item: String) -> String:
 	var parts := item.split("~")
-	var result: String = WeaponData.stats(parts[0]).name if slot(item) == "melee_weapon" else BASE_NAMES.get(parts[0],parts[0])
+	var result: String = WeaponData.stats(parts[0]).name if WeaponData.STATS.has(parts[0]) else BASE_NAMES.get(parts[0],parts[0])
 	for mark in parts.slice(1):
 		result += " · " + MARKS[mark][0]
 	return result
 
 static func texture(item: String) -> Texture2D:
+	if item.is_empty(): return load("res://art/shop/starter_weapon.png")
 	if item == "iron_sample": return load("res://art/mine/iron_sample.png")
 	var icon: String = MASTERWORKS[item].icon if MASTERWORKS.has(item) else base(item)
 	return load("res://art/shop/%s.png" % icon)
 
 static func mark_bonus(p: Dictionary, mark: String) -> int:
 	var bonus := 0
-	for key in ["head","legs","charm","ring","melee_weapon"]:
+	for key in ["head","legs","charm","ring","melee_weapon","offhand"]:
 		var item: String = p.get(key,"")
 		if MASTERWORKS.has(item): bonus += int(MASTERWORKS[item].get(mark,0))
 		elif mark in item.split("~").slice(1): bonus += 1

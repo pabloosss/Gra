@@ -1,0 +1,59 @@
+extends Node3D
+
+const REACH := 24.0
+const MAX_VOICES := 16
+const FOLDER := "res://art/audio/tommusic/"
+const CLIPS := {
+	"swing":["sword_swing"],
+	"quick_swing":["short_swing"],
+	"heavy_swing":["heavy_swing"],
+	"hit":["melee_hit","melee_hit_alt"],
+	"bow":["bow"],
+	"arrow_hit":["arrow_hit"],
+	"spell":["cast"],
+	"magic_hit":["magic_hit"],
+	"block":["block"],
+	"chest":["chest"],
+	"mine":["mine"]
+}
+
+var streams := {}
+var voices: Array[AudioStreamPlayer3D] = []
+var random := RandomNumberGenerator.new()
+var next_voice := 0
+
+func stop_all():
+	for voice in voices:
+		voice.stop()
+		voice.stream = null
+
+func _exit_tree():
+	stop_all()
+	streams.clear()
+
+func play_at(cue: String, place: Vector2):
+	if not CLIPS.has(cue): return
+	var choices: Array = CLIPS[cue]
+	var clip: String = choices[random.randi_range(0,choices.size()-1)]
+	if not streams.has(clip):
+		streams[clip] = load(FOLDER + clip + ".res")
+	var voice: AudioStreamPlayer3D
+	for candidate in voices:
+		if not candidate.playing:
+			voice = candidate
+			break
+	if not voice:
+		if voices.size() < MAX_VOICES:
+			voice = AudioStreamPlayer3D.new()
+			voice.max_distance = REACH
+			voice.unit_size = 5.0
+			voice.volume_db = -4.0
+			add_child(voice)
+			voices.append(voice)
+		else:
+			voice = voices[next_voice]
+			next_voice = (next_voice+1) % MAX_VOICES
+	voice.global_position = Vector3(place.x,1.3,place.y)
+	voice.stream = streams[clip]
+	voice.pitch_scale = random.randf_range(0.95,1.04)
+	voice.play()

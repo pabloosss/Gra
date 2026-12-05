@@ -1,0 +1,5 @@
+Low Poly Medieval Starter Pack - Third-Party Notices / Credits
+==============================================================
+
+All models and the palette texture in this pack were created by KAMSTYX in Blender.
+No third-party models, textures, materials, HDRIs or fonts are included.

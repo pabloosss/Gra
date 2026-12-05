@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Weapons := preload("res://weapon_data.gd")
+const Bow := preload("res://weapon_bow.gd")
 const BUILDS := ["normal", "strong", "fat"]
 const LABELS := ["Klasyczna", "Atletyczna", "Masywna"]
 const FIRST_HERO := 18
@@ -66,7 +67,12 @@ static func spawn(i: int) -> Node3D:
 	return actor
 
 static func attach_motion(actor: Node3D, rig: Skeleton3D):
-	if motions == null: motions = load("res://art/characters/adventurers/motion.res")
+	if motions == null:
+		var base: AnimationLibrary = load("res://art/characters/adventurers/motion.res")
+		motions = base.duplicate(false)
+		var gestures: AnimationLibrary = load("res://art/weapons/gestures.res")
+		for clip in gestures.get_animation_list():
+			motions.add_animation(clip,gestures.get_animation(clip))
 	var player := AnimationPlayer.new()
 	player.name = "Motion"
 	actor.add_child(player)
@@ -85,44 +91,89 @@ static func pose_idle(rig: Skeleton3D):
 		var idle := Quaternion(axis.normalized(),tilt) * rig.get_bone_pose_rotation(bone)
 		rig.set_bone_pose_rotation(bone,idle)
 
-# draw is authoritative for world actors. Roster previews have no equipped weapon.
-static func set_weapon(actor: Node3D, item: String, drawn: bool = true):
-	var id := Weapons.id_for(item)
-	if actor.get_meta("weapon_id","") == id and actor.has_meta("weapon_drawn") and actor.get_meta("weapon_drawn") == drawn: return
-	actor.set_meta("weapon_id",id)
-	actor.set_meta("weapon_drawn",drawn)
-	update_hand(actor,id,drawn)
 
-static func update_hand(actor: Node3D, id: String, drawn: bool):
+# Draw state comes from the server. An unequipped roster preview has empty hands.
+static func set_weapon(actor: Node3D, item: String, drawn: bool = true, offhand: String = ""):
+	var id := Weapons.id_for(item)
+	var shield := Weapons.compatible_offhand(id,offhand)
+	if actor.get_meta("weapon_id","") == id and actor.get_meta("offhand_id","") == shield and actor.has_meta("weapon_drawn") and actor.get_meta("weapon_drawn") == drawn: return
+	actor.set_meta("weapon_id",id)
+	actor.set_meta("offhand_id",shield)
+	actor.set_meta("weapon_drawn",drawn)
+	var bow: bool = Weapons.stats(id).kind == "bow"
+	update_hand(actor,id,drawn and not bow,false)
+	update_hand(actor,id if bow else shield,drawn and (bow or not shield.is_empty()),true)
+	animate(actor,actor.get_meta("action",&"idle"))
+
+static func update_hand(actor: Node3D, id: String, drawn: bool, left: bool):
 	if not actor.has_meta("rig"): return
 	var rig: Skeleton3D = actor.get_meta("rig")
-	var hand := rig.get_node_or_null("SwordHand") as BoneAttachment3D
+	var socket := "LeftHand" if left else "SwordHand"
+	var hand := rig.get_node_or_null(socket) as BoneAttachment3D
 	if not drawn:
 		if hand: hand.hide()
 		return
 	if not hand:
 		hand = BoneAttachment3D.new()
-		hand.name = "SwordHand"
+		hand.name = socket
 		rig.add_child(hand)
-		hand.bone_name = "handslot.r" if rig.find_bone("handslot.r") >= 0 else "Hand.R"
+		var slot := "handslot.l" if left else "handslot.r"
+		hand.bone_name = slot if rig.find_bone(slot) >= 0 else ("Hand.L" if left else "Hand.R")
 	if not hand.has_meta("weapon_id") or hand.get_meta("weapon_id") != id:
-		if hand.get_child_count() > 0:
+		if hand.get_child_count():
 			var old := hand.get_child(0)
 			hand.remove_child(old)
 			old.queue_free()
 		var model := Weapons.model(id)
-		if hand.bone_name == &"Hand.R":
+		var grip: String = Weapons.stats(id).grip
+		match grip:
+			"shoot":
+				model.rotation_degrees.x = -90.0
+				Bow.mount(model,id)
+			"shield":
+				model.basis = Basis(Vector3.BACK,Vector3.RIGHT,Vector3.UP)
+			"jab":
+				model.rotation_degrees.z = -90.0
+		# The medieval kit uses human-scale geometry; the KayKit rig has a larger bind pose.
+		if Weapons.MODELS[id].ends_with(".scn"): model.scale *= 1.65
+		if hand.bone_name in [&"Hand.R",&"Hand.L"]:
 			# The older Low Poly People rig has a wrist joint instead of a grip socket.
-			model.rotation_degrees.z = 65.0
+			var wrist_basis := Basis(Vector3.BACK,deg_to_rad(65.0))
+			if left:
+				var up := Vector3(0,-0.924,0.383).normalized()
+				wrist_basis = Basis(up,Vector3.RIGHT,up.cross(Vector3.RIGHT))
+			model.basis = wrist_basis * model.basis
 			model.position.y = 0.09
 			model.scale *= 0.72
 		hand.add_child(model)
 		hand.set_meta("weapon_id",id)
 	hand.show()
 
-static func animate(actor: Node3D, action: StringName):
+static func animate(actor: Node3D, action: StringName, restart: bool = false):
+	actor.set_meta("action",action)
 	var player := actor.get_node_or_null("Motion") as AnimationPlayer
-	if not player or player.assigned_animation == action or not player.has_animation(action): return
+	var clip := action
 	if not actor.has_meta("weapon_drawn"):
-		update_hand(actor,"",action == &"melee")
-	player.play(action,0.06 if action in [&"cast",&"melee"] else 0.12)
+		update_hand(actor,"",action == &"melee",false)
+	elif actor.get_meta("weapon_drawn"):
+		var id: String = actor.get_meta("weapon_id","")
+		var data := Weapons.stats(id)
+		if data.grip == "shoot":
+			var rig: Skeleton3D = actor.get_meta("rig")
+			var bow := rig.get_node("LeftHand").get_child(0) as Node3D
+			if restart and action == &"shoot": Bow.remote_pose(bow,false)
+			Bow.remote_pose(bow,action == &"shoot")
+			if action == &"idle": clip = &"bow_idle"
+		elif action == &"idle" and data.two_handed:
+			clip = &"spear_idle" if id == "watch_spear" else &"twohand_idle"
+		elif action == &"melee" and data.grip in ["jab","thrust"]:
+			clip = StringName(data.grip)
+		elif action == &"melee" and data.two_handed:
+			clip = &"twohand_swing"
+	if not player or not player.has_animation(clip): return
+	if player.assigned_animation == clip:
+		if restart:
+			player.play(clip,0.0)
+			player.seek(0.0,true)
+		return
+	player.play(clip,0.06 if action in [&"cast",&"melee",&"shoot"] else 0.12)

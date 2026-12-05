@@ -11,7 +11,87 @@ func check(ok: bool, message: String):
 
 func _initialize(): call_deferred("run")
 
+func check_offhand(game):
+	var hero := {"id":"march_equipment","name":"Ina","cloak":2}
+	game.lives.set_value(hero.id,"gold",500)
+	game.lives.set_value(hero.id,"owned",["helm","guard_sword","guard_shield~cinder","greatsword","spark_wand"])
+	game.lives.set_value(hero.id,"head","helm")
+	game.lives.set_value(hero.id,"melee_weapon","guard_sword")
+	game.add_player(1,hero)
+	var p: Dictionary = game.players[1]
+	p.p = Economy.SHOP
+	var shield_key: String = p.bag.find_key("guard_shield~cinder")
+	game.apply_item(1,"move/%s/offhand/guard_shield~cinder/" % shield_key)
+	check(p.melee_weapon == "guard_sword" and p.offhand == "guard_shield~cinder" and Economy.defense(p) == 3,"Nowa tarcza współpracuje ze starym mieczem i hełmem.")
+	var old_bag: Dictionary = p.bag.duplicate()
+	for i in Bag.SIZE:
+		if not p.bag.has(Bag.bag_key(i)): p.bag[Bag.bag_key(i)] = "helm"
+	var heavy_key: String = p.bag.find_key("greatsword")
+	var request := "move/%s/melee_weapon/greatsword/guard_sword" % heavy_key
+	game.apply_item(1,request)
+	check(p.offhand == "guard_shield~cinder" and p.melee_weapon == "guard_sword" and p.bag[heavy_key] == "greatsword","Pełny plecak odrzuca całą zamianę bez naruszania wyposażenia.")
+	p.bag = old_bag
+	game.apply_item(1,request)
+	game.apply_item(1,request)
+	check(p.melee_weapon == "greatsword" and p.offhand == "" and p.bag.values().count("guard_shield~cinder") == 1 and p.bag[heavy_key] == "guard_sword","Broń oburęczna odkłada dokładnie jedną tarczę i poprzedni miecz.")
+	check(Economy.defense(p) == 1 and Economy.spell_damage(p) == p.spell_power,"Premie tarczy znikają po jej zdjęciu.")
+	shield_key = p.bag.find_key("guard_shield~cinder")
+	game.apply_item(1,"move/%s/offhand/guard_shield~cinder/" % shield_key)
+	check(p.melee_weapon == "" and "greatsword" in p.bag.values(),"Założenie tarczy odkłada broń dwuręczną i przywraca startowy miecz.")
+	var wand_key: String = p.bag.find_key("spark_wand")
+	game.apply_item(1,"move/%s/melee_weapon/spark_wand/" % wand_key)
+	check(Economy.main_damage(p) == p.spell_power + 1 + WeaponData.stats("spark_wand").damage,"Różdżka korzysta z magii i rytu na tarczy.")
+	game.leave_world(1)
+	game.lives.clear()
+	game.lives.load(game.save_path)
+	game.add_player(1,hero)
+	p = game.players[1]
+	check(p.melee_weapon == "spark_wand" and p.offhand == "guard_shield~cinder" and p.head == "helm","Prawa i lewa dłoń, hełm i ryt przeżywają ponowne logowanie.")
+	var saved: Dictionary = p.duplicate(true)
+	saved.melee_weapon = "greatsword"
+	for i in Bag.SIZE:
+		var unique := "old_%d" % i
+		saved.owned.append(unique)
+		saved.bag[Bag.bag_key(i)] = unique
+	Bag.restore(saved,saved.bag)
+	check(saved.offhand == "" and "guard_shield~cinder" in saved.vault and not saved.bag.has(""),"Przy wczytywaniu niezgodnego zapisu pełny plecak oddaje tarczę do schowka.")
+	game.leave_world(1)
+
+func check_catalog():
+	var basket := {"p":Economy.SHOP,"gold":500,"hp":5,"bag":{},"owned":[],"chest_claimed":[],"potions":0}
+	for id: String in WeaponData.STATS:
+		check(Gear.texture(id) != null,"Ikona modelu "+id)
+		if id == "":
+			check(not Economy.STORE_ITEMS.has("") and not Economy.training_items.has(""),"Startowy miecz można odzyskać bez kupowania duplikatu.")
+			continue
+		var data := WeaponData.stats(id)
+		check(Economy.STORE_ITEMS.count(id) == 1 and Economy.training_items.count(id) == 1,"Jeden egzemplarz w każdym katalogu: "+id)
+		check(Gear.title(id) == data.name and Gear.slot(id) == ("offhand" if data.kind == "shield" else "melee_weapon"),"Nazwa i slot "+id)
+		basket.p = Economy.SHOP
+		var gold_before: int = basket.gold
+		check(Economy.trade(basket,"buy/"+id,false) and basket.gold == gold_before - data.price,"Cena zakupu "+id)
+		check(Economy.trade(basket,"sell/bag0/"+id,false),"Odkup sprzętu "+id)
+		basket.p = Economy.CHEST
+		check(Economy.trade(basket,"take/"+id,true) and not Economy.trade(basket,"take/"+id,true),"Tylko jeden egzemplarz w skrzyni "+id)
+		basket.p = Economy.SHOP
+		Economy.trade(basket,"sell/bag0/"+id,false)
+		basket.gold = 500
+	check("niewyczerpane" in Economy.item_tip("hunting_bow") and "many" in Economy.item_tip("ash_staff"),"Łuk i kostur opisują odpowiednie zasoby.")
+
+func check_shop_filters(panel, p: Dictionary):
+	panel.inventory(true)
+	panel.update_inventory(p)
+	var picker: OptionButton = panel.page.find_children("*","OptionButton",true,false).front()
+	for i in picker.item_count:
+		if picker.get_item_text(i) != "Łuki": continue
+		picker.select(i)
+		picker.item_selected.emit(i)
+		break
+	check(panel.offers.hunting_bow.visible and panel.offers.war_bow.visible and not panel.offers.greatsword.visible,"Filtr pokazuje wyłącznie odpowiedni rodzaj uzbrojenia.")
+	check(not panel.offers.buckler.get_meta("price_label").visible and panel.offers.hunting_bow.get_meta("offer_row").visible,"Cena, ikona i przycisk pozostają w jednym wierszu po filtrowaniu.")
+
 func run():
+	check_catalog()
 	var game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
@@ -22,6 +102,7 @@ func run():
 	game.lives.set_value(hero.id,"head","helm")
 	game.add_player(1,hero)
 	var p: Dictionary = game.players[1]
+	check_shop_filters(game.panel,p)
 	var damage := Economy.sword_damage(p)
 	check(p.melee_weapon == "" and p.head == "helm","Starszy zapis ma miecz podstawowy i dotychczasową zbroję.")
 	game.apply_item(1,"buy/guard_sword")
@@ -73,7 +154,8 @@ func run():
 	game.apply_item(1,"buy/iron_sample")
 	check(not "iron_sample" in p.owned and p.gold == before_ore+4,"Dobromir skupuje rudę za cztery złota i nie ma jej na sprzedaż.")
 	game.leave_world(1)
+	check_offhand(game)
 	DirAccess.remove_absolute(game.save_path)
 	for problem in failures: printerr(problem)
-	if failures.is_empty(): print("OK · Trzy bronie: kupno, slot, zapis, sprzedaż i skrzynia treningowa")
+	if failures.is_empty(): print("OK · Katalog broni i tarcz, obie dłonie, zamiany, stary zapis i skrzynia treningowa")
 	quit(0 if failures.is_empty() else 1)

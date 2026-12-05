@@ -84,20 +84,25 @@ Po odebraniu pierwszej zapłaty i uruchomieniu dzwonu Warta otwiera kolejno **g�
 
 Monety i sprzęt leżą na ziemi do podniesienia. Podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
 
-W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia broni białej, Iskra obrażenia kuli ognia, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety. W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety. W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
 
-### Broń u Dobromira
+### Zbrojownia Dobromira
 
-Przeciągnij kupioną broń z plecaka na pole **Broń** i wybierz **1** poza osadą. Premia dodaje się do obrażeń postaci i wyposażenia. Odstęp w tabeli oznacza czas od początku jednego ataku do najwcześniejszego rozpoczęcia następnego.
+Zaczynasz z **Mieczem traktu**. Dobromir sprzedaje 24 dalsze bronie i 5 tarcz z zestawów **KayKit Fantasy Weapons Bits** i **Low Poly Medieval Starter**. W osadzie porozmawiaj z kupcem (**E → Pokaż towary**) i wybierz kategorię. Najedź na ofertę, żeby porównać jej parametry z założonym przedmiotem.
 
-| Broń | Cena | Premia do obrażeń | Kondycja na atak | Odstęp |
-| --- | ---: | ---: | ---: | ---: |
-| Miecz początkowy | Na start | 0 | 3 | 0,45 s |
-| Strażniczy miecz | 14 złota | +1 | 3 | 0,50 s |
-| Topór łupieżcy | 22 złota | +2 | 4 | 0,60 s |
-| Buzdygan kowala | 30 złota | +3 | 5 | 0,75 s |
+| Wyposażenie | Działanie |
+| --- | --- |
+| Miecze, sztylety, topory, buławy, młoty i kastety | Cios zużywa kondycję. Lżejsza broń pozwala szybciej ponowić atak. |
+| Włócznia i halabarda | Sięgają dalej niż broń krótka i zajmują obie ręce. |
+| Łuki | LPM wypuszcza strzałę w kierunku celownika. Strzał zużywa kondycję. Amunicja jest niewyczerpana. |
+| Kostury i różdżka | LPM wystrzeliwuje pocisk magiczny. Obrażenia rosną wraz z mocą zaklęć. |
+| Tarcze | Załóż tarczę w drugiej ręce przy broni jednoręcznej. Jej obrona zmniejsza otrzymywane obrażenia. |
 
-Po zdjęciu zakupionej broni wracasz do miecza początkowego. Pod **2** masz kulę ognia.
+W plecaku (**I**) przeciągnij przedmiot na pole broni lub tarczy. Przy zmianie na broń dwuręczną tarcza trafia do plecaka, jeśli jest w nim miejsce. Po zdjęciu broni podstawowej postać sięga po Miecz traktu. **1** dobywa założonej broni. **2** przełącza na kulę ognia. Na polanie treningowej możesz odebrać ze skrzyni każdą broń i tarczę z oferty kupca.
+
+![Broń biała, łuk i magia w widoku gracza](../reference/screenshots/zbrojownia.webp)
+
+Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słychać je też u pobliskich graczy. Nagrania z zestawu **Free Fantasy SFX Pack by TomMusic** towarzyszą również podniesieniu rudy i otwieraniu kufra.
 
 ### Mistrzowskie zamówienia
 
@@ -116,7 +121,7 @@ W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik
 | Klawisz | Działanie |
 | --- | --- |
 | WASD, mysz, Shift | Ruch, rozglądanie się i sprint |
-| 1, 2, LPM | Wybór broni białej lub kuli ognia i atak |
+| 1, 2, LPM | Wybór założonej broni lub kuli ognia i atak |
 | E, Q | Interakcja ze światem i wypicie mikstury |
 | I, C, M, J | Plecak, rozwój postaci, mapa, dziennik zadań |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |

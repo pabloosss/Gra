@@ -7,9 +7,10 @@ Nowe paczki wrzucaj do [moje assety/](../../moje%20assety/). Poniżej są orygin
 | [Low Poly People](characters/low-poly-people.zip) | 18 wariantów postaci w GLB i FBX. Każdy GLB zawiera szkielet bez klipów animacji. Modele mieszkańców i pierwotne wyglądy starszych postaci. |
 | [KayKit Adventurers](characters/adventurers/) | Animowani bohaterowie graczy. |
 | [Fantasy Props MegaKit](props/quaternius/) | Oryginały Quaternius, m.in. zabudowa stanowisk handlowych, ozdoby i wyposażenie osady. |
-| [Fantasy Weapons Bits 1.0](weapons/KayKit_FantasyWeaponsBits_1.0_FREE.zip) | Broń biała Dobromira, modele do ręki i ikony w plecaku. |
+| [Fantasy Weapons Bits 1.0](weapons/KayKit_FantasyWeaponsBits_1.0_FREE.zip) | 22 projekty broni, 3 tarcze i 2 modele strzał używane w grze. Własne ikony powstały z modeli 3D. |
 | [Forest Nature Pack 1.0](environment/KayKit_Forest_Nature_Pack_1.0_FREE.zip) | Drzewa, krzewy i podszyt na Trakcie. |
 | [Resource Bits 1.0](items/KayKit_ResourceBits_1.0_FREE.zip) | Ruda żelaza i drewno. |
+| [Free Fantasy SFX Pack](audio/free-fantasy-sfx-tommusic/) | Oryginały TomMusic w OGG i WAV. Wybrane nagrania obsługują walkę, kufer oraz zbieranie rudy. |
 | [RPG Tools Bits 1.0](tools/KayKit_RPGToolsBits_1.0_FREE.zip) | Narzędzia górnicze. |
 | [Dungeon Pack 1.1](environment/KayKit_Dungeon_Pack_1.1_FREE.zip) | Wyposażenie podziemi. |
 | [Skeletons 1.1](enemies/skeleton/KayKit_Skeletons_1.1_FREE.zip) | Model kościanego wartownika i Dzwonnika, ich wyposażenie oraz animacje ruchu, trafienia i śmierci. Zamach mieczem jest animacją przygotowaną dla Traktu. |
@@ -22,7 +23,7 @@ Nowe paczki wrzucaj do [moje assety/](../../moje%20assety/). Poniżej są orygin
 | [Interfejs horror](ui/horror/) | Free Horror UI — pojedynczy arkusz PNG do wycinania elementów. |
 | [Ikony sterowania](ui/controls/) | Kenney Input Prompts 1.5 — symbole klawiatury i myszy do podpowiedzi i ustawień sterowania. |
 | [Efekty ognia](effects/fireball/) | Archiwum źródłowe, arkusz PNG i podgląd GIF. Pliki przygotowane dla gry znajdują się w [prototype/art](../../prototype/art/). |
-| [Średniowieczne wyposażenie](weapons/) | Low Poly Medieval Starter w kilku formatach, m.in. GLB, FBX i Blender. |
+| [Średniowieczne wyposażenie](weapons/) | Low Poly Medieval Starter autorstwa KAMSTYX. Trzy bronie i dwie tarcze trafiły do gry. W archiwum są również wersje do Blendera i FBX. |
 | [Tekstury lochu](textures/) | Archiwum dungeon_pack. |
 | [Tiny Dungeon](items/) | Paczka Kenney Tiny Dungeon. |
 | [Szkielet](enemies/skeleton/) | FREE Skeleton Pack autorstwa Phewcumber. Arkusze sprite’ów PNG z animacjami bezczynności, chodu, biegu, ataku i otrzymywania obrażeń. |

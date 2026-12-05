@@ -2,7 +2,7 @@ extends RefCounted
 
 const SIZE := 16
 const Gear := preload("res://gear.gd")
-const NAMES := {"melee_weapon":"Broń", "head":"Głowa", "legs":"Nogi", "charm":"Amulet","ring":"Pierścień"}
+const NAMES := {"melee_weapon":"Broń", "offhand":"Tarcza", "head":"Głowa", "legs":"Nogi", "charm":"Amulet","ring":"Pierścień"}
 
 static func bag_key(i: int) -> String:
 	return "bag" + str(i)
@@ -21,6 +21,9 @@ static func restore(p: Dictionary, saved: Dictionary):
 	var remaining: Array = p.owned.duplicate()
 	for slot in NAMES:
 		var item: String = p.get(slot,"")
+		if slot == "offhand" and not Gear.WeaponData.can_use_shield(p.melee_weapon):
+			p.offhand = ""
+			continue
 		if item in remaining and Gear.slot(item) == slot: remaining.erase(item)
 		else: p[slot] = ""
 	for stored in p.get("vault",[]): remaining.erase(stored)
@@ -30,7 +33,17 @@ static func restore(p: Dictionary, saved: Dictionary):
 			p.bag[key] = saved[key]
 			remaining.erase(saved[key])
 	for item in remaining:
-		p.bag[first_free(p.bag)] = item
+		var free := first_free(p.bag)
+		if not free.is_empty():
+			p.bag[free] = item
+		else:
+			# Recover an incompatible saved loadout even when the backpack was already full.
+			if not p.has("vault"): p.vault = []
+			if item == "potion":
+				var last := bag_key(SIZE-1)
+				p.vault.append(p.bag[last])
+				p.bag[last] = item
+			else: p.vault.append(item)
 
 static func item_at(p: Dictionary, key: String) -> String:
 	if is_bag(key): return p.bag.get(key,"")
@@ -45,12 +58,23 @@ static func put(p: Dictionary, key: String, item: String):
 		else: p.bag[key] = item
 	else: p[key] = item
 
-static func transfer(p: Dictionary, source: String, target: String, expected: String, displaced: String) -> bool:
+static func transfer(p: Dictionary, source: String, target: String, expected: String, displaced: String, preview := false) -> bool:
 	if source == target or expected.is_empty(): return false
 	if item_at(p,source) != expected or item_at(p,target) != displaced: return false
 	if not accepts(target,expected) or not accepts(source,displaced): return false
-	put(p,source,displaced)
-	put(p,target,expected)
+	var next := p.duplicate()
+	next.bag = p.bag.duplicate()
+	put(next,source,displaced)
+	put(next,target,expected)
+	if not next.get("offhand","").is_empty() and not Gear.WeaponData.can_use_shield(next.get("melee_weapon","")):
+		var stow := "offhand" if next.melee_weapon != p.get("melee_weapon","") else "melee_weapon"
+		var free := first_free(next.bag)
+		if free.is_empty(): return false
+		next.bag[free] = next[stow]
+		next[stow] = ""
+	if not preview:
+		p.bag = next.bag
+		for slot in NAMES: p[slot] = next.get(slot,"")
 	return true
 
 # Equipment stays owned while a character keeps it in the town vault.

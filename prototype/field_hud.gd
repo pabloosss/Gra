@@ -2,12 +2,13 @@ extends Control
 
 const CryptTheme := preload("res://crypt_theme.gd")
 const Gear := preload("res://gear.gd")
+const Economy := preload("res://economy.gd")
 const WeaponData := preload("res://weapon_data.gd")
 const Vitals := preload("res://vitals.gd")
 const Quill := preload("res://art/ui/gothic/24px/24px_inkwell_and_quill.png")
 const Scrollwork := preload("res://art/ui/gothic/frames and bars/light_boundary_large.png")
 const ITEMS := [
-	preload("res://art/sword_icon.png"),
+	preload("res://art/shop/starter_weapon.png"),
 	preload("res://art/fire_icon.png"),
 	preload("res://art/shop/potion.png")
 ]
@@ -247,7 +248,7 @@ func set_action(key: String, action: String):
 	prompt.visible = not action.is_empty()
 	align_prompt()
 
-func set_weapon(code: int, safe: bool, alive: bool, item_id := ""):
+func set_weapon(code: int, safe: bool, alive: bool, item_id := "", stamina := INF, mana := INF):
 	if item_id != melee_item:
 		melee_item = item_id
 		melee_icon.texture = ITEMS[0] if item_id.is_empty() else Gear.texture(item_id)
@@ -256,5 +257,8 @@ func set_weapon(code: int, safe: bool, alive: bool, item_id := ""):
 			slots[i].add_theme_stylebox_override("panel",amber_frame if i == code else plain_frame)
 		chosen_weapon = code
 	belt.visible = alive
-	var text := "Broń schowana" if safe else (str(WeaponData.stats(melee_item).name) if code == 0 else "Kula ognia")
+	var stats := WeaponData.stats(melee_item)
+	slots[0].modulate = Color.WHITE if stamina >= stats.stamina and mana >= stats.mana else MUTED.darkened(0.35)
+	slots[1].modulate = Color.WHITE if mana >= Economy.CAST_COST else MUTED.darkened(0.35)
+	var text := "Broń schowana" if safe else (str(stats.name) if code == 0 else "Kula ognia")
 	if belt_title.text != text: belt_title.text = text

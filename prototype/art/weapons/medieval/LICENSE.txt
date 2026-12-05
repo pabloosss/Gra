@@ -1,0 +1,18 @@
+Low Poly Medieval Starter Pack
+Copyright (c) 2026 KAMSTYX
+
+Free license (itch.io and Fab downloads)
+
+ALLOWED
+- Use in unlimited personal and commercial projects (games, apps, films, renders).
+- Modify the models and the palette texture for use in your own projects.
+- Credit is appreciated but not required: "Low Poly Medieval Starter Pack by KAMSTYX".
+
+NOT ALLOWED
+- Reselling, redistributing or re-uploading the assets (original or modified) as assets,
+  asset packs, or on any asset marketplace, even for free.
+- Using the assets in NFT / tokenized products.
+- Claiming the assets as your own work.
+
+Unity Asset Store downloads are governed by the Unity Asset Store EULA instead of this file.
+Fab downloads are governed by the Fab license selected on the listing.

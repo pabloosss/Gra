@@ -5,6 +5,7 @@ var cave: Cave
 const Economy := preload("res://economy.gd")
 const Gear := preload("res://gear.gd")
 const WeaponData := preload("res://weapon_data.gd")
+const ProjectileVisual := preload("res://projectile_visual.gd")
 const HeldWeapon := preload("res://held_sword.gd")
 const Town := preload("res://town.gd")
 var town: Town
@@ -56,6 +57,7 @@ var swing := 0.0
 var camera: Camera3D
 var sword: HeldWeapon
 var held_item := ""
+var held_offhand := ""
 var swing_seconds: float = WeaponData.stats("").ticks * STEP
 var strike_pending := false
 var impact_pause := 0.0
@@ -63,12 +65,13 @@ enum Weapon { SWORD, FIREBALL }
 var equipped := Weapon.SWORD
 var held_fire: Node3D
 var held_flame: Sprite3D
-var whoosh: AudioStreamPlayer
-var impact: AudioStreamPlayer
+const BattleAudio := preload("res://battle_audio.gd")
+var battle_audio: BattleAudio
 const NOTICE_RADIUS := 5.0
 const CHASE_RADIUS := NOTICE_RADIUS * 2.0
 const ZOMBIE_SPRITE_CENTER_Y := 1.344
 var shown_stamina := 20.0
+var shown_mana := 0
 var figures := {}
 var shots := {}
 var shot_number := 0
@@ -126,12 +129,8 @@ func _ready():
 	add_child(camera)
 	sword = HeldWeapon.new()
 	camera.add_child(sword)
-	whoosh = AudioStreamPlayer.new()
-	add_child(whoosh)
-	impact = AudioStreamPlayer.new()
-	add_child(impact)
-	whoosh.stream = preload("res://art/swing.wav")
-	impact.stream = preload("res://art/impact.wav")
+	battle_audio = BattleAudio.new()
+	add_child(battle_audio)
 	sword.hide()
 	held_fire = Node3D.new()
 	camera.add_child(held_fire)
@@ -260,6 +259,7 @@ func reset_menu(message:String):
 
 func clear_world_view():
 	bell_audio.stop()
+	battle_audio.stop_all()
 	notice_until = 0
 	notice.text = ""
 	entering_character = ""
@@ -532,10 +532,12 @@ func add_player(id:int,entry:Dictionary):
 	p.fireball_in_hand = false
 	p.gesture = &""
 	p.gesture_until = 0
+	p.attack_serial = 0
 	p.rest_until = 0
 	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
 	p.chest_claimed = lives.get_value(entry.id,"chest_claimed",[])
 	p.melee_weapon = lives.get_value(entry.id,"melee_weapon","")
+	p.offhand = lives.get_value(entry.id,"offhand","")
 	p.ring = lives.get_value(entry.id,"ring","")
 	p.head = lives.get_value(entry.id,"head","")
 	p.legs = lives.get_value(entry.id,"legs","")
@@ -712,7 +714,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
-	for key in ["training_ranks","expedition","quests","vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","bag"]:
+	for key in ["training_ranks","expedition","quests","vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
 func save_gear(id: int) -> Error:
@@ -759,42 +761,63 @@ func move(direction:Vector2, sprint:bool = false, look_yaw:float = NAN, fireball
 			players[id].facing = atan2(direction.x,direction.y)
 
 @rpc("any_peer","reliable")
-func strike(angle:float):
-	if multiplayer.is_server(): attack(multiplayer.get_remote_sender_id(),angle)
+func strike(angle: float, vertical := 0.0):
+	if multiplayer.is_server(): attack(multiplayer.get_remote_sender_id(),angle,vertical)
 
-func attack(id:int,angle:float):
-	if not is_finite(angle) or not players.has(id): return
+func may_attack(id: int) -> bool:
+	if not players.has(id): return false
 	var p: Dictionary = players[id]
-	if p.hp <= 0 or tick < p.next or Town.safe(p.p): return
-	var stats := WeaponData.stats(Gear.base(p.get("melee_weapon","")))
-	if p.stamina < stats.stamina: return
+	return p.hp > 0 and not Town.safe(p.p) and tick >= maxi(p.next,p.cast)
+
+func attack(id: int, angle: float, vertical := 0.0):
+	if not is_finite(angle) or not is_finite(vertical) or not may_attack(id): return
+	var p: Dictionary = players[id]
+	var item := Gear.base(p.get("melee_weapon",""))
+	var stats := WeaponData.stats(item)
+	if stats.kind == "shield" or p.stamina < stats.stamina or p.mana < stats.mana: return
+	var direction := -Basis.from_euler(Vector3(clampf(vertical,-1.2,1.2),angle,0.0)).z
 	p.stamina -= stats.stamina
-	p.rest_until = tick + 20
+	if stats.stamina > 0: p.rest_until = tick + 20
+	p.mana -= stats.mana
 	p.next = tick + stats.ticks
+	p.attack_serial += 1
 	p.fireball_in_hand = false
-	players[id].gesture = &"melee"
-	players[id].gesture_until = tick + 8
-	var closest := 4.0
+	p.facing = wrapf(angle+PI,-PI,PI)
+	var damage := Economy.main_damage(p)
+	if stats.kind in ["bow","magic"]:
+		var bow: bool = stats.kind == "bow"
+		p.gesture = &"shoot" if bow else &"cast"
+		p.gesture_until = tick + mini(10,stats.ticks)
+		add_shot(id,direction,damage,"arrow" if bow else "arcane",stats.reach,item)
+		emit_battle_sound("bow" if bow else "spell",p.p)
+		return
+	p.gesture = &"melee"
+	p.gesture_until = tick + mini(8,stats.ticks)
+	var sound := "heavy_swing" if stats.ticks >= 14 else ("quick_swing" if stats.ticks <= 8 else "swing")
+	emit_battle_sound(sound,p.p)
+	var closest: float = stats.reach
 	var victim: Enemy
-	var origin: Vector2 = players[id].p
+	var origin: Vector2 = p.p
+	var forward := Vector2(-sin(angle),-cos(angle))
 	for enemy in enemies:
 		var offset := enemy.pos - origin
 		var distance := offset.length()
 		if enemy.hp == 0 or distance > closest: continue
-		if distance >= 0.7 and Vector2(-sin(angle),-cos(angle)).dot(offset.normalized()) <= 0.25: continue
+		if distance >= 0.7 and forward.dot(offset.normalized()) <= 0.25: continue
 		if not clear_path(origin,enemy.pos): continue
 		victim = enemy
 		closest = distance
-	if victim: deal_damage(id,victim,Economy.sword_damage(players[id]))
+	if victim: deal_damage(id,victim,damage)
 
 func clear_path(start: Vector2, end: Vector2) -> bool:
 	if start.is_equal_approx(end): return true
 	var query := PhysicsRayQueryParameters3D.create(Vector3(start.x,0.6,start.y),Vector3(end.x,0.6,end.y))
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
-func deal_damage(id: int, enemy: Enemy, damage: int):
+func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit"):
 	if enemy.hp <= 0: return
 	var dealt := enemy.hit(damage,tick)
+	emit_battle_sound(hit_sound,enemy.pos)
 	if players.has(id):
 		players[id].hits += 1
 		enemy.contributors[id] = true
@@ -853,6 +876,18 @@ func receive_notice(message: String):
 	if Time.get_ticks_msec() >= notice_until: notice.text = message
 	else: notice.text = notice.text.get_slice("\n",notice.text.get_slice_count("\n")-1) + "\n" + message
 	notice_until = Time.get_ticks_msec() + 3800
+
+func emit_battle_sound(cue: String, where: Vector2):
+	var peers := multiplayer.get_peers()
+	for id in players:
+		var listener: Vector2 = players[id].p
+		if listener.distance_squared_to(where) > BattleAudio.REACH * BattleAudio.REACH: continue
+		if id == 1: play_battle_sound(cue,where)
+		elif id in peers: play_battle_sound.rpc_id(id,cue,where)
+
+@rpc("authority","unreliable")
+func play_battle_sound(cue: String, where: Vector2):
+	if battle_audio and panel.in_session: battle_audio.play_at(cue,where)
 
 @rpc("authority","reliable")
 func sound_bell():
@@ -969,25 +1004,38 @@ func sync_drops(visible_drops: Dictionary, underground: bool):
 func cast(direction:Vector3):
 	if multiplayer.is_server(): launch(multiplayer.get_remote_sender_id(),direction)
 
-func launch(id:int, direction:Vector3):
-	if not players.has(id) or players[id].hp <= 0 or tick < players[id].cast: return
-	if not direction.is_finite() or direction.length_squared() < 0.5: return
-	if Town.safe(players[id].p) or players[id].mana < Economy.CAST_COST: return
-	players[id].fireball_in_hand = true
-	players[id].mana -= Economy.CAST_COST
-	players[id].cast = tick + 12
-	players[id].gesture = &"cast"
-	players[id].gesture_until = tick + 10
+func launch(id: int, direction: Vector3):
+	if not may_attack(id): return
+	var magnitude := direction.length_squared()
+	if not is_finite(magnitude) or magnitude < 0.5: return
+	var p: Dictionary = players[id]
+	if p.mana < Economy.CAST_COST: return
+	p.fireball_in_hand = true
+	p.mana -= Economy.CAST_COST
+	p.cast = tick + 12
+	p.attack_serial += 1
+	p.gesture = &"cast"
+	p.gesture_until = tick + 10
+	if Vector2(direction.x,direction.z).length_squared() > 0.0001:
+		p.facing = atan2(direction.x,direction.z)
+	add_shot(id,direction.normalized(),Economy.spell_damage(p),"fireball",INF)
+	emit_battle_sound("spell",p.p)
+
+func add_shot(id: int, direction: Vector3, damage: int, kind: String, reach: float, item := ""):
 	shot_number += 1
-	var origin:Vector2 = players[id].p
-	shots[shot_number] = {"owner":id,"damage":Economy.spell_damage(players[id]),"p":Vector3(origin.x,1.55,origin.y),"v":direction.normalized()*13.0}
+	var origin: Vector2 = players[id].p
+	var speed := 23.0 if kind == "arrow" else (16.0 if kind == "arcane" else 13.0)
+	shots[shot_number] = {"owner":id,"damage":damage,"kind":kind,"weapon":item,
+		"p":Vector3(origin.x,1.55,origin.y),"v":direction * speed,"remaining":reach}
 
 func advance_shots():
 	const HIT_RADIUS := 0.85
 	for key in shots.keys():
 		var shot:Dictionary = shots[key]
 		var start:Vector3 = shot.p
-		var end:Vector3 = start + shot.v * STEP
+		var remaining: float = shot.get("remaining",INF)
+		var step: Vector3 = (shot.v * STEP).limit_length(remaining)
+		var end := start + step
 		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end))
 		if not wall.is_empty(): end = wall.position
 		var victim: Enemy
@@ -1009,13 +1057,18 @@ func advance_shots():
 				if not clear_path(Vector2(nearest.x,nearest.z),enemy.pos): continue
 				victim = enemy
 				closest = distance
+		var contact_sound := "arrow_hit" if shot.get("kind","fireball") == "arrow" else "magic_hit"
 		if victim:
-			deal_damage(shot.owner,victim,shot.damage)
+			deal_damage(shot.owner,victim,shot.damage,contact_sound)
 			shots.erase(key)
-		elif not wall.is_empty() or not projectile_in_world(end):
+		elif not wall.is_empty():
+			emit_battle_sound(contact_sound,Vector2(end.x,end.z))
+			shots.erase(key)
+		elif remaining <= step.length() + 0.0001 or not projectile_in_world(end):
 			shots.erase(key)
 		else:
 			shot.p = end
+			shot.remaining = remaining - step.length()
 
 func projectile_in_world(point: Vector3) -> bool:
 	if point.y < 0 or point.y > 4: return false
@@ -1031,7 +1084,7 @@ func equip(slot: Weapon):
 	equipped = slot
 	sword.visible = alive and not in_refuge and slot == Weapon.SWORD
 	held_fire.visible = alive and not in_refuge and slot == Weapon.FIREBALL
-	hud.set_weapon(slot,in_refuge,alive,held_item)
+	hud.set_weapon(slot,in_refuge,alive,held_item,shown_stamina,shown_mana)
 
 @rpc("any_peer","reliable")
 func press_station():
@@ -1106,6 +1159,7 @@ func collect_ore(id: int):
 		cache_gear(id)
 		tell_player(id,"Nie udało się zapisać próbki. Spróbuj ponownie.")
 		return
+	emit_battle_sound("mine",p.p)
 	tell_player(id,"Ruda z wyrobiska trafia do plecaka. Dobromir zapłaci za nią 4 złota.")
 
 func travel_stone(id: int, site: String):
@@ -1176,13 +1230,16 @@ func _input(event):
 		if event.keycode == KEY_E:
 			var location := Vector2(camera.position.x,camera.position.z)
 			if nearby_site == "Schowek" or Quests.JOBS.has(nearby_site):
-				if nearby_site == "Schowek": panel.open_vault()
+				if nearby_site == "Schowek":
+					play_battle_sound("chest",location)
+					panel.open_vault()
 				else: panel.open_dialogue(nearby_site)
 				panel.show()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				return
 			var at_chest := training_server and Economy.CHEST.distance_to(location) <= Economy.REACH
 			if at_chest or Economy.SHOP.distance_to(location) <= Economy.REACH:
+				if at_chest: play_battle_sound("chest",location)
 				panel.inventory(true,false,at_chest)
 				panel.show()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1198,11 +1255,13 @@ func _input(event):
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		if Town.safe(Vector2(camera.position.x,camera.position.z)): return
 		if equipped == Weapon.FIREBALL:
+			if shown_mana < Economy.CAST_COST: return
 			var direction := -Basis.from_euler(Vector3(pitch,yaw,0)).z
 			if multiplayer.is_server(): launch(1,direction)
 			else: cast.rpc_id(1,direction)
 			return
-		if swing > 0 or shown_stamina < WeaponData.stats(held_item).stamina: return
+		var stats := WeaponData.stats(held_item)
+		if swing > 0 or shown_stamina < stats.stamina or shown_mana < stats.mana: return
 		swing=1
 		strike_pending=true
 
@@ -1263,7 +1322,9 @@ func public_players() -> Dictionary:
 		var actor: Dictionary = players[id]
 		public[id] = {"p":actor.p,"model":actor.model,"hp":actor.hp,"max_hp":actor.max_hp,"name":actor.name,
 			"facing":actor.facing,"motion":actor.gesture if tick < actor.gesture_until else actor.motion,
+			"attack_serial":actor.attack_serial,
 			"melee_weapon":Gear.base(actor.get("melee_weapon","")),
+			"offhand":WeaponData.compatible_offhand(actor.get("melee_weapon",""),actor.get("offhand","")),
 			"weapon_drawn":actor.hp > 0 and not actor.fireball_in_hand and not Town.safe(actor.p)}
 	return public
 
@@ -1371,8 +1432,11 @@ func resolve_enemy_strike(enemy: Enemy):
 		var p: Dictionary = players[id]
 		if p.hp <= 0 or Town.safe(p.p) or enemy.pos.distance_to(p.p) > enemy.attack_reach(): continue
 		if not clear_path(enemy.pos,p.p): continue
-		var damage := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5) - int(Gear.base(p.head) == "helm")
-		p.hp = maxi(0,p.hp-maxi(1,damage))
+		var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
+		var damage := maxi(1,raw - Economy.defense(p))
+		if damage < maxi(1,raw - int(Gear.base(p.head) == "helm")):
+			emit_battle_sound("block",p.p)
+		p.hp = maxi(0,p.hp-damage)
 		save_gear(id)
 
 @rpc("authority","unreliable_ordered")
@@ -1410,16 +1474,18 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		panel.home()
 	if int(p.hits) > last_hits:
 		flash = 0.23
-		if swing > 0: impact_pause = 0.035
-		impact.play()
+		if swing > 0 and WeaponData.stats(held_item).kind == "melee": impact_pause = 0.035
 	last_hits = p.hits
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
 	shown_stamina = p.stamina
+	shown_mana = p.mana
 	var item := Gear.base(p.get("melee_weapon",""))
-	if held_item != item:
+	var offhand := WeaponData.compatible_offhand(item,p.get("offhand",""))
+	if held_item != item or held_offhand != offhand:
 		held_item = item
-		sword.set_weapon(item)
+		held_offhand = offhand
+		sword.set_weapon(item,offhand)
 		swing_seconds = WeaponData.stats(item).ticks * STEP
 		swing = 0
 		impact_pause = 0
@@ -1432,16 +1498,10 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		if Cave.inside(Vector2(point.x,point.z)) != below: continue
 		local_shots[key] = true
 		if not shot_nodes.has(key):
-			var orb := Sprite3D.new()
-			orb.texture = preload("res://art/fire_projectile.png")
-			orb.hframes = 2
-			orb.vframes = 2
-			orb.pixel_size = 0.0075
-			orb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			orb.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			add_child(orb)
-			orb.position = projectiles[key].p
-			shot_nodes[key] = orb
+			var visual := ProjectileVisual.create(projectiles[key])
+			add_child(visual)
+			visual.position = point
+			shot_nodes[key] = visual
 		destinations[shot_nodes[key]] = projectiles[key].p
 	for key in shot_nodes.keys():
 		if not local_shots.has(key):
@@ -1478,13 +1538,17 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		if body.visible != living:
 			body.visible = living
 			body.process_mode = Node.PROCESS_MODE_INHERIT if living else Node.PROCESS_MODE_DISABLED
-		var pose: StringName = other.get("motion",&"idle") if body.visible else &"idle"
-		if body.get_meta("motion",&"") != pose:
-			body.set_meta("motion",pose)
-			People.animate(body,pose)
 		var item_id: String = other.get("melee_weapon","")
+		var pose: StringName = other.get("motion",&"idle") if living else &"idle"
 		var drawn: bool = other.get("weapon_drawn",pose == &"melee")
-		People.set_weapon(body,item_id,drawn)
+		var grip_changed: bool = item_id != body.get_meta("weapon_id","")
+		People.set_weapon(body,item_id,drawn,other.get("offhand",""))
+		var serial: int = other.get("attack_serial",0)
+		var new_attack: bool = serial != body.get_meta("attack_serial",serial) and pose in [&"melee",&"cast",&"shoot"]
+		body.set_meta("attack_serial",serial)
+		if new_attack or grip_changed or body.get_meta("motion",&"") != pose:
+			body.set_meta("motion",pose)
+			People.animate(body,pose,new_attack)
 		var plate = body.get_meta("plate")
 		if plate.actor_name != other.name: plate.actor_name = other.name
 		plate.update_health(other.hp,other.max_hp)
@@ -1590,7 +1654,8 @@ func _process(dt):
 	if held_fire.visible:
 		held_flame.frame = int(Time.get_ticks_msec()/200.0)%4
 	for projectile in shot_nodes.values():
-		projectile.frame = int(Time.get_ticks_msec()/120.0)%4
+		if projectile is Sprite3D and projectile.hframes > 1:
+			projectile.frame = int(Time.get_ticks_msec()/120.0)%4
 	if not alive:
 		swing = 0
 		strike_pending = false
@@ -1599,18 +1664,11 @@ func _process(dt):
 	else:
 		swing = move_toward(swing,0,dt/swing_seconds)
 	var phase := 1.0-swing
-	var draw := smoothstep(0,0.23,phase)
-	var cut := smoothstep(0.23,0.48,phase)
-	var recover := smoothstep(0.49,1,phase)
 	if strike_pending and phase >= 0.34:
 		strike_pending = false
-		whoosh.play()
-		if multiplayer.is_server(): attack(1,yaw)
-		else: strike.rpc_id(1,yaw)
-	var lift := draw-recover
-	var sweep := cut-recover
-	sword.position = Vector3(0.28+0.07*lift-0.44*sweep,-0.24+0.04*lift-0.035*sweep,-0.53-0.08*sweep)
-	sword.rotation_degrees = Vector3(-38+19*lift-38*sweep,-12-16*lift+26*sweep,8-42*lift+109*sweep)
+		if multiplayer.is_server(): attack(1,yaw,pitch)
+		else: strike.rpc_id(1,yaw,pitch)
+	sword.pose(phase)
 	camera.rotation.z = 0.012 * sin(PI*flash/0.23)
 
 
