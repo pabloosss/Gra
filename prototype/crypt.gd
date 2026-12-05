@@ -2,6 +2,11 @@ extends Node3D
 
 const Economy := preload("res://economy.gd")
 const Gear := preload("res://gear.gd")
+const Town := preload("res://town.gd")
+var town: Town
+var nearby_site := ""
+var in_refuge := false
+var journal_stage := 0
 const Journey := preload("res://journey.gd")
 const Bag := preload("res://backpack.gd")
 const Vitals := preload("res://vitals.gd")
@@ -226,6 +231,7 @@ func apply_settings():
 		DisplayServer.window_set_mode(mode)
 
 func resume_game():
+	panel.vault_open = false
 	panel.map_open = false
 	panel.inventory_open = false
 	panel.hide()
@@ -450,7 +456,7 @@ func enter_world(character_id:String):
 	for entry in lives.get_value(sessions[id],"roster",[]):
 		if entry.id == character_id:
 			add_player(id,entry)
-			draw_state.rpc_id(id,players,enemy_snapshot(),shots,drops)
+			send_view(id,public_players(),enemy_snapshot())
 			return
 	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
 
@@ -488,6 +494,9 @@ func add_player(id:int,entry:Dictionary):
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
 	p.chapel = lives.get_value(entry.id,"chapel",0)
+	p.vault = lives.get_value(entry.id,"vault",[]).duplicate()
+	p.mill_known = lives.get_value(entry.id,"mill_known",false)
+	p.travel_after = 0
 	p.stamina = 20.0
 	p.sprint = false
 	p.rest_until = 0
@@ -507,6 +516,11 @@ func use_item(item: String):
 func apply_item(id: int, item: String):
 	if not players.has(id) or players[id].hp <= 0: return
 	var p: Dictionary = players[id]
+	if item.begins_with("vault/"):
+		if town.nearby(p.p) != "Schowek": return
+		var fields := item.split("/",true)
+		if fields.size() == 3 and Bag.store_or_take(p,fields[1],fields[2]): save_gear(id)
+		return
 	if item.begins_with("move/"):
 		var fields := item.split("/",true)
 		if fields.size()==5 and Bag.transfer(p,fields[1],fields[2],fields[3],fields[4]):
@@ -556,7 +570,7 @@ func apply_item(id: int, item: String):
 	save_gear(id)
 
 func save_gear(id: int):
-	for key in ["xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
+	for key in ["vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 	lives.save(save_path)
 
@@ -600,6 +614,7 @@ func strike(angle:float):
 
 func attack(id:int,angle:float):
 	if not players.has(id) or players[id].hp<=0 or tick<players[id].next or players[id].stamina < 3: return
+	if Town.safe(players[id].p): return
 	players[id].stamina -= 3
 	players[id].rest_until = tick + 20
 	players[id].next = tick+9
@@ -790,7 +805,7 @@ func cast(direction:Vector3):
 func launch(id:int, direction:Vector3):
 	if not players.has(id) or players[id].hp <= 0 or tick < players[id].cast: return
 	if not direction.is_finite() or direction.length_squared() < 0.5: return
-	if players[id].mana < Economy.CAST_COST: return
+	if Town.safe(players[id].p) or players[id].mana < Economy.CAST_COST: return
 	players[id].mana -= Economy.CAST_COST
 	players[id].cast = tick + 12
 	shot_number += 1
@@ -829,12 +844,12 @@ func equip(slot: Weapon):
 		impact_pause = 0
 		strike_pending = false
 	equipped = slot
-	sword.visible = alive and slot == Weapon.SWORD
-	held_fire.visible = alive and slot == Weapon.FIREBALL
+	sword.visible = alive and not in_refuge and slot == Weapon.SWORD
+	held_fire.visible = alive and not in_refuge and slot == Weapon.FIREBALL
 	weapon_icon.texture = preload("res://art/sword_icon.png") if slot == Weapon.SWORD else preload("res://art/fire_icon.png")
 	weapon_icon.visible = alive
 	slot_label.visible = alive
-	slot_label.text = "1 • Miecz" if slot == Weapon.SWORD else "2 • Kula ognia"
+	slot_label.text = "Broń schowana" if in_refuge else ("1 • Miecz" if slot == Weapon.SWORD else "2 • Kula ognia")
 
 @rpc("any_peer","reliable")
 func press_station():
@@ -843,13 +858,18 @@ func press_station():
 
 func activate_station(id: int):
 	if not players.has(id) or players[id].hp <= 0: return
-	if hearth_site.distance_to(players[id].p) <= Economy.REACH:
+	var site := town.nearby(players[id].p)
+	if site in ["KamienOsady","KamienMlyna"]:
+		travel_stone(id,site)
+		return
+	if site == "Zielarka" or hearth_site.distance_to(players[id].p) <= Economy.REACH:
 		var p: Dictionary = players[id]
 		if p.hp != p.max_hp or p.mana != p.max_mana:
 			p.hp = p.max_hp
 			p.mana = p.max_mana
 			save_gear(id)
-			tell_player(id,"Odpoczywasz przy ogniu. Życie i mana odnowione.")
+			tell_player(id,"Ruta opatruje rany. Życie i mana odnowione." if site == "Zielarka" else "Odpoczywasz przy ogniu. Życie i mana odnowione.")
+		elif site == "Zielarka": tell_player(id,"Ruta: Masz dość sił na drogę. Wróć, gdy będziesz potrzebować pomocy.")
 		return
 	if bell_site.distance_to(players[id].p) <= Journey.BELL_REACH:
 		ring_chapel_bell(id)
@@ -863,6 +883,28 @@ func activate_station(id: int):
 		else: enemies[training_index] = training
 		spawn_lock = tick + 20
 		return
+
+func travel_stone(id: int, site: String):
+	var p: Dictionary = players[id]
+	if tick < p.travel_after: return
+	if not p.mill_known:
+		if site == "KamienMlyna":
+			p.mill_known = true
+			p.travel_after = tick + 12
+			save_gear(id)
+			tell_player(id,"Kamień młyna przebudzony. Użyj go ponownie, by wrócić do osady.")
+		else: tell_player(id,"Najpierw dotknij bliźniaczego kamienia przy młynie.")
+		return
+	for foe in enemies:
+		if foe.hp > 0 and (foe.target == id or foe.swing_target == id and foe.strike_at > 0):
+			tell_player(id,"Zgub pościg, aby użyć kamienia.")
+			return
+	var destination := "KamienMlyna" if site == "KamienOsady" else "KamienOsady"
+	p.p = town.point(destination) + Vector2(0,1.45)
+	walkers[id].position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
+	inputs[id] = Vector2.ZERO
+	p.travel_after = tick + 24
+	tell_player(id,"Spalony Młyn" if destination == "KamienMlyna" else "Osada pod Dzwonnicą")
 
 func _input(event):
 	if server_only: return
@@ -901,6 +943,12 @@ func _input(event):
 			return
 		if event.keycode == KEY_E:
 			var location := Vector2(camera.position.x,camera.position.z)
+			if nearby_site in ["Schowek","Strazniczka"]:
+				if nearby_site == "Schowek": panel.open_vault()
+				else: panel.talk_to_watch(journal_stage)
+				panel.show()
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+				return
 			var at_chest := training_server and Economy.CHEST.distance_to(location) <= Economy.REACH
 			if at_chest or Economy.SHOP.distance_to(location) <= Economy.REACH:
 				panel.inventory(true,false,at_chest)
@@ -916,6 +964,7 @@ func _input(event):
 		pitch=clampf(pitch-event.relative.y*sensitivity,-1.2,1.2)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		if Town.safe(Vector2(camera.position.x,camera.position.z)): return
 		if equipped == Weapon.FIREBALL:
 			var direction := -Basis.from_euler(Vector3(pitch,yaw,0)).z
 			if multiplayer.is_server(): launch(1,direction)
@@ -962,10 +1011,22 @@ func _physics_process(dt):
 	advance_shots()
 	collect_drops()
 	var encounter_state := enemy_snapshot()
+	var public := public_players()
+	for id in players: send_view(id,public,encounter_state)
+
+func public_players() -> Dictionary:
+	var public := {}
 	for id in players:
-		if id == 1: draw_state(players,encounter_state,shots,drops)
-		elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
-			draw_state.rpc_id(id,players,encounter_state,shots,drops)
+		var actor: Dictionary = players[id]
+		public[id] = {"p":actor.p,"model":actor.model,"hp":actor.hp,"max_hp":actor.max_hp,"name":actor.name}
+	return public
+
+func send_view(id: int, public: Dictionary, encounters: Array):
+	var view := public.duplicate()
+	view[id] = players[id]
+	if id == 1: draw_state(view,encounters,shots,drops)
+	elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
+		draw_state.rpc_id(id,view,encounters,shots,drops)
 
 func enemy_snapshot() -> Array:
 	var result := []
@@ -983,13 +1044,13 @@ func advance_enemy(enemy: Enemy):
 		resolve_enemy_strike(enemy)
 		return
 	var target := enemy.target
-	if not players.has(target) or players[target].hp <= 0 or enemy.pos.distance_to(players[target].p) > CHASE_RADIUS:
+	if not players.has(target) or players[target].hp <= 0 or Town.safe(players[target].p) or enemy.pos.distance_to(players[target].p) > CHASE_RADIUS:
 		target = 0
 	var nearest := NOTICE_RADIUS
 	if target == 0:
 		for id in players:
 			var distance := enemy.pos.distance_to(players[id].p)
-			if players[id].hp > 0 and distance <= nearest and clear_path(enemy.pos,players[id].p):
+			if players[id].hp > 0 and not Town.safe(players[id].p) and distance <= nearest and clear_path(enemy.pos,players[id].p):
 				target = id
 				nearest = distance
 	enemy.target = target
@@ -1000,7 +1061,7 @@ func advance_enemy(enemy: Enemy):
 		var running := target != 0 and distance > 2.5
 		var step := STEP * float(Enemy.SPEED[enemy.kind]) * (1.8 if running else 1.15)
 		var dest := enemy.pos.move_toward(goal,step)
-		if clear_path(enemy.pos,dest):
+		if not Town.safe(dest) and clear_path(enemy.pos,dest):
 			enemy.pos = dest
 			enemy.motion = "run" if running else "walk"
 	elif target and tick >= enemy.next_attack and clear_path(enemy.pos,goal):
@@ -1022,7 +1083,7 @@ func resolve_enemy_strike(enemy: Enemy):
 	for id in victims:
 		if not players.has(id): continue
 		var p: Dictionary = players[id]
-		if p.hp <= 0 or enemy.pos.distance_to(p.p) > Enemy.REACH[enemy.kind]: continue
+		if p.hp <= 0 or Town.safe(p.p) or enemy.pos.distance_to(p.p) > Enemy.REACH[enemy.kind]: continue
 		if not clear_path(enemy.pos,p.p): continue
 		var damage := int(Enemy.DAMAGE[enemy.kind]) - int(Gear.base(p.head) == "helm")
 		p.hp = maxi(0,p.hp-maxi(1,damage))
@@ -1034,12 +1095,12 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and (not p.has("chapel") or not p.has("oath")):
+	if entering and (not p.has("chapel") or not p.has("mill_known")):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
 	var eye := Vector3(p.p.x,start_marker.global_position.y + EYE_HEIGHT,p.p.y)
-	if entering or (not alive and p.hp > 0):
+	if entering or (not alive and p.hp > 0) or camera.position.distance_squared_to(eye) > 400:
 		camera.position = eye
 		camera.reset_physics_interpolation()
 		yaw = 0.0
@@ -1064,6 +1125,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		impact.play()
 	last_hits = p.hits
 	alive=p.hp>0
+	in_refuge = Town.safe(p.p)
 	vitals.refresh(p)
 	shown_stamina = p.stamina
 	panel.update_inventory(p)
@@ -1087,7 +1149,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			destinations.erase(shot_nodes[key])
 			shot_nodes[key].queue_free()
 			shot_nodes.erase(key)
-	aim.visible = alive
+	aim.visible = alive and not in_refuge
 	for id in state:
 		if id==me: continue
 		if not figures.has(id):
@@ -1098,18 +1160,29 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			figures[id]=body
 			make_plate(body,Color("#69ab8c"))
 			body.get_meta("plate").position.y += 0.8
-		destinations[figures[id]]=Vector3(state[id].p.x,start_marker.global_position.y,state[id].p.y)
+		var other_pos := Vector3(state[id].p.x,start_marker.global_position.y,state[id].p.y)
+		if figures[id].position.distance_squared_to(other_pos) > 400: figures[id].position = other_pos
+		destinations[figures[id]] = other_pos
 		figures[id].visible=state[id].hp>0
 		figures[id].get_meta("plate").update_health(state[id].hp,state[id].max_hp)
 	for id in figures.keys():
 		if not state.has(id): destinations.erase(figures[id]); figures[id].queue_free(); figures.erase(id)
+	journal_stage = p.chapel
+	nearby_site = town.nearby(p.p)
+	if panel.vault_open:
+		if nearby_site == "Schowek" and alive: panel.refresh_vault(p)
+		else: resume_game()
 	var objective: String = Journey.QUEST[p.chapel]
-	if hearth_site.distance_to(p.p) <= Economy.REACH:
+	if nearby_site != "":
+		objective = Town.PROMPTS[nearby_site]
+		if nearby_site == "KamienOsady" and p.mill_known: objective = "[E] Przenieś się do młyna"
+		if nearby_site == "KamienMlyna": objective = "[E] Wróć do osady" if p.mill_known else "[E] Przebudź kamień młyna"
+	elif hearth_site.distance_to(p.p) <= Economy.REACH:
 		objective = "[E] Odpocznij przy ogniu"
 	elif p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH:
 		objective = "[E] Pociągnij za linę dzwonu"
 	hud.text = "%s   ·   %s\n%d złota   ·   [Q] Mikstury %d   ·   [M] Mapa   ·   Online %d\n%s" % [
-		Journey.region(p.p),Journey.progress(p.xp),p.gold,p.potions,state.size(),objective]
+		"Osada · bezpieczna przystań" if Town.safe(p.p) else Journey.region(p.p),Journey.progress(p.xp),p.gold,p.potions,state.size(),objective]
 
 	if not alive:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
@@ -1194,6 +1267,7 @@ func load_world():
 	var world := preload("res://popielny_trakt.tscn").instantiate()
 	world.get_node("Wedrowiec").free()
 	add_child(world)
+	town = world.get_node("Rynek")
 	var bell: Vector3 = world.get_node("ZabudowaniaTraktu/Dzwon").global_position
 	bell_site = Vector2(bell.x,bell.z)
 	var hearth: Vector3 = world.get_node("ZabudowaniaTraktu/PaleniskoOsady").global_position
@@ -1249,13 +1323,6 @@ func build_room():
 	var counter := Vector3(Economy.SHOP.x,0.5,Economy.SHOP.y)
 	box(Vector3(1.7,1,0.85),counter,Color("#624838"))
 	box(Vector3(1.9,0.12,1.0),counter+Vector3.UP*0.52,Color("#b28b59"))
-	var sign := Label3D.new()
-	sign.text = "[E] Sklep"
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.pixel_size = 0.006
-	sign.visibility_range_end = 12
-	sign.position = counter+Vector3.UP*1.1
-	add_child(sign)
 	var chest := Vector3(Economy.CHEST.x,0.34,Economy.CHEST.y)
 	box(Vector3(1.45,0.68,0.82),chest,Color("#70472f"),training_ground)
 	box(Vector3(1.51,0.18,0.87),chest+Vector3.UP*0.36,Color("#a36f40"),training_ground)

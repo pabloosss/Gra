@@ -23,6 +23,7 @@ static func restore(p: Dictionary, saved: Dictionary):
 		var item: String = p[slot]
 		if item in remaining and Gear.slot(item) == slot: remaining.erase(item)
 		else: p[slot] = ""
+	for stored in p.get("vault",[]): remaining.erase(stored)
 	if p.potions > 0: remaining.append("potion")
 	for key in saved:
 		if is_bag(key) and saved[key] in remaining:
@@ -50,4 +51,18 @@ static func transfer(p: Dictionary, source: String, target: String, expected: St
 	if not accepts(target,expected) or not accepts(source,displaced): return false
 	put(p,source,displaced)
 	put(p,target,expected)
+	return true
+
+# Equipment stays owned while a character keeps it in the town vault.
+static func store_or_take(p: Dictionary, source: String, item: String) -> bool:
+	if item.is_empty() or item == "potion" or item not in p.owned: return false
+	if source == "take":
+		var free := first_free(p.bag)
+		if item not in p.vault or free.is_empty(): return false
+		p.vault.erase(item)
+		p.bag[free] = item
+	else:
+		if not is_bag(source) or p.bag.get(source,"") != item or item in p.vault or p.vault.size() >= SIZE: return false
+		p.bag.erase(source)
+		p.vault.append(item)
 	return true

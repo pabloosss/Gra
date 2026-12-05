@@ -28,6 +28,15 @@ Zaczynasz w osadzie z jedną miksturą. Przy palenisku naciśnij **E**, żeby od
 
 Zwykłe potwory odradzają się po 12 sekundach, Dzwonnik po 45. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Na kolejnych poziomach zyskujesz po 1 życia i many. Po pokonaniu Dzwonnika podejdź pod dzwon przy kaplicy i naciśnij **E**. Nagrodę za zadanie, amulet **Głos Popiołu** i 15 złota, każda postać może odebrać raz. Zostaw na niego miejsce w plecaku.
 
+### Rynek i powrót z wyprawy
+
+Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przerywają pościg, a postać chowa broń do czasu wyjścia w teren. Pod **M → Plan osady** znajdziesz położenie usług. Podejdź do wybranego miejsca i naciśnij **E**.
+
+- Dobromir pod wiatą kupuje i sprzedaje sprzęt. Ruta przy ogniu bezpłatnie odnawia życie i manę.
+- Warta przy bramie opowiada o drodze i reaguje na postęp zadania *Milczący dzwon*.
+- Kufer przy zachodniej chacie przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
+- Przy pierwszej wizycie dotknij kamienia obok młyna. Od tej chwili możesz podróżować w obie strony między nim a kamieniem na rynku. Przed użyciem zgub pościg.
+
 ### Łup i zakupy
 
 Monety i sprzęt leżą na ziemi do podniesienia. Podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
@@ -56,6 +65,6 @@ Sprint i zamachy mieczem zużywają kondycję. Kula ognia kosztuje 2 many. Bazow
 
 ## Test plecaka i rozwoju
 
-Po zaimportowaniu projektu uruchom w katalogu `prototype` polecenie `godot --headless --script res://tests/loot_progression.gd`. Sprawdza wczytanie starszego ekwipunku, przenoszenie rytowanego przedmiotu, naliczanie premii i awanse.
+Po zaimportowaniu projektu uruchom w katalogu `prototype` polecenie `godot --headless --script res://tests/loot_progression.gd`. Sprawdza wczytanie starszego ekwipunku, przenoszenie rytowanego przedmiotu, naliczanie premii i awanse. Reguły osady, schowka oraz podróży sprawdza polecenie `godot --headless --script res://tests/town_services.gd`.
 
 Sprite grella pochodzi z arkusza Pawła „Nmn” Zarzyńskiego, Monster for 3d shooter – Sprite (CC0), OpenGameArt. Zastosowano wyciętą klatkę z przezroczystym tłem.

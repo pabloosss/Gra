@@ -2,6 +2,9 @@ extends ColorRect
 
 signal switch_requested
 signal item_requested(item: String)
+var vault_open := false
+var vault_lists: Array[VBoxContainer] = []
+var vault_snapshot := {}
 var inventory_open := false
 var character_stats: Label
 var inventory_text: Label
@@ -109,6 +112,9 @@ func action(parent: Control, caption: String, icon_name: String, callback: Calla
 	return button
 
 func clear_page():
+	vault_open = false
+	vault_lists.clear()
+	vault_snapshot.clear()
 	map_open = false
 	chart = null
 	for item in page.get_children():
@@ -513,7 +519,17 @@ func open_map():
 	chart.setup(map_world)
 	inventory_text = Label.new()
 	page.add_child(inventory_text)
-	action(page,"Wróć do gry  [M]","back",func(): resume_requested.emit())
+	var buttons := HBoxContainer.new()
+	page.add_child(buttons)
+	var plan := Button.new()
+	plan.toggle_mode = true
+	plan.text = "Plan osady"
+	buttons.add_child(plan)
+	plan.toggled.connect(func(on):
+		chart.town_plan = on
+		heading.text = "Osada pod Dzwonnicą" if on else "Mapa i dziennik"
+		chart.queue_redraw())
+	action(buttons,"Wróć do gry  [M]","back",func(): resume_requested.emit())
 
 func update_map(p: Dictionary, angle: float):
 	if not map_open: return
@@ -557,3 +573,63 @@ func toggle(caption: String, key: String, initial: bool):
 	box.button_pressed = prefs.get_value("game", key, initial)
 	page.add_child(box)
 	box.toggled.connect(func(value): save_value(key, value))
+
+func talk_to_watch(stage: int):
+	clear_page()
+	inventory_open = false
+	heading.text = "Warta przy bramie"
+	var words := Label.new()
+	words.custom_minimum_size.x = 390
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.text = preload("res://town.gd").BRIEFING[stage]
+	page.add_child(words)
+	action(page,"Pokaż trasę na mapie","join",open_map)
+	action(page,"Zakończ rozmowę","back",func(): resume_requested.emit())
+
+func open_vault():
+	clear_page()
+	inventory_open = false
+	vault_open = true
+	heading.text = "Schowek osobisty"
+	caption(page,"Wybierz sprzęt, aby przenieść go między plecakiem a schowkiem.")
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation",16)
+	page.add_child(columns)
+	for title in ["Plecak","Schowek"]:
+		var column := VBoxContainer.new()
+		columns.add_child(column)
+		caption(column,title)
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(260,175)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		column.add_child(scroll)
+		var rows := VBoxContainer.new()
+		scroll.add_child(rows)
+		vault_lists.append(rows)
+	action(page,"Zamknij","back",func(): resume_requested.emit())
+
+func refresh_vault(p: Dictionary):
+	if vault_snapshot.get("bag") == p.bag and vault_snapshot.get("vault") == p.vault: return
+	vault_snapshot = {"bag":p.bag.duplicate(),"vault":p.vault.duplicate()}
+	for rows in vault_lists:
+		for row in rows.get_children():
+			rows.remove_child(row)
+			row.queue_free()
+	for key in p.bag:
+		if p.bag[key] != "potion": vault_row(vault_lists[0],key,p.bag[key],p.vault.size() >= Bag.SIZE)
+	for item in p.vault:
+		vault_row(vault_lists[1],"take",item,Bag.first_free(p.bag).is_empty())
+	for rows in vault_lists:
+		if rows.get_child_count() == 0: caption(rows,"Brak sprzętu")
+	heading.text = "Schowek osobisty   %d / %d" % [p.vault.size(),Bag.SIZE]
+
+func vault_row(rows: VBoxContainer, source: String, item: String, full: bool):
+	var button := Button.new()
+	button.text = Gear.title(item)
+	button.custom_minimum_size.x = 238
+	button.clip_text = true
+	button.tooltip_text = ("Brak miejsca.\n" if full else "") + Economy.item_tip(item)
+	button.disabled = full
+	button.modulate = Gear.COLORS[Gear.tier(item)]
+	button.pressed.connect(func(): item_requested.emit("vault/%s/%s" % [source,item]))
+	rows.add_child(button)

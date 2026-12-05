@@ -6,6 +6,7 @@
 
 [ext_resource type="Shader" path="res://art/trakt/weathered.gdshader" id="weathered"]
 [ext_resource type="Texture2D" path="res://art/trakt/grain.png" id="grain"]
+[ext_resource type="PackedScene" path="res://town_square.tscn" id="town_square"]
 [ext_resource type="PackedScene" path="res://trakt_landmarks.tscn" id="landmarks"]
 
 [sub_resource type="ShaderMaterial" id="r0"]
@@ -2405,3 +2406,5 @@ species = "zombie"
 position = Vector3(-18,0,-80)
 script = ExtResource("enemy_spawn")
 species = "skeleton"
+
+[node name="Rynek" parent="." instance=ExtResource("town_square")]
