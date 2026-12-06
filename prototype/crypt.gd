@@ -200,6 +200,7 @@ func _ready():
 	panel.waypoint_requested.connect(func(source: String, destination: String): request_waypoint.rpc_id(1,source,destination))
 	panel.item_requested.connect(func(item: String): use_item.rpc_id(1,item))
 	panel.resume_requested.connect(resume_game)
+	panel.arena_requested.connect(join_game.bind(true))
 	panel.switch_requested.connect(func(): choose_another.rpc_id(1))
 	panel.logout_requested.connect(func(): reset_menu("Wylogowano."))
 	apply_settings()
@@ -314,6 +315,7 @@ func join_game(practice := false):
 	if key.length() != 48 or not key.is_valid_hex_number(false):
 		status.text = "Klucz konta musi mieć 48 znaków szesnastkowych."
 		return
+	if practice and panel.signed_in: reset_menu("")
 	if not practice: panel.save_value("address",address.text.strip_edges())
 	endpoint = "ws://127.0.0.1:%d" % TRAINING_PORT if practice else address.text.strip_edges().trim_suffix("/")
 	local_port = 0

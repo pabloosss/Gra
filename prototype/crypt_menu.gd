@@ -12,6 +12,7 @@ var journal_owner := ""
 var story_stage := 0
 var journal_open := false
 var dialog_npc := ""
+signal arena_requested
 signal switch_requested
 signal item_requested(item: String)
 signal waypoint_requested(source: String, destination: String)
@@ -115,8 +116,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	caption(sign_in,"Za młynem milczy dzwonnica.\nObie drogi z osady prowadzą do kaplicy.")
 	entry_button = action(sign_in,"Zaloguj się","play",join)
 	CryptTheme.primary(entry_button)
-	var arena := action(sign_in,"Arena testowa","join",join.bind(true))
-	arena.tooltip_text = "Lokalny trening z osobnymi postaciami, skrzynią uzbrojenia i kamieniami przywołań."
+	arena_button(sign_in)
 	action(sign_in,"Serwer i klucz konta","settings",show_connection)
 	lobby.add_child(connection)
 	caption(connection,"Adres serwera")
@@ -133,6 +133,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	key_reveal.toggled.connect(func(on): account.secret = not on)
 	connection.add_child(key_reveal)
 	CryptTheme.primary(action(connection,"Połącz z serwerem","join",join))
+	arena_button(connection)
 	action(connection,"Wróć","back",home)
 	stack.add_child(page)
 	loading.show_percentage = false
@@ -211,6 +212,10 @@ func action(parent: Control, caption: String, icon_name: String, callback: Calla
 	parent.add_child(button)
 	return button
 
+func arena_button(parent: Control):
+	var button := action(parent,"Arena testowa","join",func(): arena_requested.emit())
+	button.tooltip_text = "Otwórz lokalną arenę z osobnymi postaciami treningowymi."
+
 func clear_page():
 	waypoint_source = ""
 	confirming_id = ""
@@ -263,6 +268,7 @@ func home():
 		session_actions.add_theme_constant_override("h_separation",6)
 		session_actions.add_theme_constant_override("v_separation",6)
 		page.add_child(session_actions)
+		if not training: arena_button(session_actions)
 		action(session_actions,"Mapa Traktu  [M]","map",open_map)
 		action(session_actions,"Dziennik zadań  [J]","journal",open_journal)
 		action(session_actions,"Ekwipunek  [I]","bag",inventory)
@@ -274,6 +280,7 @@ func home():
 	elif signed_in:
 		heading.text = "Postacie treningowe" if training else "Twoje postacie"
 		if roster.is_empty():
+			if not training: arena_button(page)
 			selected_id = ""
 			caption(page,"Nie masz jeszcze postaci na tym koncie.")
 			focus_when_shown.call_deferred(action(page, "Stwórz pierwszą postać", "join", creator))
@@ -297,6 +304,7 @@ func character_selection():
 	list.custom_minimum_size.x = 182
 	front_columns.add_child(list)
 	caption(list,"Bohaterowie   %d / 4" % roster.size())
+	if not training: arena_button(list)
 	var detail := VBoxContainer.new()
 	var dossier := PanelContainer.new()
 	dossier.add_theme_stylebox_override("panel",CryptTheme.surface(Color("#211c1e"),CryptTheme.BORDER,12))
