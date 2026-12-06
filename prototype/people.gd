@@ -60,37 +60,28 @@ static func spawn(i: int) -> Node3D:
 	model.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z) * factor
 	for rig: Skeleton3D in model.find_children("*","Skeleton3D",true,false):
 		actor.set_meta("rig",rig)
-		if i >= FIRST_HERO:
-			attach_motion(actor,rig)
-		else:
-			rig.ready.connect(pose_idle.bind(rig),Object.CONNECT_ONE_SHOT)
+		attach_motion(actor,rig,library_for(i))
 	return actor
 
-static func attach_motion(actor: Node3D, rig: Skeleton3D):
+static func library_for(i: int) -> AnimationLibrary:
+	if i < FIRST_HERO:
+		return load("res://art/animations/ual/%s.res" % BUILDS[i / 6])
 	if motions == null:
 		var base: AnimationLibrary = load("res://art/characters/adventurers/motion.res")
 		motions = base.duplicate(false)
-		var gestures: AnimationLibrary = load("res://art/weapons/gestures.res")
-		for clip in gestures.get_animation_list():
-			motions.add_animation(clip,gestures.get_animation(clip))
+		for library: AnimationLibrary in [load("res://art/weapons/gestures.res"),load("res://art/animations/ual/adventurer.res")]:
+			for clip in library.get_animation_list():
+				motions.add_animation(clip,library.get_animation(clip))
+	return motions
+
+static func attach_motion(actor: Node3D, rig: Skeleton3D, library: AnimationLibrary):
 	var player := AnimationPlayer.new()
 	player.name = "Motion"
 	actor.add_child(player)
 	player.root_node = player.get_path_to(rig)
-	player.add_animation_library(&"",motions)
+	player.add_animation_library(&"",library)
 	player.play(&"idle")
 	player.advance(0.0)
-
-static func pose_idle(rig: Skeleton3D):
-	for limb in ["UpperArm.L","UpperArm.R"]:
-		var bone := rig.find_bone(limb)
-		if bone < 0: continue
-		var parent := rig.get_bone_parent(bone)
-		var axis := rig.get_bone_global_rest(parent).basis.inverse() * Vector3.BACK
-		var tilt := deg_to_rad(-67.0 if limb.ends_with(".L") else 67.0)
-		var idle := Quaternion(axis.normalized(),tilt) * rig.get_bone_pose_rotation(bone)
-		rig.set_bone_pose_rotation(bone,idle)
-
 
 # Draw state comes from the server. An unequipped roster preview has empty hands.
 static func set_weapon(actor: Node3D, item: String, drawn: bool = true, offhand: String = ""):
@@ -145,6 +136,7 @@ static func update_hand(actor: Node3D, id: String, drawn: bool, left: bool):
 			model.basis = wrist_basis * model.basis
 			model.position.y = 0.09
 			model.scale *= 0.72
+		if grip == "shield": model.set_meta("shield_grip",model.transform)
 		hand.add_child(model)
 		hand.set_meta("weapon_id",id)
 	hand.show()
@@ -164,12 +156,25 @@ static func animate(actor: Node3D, action: StringName, restart: bool = false):
 			if restart and action == &"shoot": Bow.remote_pose(bow,false)
 			Bow.remote_pose(bow,action == &"shoot")
 			if action == &"idle": clip = &"bow_idle"
+		elif action == &"idle" and not str(actor.get_meta("offhand_id","")).is_empty():
+			clip = &"shield_idle"
+		elif action == &"cast" and data.kind == "magic" and player.has_animation(&"staff_cast"):
+			clip = &"staff_cast"
 		elif action == &"idle" and data.two_handed:
 			clip = &"spear_idle" if id == "watch_spear" else &"twohand_idle"
 		elif action == &"melee" and data.grip in ["jab","thrust"]:
 			clip = StringName(data.grip)
 		elif action == &"melee" and data.two_handed:
 			clip = &"twohand_swing"
+		if not str(actor.get_meta("offhand_id","")).is_empty():
+			var rig: Skeleton3D = actor.get_meta("rig")
+			var shield := rig.get_node("LeftHand").get_child(0) as Node3D
+			var grip: Transform3D = shield.get_meta("shield_grip")
+			# This clip holds the forearm across the chest; the decorated face points outward.
+			shield.transform = grip
+			if clip == &"shield_idle":
+				shield.basis = grip.basis * Basis(Vector3.UP,Vector3.BACK,Vector3.RIGHT)
+				shield.position += shield.basis.z * 0.18
 	if not player or not player.has_animation(clip): return
 	if player.assigned_animation == clip:
 		if restart:

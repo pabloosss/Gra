@@ -10,6 +10,16 @@ const TRACK := Color("#a7bba3")
 const EMBER := Color("#de9875")
 const HEADER_ART := preload("res://art/trakt/obraz_traktu.webp")
 const FRAME_CORNER := preload("res://art/ui/gothic/frames and bars/16px_outer_corner_01.png")
+const HUD_ATLAS := preload("res://art/ui/trakt_interface.res")
+
+static func item_socket(highlighted: bool) -> StyleBoxTexture:
+	var skin := StyleBoxTexture.new()
+	skin.texture = HUD_ATLAS
+	skin.region_rect = Rect2(38 if highlighted else 0,0,36,36)
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		skin.set_texture_margin(side,11)
+		skin.set_content_margin(side,4)
+	return skin
 
 static func surface(base: Color, edge: Color, padding: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -50,6 +60,12 @@ func _init():
 		set_color("font_pressed_color",type,GOLD)
 		set_color("font_disabled_color",type,Color("#b2a59a"))
 		set_constant("h_separation",type,8)
+	set_type_variation(&"EquipmentSlot",&"Button")
+	var socket := item_socket(false)
+	var marked_socket := item_socket(true)
+	set_stylebox("normal","EquipmentSlot",socket)
+	for state in ["hover","pressed","hover_pressed"]:
+		set_stylebox(state,"EquipmentSlot",marked_socket)
 	set_stylebox("normal","LineEdit",surface(Color("#141214"),Color("#766451"),10))
 	set_stylebox("focus","LineEdit",focus)
 	set_color("caret_color","LineEdit",GOLD)

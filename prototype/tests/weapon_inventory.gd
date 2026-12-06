@@ -90,10 +90,27 @@ func check_shop_filters(panel, p: Dictionary):
 	check(panel.offers.hunting_bow.visible and panel.offers.war_bow.visible and not panel.offers.greatsword.visible,"Filtr pokazuje wyłącznie odpowiedni rodzaj uzbrojenia.")
 	check(not panel.offers.buckler.get_meta("price_label").visible and panel.offers.hunting_bow.get_meta("offer_row").visible,"Cena, ikona i przycisk pozostają w jednym wierszu po filtrowaniu.")
 
+func check_weapon_colors(hand):
+	for id: String in WeaponData.STATS:
+		var model: Node3D
+		if WeaponData.stats(id).kind == "shield":
+			hand.set_weapon("",id)
+			model = hand.shield_mesh
+		else:
+			hand.set_weapon(id)
+			model = hand.starter if id.is_empty() else hand.equipped_mesh
+		for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+			for surface in mesh.mesh.get_surface_count():
+				var finish := mesh.get_active_material(surface) as StandardMaterial3D
+				check(finish != null and finish.albedo_texture != null,"Brak palety na modelu: "+model.scene_file_path)
+				if finish != null and finish.emission_enabled and finish.emission_operator == BaseMaterial3D.EMISSION_OP_ADD:
+					check(finish.emission.get_luminance() < 0.01,"Biała emisja rozjaśnia wzór materiału: "+model.scene_file_path)
+
 func run():
 	check_catalog()
 	var game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
+	check_weapon_colors(game.sword)
 	game.set_physics_process(false)
 	game.save_path = OS.get_temp_dir().path_join("weapon-shop-%s.cfg" % Crypto.new().generate_random_bytes(8).hex_encode())
 	var hero := {"id":"old_equipment","name":"Mira","cloak":5}

@@ -48,6 +48,33 @@ func skinned_foot_height(leg: MeshInstance3D, rig: Skeleton3D) -> float:
 		lowest = minf(lowest,y)
 	return lowest
 
+func check_guard_pose(actor: Node3D):
+	People.set_weapon(actor,"guard_sword",true,"guard_shield")
+	People.animate(actor,&"idle")
+	var player: AnimationPlayer = actor.get_node("Motion")
+	for frame in 20: player.advance(1.0/60.0)
+	check(player.current_animation == &"shield_idle","Postawa bojowa z tarczą w lewej dłoni.")
+	var rig: Skeleton3D = actor.get_meta("rig")
+	var socket: BoneAttachment3D = rig.get_node("LeftHand")
+	var shield: Node3D = socket.get_child(0)
+	var pose := (rig.get_bone_global_pose(socket.bone_idx)*shield.transform).basis.orthonormalized()
+	check(pose.z.z > 0.8 and pose.y.y > 0.85,"Tarcza stoi pionowo, herb skierowany do przodu.")
+	People.animate(actor,&"walk")
+	check(shield.transform == shield.get_meta("shield_grip"),"Po zakończeniu osłony wraca zwykły chwyt.")
+
+func check_town_greetings():
+	var town := preload("res://town_square.tscn").instantiate()
+	root.add_child(town)
+	town._process(0.0)
+	var guard: Node3D = town.inhabitants.Strazniczka
+	var motion: AnimationPlayer = guard.get_node("Motion")
+	check(motion.assigned_animation == &"watch","Warta ma założone ręce, gdy nikt nie podchodzi.")
+	town.greet_players({5:{"hp":8,"p":town.point("Kupiec")},7:{"hp":5,"p":town.point("Strazniczka")}})
+	check(motion.assigned_animation == &"talk","Mieszkanka wita również drugiego gracza.")
+	town.greet_players({7:{"hp":0,"p":town.point("Strazniczka")}})
+	check(motion.assigned_animation == &"watch","Warta wraca do czuwania po zakończonym spotkaniu.")
+	town.free()
+
 func run():
 	var source_library: AnimationLibrary
 	var first_person := HeldWeapon.new()
@@ -94,16 +121,30 @@ func run():
 		var texture: Texture2D = leg.get_active_material(0).albedo_texture
 		check(texture != null and texture.get_width() > 0,"Tekstura postaci jest częścią zaimportowanego modelu.")
 		if id == People.FIRST_HERO: check_loadout(actor,&"handslot.r",first_person)
+		check_guard_pose(actor)
+		People.set_weapon(actor,"ember_staff",true)
+		People.animate(actor,&"cast")
+		check(player.assigned_animation == &"staff_cast","Gest rzucenia zaklęcia uniesionym kosturem.")
 		actor.free()
 	check(People.index({"cloak":16})==16 and People.index({"model":10,"appearance":18})==18,"Wybór wyglądu i stare zapisy.")
-	var original := People.spawn(8)
-	root.add_child(original)
-	People.animate(original,&"walk")
-	check(original.get_node_or_null("Motion")==null,"Poprzedni wygląd pozostaje dostępny dla mieszkańców i bohaterów.")
-	check_loadout(original,&"Hand.R",first_person)
-	original.free()
+	for id in People.FIRST_HERO:
+		var original := People.spawn(id)
+		root.add_child(original)
+		var rig: Skeleton3D = original.get_meta("rig")
+		var motion: AnimationPlayer = original.get_node("Motion")
+		for clip in [&"idle",&"walk",&"run",&"cast",&"melee",&"talk",&"watch"]:
+			People.animate(original,clip)
+			motion.advance(0.2)
+			check(motion.current_animation == clip,"Pierwotna sylwetka odtwarza " + str(clip))
+			var animation := motion.get_animation(clip)
+			for track in animation.get_track_count():
+				check(rig.find_bone(animation.track_get_path(track).get_subname(0)) >= 0,"Ścieżka pasuje do kości pierwotnej sylwetki.")
+		check_guard_pose(original)
+		if id == 8: check_loadout(original,&"Hand.R",first_person)
+		original.free()
+	check_town_greetings()
 	first_person.free()
 	People.release()
 	for message in failures: printerr(message)
-	if failures.is_empty(): print("OK · Sześć modeli, kości i kroki, stopy, tekstury oraz broń w dłoni")
+	if failures.is_empty(): print("OK · Ruch 24 bohaterów, powitania mieszkańców, stopy, broń i tarcza")
 	quit(0 if failures.is_empty() else 1)

@@ -14,6 +14,8 @@ var journal_open := false
 var dialog_npc := ""
 signal switch_requested
 signal item_requested(item: String)
+signal waypoint_requested(source: String, destination: String)
+var waypoint_source := ""
 var vault_open := false
 var vault_lists: Array[VBoxContainer] = []
 var vault_snapshot := {}
@@ -32,6 +34,7 @@ const Journey := preload("res://journey.gd")
 const People := preload("res://people.gd")
 const CryptTheme := preload("res://crypt_theme.gd")
 const Chart := preload("res://trakt_chart.gd")
+const Town := preload("res://town.gd")
 var chart: Chart
 var map_open := false
 var map_world: Node3D
@@ -154,6 +157,9 @@ func fit_front():
 	for side in ["margin_top","margin_bottom"]:
 		frame.add_theme_constant_override(side,8)
 	if is_instance_valid(session_actions): session_actions.columns = 1 if size.x < 480 else 2
+	if is_instance_valid(equipment_columns):
+		equipment_columns.columns = 1 if size.x < 395 else 2 if narrow else 3
+		equipment_columns.custom_minimum_size.x = 0 if narrow else minf(640,size.x - 100)
 	if is_instance_valid(front_columns):
 		front_columns.vertical = narrow
 		front_columns.add_theme_constant_override("separation",10 if narrow else 20)
@@ -206,6 +212,7 @@ func action(parent: Control, caption: String, icon_name: String, callback: Calla
 	return button
 
 func clear_page():
+	waypoint_source = ""
 	confirming_id = ""
 	cave_dialogue = false
 	dialog_npc = ""
@@ -538,6 +545,7 @@ var chest_open := false
 const Bag := preload("res://backpack.gd")
 const Cell := preload("res://item_cell.gd")
 var cells := {}
+var equipment_columns: GridContainer
 var preview_model: Callable
 var last_model := -1
 var last_weapon := ""
@@ -579,9 +587,11 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 	lobby.hide()
 	heading.text = "Skrzynia treningowa" if chest_open else "Sklep" if shop else "Statystyki i rozwój" if stats_open else "Ekwipunek"
 	character_stats = Label.new()
+	character_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(character_stats)
 	page.add_child(HSeparator.new())
 	inventory_text = Label.new()
+	inventory_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(inventory_text)
 	if shop:
 		if not chest_open:
@@ -681,17 +691,19 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 			else: add_offer(key,table)
 		action(page, "Wróć do gry", "back", func(): resume_requested.emit())
 		return
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation",14)
-	page.add_child(columns)
+	equipment_columns = GridContainer.new()
+	equipment_columns.add_theme_constant_override("h_separation",14)
+	equipment_columns.add_theme_constant_override("v_separation",8)
+	page.add_child(equipment_columns)
+	fit_front()
 	var portrait := VBoxContainer.new()
-	columns.add_child(portrait)
+	equipment_columns.add_child(portrait)
 	caption(portrait,"Postać")
 	preview_model = preview(portrait,135)
 	var portrait_area: Control = portrait.get_child(-1)
 	portrait_area.set_drag_forwarding(Callable(),portrait_accepts,portrait_drop)
 	var gear := VBoxContainer.new()
-	columns.add_child(gear)
+	equipment_columns.add_child(gear)
 	caption(gear,"Założone")
 	for key in Bag.NAMES:
 		var row := HBoxContainer.new()
@@ -699,7 +711,7 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 		add_cell(row,key)
 		caption(row,Bag.NAMES[key])
 	var storage := VBoxContainer.new()
-	columns.add_child(storage)
+	equipment_columns.add_child(storage)
 	caption(storage,"Plecak")
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -795,6 +807,34 @@ func refresh_sales(p: Dictionary):
 		button.pressed.connect(func(): item_requested.emit("sell/%s/%s" % [key,item]))
 		sale_list.add_child(button)
 
+func open_waypoints(source: String, destinations: Array):
+	if not in_session or not Town.WAYSTONES.has(source): return
+	clear_page()
+	inventory_open = false
+	settings_open = false
+	waypoint_source = source
+	heading.text = Town.WAYSTONES[source]
+	caption(page,"Wybierz kamień podróży")
+	var routes := VBoxContainer.new()
+	routes.add_theme_constant_override("separation",5)
+	page.add_child(routes)
+	for id: String in Town.WAYSTONES:
+		if id == source or id not in destinations: continue
+		var route := action(routes,Town.WAYSTONES[id],"play",choose_waypoint.bind(source,id))
+		route.custom_minimum_size.y = 40
+	var cancel := action(page,"Zostań tutaj  [Esc]","back",func(): resume_requested.emit())
+	if routes.get_child_count() == 0:
+		caption(routes,"Odkryj kolejny kamień na Trakcie.")
+		focus_when_shown.call_deferred(cancel)
+	else:
+		focus_when_shown.call_deferred(routes.get_child(0))
+
+func choose_waypoint(source: String, destination: String):
+	if waypoint_source != source or not in_session: return
+	waypoint_source = ""
+	waypoint_requested.emit(source,destination)
+	resume_requested.emit()
+
 func open_map():
 	clear_page()
 	inventory_open = false
@@ -803,7 +843,7 @@ func open_map():
 	heading.text = "Mapa Traktu"
 	chart = Chart.new()
 	page.add_child(chart)
-	chart.setup(map_world)
+	chart.setup(map_world,training)
 	inventory_text = Label.new()
 	inventory_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inventory_text.add_theme_color_override("font_color",CryptTheme.PAPER)
@@ -839,7 +879,7 @@ func refresh_map_quest():
 
 func update_map(p: Dictionary, angle: float):
 	if not map_open: return
-	chart.locate(p.p,angle,p.chapel)
+	chart.locate(p.p,angle,p.chapel,p.get("waystones",[]))
 	if not chart.town_plan: heading.text = "Plan wyrobiska" if Chart.Cave.inside(p.p) else "Mapa Traktu"
 
 func settings():

@@ -16,6 +16,9 @@ const PLACES := {
 }
 const SERVICES := {"Kupiec":"Dobromir · handel","Zielarka":"Ruta · leczenie","Strazniczka":"Warta · brama","Schowek":"Kufer","KamienOsady":"Kamień podróży"}
 
+const Training := preload("res://training_stone.gd")
+
+var training_ground := false
 var cave: Cave
 var cave_foes := PackedVector2Array()
 var services := {}
@@ -32,11 +35,14 @@ var target: Node3D:
 var roads: Array[PackedVector2Array] = []
 var trees := PackedVector2Array()
 var places := {}
+var waystones := {}
+var known_waystones := []
 var pos := Vector2.ZERO
 var yaw := 0.0
 var stage := 0
 
-func setup(world: Node3D):
+func setup(world: Node3D, training := false):
+	training_ground = training
 	cave = world.get_node("Jaskinia")
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -54,12 +60,14 @@ func setup(world: Node3D):
 		var b: Vector3 = child.to_global(half)
 		roads.append(PackedVector2Array([Vector2(a.x,a.z),Vector2(b.x,b.z)]))
 	for id in SERVICES: services[id] = world.get_node("Rynek").point(id)
+	for id in Town.WAYSTONES: waystones[id] = world.get_node("Rynek").point(id)
 	for id in PLACES:
 		var point: Vector3 = world.get_node(NodePath(id)).global_position
 		places[id] = Vector2(point.x,point.z)
 
-func locate(p: Vector2, angle: float, chapter: int):
-	if pos == p and is_equal_approx(yaw,angle) and stage == chapter: return
+func locate(p: Vector2, angle: float, chapter: int, discovered := []):
+	if pos == p and is_equal_approx(yaw,angle) and stage == chapter and discovered == known_waystones: return
+	known_waystones = discovered.duplicate()
 	pos = p
 	yaw = angle
 	stage = chapter
@@ -123,8 +131,26 @@ func draw_route(font: Font):
 		var left: bool = id in ["Mlyn","Nagrobek1","Chata"]
 		mark_place(at,id)
 		label_place(at,PLACES[id],left,font)
+	for id in waystones:
+		draw_waystone(to_page(waystones[id]),id in known_waystones)
+	var legend := Vector2(12,size.y-13)
+	draw_waystone(legend,true)
+	draw_string(font,legend+Vector2(7,4),"Odkryty",HORIZONTAL_ALIGNMENT_LEFT,-1,12,INK)
+	draw_waystone(legend+Vector2(60,0),false)
+	draw_string(font,legend+Vector2(67,4),"Uśpiony",HORIZONTAL_ALIGNMENT_LEFT,-1,12,INK)
+	if training_ground:
+		var glade := to_page(Vector2(-20,8))
+		draw_circle(glade,4,INK)
+		draw_circle(glade,2,Color("#a46b45"))
+		label_place(glade,"Polana treningowa",true,font)
 	draw_target(false)
 	draw_player(to_page(pos))
+
+func draw_waystone(at: Vector2, discovered: bool):
+	var tablet := Rect2(at-Vector2(3.2,4.2),Vector2(6.4,8.4))
+	draw_rect(tablet,Color("#67ceba") if discovered else VELLUM)
+	draw_rect(tablet,INK,false,1.3)
+	if discovered: draw_line(at+Vector2(0,-2),at+Vector2(0,2),INK,1)
 
 func mark_place(at: Vector2, id: String):
 	draw_circle(at,8,VELLUM)
@@ -162,8 +188,14 @@ func draw_town(font: Font):
 		var at := town_page(services[id])
 		draw_circle(at,4.0,INK)
 		label_place(at,SERVICES[id],id in ["Schowek","Zielarka"],font)
+	if training_ground:
+		for site in Training.STATIONS:
+			var stone := town_page(site.p)
+			draw_circle(stone,3.8,INK)
+			draw_circle(stone,2.4,site.color)
+		label_place(town_page(Vector2(-23,2)),"Polana",false,font)
 	draw_target(true)
-	if Town.safe(pos): draw_player(town_page(pos))
+	if Town.safe(pos) or (training_ground and Rect2(-25,0,50,27).has_point(pos)): draw_player(town_page(pos))
 
 func draw_target(local: bool):
 	if not is_instance_valid(target): return

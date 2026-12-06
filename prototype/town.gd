@@ -3,6 +3,13 @@ extends Node3D
 const Quests := preload("res://quests.gd")
 const People := preload("res://people.gd")
 const REACH := 2.1
+const GREETING_DISTANCE := 2.8
+const WAYSTONES := {
+	"KamienOsady":"Osada pod Dzwonnicą",
+	"KamienMlyna":"Spalony Młyn",
+	"KamienRozstajow":"Rozstaje przy wyrobisku",
+	"KamienKaplicy":"Kaplica Popiołu",
+}
 const FOLK := {"Kupiec":8,"Zielarka":4,"Strazniczka":10}
 const PROMPTS := {
 	"Kupiec":"[E] Porozmawiaj z Dobromirem",
@@ -10,7 +17,9 @@ const PROMPTS := {
 	"Strazniczka":"[E] Porozmawiaj z Wartą",
 	"Schowek":"[E] Otwórz osobisty schowek",
 	"KamienOsady":"[E] Kamień osady",
-	"KamienMlyna":"[E] Kamień młyna"
+	"KamienMlyna":"[E] Kamień młyna",
+	"KamienRozstajow":"[E] Kamień rozstajów",
+	"KamienKaplicy":"[E] Kamień kaplicy"
 }
 const BRIEFING := [
 	"Szczury ciągną do młyna. Na rozstajach wybierz cmentarz albo wypaloną wieś. Obie drogi prowadzą do Dzwonnika.",
@@ -19,8 +28,10 @@ const BRIEFING := [
 ]
 var waiting := FOLK.keys()
 var titles := {}
+var inhabitants := {}
 
 func _ready():
+	for stone in WAYSTONES: get_node(NodePath(stone + "/Nazwa")).text = PROMPTS[stone].trim_prefix("[E] ")
 	for npc in FOLK: titles[npc] = get_node(NodePath(npc + "/Nazwa")).text
 	set_process(DisplayServer.get_name() != "headless" and "--server" not in OS.get_cmdline_user_args())
 
@@ -30,12 +41,34 @@ func _process(_delta):
 			var actor := People.spawn(FOLK[key])
 			if key == "Kupiec": actor.position.z = -0.75
 			get_node(NodePath(key)).add_child(actor)
+			inhabitants[key] = actor
+			if key == "Strazniczka": People.animate(actor,&"watch")
 			waiting.erase(key)
 	if waiting.is_empty(): set_process(false)
+
+# Every observer sees a villager greet living players within conversational range.
+func greet_players(state: Dictionary):
+	for npc in inhabitants:
+		var motion: StringName = &"watch" if npc == "Strazniczka" else &"idle"
+		var position_2d := point(npc)
+		for peer in state:
+			var traveler: Dictionary = state[peer]
+			if traveler.hp > 0 and position_2d.distance_squared_to(traveler.p) <= GREETING_DISTANCE * GREETING_DISTANCE:
+				motion = &"talk"
+				break
+		var actor: Node3D = inhabitants[npc]
+		if actor.get_meta("action",&"idle") != motion: People.animate(actor,motion)
 
 func point(key: String) -> Vector2:
 	var here: Vector3 = get_node(NodePath(key)).global_position
 	return Vector2(here.x,here.z)
+
+static func restore_waystones(saved: Variant, mill_known: bool) -> Array:
+	var known := ["KamienOsady"]
+	for stone in WAYSTONES:
+		if stone != "KamienOsady" and ((saved is Array and stone in saved) or (stone == "KamienMlyna" and mill_known)):
+			known.append(stone)
+	return known
 
 func nearby(pos: Vector2) -> String:
 	for key in PROMPTS:

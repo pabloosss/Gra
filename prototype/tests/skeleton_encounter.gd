@@ -115,7 +115,7 @@ func check_training():
 	host.add_player(1,hero)
 	var p: Dictionary = host.players[1]
 	var index := host.training_index
-	p.p = host.STATIONS[0]
+	p.p = host.Training.STATIONS[0].p
 	host.activate_station(1)
 	if host.enemies.size() <= index:
 		check(false,"Przycisk treningowy nie przywołał przeciwnika.")
@@ -171,15 +171,57 @@ func check_training():
 	host.advance_enemy(foe)
 	show_phase(index,"idle")
 	check(first.enemy_nodes[index].visible and first.enemy_nodes[index].get_meta("plate").caption.text.ends_with("7 / 7 HP"),"Odrodzony wartownik stoi z pełnym życiem.")
-	p.p = host.STATIONS[1]
+	p.p = host.Training.STATIONS[1].p
 	host.activate_station(1)
 	replicate()
 	check(first.enemy_nodes[index] is ZombieFoe,"Przywołanie zombie zastępuje wartownika modelem Popielnika.")
 	host.tick = host.spawn_lock
-	p.p = host.STATIONS[0]
+	p.p = host.Training.STATIONS[0].p
 	host.activate_station(1)
 	show_phase(index,"idle")
+	check_summoning_stones(index,p)
 	host.leave_world(1)
+
+func check_summoning_stones(index: int, p: Dictionary):
+	var permanent := host.enemies.slice(0,index)
+	var expected := [["skeleton"],["zombie"],["rat"],["rat","rat","rat"],["skeleton","zombie"],["warden"]]
+	check(host.Training.STATIONS.size() == expected.size(),"Na polanie stoi sześć kamieni.")
+	for i in expected.size():
+		var site: Dictionary = host.Training.STATIONS[i]
+		p.p = site.p
+		host.tick = host.spawn_lock
+		host.activate_station(1)
+		var pack := host.enemies.slice(index)
+		var kinds := []
+		var homes := []
+		for foe in pack:
+			kinds.append(foe.kind)
+			check(foe.training and not homes.has(foe.home),"Każde przywołanie ma własny punkt w szyku.")
+			var shape := PhysicsShapeQueryParameters3D.new()
+			shape.shape = host.walkers[1].get_child(0).shape
+			shape.transform.origin = Vector3(foe.home.x,host.start_marker.global_position.y + host.BODY_CENTER,foe.home.y)
+			check(host.get_world_3d().direct_space_state.intersect_shape(shape).is_empty(),"Przeciwnik pojawia się na otwartym terenie.")
+			homes.append(foe.home)
+		check(kinds == expected[i],site.prompt + " – skład spotkania")
+		check(host.enemies.slice(0,index) == permanent,"Przywołanie zachowuje obsadę świata i wyrobiska.")
+		host.activate_station(1)
+		check(host.enemies.slice(index) == pack,"Ponowne E w tym samym takcie zachowuje przywołanie.")
+		replicate()
+		for client in clients:
+			for j in kinds.size():
+				check(client.enemy_nodes[index+j].get_meta("species") == kinds[j],"Obserwator otrzymuje właściwy skład polany.")
+			check(not client.enemy_nodes.has(index + kinds.size()),"Poprzedni oddział znika u obserwatora.")
+	var old_chapel: int = p.chapel
+	var old_xp: int = p.xp
+	host.deal_damage(1,host.enemies[index],host.enemies[index].hp)
+	check(p.chapel == old_chapel and p.xp == old_xp,"Dzwonnik treningowy nie nagradza postępem fabularnym ani doświadczeniem.")
+	var last: Enemy = host.enemies[index]
+	host.training_server = false
+	p.p = host.Training.STATIONS[0].p
+	host.tick = host.spawn_lock
+	host.activate_station(1)
+	check(host.enemies[index] == last,"Na zwykłym serwerze kamienie nie aktywują polany.")
+	host.training_server = true
 
 func run():
 	host.save_path = OS.get_temp_dir().path_join("szkielet-%s.cfg" % Crypto.new().generate_random_bytes(8).hex_encode())

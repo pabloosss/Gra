@@ -48,7 +48,7 @@ var encounter_slots := 0
 var range_meshes := {}
 var rat_frames: SpriteFrames
 var spawn_lock := 0
-const STATIONS := [Vector2(-16,14), Vector2(-16,10), Vector2(-16,6)]
+const Training := preload("res://training_stone.gd")
 var tick := 0
 var elapsed := 0.0
 var yaw := 0.0
@@ -113,11 +113,11 @@ var endpoint := ""
 
 func _ready():
 	server_only = "--server" in OS.get_cmdline_user_args()
+	training_server = server_only and "--training" in OS.get_cmdline_user_args()
 	multiplayer.peer_disconnected.connect(remove_player)
 	load_world()
 	if server_only:
 		local_server = "--local" in OS.get_cmdline_user_args()
-		training_server = "--training" in OS.get_cmdline_user_args()
 		if training_server: save_path = "user://crypt_training.cfg"
 		Engine.max_fps = 60
 		host()
@@ -196,6 +196,7 @@ func _ready():
 	panel.enter_requested.connect(request_entry)
 	panel.preferences_changed.connect(apply_settings)
 	panel.heal_requested.connect(func(): press_station.rpc_id(1))
+	panel.waypoint_requested.connect(func(source: String, destination: String): request_waypoint.rpc_id(1,source,destination))
 	panel.item_requested.connect(func(item: String): use_item.rpc_id(1,item))
 	panel.resume_requested.connect(resume_game)
 	panel.switch_requested.connect(func(): choose_another.rpc_id(1))
@@ -224,6 +225,7 @@ func apply_settings():
 		DisplayServer.window_set_mode(mode)
 
 func resume_game():
+	panel.waypoint_source = ""
 	panel.dialog_npc = ""
 	panel.journal_open = false
 	panel.vault_open = false
@@ -610,7 +612,8 @@ func add_player(id:int,entry:Dictionary):
 	else:
 		p.training_ranks = Economy.legacy_training_ranks(p)
 	p.vault = lives.get_value(entry.id,"vault",[]).duplicate()
-	p.mill_known = lives.get_value(entry.id,"mill_known",false)
+	p.waystones = Town.restore_waystones(lives.get_value(entry.id,"waystones",[]),lives.get_value(entry.id,"mill_known",false))
+	p.mill_known = "KamienMlyna" in p.waystones
 	p.travel_after = 0
 	p.stamina = 20.0
 	p.sprint = false
@@ -801,7 +804,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
-	for key in ["training_ranks","expedition","quests","vault","mill_known","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
+	for key in ["training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
 func save_gear(id: int) -> Error:
@@ -1203,7 +1206,7 @@ func activate_station(id: int):
 		tell_player(id,Quests.objective(found,actor.quests[found]))
 		return
 	var site := town.nearby(actor.p)
-	if site in ["KamienOsady","KamienMlyna"]:
+	if Town.WAYSTONES.has(site):
 		travel_stone(id,site)
 		return
 	if site == "Zielarka" or hearth_site.distance_to(players[id].p) <= Economy.REACH:
@@ -1219,14 +1222,15 @@ func activate_station(id: int):
 		ring_chapel_bell(id)
 		return
 	if not training_server or tick < spawn_lock: return
-	for i in STATIONS.size():
-		if STATIONS[i].distance_to(players[id].p) > 1.6: continue
-		var origin := training_marker.global_position
-		var training := Enemy.new(["skeleton","zombie","rat"][i],Vector2(origin.x,origin.z),true)
-		if enemies.size() == training_index: enemies.append(training)
-		else: enemies[training_index] = training
-		spawn_lock = tick + 20
-		return
+	var site_data := Training.nearby(actor.p)
+	if site_data.is_empty(): return
+	var origin := Vector2(training_marker.global_position.x,training_marker.global_position.z)
+	var group: Array = site_data.foes
+	var offsets: Array = Training.FORMATIONS[group.size()]
+	enemies.resize(training_index)
+	for i in group.size():
+		enemies.append(Enemy.new(group[i],origin + Vector2(offsets[i]),true))
+	spawn_lock = tick + 20
 
 func collect_ore(id: int):
 	var p: Dictionary = players[id]
@@ -1251,27 +1255,58 @@ func collect_ore(id: int):
 	emit_battle_sound("mine",p.p)
 	tell_player(id,"Ruda z wyrobiska trafia do plecaka. Dobromir zapłaci za nią 4 złota.")
 
-func travel_stone(id: int, site: String):
+@rpc("any_peer","reliable")
+func request_waypoint(source: String, destination: String):
+	if server_only and not destination.is_empty():
+		travel_stone(multiplayer.get_remote_sender_id(),source,destination)
+
+@rpc("authority","reliable")
+func offer_waypoints(source: String, destinations: Array):
+	if not panel.in_session or panel.visible or not alive or nearby_site != source: return
+	panel.open_waypoints(source,destinations)
+	panel.show()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func travel_stone(id: int, site: String, destination := ""):
+	if not players.has(id) or not Town.WAYSTONES.has(site): return
 	var p: Dictionary = players[id]
-	if tick < p.travel_after: return
-	if not p.mill_known:
-		if site == "KamienMlyna":
-			p.mill_known = true
-			p.travel_after = tick + 12
-			save_gear(id)
-			tell_player(id,"Kamień młyna przebudzony. Użyj go ponownie, by wrócić do osady.")
-		else: tell_player(id,"Najpierw dotknij bliźniaczego kamienia przy młynie.")
-		return
+	if p.hp <= 0 or tick < p.travel_after or town.nearby(p.p) != site: return
+	var known: Array = p.waystones
+	if not destination.is_empty() and (site not in known or destination not in known or destination == site): return
 	for foe in enemies:
 		if foe.hp > 0 and (foe.target == id or foe.swing_target == id and foe.strike_at > 0):
 			tell_player(id,"Zgub pościg, aby użyć kamienia.")
 			return
-	var destination := "KamienMlyna" if site == "KamienOsady" else "KamienOsady"
+	if site not in known:
+		var updated := known.duplicate()
+		updated.append(site)
+		p.waystones = updated
+		p.mill_known = "KamienMlyna" in updated
+		if save_gear(id) != OK:
+			p.waystones = known
+			p.mill_known = "KamienMlyna" in known
+			cache_gear(id)
+			tell_player(id,"Nie udało się zapisać odkrycia. Dotknij kamienia ponownie.")
+			return
+		p.travel_after = tick + 12
+		tell_player(id,"Odkryto kamień: %s. Użyj go ponownie, by podróżować." % Town.WAYSTONES[site])
+		return
+	if destination.is_empty():
+		var options := known.duplicate()
+		options.erase(site)
+		if options.is_empty():
+			tell_player(id,"Dotknij kamienia przy młynie, na rozstajach lub przy kaplicy, by odkryć trasę.")
+			return
+		if options.size() > 1:
+			if id == 1: offer_waypoints(site,options)
+			else: offer_waypoints.rpc_id(id,site,options)
+			return
+		destination = options.front()
 	p.p = town.point(destination) + Vector2(0,1.45)
 	walkers[id].position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
 	inputs[id] = Vector2.ZERO
 	p.travel_after = tick + 24
-	tell_player(id,"Spalony Młyn" if destination == "KamienMlyna" else "Osada pod Dzwonnicą")
+	tell_player(id,Town.WAYSTONES[destination])
 
 func _input(event):
 	if server_only: return
@@ -1642,6 +1677,8 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		if plate.actor_name != other.name: plate.actor_name = other.name
 		plate.update_health(other.hp,other.max_hp)
 	nearby_site = town.nearby(p.p)
+	if not panel.waypoint_source.is_empty() and (nearby_site != panel.waypoint_source or not alive): resume_game()
+	town.greet_players(state)
 	if not panel.dialog_npc.is_empty() and (nearby_site != panel.dialog_npc or not alive): resume_game()
 	if entering or panel.quest_states != p.quests or panel.expedition != p.expedition or panel.story_stage != p.chapel:
 		town.show_jobs(p.quests,p.expedition,p.chapel)
@@ -1686,16 +1723,19 @@ func world_action(p: Dictionary) -> String:
 	var found := quest_sites.nearby(p.quests,p.p)
 	if not found.is_empty(): return str(QuestSites.SITES[found][2]).trim_prefix("[E] ")
 	if not nearby_site.is_empty():
-		if nearby_site == "KamienOsady" and p.mill_known: return "Przenieś się do młyna"
-		if nearby_site == "KamienMlyna": return "Wróć do osady" if p.mill_known else "Przebudź kamień młyna"
+		if Town.WAYSTONES.has(nearby_site):
+			if nearby_site not in p.waystones: return "Przebudź kamień · " + str(Town.WAYSTONES[nearby_site])
+			if p.waystones.size() > 2: return "Wybierz cel podróży"
+			if p.waystones.size() == 2:
+				var other: String = p.waystones[1] if nearby_site == p.waystones[0] else p.waystones[0]
+				return "Podróż · " + str(Town.WAYSTONES[other])
 		return str(Town.PROMPTS[nearby_site]).trim_prefix("[E] ")
 	if hearth_site.distance_to(p.p) <= Economy.REACH: return "Odpocznij przy ogniu"
 	if p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH: return "Pociągnij za linę dzwonu"
 	if training_server:
 		if Economy.CHEST.distance_to(p.p) <= Economy.REACH: return "Otwórz skrzynię treningową"
-		for i in STATIONS.size():
-			if STATIONS[i].distance_to(p.p) <= 1.6:
-				return ["Przywołaj szkieleta","Przywołaj popielnika","Przywołaj szczura"][i]
+		var summoning := Training.nearby(p.p)
+		if not summoning.is_empty(): return summoning.prompt
 	return ""
 
 @rpc("any_peer","reliable")
@@ -1787,6 +1827,7 @@ func load_world():
 	start_marker = world.get_node("PunktyStartowe/Gracz")
 	training_marker = world.get_node("PunktyStartowe/Trening")
 	if server_only:
+		if training_server: Training.add_colliders(world)
 		for marker in world.get_node("PunktyStartowe/Potwory").get_children():
 			if marker is EnemySpawn:
 				var pos: Vector3 = marker.global_position
@@ -1803,18 +1844,10 @@ func build_room():
 	training_ground = Node3D.new()
 	training_ground.hide()
 	add_child(training_ground)
-	for i in STATIONS.size():
-		var pos: Vector2 = STATIONS[i]
-		var base := Vector3(pos.x,0.42,pos.y)
-		box(Vector3(0.85,0.84,0.85),base,Color("#605555"),training_ground)
-		box(Vector3(0.56,0.12,0.56),base+Vector3.UP*0.47,Color("#68a674") if i else Color("#bc8856"),training_ground)
-		var caption := Label3D.new()
-		caption.text = ["[E] Przywołaj szkielet","[E] Przywołaj zombie","[E] Przywołaj szczura"][i]
-		caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		caption.pixel_size = 0.004
-		caption.visibility_range_end = 8
-		caption.position = base + Vector3.UP*0.86
-		training_ground.add_child(caption)
+	for site in Training.STATIONS:
+		var stone: Training = preload("res://training_stone.tscn").instantiate()
+		training_ground.add_child(stone)
+		stone.place(site)
 	add_waypost(Vector3(2.7,0,9),"Trakt do młyna  ↑")
 	add_waypost(Vector3(-2,0,-50),"Cmentarz  ↖     ↗  Ruina\nKaplica za rozstajami")
 	var chest := Vector3(Economy.CHEST.x,0.34,Economy.CHEST.y)

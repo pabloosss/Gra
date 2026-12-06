@@ -10,7 +10,30 @@ func check(ok: bool, message: String):
 func _initialize():
 	call_deferred("run")
 
+func check_waypoint_menu():
+	var menu := preload("res://crypt_menu.gd").new()
+	root.add_child(menu)
+	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
+	menu.in_session = true
+	menu.home()
+	var trips := []
+	menu.waypoint_requested.connect(func(source, destination): trips.append([source,destination]))
+	menu.resume_requested.connect(menu.home)
+	menu.open_waypoints("KamienOsady",["KamienMlyna","KamienRozstajow","KamienOsady","KamienMlyna"])
+	var buttons := menu.page.find_children("*","Button",true,false)
+	check(buttons.size() == 3,"Przy kamieniu są dwa różne odkryte cele i powrót.")
+	if buttons.size() == 3:
+		buttons[2].pressed.emit()
+		check(trips.is_empty() and menu.waypoint_source.is_empty(),"Anulowanie zamyka kartę bez podróży.")
+		menu.open_waypoints("KamienOsady",["KamienMlyna","KamienRozstajow"])
+		var choices := menu.page.find_children("*","Button",true,false)
+		choices[1].pressed.emit()
+		choices[1].pressed.emit()
+		check(trips == [["KamienOsady","KamienRozstajow"]],"Karta wysyła wybrany cel tylko raz.")
+	menu.free()
+
 func run():
+	check_waypoint_menu()
 	var game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
 	await physics_frame
@@ -80,6 +103,39 @@ func run():
 	game.lives.load(game.save_path)
 	game.add_player(1,entry)
 	check(game.players[1].mill_known,"Odkrycie zostaje po ponownym wejściu.")
+	p = game.players[1]
+	p.p = game.town.point("KamienRozstajow")
+	game.activate_station(1)
+	var open: Array = p.waystones.duplicate()
+	check(open.has("KamienRozstajow") and open.has("KamienMlyna") and not open.has("KamienKaplicy"),"Pierwszy kontakt odblokowuje tylko odwiedzony punkt.")
+	game.tick += 30
+	game.travel_stone(1,"KamienRozstajow","KamienKaplicy")
+	game.travel_stone(1,"KamienMlyna","KamienOsady")
+	check(game.town.nearby(p.p) == "KamienRozstajow","Serwer odrzuca obcy punkt startu i nieodkrytą kaplicę.")
+	foe.target = 1
+	game.travel_stone(1,"KamienRozstajow","KamienOsady")
+	check(game.town.nearby(p.p) == "KamienRozstajow","Rozpoczęty pościg blokuje zatwierdzenie wybranej trasy.")
+	foe.target = 0
+	p.hp = 0
+	game.travel_stone(1,"KamienRozstajow","KamienOsady")
+	check(game.town.nearby(p.p) == "KamienRozstajow","Polegli nie mogą korzystać z kamieni.")
+	p.hp = p.max_hp
+	game.travel_stone(1,"KamienRozstajow","KamienOsady")
+	check(game.town.nearby(p.p) == "KamienOsady","Prawidłowy wybór celu przenosi do innej odblokowanej steli.")
+	p.p = game.town.point("KamienKaplicy")
+	game.tick += 30
+	game.activate_station(1)
+	check(p.waystones.size() == 4 and p.chapel == 0,"Dotknięcie ostatniej steli nie kończy zadania dzwonu.")
+	game.leave_world(1)
+	game.lives.clear()
+	game.lives.load(game.save_path)
+	game.add_player(1,entry)
+	check(game.players[1].waystones.size() == 4,"Sieć w całości zachowana po ponownym logowaniu.")
+	game.lives.set_value("sprzed-aktualizacji","mill_known",true)
+	game.add_player(2,{"id":"sprzed-aktualizacji","name":"Starsza","model":0})
+	game.add_player(3,{"id":"nowa","name":"Nowa","model":0})
+	check(game.players[2].waystones == ["KamienOsady","KamienMlyna"] and game.players[3].waystones == ["KamienOsady"],"Starszy zapis zachowuje odkrycie młyna. Nowy bohater odkrywa punkty niezależnie.")
+	check(not game.public_players()[1].has("waystones"),"Odkrycia są prywatne dla postaci.")
 	DirAccess.remove_absolute(game.save_path)
 	for message in failures: printerr(message)
 	if failures.is_empty(): print("OK · Osada, schowek, przejście przez bramę i kamienie podróży")

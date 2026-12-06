@@ -14,6 +14,7 @@ var occupied_by_weapon := false
 
 func setup(location: String):
 	key = location
+	theme_type_variation = &"EquipmentSlot"
 	custom_minimum_size = Vector2(49,45)
 	expand_icon = true
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -33,9 +34,11 @@ func show_item(value: String, quantity: int):
 		icon = Gear.texture(item)
 	text = str(count) if item == "potion" else ""
 	if occupied_by_weapon: text = "2R"
-	self_modulate = Color.WHITE if item.is_empty() else Gear.COLORS[Gear.tier(item)]
-	if not item.is_empty() and Gear.tier(item) > 0:
-		text = ["","Ⅰ","Ⅱ","✦","◆"][Gear.tier(item)]
+	var tier := 0 if item.is_empty() else Gear.tier(item)
+	for state in ["font_color","font_hover_color","font_pressed_color"]:
+		add_theme_color_override(state,Gear.COLORS[tier])
+	if tier > 0:
+		text = ["","Ⅰ","Ⅱ","✦","◆"][tier]
 	tooltip_text = Bag.NAMES.get(key,"Wolne pole") if item.is_empty() else Economy.item_tip(item)
 	if key == "melee_weapon" and item.is_empty(): tooltip_text = "Miecz traktu · używany po zdjęciu noszonej broni."
 	if occupied_by_weapon: tooltip_text = "Obie ręce zajmuje broń. Założenie tarczy przeniesie ją do plecaka."

@@ -6,6 +6,8 @@ Nowe paczki wrzucaj do [moje assety/](../../moje%20assety/). Poniżej są orygin
 | --- | --- |
 | [Low Poly People](characters/low-poly-people.zip) | 18 wariantów postaci w GLB i FBX. Każdy GLB zawiera szkielet bez klipów animacji. Modele mieszkańców i pierwotne wyglądy starszych postaci. |
 | [KayKit Adventurers](characters/adventurers/) | Animowani bohaterowie graczy. |
+| [Universal Animation Library](animations/universal-1/) i [Universal Animation Library 2](animations/universal-2/) | Animacje Quaternius dostosowane do szkieletów bohaterów i mieszkańców. Gotowe klipy używane przez Godot znajdują się w [art/animations/ual](../../prototype/art/animations/ual/). |
+| [Medieval Village MegaKit](environment/medieval-village/) | Model wozu kupca na rynku i tekstura drewna pochodzą z wydania Standard autorstwa Quaternius. |
 | [Fantasy Props MegaKit](props/quaternius/) | Oryginały Quaternius, m.in. zabudowa stanowisk handlowych, ozdoby i wyposażenie osady. |
 | [Fantasy Weapons Bits 1.0](weapons/KayKit_FantasyWeaponsBits_1.0_FREE.zip) | 22 projekty broni, 3 tarcze i 2 modele strzał używane w grze. Własne ikony powstały z modeli 3D. |
 | [Forest Nature Pack 1.0](environment/KayKit_Forest_Nature_Pack_1.0_FREE.zip) | Drzewa, krzewy i podszyt na Trakcie. |
@@ -27,7 +29,7 @@ Nowe paczki wrzucaj do [moje assety/](../../moje%20assety/). Poniżej są orygin
 | [Tekstury lochu](textures/) | Archiwum dungeon_pack. |
 | [Tiny Dungeon](items/) | Paczka Kenney Tiny Dungeon. |
 | [Szkielet](enemies/skeleton/) | FREE Skeleton Pack autorstwa Phewcumber. Arkusze sprite’ów PNG z animacjami bezczynności, chodu, biegu, ataku i otrzymywania obrażeń. |
-| [Smart UI](ui/smart/) | Humble Gift – Smart UI. Dodatkowy zestaw do opracowania ekranów interfejsu. |
+| [Smart UI](ui/smart/) | Elementy zestawu Humblepixel wykorzystane w paskach zasobów i gniazdach przedmiotów. Ozdoby pasków pochodzą też z wgranego zestawu Horror Healthbar. |
 
 
 ## Pliki gotowe do pracy w Godot
@@ -35,6 +37,6 @@ Nowe paczki wrzucaj do [moje assety/](../../moje%20assety/). Poniżej są orygin
 - [Bohaterowie graczy](../../prototype/art/characters/adventurers/) — sześć animowanych wyglądów KayKit. [Low Poly People](../../prototype/art/characters/people/) obejmuje 18 pierwotnych modeli.
 - [Szkielet 3D](../../prototype/art/enemies/kaykit_skeleton/) — model KayKit Skeleton Warrior oraz klipy używane przez przeciwników. [Starsze arkusze 2D](../../prototype/art/enemies/skeleton/) zachowano jako materiał graficzny.
 - [Interfejs](../../prototype/art/ui/) — gotyckie elementy, arkusz horror oraz klawisze i ikony myszy używane w sterowaniu gry.
-- Smart UI — arkusz i dołączoną licencję przygotowuje się lokalnie. Folder `art/ui/smart_local/` jest pomijany przez Git.
+- [Motyw interfejsu Traktu](../../prototype/art/ui/trakt_interface.res) zawiera grafikę używaną podczas gry. Pełny arkusz Smart UI do pracy lokalnej można przygotować w pomijanym przez Git folderze `art/ui/smart_local/`.
 
 Aby odtworzyć zestaw Low Poly People, sprite’y szkieletów i podstawowe elementy interfejsu, uruchom z katalogu repozytorium `python tools/prepare_art.py` (Windows: `py tools/prepare_art.py`), a następnie otwórz `prototype/project.godot`. Gotowe zasoby można obejrzeć w panelu FileSystem pod `res://art/`. Paczki rycerza, alternatywne formaty wyposażenia i projekt referencyjny pozostają w archiwach źródłowych.

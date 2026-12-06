@@ -52,6 +52,7 @@ func run():
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.town.set_process(false) # This physics test does not render NPCs.
+	game.Training.add_colliders(game)
 	game.add_player(1,{"id":"test-drogi","name":"Wędrowiec","model":0})
 	body = game.walkers[1]
 	await physics_frame
@@ -59,16 +60,29 @@ func run():
 
 	for site in ["KamienOsady","Schowek","Zielarka","Kupiec","Strazniczka"]:
 		approach(site,game.town.point(site),func(p: Vector2): return game.town.nearby(p) == site)
+	for stone in game.Training.STATIONS:
+		approach(stone.prompt,stone.p,func(p: Vector2): return game.Training.nearby(p) == stone)
 	var gate := as_2d(game.get_node("PopielnyTrakt/Brama").global_position)
 	approach("Brama osady",gate,func(p: Vector2): return p.distance_to(gate) < 1.0)
 	approach("KamienMlyna",game.town.point("KamienMlyna"),func(p: Vector2): return game.town.nearby(p) == "KamienMlyna")
 	approach("Wejście do wyrobiska",game.cave.point("Wejscie"),func(p: Vector2): return game.cave.portal(p) == "Wejscie")
+	approach("Kamień rozstajów",game.town.point("KamienRozstajow"),func(p: Vector2): return game.town.nearby(p) == "KamienRozstajow")
 	var quest_stages := {"Zielarka":0,"Strazniczka":1}
 	for npc in quest_stages:
 		var relic_name: String = game.quest_sites.SITES[npc][0]
 		var point: Vector3 = game.quest_sites.get_node(NodePath(relic_name)).global_position
 		approach(relic_name,as_2d(point),func(p: Vector2): return game.quest_sites.nearby(quest_stages,p) == npc)
 	approach("Lina dzwonu",game.bell_site,func(p: Vector2): return p.distance_to(game.bell_site) <= Journey.BELL_REACH)
+	approach("Kamień kaplicy",game.town.point("KamienKaplicy"),func(p: Vector2): return game.town.nearby(p) == "KamienKaplicy")
+	for key in game.town.WAYSTONES:
+		var landing: Vector2 = game.town.point(key) + Vector2(0,1.45)
+		var shape := PhysicsShapeQueryParameters3D.new()
+		shape.shape = body.get_child(0).shape
+		shape.transform.origin = Vector3(landing.x,game.start_marker.global_position.y + game.BODY_CENTER,landing.y)
+		if not game.get_world_3d().direct_space_state.intersect_shape(shape).is_empty():
+			failures.append("Zablokowany punkt przybycia: " + key)
+		for enemy in game.get_node("PopielnyTrakt/PunktyStartowe/Potwory").get_children():
+			if landing.distance_to(as_2d(enemy.global_position)) <= game.NOTICE_RADIUS: failures.append("Potwór w miejscu przybycia: " + key)
 	for message in failures: printerr(message)
 	if failures.is_empty(): print("OK · Droga od odrodzenia do usług, kamieni, wyrobiska, przedmiotów zadań i dzwonnicy")
 	quit(0 if failures.is_empty() else 1)

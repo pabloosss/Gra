@@ -2,15 +2,24 @@ extends Control
 
 const CryptTheme := preload("res://crypt_theme.gd")
 const NAMES := ["Życie", "Mana", "Kondycja"]
-const COLORS := [Color("#cf5d59"), Color("#70acc9"), Color("#94ac76")]
+const COLORS := [Color("#d7635a"), Color("#67b7df"), Color("#a2bc79")]
+const BADGES := [Rect2(76,0,13,14), Rect2(76,16,13,11), Rect2(76,32,13,14)]
+const FILL := Rect2(0,47,64,6)
+const HEIGHT := 91
 var values: Array[int] = [-1, -1, -1]
 var limits: Array[int] = [1, 1, 20]
 var frame := CryptTheme.surface(Color("#17151af1"), Color("#766046"), 0)
+var rail := StyleBoxTexture.new()
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(192, 78)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	custom_minimum_size = Vector2(174, HEIGHT)
 	frame.set_corner_radius_all(2)
+	rail.texture = CryptTheme.HUD_ATLAS
+	rail.region_rect = Rect2(0,38,32,7)
+	rail.set_texture_margin(SIDE_LEFT,4)
+	rail.set_texture_margin(SIDE_RIGHT,4)
 
 func refresh(p: Dictionary):
 	set_value(0, p.hp, p.max_hp)
@@ -27,19 +36,17 @@ func _draw():
 	draw_style_box(frame, Rect2(Vector2.ZERO, size))
 	var font := get_theme_default_font()
 	for i in NAMES.size():
-		var top := 6 + 23*i
+		var top := 5 + 27*i
 		var hue: Color = COLORS[i]
-		var y := float(top + 6)
-		var gem := PackedVector2Array([Vector2(12,y-4),Vector2(16,y),Vector2(12,y+4),Vector2(8,y)])
-		draw_colored_polygon(gem,hue)
-		draw_line(gem[3],gem[0],hue.lightened(0.45),1.0,true)
-		draw_string(font, Vector2(22,top+10), NAMES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, CryptTheme.PAPER)
+		var badge: Rect2 = BADGES[i]
+		draw_texture_rect_region(CryptTheme.HUD_ATLAS,Rect2(Vector2(9,top+3),badge.size),badge)
+		draw_string(font, Vector2(30,top+12), NAMES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, CryptTheme.PAPER)
 		var amount := "%d / %d" % [maxi(0,values[i]),limits[i]]
-		draw_string(font, Vector2(22,top+10), amount, HORIZONTAL_ALIGNMENT_RIGHT, size.x-34, 13, hue.lightened(0.45))
-		var track := Rect2(22, top+14, size.x-34, 4)
-		draw_rect(track,Color("#4a423d"))
+		draw_string(font, Vector2(30,top+12), amount, HORIZONTAL_ALIGNMENT_RIGHT, size.x-40, 13, hue.lightened(0.45))
+		var track := Rect2(30, top+15, size.x-40, 8)
+		draw_style_box(rail,track)
 		var ratio := clampf(float(values[i])/maxi(1,limits[i]),0.0,1.0)
 		if ratio > 0.0:
-			var fill := Rect2(track.position, Vector2(track.size.x*ratio,track.size.y))
-			draw_rect(fill, hue.darkened(0.15))
-			draw_line(fill.position,Vector2(fill.end.x,fill.position.y),hue.lightened(0.15),1)
+			var fill := Rect2(track.position+Vector2(2,2),Vector2(roundf((track.size.x-4)*ratio),4))
+			var sample := Rect2(FILL.position,Vector2(FILL.size.x*ratio,FILL.size.y))
+			draw_texture_rect_region(CryptTheme.HUD_ATLAS,fill,sample,hue)

@@ -92,9 +92,11 @@ func mount_model(id: String, hand: Node3D) -> Node3D:
 		for surface in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface).duplicate() as StandardMaterial3D
 			material.emission_enabled = true
-			material.emission = Color.WHITE
+			# Keep the atlas hue in dim rooms without adding white to every texel.
+			material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			material.emission = material.albedo_color
 			material.emission_texture = material.albedo_texture
-			material.emission_energy_multiplier = 0.30
+			material.emission_energy_multiplier = 0.22
 			mesh.set_surface_override_material(surface,material)
 	hand.add_child(model)
 	return model

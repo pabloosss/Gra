@@ -22,6 +22,8 @@ Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klien
 
 Do wyboru są barbarzyńca, rycerz, mag, tropiciel, łotrzyk i zakapturzony łotrzyk. Każdym z nich możesz używać broni białej i kuli ognia. Model widzisz w wyborze postaci i kreatorze, a pozostali gracze widzą go na wspólnej mapie. Na wspólnej mapie bohater obraca się w kierunku, w którym patrzy gracz. Bezczynność, chód, bieg i gest rzucenia kuli korzystają z klipów KayKit. Do walki mieczem dodaliśmy osobny krótki zamach z ostrzem w prawej dłoni.
 
+Starsze sylwetki Low Poly People korzystają z animacji ruchu i walki Quaterniusa. Na rynku Warta stoi ze złożonymi rękami, a mieszkańcy reagują gestem, gdy podchodzisz porozmawiać. U innych graczy możesz też zobaczyć postawę z tarczą oraz ruch podczas rzucania zaklęcia kosturem. [Powitanie Warty w grze](../reference/screenshots/powitanie-warty.webp)
+
 Na liście postaci wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Starsza postać zachowuje dotychczasową sylwetkę do czasu zmiany. W tym samym oknie możesz później wybrać jej pierwotny wygląd. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
 
 Aby zwolnić miejsce na koncie, zaznacz bohatera na liście i wybierz **Usuń postać**. Sprawdź imię i wybierz **Usuń na stałe**. Razem z postacią znikają jej złoto, przedmioty w plecaku i schowku oraz postęp zadań. **Anuluj** lub **Esc** wraca do listy.
@@ -56,7 +58,7 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 - Dobromir pod wiatą kupuje i sprzedaje sprzęt. Ruta przy ogniu bezpłatnie odnawia życie i manę.
 - Warta przy bramie opowiada o drodze i reaguje na postęp zadania *Milczący dzwon*.
 - Kufer przy zachodniej chacie przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
-- Przy pierwszej wizycie dotknij kamienia obok młyna. Od tej chwili możesz podróżować w obie strony między nim a kamieniem na rynku. Przed użyciem zgub pościg.
+- Kamień na rynku jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Na mapie **M** turkusowe kamienie są odkryte, a puste znaczniki wskazują uśpione. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
 
 ### Zlecenia mieszkańców
 
@@ -104,6 +106,8 @@ W plecaku (**I**) przeciągnij przedmiot na pole broni lub tarczy. Przy zmianie 
 
 ![Broń biała, łuk i magia w widoku gracza](../reference/screenshots/zbrojownia.webp)
 
+![Porównanie kolorów miecza, tarczy i kostura przed poprawką materiałów i po niej](../reference/screenshots/kolory-uzbrojenia.webp)
+
 Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słychać je też u pobliskich graczy. Nagrania z zestawu **Free Fantasy SFX Pack by TomMusic** towarzyszą również podniesieniu rudy i otwieraniu kufra.
 
 ### Mistrzowskie zamówienia
@@ -112,7 +116,9 @@ U Dobromira otwórz **Pokaż towary → Mistrzowskie**. Po odebraniu od Warty za
 
 ### Polana treningowa
 
-Na ekranie logowania wybierz **Serwer i klucz konta → Trening lokalny**. Ta sama mapa uruchamia się na porcie 9081 z osobną listą postaci i zapisem. Na polanie po lewej stronie osady znajdziesz skrzynię z wyposażeniem i przyciski **E** do przywoływania przeciwników. Skrzynia zawiera też relikwię i wszystkie warianty sprzętu spotykane w łupie. Serwer treningowy dla kilku osób można uruchomić poleceniem `godot --headless -- --server --training`.
+Na ekranie logowania wybierz **Serwer i klucz konta → Trening lokalny**. Ta sama mapa uruchamia się na porcie 9081 z osobną listą postaci i zapisem. Na zachód od osady znajdziesz polanę treningową oznaczoną na mapie **M**. Po obu stronach skrzyni stoją dwa rzędy kamieni. Wschodnie przywołują pojedynczego wartownika, popielnika lub szczura. Zachodnie pozwalają zmierzyć się z trzema szczurami, patrolem złożonym z wartownika i popielnika albo samym Dzwonnikiem. Podejdź do wybranego kamienia i naciśnij **E**. Nowe przywołanie zastępuje poprzednie starcie na polanie dla wszystkich uczestników treningu. Skrzynia zawiera też relikwię i wszystkie warianty sprzętu spotykane w łupie. Serwer treningowy dla kilku osób można uruchomić poleceniem `godot --headless -- --server --training`.
+
+![Uzbrojenie gracza, Dzwonnik na polanie, odkryte kamienie i rynek osady](../reference/screenshots/trakt-bron-kamienie.webp)
 
 ## Punkty odrodzenia w edytorze
 

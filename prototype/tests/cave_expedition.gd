@@ -1,5 +1,6 @@
 extends SceneTree
 
+const ZombieFoe := preload("res://zombie_visual.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 const Expedition := preload("res://expedition.gd")
 const Economy := preload("res://economy.gd")
@@ -16,8 +17,9 @@ func check_overseer(game, foe: Enemy):
 	game.camera.position = Vector3(foe.home.x,1.65,foe.home.y)
 	foe.expedition_tier = 2
 	game.sync_enemies([foe.snapshot()])
-	var sprite: AnimatedSprite3D = game.enemy_nodes[0]
-	check(not foe.is_overseer() and not sprite.has_node("Uderzenie"),"Na głębi 2 górnik walczy jak zwykły popielnik.")
+	var miner: Node3D = game.enemy_nodes[0]
+	check(miner is ZombieFoe,"Górnik wyrobiska korzysta z modelu popielnika.")
+	check(not foe.is_overseer() and not miner.has_node("Uderzenie"),"Na głębi 2 górnik walczy jak zwykły popielnik.")
 	foe.expedition_tier = 3
 	var initial_hp: int = game.players[1].hp
 	for id in [1,2,3]:
@@ -26,7 +28,7 @@ func check_overseer(game, foe: Enemy):
 		game.players[id].p = foe.home + Vector2.LEFT * (id * 0.6)
 	game.advance_enemy(foe)
 	game.sync_enemies([foe.snapshot()])
-	check(game.enemy_nodes[0] == sprite and sprite.get_node("Uderzenie").visible and "Nadzorca Żyły" in sprite.get_meta("plate").caption.text,"Ten sam model pokazuje nazwę i krąg zapowiadający uderzenie.")
+	check(game.enemy_nodes[0] == miner and miner.get_node("Uderzenie").visible and "Nadzorca Żyły" in miner.get_meta("plate").caption.text,"Ten sam model pokazuje nazwę i krąg zapowiadający uderzenie.")
 	check(foe.strike_at - game.tick >= 20,"Przynajmniej sekunda na unik.")
 	game.players[2].p = foe.home + Vector2.LEFT * 2.55
 	game.players[3].p = foe.home + Vector2.LEFT * 2.7
@@ -38,7 +40,7 @@ func check_overseer(game, foe: Enemy):
 	check(game.players[1].hp < 20 and game.players[2].hp < 20 and game.players[3].hp == 20,"Fala trafia oboje w kręgu, opuszczenie kręgu pozwala uniknąć trafienia.")
 	foe.expedition_tier = 2
 	game.sync_enemies([foe.snapshot()])
-	check(not sprite.get_node("Uderzenie").visible and "Popielnik" in sprite.get_meta("plate").caption.text,"Powrót na niższą głębię przywraca zwykłego przeciwnika.")
+	check(not miner.get_node("Uderzenie").visible and "Popielnik" in miner.get_meta("plate").caption.text,"Powrót na niższą głębię przywraca zwykłego przeciwnika.")
 	foe.expedition_tier = 3
 	game.players[1].hp = initial_hp
 	game.leave_world(2)

@@ -20,7 +20,7 @@
     ],
     "materials" : [
         {
-            "name" : "weapons",
+            "name" : "Trakt_Steel_Brass_Oxblood",
             "pbrMetallicRoughness" : {
                 "baseColorTexture" : {
                     "index" : 0

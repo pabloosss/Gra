@@ -36,8 +36,8 @@ var supplies := Label.new()
 var chosen_weapon := -1
 var melee_icon: TextureRect
 var melee_item := ""
-var amber_frame: StyleBoxFlat
-var plain_frame: StyleBoxFlat
+var amber_frame: StyleBoxTexture
+var plain_frame: StyleBoxTexture
 var panel_font := CryptTheme.heading_font()
 
 func _ready():
@@ -168,11 +168,11 @@ func build_belt():
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation",4)
 	belt.add_child(row)
-	plain_frame = CryptTheme.surface(PANEL_COLOR,EDGE,3)
-	amber_frame = CryptTheme.surface(Color("#3a2b26f0"),CryptTheme.GOLD,3)
-	amber_frame.border_width_bottom = 3
+	plain_frame = CryptTheme.item_socket(false)
+	amber_frame = CryptTheme.item_socket(true)
 	for i in ITEMS.size():
 		var slot := PanelContainer.new()
+		slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		slot.custom_minimum_size = Vector2(44,40)
 		slot.add_theme_stylebox_override("panel",plain_frame)
 		slots.append(slot)
@@ -215,7 +215,7 @@ func place_panels():
 	var quest_y := inset+location_card.size.y+6.0 if compact else float(inset)
 	quest_card.position = Vector2(inset if compact else size.x-inset-quest_width,quest_y)
 	quest_card.size = Vector2(quest_width,0)
-	vitals.size = Vector2(clampf(size.x*0.225,192,265),78)
+	vitals.size = Vector2(clampf(size.x*0.235,174,265),Vitals.HEIGHT)
 	vitals.position = Vector2(inset,size.y-inset-vitals.size.y)
 	belt.size = belt.get_combined_minimum_size()
 	belt.position = Vector2(size.x-inset-belt.size.x,size.y-inset-belt.size.y)

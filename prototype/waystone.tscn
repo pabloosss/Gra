@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="stone"]
+albedo_color = Color(0.3176, 0.3333, 0.4039, 1)
+
+[sub_resource type="StandardMaterial3D" id="rune"]
+albedo_color = Color(0.5216, 0.8667, 0.8157, 1)
+emission_enabled = true
+emission = Color(0.5216, 0.8667, 0.8157, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="BoxMesh" id="mbase"]
+size = Vector3(1.75, 0.28, 1.5)
+
+[sub_resource type="BoxMesh" id="mslab"]
+size = Vector3(0.81, 1.8, 0.51)
+
+[sub_resource type="BoxMesh" id="mglyph"]
+size = Vector3(0.09, 0.55, 0.06)
+
+[sub_resource type="BoxShape3D" id="sslab"]
+size = Vector3(0.81, 1.8, 0.51)
+
+[node name="KamienPodrozy" type="Marker3D"]
+
+[node name="Nazwa" type="Label3D" parent="."]
+text = "Kamień podróży"
+position = Vector3(0, 2.38, 0)
+billboard = 1
+pixel_size = 0.0038
+font_size = 36
+outline_size = 8
+modulate = Color(0.9255, 0.8392, 0.6549, 1)
+visibility_range_end = 10.0
+
+[node name="Podest" type="MeshInstance3D" parent="."]
+mesh = SubResource("mbase")
+material_override = SubResource("stone")
+position = Vector3(0, 0.14, 0)
+
+[node name="Stela" type="MeshInstance3D" parent="."]
+mesh = SubResource("mslab")
+material_override = SubResource("stone")
+position = Vector3(0, 1.08, 0)
+
+[node name="Body" type="StaticBody3D" parent="Stela"]
+
+[node name="Shape" type="CollisionShape3D" parent="Stela/Body"]
+shape = SubResource("sslab")
+
+[node name="Ryt00" type="MeshInstance3D" parent="."]
+mesh = SubResource("mglyph")
+material_override = SubResource("rune")
+position = Vector3(-0.11, 1.25, -0.265)
+rotation = Vector3(0, 0, -0.42)
+
+[node name="Ryt02" type="MeshInstance3D" parent="."]
+mesh = SubResource("mglyph")
+material_override = SubResource("rune")
+position = Vector3(0.11, 1.25, -0.265)
+rotation = Vector3(0, 0, 0.42)
+
+[node name="Ryt20" type="MeshInstance3D" parent="."]
+mesh = SubResource("mglyph")
+material_override = SubResource("rune")
+position = Vector3(-0.11, 1.25, 0.265)
+rotation = Vector3(0, 0, -0.42)
+
+[node name="Ryt22" type="MeshInstance3D" parent="."]
+mesh = SubResource("mglyph")
+material_override = SubResource("rune")
+position = Vector3(0.11, 1.25, 0.265)
+rotation = Vector3(0, 0, 0.42)
