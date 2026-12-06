@@ -40,6 +40,7 @@ var tokens := {}
 var lives := ConfigFile.new()
 const Enemy := preload("res://trakt_enemy.gd")
 const SkeletonFoe := preload("res://skeleton_visual.gd")
+const ZombieFoe := preload("res://zombie_visual.gd")
 const EnemySpawn := preload("res://enemy_spawn.gd")
 var enemies: Array[Enemy] = []
 var enemy_nodes := {}
@@ -47,7 +48,6 @@ var encounter_slots := 0
 var range_meshes := {}
 var rat_frames: SpriteFrames
 var spawn_lock := 0
-var zombie_frames: SpriteFrames
 const STATIONS := [Vector2(-16,14), Vector2(-16,10), Vector2(-16,6)]
 var tick := 0
 var elapsed := 0.0
@@ -69,7 +69,6 @@ const BattleAudio := preload("res://battle_audio.gd")
 var battle_audio: BattleAudio
 const NOTICE_RADIUS := 5.0
 const CHASE_RADIUS := NOTICE_RADIUS * 2.0
-const ZOMBIE_SPRITE_CENTER_Y := 1.344
 var shown_stamina := 20.0
 var shown_mana := 0
 var figures := {}
@@ -924,6 +923,8 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit"):
 	var point := Vector3(enemy.pos.x,0.85 if enemy.kind == "rat" else 2.95,enemy.pos.y)
 	if Enemy.uses_skeleton_model(enemy.kind):
 		point.y = SkeletonFoe.body_height(enemy.kind == "warden") + 0.28
+	elif enemy.kind == "zombie":
+		point.y = ZombieFoe.HEIGHT + 0.28
 	for viewer in players:
 		if viewer == 1: show_damage(point, dealt)
 		elif multiplayer.multiplayer_peer.get_peer(viewer).get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -1725,7 +1726,7 @@ func _process(dt):
 		var heading: float = body.get_meta("facing")
 		body.rotation.y = lerp_angle(body.rotation.y,heading,follow)
 	for foe: Node3D in enemy_nodes.values():
-		if foe is SkeletonFoe and foe.visible:
+		if foe.visible and foe.has_meta("facing"):
 			foe.rotation.y = lerp_angle(foe.rotation.y,foe.get_meta("facing",0.0),follow)
 	for node in destinations:
 		var goal: Vector3 = destinations[node]
@@ -1798,8 +1799,7 @@ func load_world():
 		training_index = enemies.size()
 
 func build_room():
-	zombie_frames = creature_frames("zombie")
-	rat_frames = creature_frames("rat")
+	rat_frames = create_rat_frames()
 	training_ground = Node3D.new()
 	training_ground.hide()
 	add_child(training_ground)
@@ -1855,11 +1855,11 @@ func suspend_enemy(foe: Node3D):
 	if foe is AnimatedSprite3D: foe.pause()
 	else: foe.process_mode = Node.PROCESS_MODE_DISABLED
 
-func finish_skeleton_death(foe: SkeletonFoe):
+func finish_enemy_death(foe: Node3D):
 	if foe.get_meta("dead",false):
 		suspend_enemy(foe)
 
-func start_skeleton_death(foe: SkeletonFoe, entry: Dictionary):
+func start_enemy_death(foe: Node3D, entry: Dictionary):
 	if foe.get_meta("dead",false): return
 	foe.set_meta("dead",true)
 	destinations[foe] = Vector3(entry.p.x,0,entry.p.y)
@@ -1876,20 +1876,26 @@ func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
 	var foe: Node3D
 	if Enemy.uses_skeleton_model(entry.kind):
 		var skeleton := SkeletonFoe.new()
-		skeleton.death_finished.connect(finish_skeleton_death.bind(skeleton))
+		skeleton.death_finished.connect(finish_enemy_death.bind(skeleton))
 		foe = skeleton
+	elif entry.kind == "zombie":
+		var zombie := ZombieFoe.new()
+		zombie.death_finished.connect(finish_enemy_death.bind(zombie))
+		foe = zombie
 	else:
 		var sprite := AnimatedSprite3D.new()
 		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		sprite.sprite_frames = rat_frames if entry.kind == "rat" else zombie_frames
-		sprite.pixel_size = 0.035 if entry.kind == "rat" else 0.084
+		sprite.sprite_frames = rat_frames
+		sprite.pixel_size = 0.035
 		foe = sprite
 	foe.set_meta("species",entry.kind)
 	var label_height := 0.16 if entry.kind == "rat" else 1.65
 	# Unlike a centered sprite, the model's origin is at its feet.
 	if foe is SkeletonFoe:
 		label_height = SkeletonFoe.body_height(entry.kind == "warden") * 1.19
+	elif foe is ZombieFoe:
+		label_height = ZombieFoe.HEIGHT + 0.20
 	foe.set_meta("plate_offset",label_height)
 	add_child(foe)
 	var notice_ring := add_range_ring(foe,NOTICE_RADIUS,Color("#e3aa5b88"))
@@ -1916,14 +1922,13 @@ func sync_enemies(encounters: Array):
 			continue
 		if entry.hp <= 0:
 			if foe and foe.visible:
-				if foe is SkeletonFoe: start_skeleton_death(foe,entry)
+				if foe is SkeletonFoe or foe is ZombieFoe: start_enemy_death(foe,entry)
 				else: suspend_enemy(foe)
 			continue
 		var boss: bool = entry.kind == "warden"
 		var overseer: bool = entry.get("overseer",false)
 		var height := 0.0
 		if entry.kind == "rat": height = 0.56
-		elif entry.kind == "zombie": height = ZOMBIE_SPRITE_CENTER_Y
 		var pos := Vector3(entry.p.x,height,entry.p.y)
 		var spawned := not foe
 		if spawned:
@@ -1954,7 +1959,7 @@ func sync_enemies(encounters: Array):
 				warning.scale = Vector3(scale_factor,1,scale_factor)
 				warning.position.y = 0.06-height
 		var windup: bool = entry.motion == "windup"
-		if foe is SkeletonFoe:
+		if foe is SkeletonFoe or foe is ZombieFoe:
 			var heading: float = entry.get("facing",foe.rotation.y)
 			foe.set_meta("facing",heading)
 			if reappeared: foe.rotation.y = heading
@@ -1971,14 +1976,10 @@ func sync_enemies(encounters: Array):
 		if foe.has_node("Uderzenie"): foe.get_node("Uderzenie").visible = (boss or overseer) and windup
 		foe.get_meta("plate").update_health(entry.hp,entry.get("max_hp",Enemy.HEALTH[entry.kind]))
 
-func creature_frames(kind: String) -> SpriteFrames:
+func create_rat_frames() -> SpriteFrames:
 	var result := SpriteFrames.new()
 	for anim in ["idle","walk","run","attack","hurt"]:
-		var source: String = anim
-		if kind == "zombie":
-			if anim == "run": source = "walk"
-			if anim == "attack": source = "attack1"
-		var sheet: Texture2D = load("res://art/arena/%s_%s.png" % [kind,source])
+		var sheet: Texture2D = load("res://art/arena/rat_%s.png" % anim)
 		result.add_animation(anim)
 		result.set_animation_loop(anim,anim not in ["attack","hurt"])
 		result.set_animation_speed(anim,6 if anim == "idle" else 10)

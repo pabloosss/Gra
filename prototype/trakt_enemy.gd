@@ -56,7 +56,7 @@ static func uses_skeleton_model(species: String) -> bool:
 	return species == "skeleton" or species == "warden"
 
 func face(direction: Vector2):
-	if uses_skeleton_model(kind) and direction.length_squared() > 0.000001:
+	if kind != "rat" and direction.length_squared() > 0.000001:
 		facing = atan2(direction.x,direction.y)
 
 func max_health() -> int:
@@ -70,7 +70,7 @@ func attack_reach() -> float:
 
 func snapshot() -> Dictionary:
 	var state := {"kind":kind,"p":pos,"hp":hp,"max_hp":max_health(),"tier":expedition_tier,"motion":motion}
-	if uses_skeleton_model(kind): state.facing = facing
+	if kind != "rat": state.facing = facing
 	if is_overseer(): state.overseer = true
 	return state
 

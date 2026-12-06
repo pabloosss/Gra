@@ -1,5 +1,6 @@
 extends SceneTree
 
+const ZombieFoe := preload("res://zombie_visual.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 const Game := preload("res://crypt.gd")
 var failures := PackedStringArray()
@@ -84,8 +85,15 @@ func check_models():
 	for attachment: BoneAttachment3D in bone_guard.find_children("*","BoneAttachment3D",true,false):
 		if attachment.get_child_count(): hand_items.append(attachment.bone_name)
 	check(&"handslot.r" in hand_items and &"handslot.l" in hand_items,"Broń i tarcza w różnych dłoniach.")
-	for kind in ["rat","zombie"]:
-		check(client.enemy_nodes[spawn_index(kind)] is AnimatedSprite3D,"Dotychczasowa animacja: "+kind)
+	check(client.enemy_nodes[spawn_index("rat")] is AnimatedSprite3D,"Szczur zachowuje animowany sprite.")
+	var zombie := client.enemy_nodes[spawn_index("zombie")] as ZombieFoe
+	check(zombie != null and is_zero_approx(zombie.position.y),"Popielnik używa modelu ustawionego stopami na ziemi.")
+	if zombie:
+		zombie.set_motion(&"windup")
+		check(zombie.player.current_animation == &"attack","Popielnik zapowiada cios animacją zamachu.")
+		zombie.set_motion(&"attack")
+		check(zombie.player.current_animation_position >= ZombieFoe.STRIKE_FRAME - 0.001,"W chwili ciosu Popielnik przechodzi do klatki uderzenia.")
+		zombie.set_motion(&"idle")
 	var cavern: Enemy = host.enemies[cave]
 	cavern.expedition_tier = 2
 	cavern.respawn()
@@ -164,7 +172,7 @@ func check_training():
 	p.p = host.STATIONS[1]
 	host.activate_station(1)
 	replicate()
-	check(first.enemy_nodes[index] is AnimatedSprite3D,"Przywołanie zombie zastępuje model poprzedniego gatunku.")
+	check(first.enemy_nodes[index] is ZombieFoe,"Przywołanie zombie zastępuje wartownika modelem Popielnika.")
 	host.tick = host.spawn_lock
 	p.p = host.STATIONS[0]
 	host.activate_station(1)
