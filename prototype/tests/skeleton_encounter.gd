@@ -152,6 +152,14 @@ func check_training():
 	host.advance_enemy(foe)
 	show_phase(index,"attack")
 	check(p.hp == initial_hp - Enemy.DAMAGE.skeleton,"Cios odbiera życie w chwili ataku.")
+	host.tick = foe.next_attack
+	host.advance_enemy(foe)
+	p.p = foe.pos + Vector2.DOWN
+	host.tick = foe.strike_at - 1
+	host.advance_enemy(foe)
+	host.tick += 1
+	host.advance_enemy(foe)
+	check(p.hp == initial_hp - Enemy.DAMAGE.skeleton,"Odejście za plecy po rozpoczęciu zamachu pozwala uniknąć miecza.")
 	host.deal_damage(1,foe,1)
 	show_phase(index,"hurt")
 	check(actor.get_meta("plate").caption.text.ends_with("6 / 7 HP"),"Pasek wartownika pokazuje trafienie.")
