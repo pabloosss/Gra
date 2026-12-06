@@ -298,16 +298,36 @@ func character_selection():
 	front_columns.add_child(list)
 	caption(list,"Bohaterowie   %d / 4" % roster.size())
 	var detail := VBoxContainer.new()
-	front_columns.add_child(detail)
-	var portrait := preview(detail,248,158)
+	var dossier := PanelContainer.new()
+	dossier.add_theme_stylebox_override("panel",CryptTheme.surface(Color("#211c1e"),CryptTheme.BORDER,12))
+	front_columns.add_child(dossier)
+	dossier.add_child(detail)
+	detail.custom_minimum_size.x = 244
+	detail.add_theme_constant_override("separation",6)
 	var nameplate := Label.new()
 	nameplate.clip_text = true
 	nameplate.add_theme_font_override("font",CryptTheme.heading_font())
 	nameplate.add_theme_font_size_override("font_size",22)
 	nameplate.modulate = CryptTheme.GOLD
 	detail.add_child(nameplate)
+	var identity := Label.new()
+	identity.modulate = CryptTheme.MUTED
+	detail.add_child(identity)
+	var portrait := preview(detail,244,165)
+	var rank := Label.new()
+	rank.modulate = CryptTheme.GOLD
+	detail.add_child(rank)
+	var experience := ProgressBar.new()
+	experience.custom_minimum_size.y = 5
+	experience.show_percentage = false
+	experience.add_theme_stylebox_override("background",CryptTheme.surface(CryptTheme.INK,CryptTheme.BORDER,0))
+	experience.add_theme_stylebox_override("fill",CryptTheme.surface(CryptTheme.GOLD,CryptTheme.GOLD,0))
+	detail.add_child(experience)
+	var vitals := Label.new()
+	detail.add_child(vitals)
+	detail.add_child(HSeparator.new())
 	var summary := Label.new()
-	summary.custom_minimum_size.x = minf(306,maxf(size.x - 78,220))
+	summary.modulate = CryptTheme.MUTED
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(summary)
 	var enter := action(detail,"Wejdź na Trakt","play",func(): enter_requested.emit(selected_id))
@@ -327,9 +347,15 @@ func character_selection():
 			var oath: String = entry.get("oath","spring")
 			nameplate.text = entry.name
 			nameplate.tooltip_text = entry.name
-			summary.text = "%s   ·   %s\nPrzysięga: %s   ·   %d/%d życia   ·   %d złota\n%s" % [
-				People.caption(People.index(entry)),Journey.progress(entry.get("xp",0)),Journey.OATHS[oath][0],
-				entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0),Journey.QUEST[entry.get("chapel",0)]]
+			var xp := int(entry.get("xp",0))
+			var level := Journey.level(xp)
+			identity.text = "%s  ·  Przysięga: %s" % [People.caption(People.index(entry)),Journey.OATHS[oath][0]]
+			rank.text = Journey.progress(xp)
+			experience.min_value = Journey.THRESHOLDS[level - 1]
+			experience.max_value = Journey.THRESHOLDS[level] if level < Journey.THRESHOLDS.size() else experience.min_value + 1
+			experience.value = xp if level < Journey.THRESHOLDS.size() else experience.max_value
+			vitals.text = "Życie  %d / %d     ·     Złoto  %d" % [entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0)]
+			summary.text = Journey.QUEST[entry.get("chapel",0)]
 			portrait.call(People.index(entry))
 			enter.tooltip_text = "Wejdź jako %s" % entry.name)
 		if chosen == null or entry.id == selected_id: chosen = button
@@ -506,6 +532,12 @@ func preview(parent: Control = page, width := 280, height := 145) -> Callable:
 	var light := DirectionalLight3D.new()
 	view.add_child(light)
 	light.rotation_degrees = Vector3(-30,25,0)
+	light.light_color = Color("#ffdfbc")
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-20,-145,0)
+	rim.light_color = Color("#afc3df")
+	rim.light_energy = 0.65
+	view.add_child(rim)
 	var pivot := Node3D.new()
 	view.add_child(pivot)
 	display.gui_input.connect(func(event):

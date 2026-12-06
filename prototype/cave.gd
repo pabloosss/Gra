@@ -26,6 +26,7 @@ const ORE_SITE := ^"Wnetrze/Zyla6"
 const ORE_REACH := 2.3
 const WALL_HEIGHT := 4.5
 var paths := AStarGrid2D.new()
+var next_cells: Dictionary[Vector4i, Vector2i] = {}
 var cells: Array[Vector2i] = []
 var environment := Environment.new()
 
@@ -72,9 +73,16 @@ func walkable(pos: Vector2) -> bool:
 
 func route_point(from: Vector2, to: Vector2) -> Vector2:
 	if not walkable(from) or not walkable(to): return from
-	var route := paths.get_id_path(cell_at(from),cell_at(to))
-	if route.size() < 2: return to
-	return ORIGIN + Vector2(route[1])*TILE
+	var start := cell_at(from)
+	var goal := cell_at(to)
+	if start == goal: return to
+	# The mine grid is static. Enemies crossing the same cells share the next step.
+	var key := Vector4i(start.x,start.y,goal.x,goal.y)
+	if not next_cells.has(key):
+		var route := paths.get_id_path(start,goal)
+		next_cells[key] = route[1] if route.size() >= 2 else start
+	if next_cells[key] == start: return from
+	return ORIGIN + Vector2(next_cells[key])*TILE
 
 func present(camera: Camera3D, underground: bool):
 	if $Wnetrze.visible != underground:

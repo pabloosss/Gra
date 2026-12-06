@@ -1498,7 +1498,7 @@ func advance_enemy(enemy: Enemy):
 			enemy.respawn()
 		return
 	if enemy.strike_at > 0:
-		if players.has(enemy.swing_target): enemy.face(players[enemy.swing_target].p - enemy.pos)
+		if enemy.kind != "skeleton" and players.has(enemy.swing_target): enemy.face(players[enemy.swing_target].p - enemy.pos)
 		if tick < enemy.strike_at:
 			enemy.motion = "windup"
 			return
@@ -1507,13 +1507,13 @@ func advance_enemy(enemy: Enemy):
 	var target := enemy.target
 	if not players.has(target) or players[target].hp <= 0 or Town.safe(players[target].p) or enemy.pos.distance_to(players[target].p) > CHASE_RADIUS:
 		target = 0
-	var nearest := NOTICE_RADIUS
+	var nearest_squared := NOTICE_RADIUS * NOTICE_RADIUS
 	if target == 0:
 		for id in players:
-			var distance := enemy.pos.distance_to(players[id].p)
-			if players[id].hp > 0 and not Town.safe(players[id].p) and distance <= nearest and clear_path(enemy.pos,players[id].p):
+			var distance_squared := enemy.pos.distance_squared_to(players[id].p)
+			if players[id].hp > 0 and not Town.safe(players[id].p) and distance_squared <= nearest_squared and clear_path(enemy.pos,players[id].p):
 				target = id
-				nearest = distance
+				nearest_squared = distance_squared
 	enemy.target = target
 	var goal: Vector2 = players[target].p if target else enemy.home
 	var distance := enemy.pos.distance_to(goal)
@@ -1555,6 +1555,9 @@ func resolve_enemy_strike(enemy: Enemy):
 		if not players.has(id): continue
 		var p: Dictionary = players[id]
 		if p.hp <= 0 or Town.safe(p.p) or enemy.pos.distance_to(p.p) > enemy.attack_reach(): continue
+		if enemy.kind == "skeleton" and not enemy.is_overseer():
+			var forward := Vector2(sin(enemy.facing),cos(enemy.facing))
+			if forward.dot(p.p - enemy.pos) < 0: continue
 		if not clear_path(enemy.pos,p.p): continue
 		var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
 		var damage := maxi(1,raw - Economy.defense(p))
