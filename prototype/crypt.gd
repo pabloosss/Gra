@@ -30,6 +30,7 @@ var local_port := 0
 const EYE_HEIGHT := 1.65
 const BODY_CENTER := 0.91
 var start_marker: Marker3D
+var training_entry: Marker3D
 var training_marker: Marker3D
 var training_index: int
 var entering_character := ""
@@ -569,6 +570,7 @@ func enter_world(character_id:String):
 
 func player_spawn(id: int) -> Vector3:
 	var origin := start_marker.global_position
+	if training_server: origin = training_entry.global_position
 	for offset in [Vector2.ZERO,Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP,Vector2(-1,1),Vector2(1,1),Vector2(-1,-1),Vector2(1,-1)]:
 		var candidate := Vector2(origin.x,origin.z) + Vector2(offset) * 1.4
 		var occupied := false
@@ -1230,6 +1232,10 @@ func activate_station(id: int):
 	enemies.resize(training_index)
 	for i in group.size():
 		enemies.append(Enemy.new(group[i],origin + Vector2(offsets[i]),true))
+	actor.hp = actor.max_hp
+	actor.mana = actor.max_mana
+	actor.stamina = 20.0
+	save_gear(id)
 	spawn_lock = tick + 20
 
 func collect_ore(id: int):
@@ -1828,6 +1834,7 @@ func load_world():
 	var hearth: Vector3 = world.get_node("ZabudowaniaTraktu/PaleniskoOsady").global_position
 	hearth_site = Vector2(hearth.x,hearth.z)
 	start_marker = world.get_node("PunktyStartowe/Gracz")
+	training_entry = world.get_node("PunktyStartowe/WejscieNaPolane")
 	training_marker = world.get_node("PunktyStartowe/Trening")
 	if server_only:
 		if training_server: Training.add_colliders(world)

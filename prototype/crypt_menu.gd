@@ -115,6 +115,8 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	caption(sign_in,"Za młynem milczy dzwonnica.\nObie drogi z osady prowadzą do kaplicy.")
 	entry_button = action(sign_in,"Zaloguj się","play",join)
 	CryptTheme.primary(entry_button)
+	var arena := action(sign_in,"Arena testowa","join",join.bind(true))
+	arena.tooltip_text = "Lokalny trening z osobnymi postaciami, skrzynią uzbrojenia i kamieniami przywołań."
 	action(sign_in,"Serwer i klucz konta","settings",show_connection)
 	lobby.add_child(connection)
 	caption(connection,"Adres serwera")
@@ -131,8 +133,6 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	key_reveal.toggled.connect(func(on): account.secret = not on)
 	connection.add_child(key_reveal)
 	CryptTheme.primary(action(connection,"Połącz z serwerem","join",join))
-	var practice := action(connection,"Trening lokalny","play",join.bind(true))
-	practice.tooltip_text = "Osobny zapis postaci ze skrzynią wyposażenia i przywoływaniem potworów."
 	action(connection,"Wróć","back",home)
 	stack.add_child(page)
 	loading.show_percentage = false
@@ -330,7 +330,7 @@ func character_selection():
 	summary.modulate = CryptTheme.MUTED
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(summary)
-	var enter := action(detail,"Wejdź na Trakt","play",func(): enter_requested.emit(selected_id))
+	var enter := action(detail,"Wejdź na arenę" if training else "Wejdź na Trakt","play",func(): enter_requested.emit(selected_id))
 	CryptTheme.primary(enter)
 	var group := ButtonGroup.new()
 	var chosen: Button
