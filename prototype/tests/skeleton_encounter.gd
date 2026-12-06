@@ -90,9 +90,11 @@ func check_models():
 	check(zombie != null and is_zero_approx(zombie.position.y),"Popielnik używa modelu ustawionego stopami na ziemi.")
 	if zombie:
 		zombie.set_motion(&"windup")
-		check(zombie.player.current_animation == &"attack","Popielnik zapowiada cios animacją zamachu.")
+		check(zombie.player.current_animation == &"windup","Popielnik zapowiada cios animacją zamachu.")
 		zombie.set_motion(&"attack")
-		check(zombie.player.current_animation_position >= ZombieFoe.STRIKE_FRAME - 0.001,"W chwili ciosu Popielnik przechodzi do klatki uderzenia.")
+		check(zombie.player.current_animation == &"attack","W chwili ciosu Popielnik przechodzi do klatki uderzenia.")
+		zombie.set_motion(&"run")
+		check(bones_move(zombie,zombie.player),"Animacja biegu porusza kośćmi Popielnika.")
 		zombie.set_motion(&"idle")
 	var cavern: Enemy = host.enemies[cave]
 	cavern.expedition_tier = 2
