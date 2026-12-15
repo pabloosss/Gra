@@ -21,6 +21,11 @@ var streams := {}
 var voices: Array[AudioStreamPlayer3D] = []
 var random := RandomNumberGenerator.new()
 var next_voice := 0
+var gain_db := -4.0
+
+func set_gain(level: float):
+	gain_db = -4.0 + linear_to_db(maxf(level,0.00001))
+	for voice in voices: voice.volume_db = gain_db
 
 func stop_all():
 	for voice in voices:
@@ -47,7 +52,7 @@ func play_at(cue: String, place: Vector2):
 			voice = AudioStreamPlayer3D.new()
 			voice.max_distance = REACH
 			voice.unit_size = 5.0
-			voice.volume_db = -4.0
+			voice.volume_db = gain_db
 			add_child(voice)
 			voices.append(voice)
 		else:

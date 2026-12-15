@@ -922,25 +922,108 @@ func update_map(p: Dictionary, angle: float):
 	chart.locate(p.p,angle,p.chapel,p.get("waystones",[]))
 	if not chart.town_plan: heading.text = "Plan wyrobiska" if Chart.Cave.inside(p.p) else "Mapa Traktu"
 
-func settings():
+const SETTINGS_KEYS := [
+	"volume","effects","mute_background","sensitivity","fov","fullscreen","fps","ranges",
+	"limit","vsync","shadows","distance","msaa","crosshair","shake","numbers","resolution","ui_scale"
+]
+const PROFILES := {
+	"Niskie":[0,45,0], "Średnie":[25,75,0], "Wysokie":[60,120,1], "Ultra":[100,180,2]
+}
+
+func settings(tab := 0):
 	front_card()
 	clear_page()
 	lobby.hide()
 	settings_open = true
 	heading.text = "Ustawienia"
-	var volume := slider("Głośność", "volume", 0, 100, 100)
-	slider("Czułość myszy", "sensitivity", 25, 200, 100)
-	slider("Pole widzenia", "fov", 55, 100, 75, "°")
-	toggle("Pełny ekran", "fullscreen", false)
-	toggle("Pokaż licznik FPS", "fps", true)
-	toggle("Kręgi wykrycia i pościgu potworów", "ranges", true)
-	action(page, "Wstecz", "back", home)
-	volume.grab_focus()
+	var tabs := HBoxContainer.new()
+	page.add_child(tabs)
+	for i in 3:
+		var button := Button.new()
+		button.text = ["Obraz","Dźwięk","Gra"][i]
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.toggle_mode = true
+		button.button_pressed = tab == i
+		button.pressed.connect(settings.bind(i))
+		tabs.add_child(button)
+		if tab == i: focus_when_shown.call_deferred(button)
+	match tab:
+		0:
+			var profiles := HBoxContainer.new()
+			page.add_child(profiles)
+			for preset in PROFILES:
+				var profile := Button.new()
+				profile.text = preset
+				profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				profile.pressed.connect(apply_profile.bind(preset))
+				profiles.add_child(profile)
+			toggle("Pełny ekran","fullscreen",false)
+			option_row("Rozmiar okna","resolution",[0,960,1280,1600,1920,2560],["Systemowy","960 × 540","1280 × 720","1600 × 900","1920 × 1080","2560 × 1440"],0)
+			option_row("Limit FPS","limit",[30,60,90,100,120,144,165,240,0],["30","60","90","100","120","144","165","240","Bez limitu"],165)
+			toggle("Synchronizacja pionowa","vsync",false)
+			option_row("Cienie","shadows",[0,25,60,100],["Wyłączone","Bliskie","Dalekie","Bardzo dalekie"],100)
+			option_row("Wygładzanie","msaa",[0,1,2],["Wyłączone","MSAA ×2","MSAA ×4"],0)
+			slider("Zasięg widzenia","distance",45,180,180," m")
+		1:
+			slider("Głośność główna","volume",0,100,100)
+			slider("Efekty walki i interakcji","effects",0,100,100)
+			toggle("Wycisz grę w tle","mute_background",false)
+		2:
+			slider("Czułość myszy","sensitivity",25,200,100)
+			slider("Pole widzenia","fov",55,100,75,"°")
+			option_row("Skala interfejsu","ui_scale",[80,90,100,110,120],["80%","90%","100%","110%","120%"],100)
+			toggle("Pokaż licznik FPS","fps",true)
+			toggle("Pokaż celownik","crosshair",true)
+			toggle("Pokaż obrażenia","numbers",true)
+			toggle("Drgania kamery przy trafieniu","shake",true)
+			toggle("Kręgi wykrycia i pościgu","ranges",true)
+	var footer := HBoxContainer.new()
+	page.add_child(footer)
+	action(footer,"Wstecz","back",home)
+	action(footer,"Domyślne","settings",confirm_reset.bind(tab))
+
+func confirm_reset(tab: int):
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Przywróć ustawienia"
+	dialog.dialog_text = "Przywrócić domyślne ustawienia obrazu, dźwięku i gry?"
+	dialog.ok_button_text = "Przywróć"
+	dialog.cancel_button_text = "Anuluj"
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		for key in SETTINGS_KEYS:
+			if prefs.has_section_key("game",key): prefs.erase_section_key("game",key)
+		commit_preferences()
+		settings(tab))
+	dialog.visibility_changed.connect(func():
+		if not dialog.visible: dialog.queue_free())
+	dialog.popup_centered()
+
+func option_row(title: String, key: String, values: Array, labels: Array, initial: int):
+	var row := HBoxContainer.new()
+	page.add_child(row)
+	var label := Label.new()
+	label.text = title
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var picker := OptionButton.new()
+	for item in labels: picker.add_item(item)
+	picker.select(maxi(0,values.find(int(prefs.get_value("game",key,initial)))))
+	row.add_child(picker)
+	picker.item_selected.connect(func(index): save_value(key,values[index]))
+
+func apply_profile(preset: String):
+	var keys := ["shadows","distance","msaa"]
+	for i in keys.size(): prefs.set_value("game",keys[i],PROFILES[preset][i])
+	commit_preferences()
+	settings()
+
+func commit_preferences():
+	if prefs.save(PATH) != OK: push_warning("Nie udało się zapisać ustawień.")
+	preferences_changed.emit()
 
 func save_value(key: String, value: Variant):
-	prefs.set_value("game", key, value)
-	prefs.save(PATH)
-	preferences_changed.emit()
+	prefs.set_value("game",key,value)
+	commit_preferences()
 
 func slider(caption: String, key: String, low: int, high: int, initial: int, unit := "%") -> HSlider:
 	var label := Label.new()
@@ -953,7 +1036,11 @@ func slider(caption: String, key: String, low: int, high: int, initial: int, uni
 	page.add_child(bar)
 	bar.value_changed.connect(func(value):
 		label.text = "%s   %d%s" % [caption, value, unit]
-		save_value(key, value))
+		prefs.set_value("game",key,value)
+		if not bar.is_dragging(): commit_preferences()
+		else: preferences_changed.emit())
+	bar.drag_ended.connect(func(changed):
+		if changed: commit_preferences())
 	return bar
 
 func toggle(caption: String, key: String, initial: bool):
