@@ -103,6 +103,12 @@ var bell_audio: AudioStreamPlayer3D
 var bell_site: Vector2
 var hearth_site: Vector2
 var show_ranges := true
+var show_crosshair := true
+var show_numbers := true
+var camera_shake := true
+var window_width := -1
+var muted_in_background := false
+var master_volume := 1.0
 var alive := false
 var personal_token := ""
 var server_only := false
@@ -209,6 +215,7 @@ func _ready():
 	multiplayer.server_disconnected.connect(func(): reset_menu("Serwer rozłączony."))
 
 func update_world_overlays():
+	get_viewport().disable_3d = not panel.in_session
 	var playing := panel.in_session and not panel.visible
 	hud.visible = playing
 	camera.set_cull_mask_value(TOWN_LABEL_LAYER,playing)
@@ -217,14 +224,49 @@ func apply_settings():
 	var prefs := panel.prefs
 	camera.fov = prefs.get_value("game","fov",75)
 	sensitivity = 0.003 * float(prefs.get_value("game","sensitivity",100)) / 100.0
-	var volume := float(prefs.get_value("game","volume",100)) / 100.0
-	AudioServer.set_bus_mute(0, volume <= 0.0)
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume,0.0001)))
+	master_volume = float(prefs.get_value("game","volume",100)) / 100.0
+	muted_in_background = prefs.get_value("game","mute_background",false)
+	update_mute(get_window().has_focus())
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(master_volume,0.0001)))
+	battle_audio.set_gain(float(prefs.get_value("game","effects",100)) / 100.0)
+	get_window().content_scale_factor = clampf(float(prefs.get_value("game","ui_scale",100))/100.0,0.8,1.2)
 	fps.visible = prefs.get_value("game","fps",true)
 	show_ranges = prefs.get_value("game","ranges",true)
-	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if prefs.get_value("game","fullscreen",false) else DisplayServer.WINDOW_MODE_WINDOWED
-	if DisplayServer.window_get_mode() != mode:
-		DisplayServer.window_set_mode(mode)
+	show_crosshair = prefs.get_value("game","crosshair",true)
+	show_numbers = prefs.get_value("game","numbers",true)
+	camera_shake = prefs.get_value("game","shake",true)
+	aim.visible = alive and not in_refuge and show_crosshair
+	Engine.max_fps = maxi(0,int(prefs.get_value("game","limit",165)))
+	camera.far = clampf(prefs.get_value("game","distance",180),45,180)
+	var sun: DirectionalLight3D = get_node("PopielnyTrakt/Slonce")
+	var shadows := int(prefs.get_value("game","shadows",100))
+	sun.shadow_enabled = shadows > 0
+	sun.directional_shadow_max_distance = minf(maxi(shadows,1),camera.far)
+	get_viewport().msaa_3d = clampi(prefs.get_value("game","msaa",0),0,2)
+	if DisplayServer.get_name() == "headless": return
+	var sync := DisplayServer.VSYNC_ENABLED if prefs.get_value("game","vsync",false) else DisplayServer.VSYNC_DISABLED
+	if DisplayServer.window_get_vsync_mode() != sync:
+		DisplayServer.window_set_vsync_mode(sync)
+	var fullscreen := bool(prefs.get_value("game","fullscreen",false))
+	var was_fullscreen := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	if fullscreen != was_fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	var width := int(prefs.get_value("game","resolution",0))
+	if not fullscreen and (window_width != width or was_fullscreen):
+		if width > 0 or window_width > 0:
+			var area := DisplayServer.screen_get_usable_rect(get_window().current_screen)
+			var actual := mini(width if width > 0 else 960,mini(area.size.x,int((area.size.y-50)*16.0/9.0)))
+			get_window().size = Vector2i(actual,roundi(actual*9.0/16.0))
+			get_window().position = area.get_center()-get_window().size/2
+		window_width = width
+
+func update_mute(focused: bool):
+	AudioServer.set_bus_mute(0,master_volume <= 0 or (muted_in_background and not focused))
+
+func _notification(what: int):
+	if server_only or not is_instance_valid(panel): return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: update_mute(false)
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN: update_mute(true)
 
 func resume_game():
 	panel.waypoint_source = ""
@@ -269,6 +311,7 @@ func clear_world_view():
 	entering_character = ""
 	hud.hide()
 	panel.in_session = false
+	update_world_overlays()
 	alive = false
 	equip(Weapon.SWORD)
 	sword.hide()
@@ -1009,6 +1052,7 @@ func ring_chapel_bell(id: int):
 
 @rpc("authority","reliable")
 func show_damage(point: Vector3, amount: int):
+	if not show_numbers: return
 	var number := Label3D.new()
 	number.text = str(amount)
 	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1462,7 +1506,9 @@ func public_players() -> Dictionary:
 
 func send_view(id: int, public: Dictionary, encounters: Array):
 	var view := public.duplicate()
-	view[id] = players[id]
+	var actor: Dictionary = players[id]
+	view[id] = actor.duplicate()
+	view[id].recovery_ticks = maxi(0,maxi(actor.next,actor.cast)-tick)
 	if id == 1: draw_state(view,encounters,shots,drops)
 	elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
 		draw_state.rpc_id(id,view,encounters,shots,drops)
@@ -1626,6 +1672,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		impact_pause = 0
 		strike_pending = false
 	panel.update_inventory(p)
+	hud.set_recovery(p.get("recovery_ticks",0),STEP)
 	equip(equipped)
 	var local_shots := {}
 	for key in projectiles:
@@ -1643,7 +1690,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			destinations.erase(shot_nodes[key])
 			shot_nodes[key].queue_free()
 			shot_nodes.erase(key)
-	aim.visible = alive and not in_refuge
+	aim.visible = alive and not in_refuge and show_crosshair
 	for id in figures.keys():
 		# A peer may re-enter with a different appearance between snapshots.
 		if not state.has(id) or Cave.inside(state[id].p) != below or figures[id].get_meta("model") != state[id].model:
@@ -1772,6 +1819,7 @@ func _process(dt):
 	if not notice.text.is_empty() and Time.get_ticks_msec() >= notice_until: notice.text = ""
 	if connect_deadline > 0 and Time.get_ticks_msec() >= connect_deadline:
 		reset_menu("Serwer %s nie odpowiedział na czas." % endpoint)
+	if not panel.in_session and enemy_nodes.is_empty() and figures.is_empty(): return
 	var follow := 1.0-exp(-25.0*dt)
 	for body: Node3D in figures.values():
 		var heading: float = body.get_meta("facing")
@@ -1808,8 +1856,8 @@ func _process(dt):
 		strike_pending = false
 		if multiplayer.is_server(): attack(1,yaw,pitch)
 		else: strike.rpc_id(1,yaw,pitch)
-	sword.pose(phase)
-	camera.rotation.z = 0.012 * sin(PI*flash/0.23)
+	if sword.visible: sword.pose(phase)
+	camera.rotation.z = 0.012 * sin(PI*flash/0.23) if camera_shake else 0.0
 
 
 func box(size:Vector3,pos:Vector3,color:Color,parent: Node3D = self) -> MeshInstance3D:
@@ -1955,14 +2003,16 @@ func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
 func sync_enemies(encounters: Array):
 	for i in range(encounters.size(),encounter_slots): remove_enemy_node(i)
 	encounter_slots = encounters.size()
-	var underground := Cave.inside(Vector2(camera.position.x,camera.position.z))
+	var viewer := Vector2(camera.position.x,camera.position.z)
+	var underground := Cave.inside(viewer)
 	for i in encounters.size():
 		var entry: Dictionary = encounters[i]
 		var foe: Node3D = enemy_nodes.get(i)
 		if foe and foe.get_meta("species") != entry.kind:
 			remove_enemy_node(i)
 			foe = null
-		if Cave.inside(entry.p) != underground:
+		var cutoff := camera.far + (8.0 if foe and foe.visible else 4.0)
+		if Cave.inside(entry.p) != underground or viewer.distance_squared_to(entry.p) > cutoff * cutoff:
 			if foe and foe.visible: suspend_enemy(foe)
 			continue
 		if entry.hp <= 0:

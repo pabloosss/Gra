@@ -134,7 +134,14 @@ W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik
 | I, C, M, J | Plecak, rozwój postaci, mapa, dziennik zadań |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |
 
-Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu. Ustawienia głośności, czułości myszy, pola widzenia, pełnego ekranu, licznika FPS i widoczności kręgów wykrycia zapisują się na urządzeniu.
+Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu.
+## Ustawienia
+
+W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się lokalnie. Przycisk **Domyślne** po potwierdzeniu resetuje trzy zakładki, zachowując adres serwera, ostatnią postać i śledzone zadania.
+
+- **Obraz** — profile grafiki zmieniają cienie, zasięg widzenia i wygładzanie krawędzi. Rozmiar okna działa w trybie okienkowym. Limit FPS i synchronizację pionową ustawiasz osobno.
+- **Dźwięk** — głośność główna, efekty walki i interakcji oraz wyciszenie po przełączeniu do innej aplikacji.
+- **Gra** — czułość myszy, pole widzenia, skala interfejsu, licznik FPS, celownik, liczby obrażeń, drgania kamery i kręgi wykrycia.
 
 ## Testy gry
 

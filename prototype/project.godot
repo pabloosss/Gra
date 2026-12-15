@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Popielny Trakt — Krypta"
-run/main_scene="res://crypt.tscn"
+run/main_scene="res://startup.tscn"
 config/features=PackedStringArray("4.7")
 run/max_fps=165
 

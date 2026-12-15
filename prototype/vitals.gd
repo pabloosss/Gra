@@ -10,8 +10,10 @@ var values: Array[int] = [-1, -1, -1]
 var limits: Array[int] = [1, 1, 20]
 var frame := CryptTheme.surface(Color("#17151af1"), Color("#766046"), 0)
 var rail := StyleBoxTexture.new()
+var health_trail := 0.0
 
 func _ready():
+	set_process(false)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	custom_minimum_size = Vector2(174, HEIGHT)
@@ -28,8 +30,21 @@ func refresh(p: Dictionary):
 
 func set_value(index: int, value: int, maximum: int):
 	if values[index] == value and limits[index] == maximum: return
+	if index == 0:
+		if value < values[0] and maximum == limits[0] and value > 0:
+			health_trail = maxf(health_trail, float(values[0]) / maxi(1,maximum))
+			set_process(true)
+		else:
+			health_trail = 0.0
+			set_process(false)
 	values[index] = value
 	limits[index] = maximum
+	queue_redraw()
+
+func _process(delta: float):
+	var current := float(values[0]) / maxi(1,limits[0])
+	health_trail = move_toward(health_trail,current,delta * 1.2)
+	if health_trail <= current: set_process(false)
 	queue_redraw()
 
 func _draw():
@@ -46,6 +61,8 @@ func _draw():
 		var track := Rect2(30, top+15, size.x-40, 8)
 		draw_style_box(rail,track)
 		var ratio := clampf(float(values[i])/maxi(1,limits[i]),0.0,1.0)
+		if i == 0 and health_trail > ratio:
+			draw_rect(Rect2(track.position+Vector2(2,2),Vector2((track.size.x-4)*health_trail,4)),CryptTheme.GOLD)
 		if ratio > 0.0:
 			var fill := Rect2(track.position+Vector2(2,2),Vector2(roundf((track.size.x-4)*ratio),4))
 			var sample := Rect2(FILL.position,Vector2(FILL.size.x*ratio,FILL.size.y))
