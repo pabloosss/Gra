@@ -17,6 +17,23 @@ func run():
 	root.add_child(menu)
 	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
 	menu.prefs.clear()
+	var desktop := Vector2i(2560,1400)
+	var laptop := Vector2i(1366,728)
+	if (menu.prefs.option("resolution") != 1920
+			or not menu.prefs.fullscreen_for(Vector2i(1920,1040))
+			or menu.prefs.fullscreen_for(desktop)
+			or menu.GameSettings.fitted_size(1920,desktop) != Vector2i(1920,1080)):
+		printerr("Nieprawidłowy domyślny tryb Full HD.")
+		quit(1)
+		return
+	menu.prefs.set_value("game","resolution",1280)
+	var fitted := menu.GameSettings.fitted_size(1280,laptop)
+	if (menu.prefs.fullscreen_for(laptop) or fitted.x > laptop.x or fitted.y > laptop.y
+			or absf(float(fitted.x) / fitted.y - 16.0 / 9.0) > 0.01):
+		printerr("Zapisane ustawienia okna powinny mieścić się na małym ekranie.")
+		quit(1)
+		return
+	menu.prefs.reset_options()
 	menu.preferences_changed.connect(func(): updates += 1)
 	var keys := ["distance","volume","effects","sensitivity","fov"]
 	var index := 0

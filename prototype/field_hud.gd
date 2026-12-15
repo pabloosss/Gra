@@ -248,6 +248,7 @@ func align_prompt():
 
 func refresh(p: Dictionary, region: String, zone: String, title: String, task: String, peers: int, safe: bool):
 	vitals.refresh(p)
+	quest_card.visible = not title.is_empty()
 	if area.text != region: area.text = region
 	if region_status.text != zone: region_status.text = zone
 	var player_count := ("Azyl   ·   " if safe else "") + "Online %d" % peers

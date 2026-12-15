@@ -128,25 +128,35 @@ static func item_tip(item: String) -> String:
 	var lines := PackedStringArray([Gear.title(item),Gear.TIERS[Gear.tier(item)]])
 	if Gear.slot(item) == "offhand":
 		lines.append("Lewa ręka · Obrona +%d. Zmniejsza obrażenia ciosów, do minimum 1. Pasuje do broni jednoręcznej." % WeaponData.stats(kind).defense)
-	elif Gear.slot(item) == "melee_weapon":
+	elif item.is_empty() or Gear.slot(item) == "melee_weapon":
 		var weapon := WeaponData.stats(kind)
 		var grip := "oburącz" if weapon.two_handed else "jedna ręka"
 		lines.append("%s · %s · +%d do obrażeń" % [CATEGORIES[weapon.kind],grip,weapon.damage])
-		lines.append("Zasięg %.1f m · Odstęp %.2f s" % [weapon.reach,weapon.ticks*0.05])
+		lines.append("Zasięg %.2f m · Odstęp %.2f s" % [weapon.reach,weapon.ticks*0.05])
 		if weapon.stamina > 0: lines.append("Atak zużywa %d kondycji." % weapon.stamina)
 		if weapon.mana > 0: lines.append("Atak zużywa %d many." % weapon.mana)
 		if weapon.kind == "bow": lines.append("Strzały są niewyczerpane.")
 	else:
-		lines.append(DETAILS[kind])
+		lines.append(DETAILS.get(kind,"Przedmiot ze starszego zapisu."))
 	if Gear.MASTERWORKS.has(item):
 		lines.append("Zamówienie u Dobromira po rozliczeniu głębi %d." % Gear.MASTERWORKS[item].depth)
-	for mark in item.split("~").slice(1): lines.append(Gear.MARKS[mark][1])
+	for mark in item.split("~").slice(1):
+		if Gear.MARKS.has(mark): lines.append(Gear.MARKS[mark][1])
+	if item.is_empty(): lines.append("Broń startowa · dostępna po zdjęciu innej broni.")
+	elif item == "bellheart": lines.append("Relikwia osobista · nie można sprzedać.")
+	elif kind != "iron_sample" and PRICES.has(kind):
+		lines.append("Sprzedaż · %d szt. złota" % sell_price(item))
 	return "\n".join(lines)
 
 static func compare_tip(p: Dictionary, item: String) -> String:
 	var tooltip := item_tip(item)
 	var target := Gear.slot(item)
-	if target.is_empty() or p.is_empty(): return tooltip
+	if not p.has_all(["strength","spell_power","oath","charm","head","ring"]): return tooltip
+	if item == "potion": return tooltip + "\n\nLeczenie tej postaci · +%d HP" % potion_heal(p)
+	if item.is_empty() or (not target.is_empty() and p.get(target,"") == item):
+		return "%s\n\nNa postaci · %s\nObrażenia %d · Obrona %d\nKula ognia %d · Mikstura +%d HP" % [
+			tooltip,WeaponData.stats(p.get("melee_weapon","")).name,main_damage(p),defense(p),spell_damage(p),potion_heal(p)]
+	if target.is_empty(): return tooltip
 	var after := p.duplicate()
 	after[target] = item
 	var equipped: String = p.get(target,"")
@@ -159,8 +169,9 @@ static func compare_tip(p: Dictionary, item: String) -> String:
 	if target == "melee_weapon":
 		var current_weapon := WeaponData.stats(p.get("melee_weapon",""))
 		var next_weapon := WeaponData.stats(Gear.base(item))
-		return "%s\n\nZałożona broń: %s\nObrażenia %d → %d · Obrona %d → %d\nOdstęp między atakami %.2f → %.2f s%s" % [
+		return "%s\n\nZałożona broń: %s\nObrażenia %d → %d · Obrona %d → %d\nKula ognia %d → %d · Mikstura %d → %d\nOdstęp między atakami %.2f → %.2f s%s" % [
 			tooltip,current_weapon.name,main_damage(p),main_damage(after),defense(p),defense(after),
+			spell_damage(p),spell_damage(after),potion_heal(p),potion_heal(after),
 			current_weapon.ticks*0.05,next_weapon.ticks*0.05,stowed]
 	return "%s\n\nNa postaci: %s\n%s %d → %d · Obrona %d → %d\nKula ognia %d → %d · Mikstura %d → %d%s" % [
 		tooltip,current,WeaponData.stats(p.get("melee_weapon","")).name,main_damage(p),main_damage(after),defense(p),defense(after),

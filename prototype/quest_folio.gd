@@ -105,11 +105,31 @@ func sheet_title(data: Dictionary, subtitle: String):
 func reward(data: Dictionary):
 	divider(contents)
 	var wording := "Odebrano" if data.status == "done" else "Zapłata"
-	label(contents,"%s   ·   %s" % [wording,data.reward],14,INK)
+	var item: String = data.get("reward_item","")
+	var row := preload("res://item_inspector.gd").Product.new(item)
+	contents.add_child(row)
+	if not item.is_empty():
+		var icon := TextureRect.new()
+		icon.texture = preload("res://gear.gd").texture(item)
+		icon.custom_minimum_size = Vector2(32,32)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon)
+		row.tooltip_text = preload("res://economy.gd").item_tip(item)
+	var text := label(row,"%s   ·   %s" % [wording,data.reward],14,INK)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func journal(data: Dictionary, initial_id: String, tracked: String):
 	entries = data
 	tracked_id = tracked
+	if entries.is_empty():
+		sheet()
+		sheet_title({"title":"Brak przyjętych zadań"},"Osada pod Dzwonnicą")
+		label(contents,"Poszukaj złotego wykrzyknika nad mieszkańcem osady. Podejdź do niego i naciśnij E, żeby porozmawiać.",16,INK,true)
+		label(contents,"Na planie osady znajdziesz też miejsca odbioru nagród oznaczone znakiem zapytania.",14,FADED)
+		fit()
+		return
 	sidebar = VBoxContainer.new()
 	sidebar.custom_minimum_size.x = 207
 	sidebar.add_theme_constant_override("separation",4)
@@ -119,8 +139,7 @@ func journal(data: Dictionary, initial_id: String, tracked: String):
 	add_child(compact_list)
 	move_child(compact_list,0)
 	var order := entries.keys()
-	var status_order := ["ready","active","offered","locked","done"]
-	order.sort_custom(func(a,b): return status_order.find(entries[a].status) < status_order.find(entries[b].status))
+	order.sort_custom(func(a,b): return entries[a].status == "ready" and entries[b].status != "ready")
 	var group := ButtonGroup.new()
 	for id: String in order:
 		var data_row: Dictionary = entries[id]
@@ -140,7 +159,7 @@ func journal(data: Dictionary, initial_id: String, tracked: String):
 			tile.border_width_left = 3 if chosen else 1
 			item.add_theme_stylebox_override(state,tile)
 		var status := Label.new()
-		status.text = STATUS[data_row.status] + ("   ·   śledzone" if id == tracked and data_row.status != "done" else "")
+		status.text = STATUS[data_row.status] + ("   ·   śledzone" if id == tracked else "")
 		status.add_theme_font_size_override("font_size",12)
 		status.add_theme_color_override("font_color",CryptStyle.GOLD if data_row.status == "ready" else Color("#bfb3a1"))
 		status.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -156,7 +175,8 @@ func journal(data: Dictionary, initial_id: String, tracked: String):
 		compact_list.set_item_metadata(compact_list.item_count-1,id)
 	compact_list.item_selected.connect(func(index): choose(compact_list.get_item_metadata(index)))
 	sheet()
-	choose(initial_id if entries.has(initial_id) else tracked)
+	var fallback: String = tracked if entries.has(tracked) else order.front()
+	choose(initial_id if entries.has(initial_id) else fallback)
 	fit()
 	focus_selection.call_deferred()
 
@@ -191,12 +211,11 @@ func choose(id: String):
 	if not str(data.hint).is_empty():
 		label(contents,data.hint,14,SEAL if data.status != "done" else FADED)
 	reward(data)
-	if data.status in ["active","ready","offered"]:
+	if data.status in ["active","ready"]:
 		var track := Button.new()
-		track.text = "Śledzone na mapie" if id == tracked_id else "Śledź na mapie"
-		track.disabled = id == tracked_id
+		track.text = "Przestań śledzić" if id == tracked_id else "Śledź na mapie"
 		track.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		track.pressed.connect(func(): track_requested.emit(id))
+		track.pressed.connect(func(): track_requested.emit("" if id == tracked_id else id))
 		contents.add_child(track)
 
 func dialogue(npc: String, data: Dictionary, words: String):

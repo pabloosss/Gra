@@ -46,7 +46,7 @@ static func title(item: String) -> String:
 	var parts := item.split("~")
 	var result: String = WeaponData.stats(parts[0]).name if WeaponData.STATS.has(parts[0]) else BASE_NAMES.get(parts[0],parts[0])
 	for mark in parts.slice(1):
-		result += " · " + MARKS[mark][0]
+		if MARKS.has(mark): result += " · " + MARKS[mark][0]
 	return result
 
 static func texture(item: String) -> Texture2D:

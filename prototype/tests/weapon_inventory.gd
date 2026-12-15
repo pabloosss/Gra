@@ -81,6 +81,12 @@ func check_catalog():
 func check_shop_filters(panel, p: Dictionary):
 	panel.inventory(true)
 	panel.update_inventory(p)
+	var bow: Button = panel.offers.hunting_bow
+	var description := bow.get_tooltip()
+	check("Zasięg 18.00 m" in description and "Obrażenia" in description
+		and bow.get_meta("price_label").get_tooltip() == description
+		and bow.get_meta("offer_row").get_tooltip() == description,
+		"Ikona, cena i przycisk sklepu pokazują to samo porównanie.")
 	var picker: OptionButton = panel.page.find_children("*","OptionButton",true,false).front()
 	for i in picker.item_count:
 		if picker.get_item_text(i) != "Łuki": continue
@@ -89,6 +95,41 @@ func check_shop_filters(panel, p: Dictionary):
 		break
 	check(panel.offers.hunting_bow.visible and panel.offers.war_bow.visible and not panel.offers.greatsword.visible,"Filtr pokazuje wyłącznie odpowiedni rodzaj uzbrojenia.")
 	check(not panel.offers.buckler.get_meta("price_label").visible and panel.offers.hunting_bow.get_meta("offer_row").visible,"Cena, ikona i przycisk pozostają w jednym wierszu po filtrowaniu.")
+
+func check_inspection(game, p: Dictionary):
+	var panel = game.panel
+	panel.inventory()
+	panel.update_inventory(p)
+	check("Odstęp 0.45 s" in panel.cells.melee_weapon.get_tooltip()
+		and "Obrona 1" in panel.cells.head.get_tooltip(),"Miecz początkowy i założony hełm pokazują statystyki.")
+	var camera: Camera3D = game.camera
+	camera.position = Vector3(0,20,0)
+	var inspector = game.loot_inspector
+	inspector.wearer = p
+	var loot := Sprite3D.new()
+	loot.texture = Gear.texture("helm")
+	loot.set_meta("loot_item","helm~edge")
+	loot.position = Vector3(0,20,-4)
+	game.add_child(loot)
+	var drops := {1:loot}
+	await physics_frame
+	inspector.inspect_world(camera,drops)
+	await process_frame
+	await process_frame
+	check(inspector.visible and inspector.size.y < root.get_visible_rect().size.y,
+		"Podpowiedź wskazanego łupu mieści się na ekranie.")
+	var wall := StaticBody3D.new()
+	var collider := CollisionShape3D.new()
+	collider.shape = BoxShape3D.new()
+	wall.add_child(collider)
+	wall.position = Vector3(0,20,-2)
+	game.add_child(wall)
+	await physics_frame
+	inspector.inspect_world(camera,drops)
+	check(not inspector.visible,"Nie można oglądać łupu przez ściany.")
+	wall.queue_free()
+	loot.queue_free()
+	panel.home()
 
 func check_weapon_colors(hand):
 	for id: String in WeaponData.STATS:
@@ -120,6 +161,7 @@ func run():
 	game.add_player(1,hero)
 	var p: Dictionary = game.players[1]
 	check_shop_filters(game.panel,p)
+	await check_inspection(game,p)
 	var damage := Economy.sword_damage(p)
 	check(p.melee_weapon == "" and p.head == "helm","Starszy zapis ma miecz podstawowy i dotychczasową zbroję.")
 	game.apply_item(1,"buy/guard_sword")

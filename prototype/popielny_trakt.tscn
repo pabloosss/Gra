@@ -740,7 +740,7 @@ light_energy = 0.62
 shadow_enabled = true
 
 [node name="Wedrowiec" type="CharacterBody3D" parent="."]
-position = Vector3(0,1,20)
+position = Vector3(0,1,23.5)
 script = ExtResource("walk")
 
 [node name="Collider" type="CollisionShape3D" parent="Wedrowiec"]
@@ -752,7 +752,7 @@ position = Vector3(0,0.73,0)
 [node name="PunktyStartowe" type="Node3D" parent="."]
 
 [node name="Gracz" type="Marker3D" parent="PunktyStartowe"]
-position = Vector3(0,0.04,20)
+position = Vector3(0,0.04,23.5)
 
 [node name="WejscieNaPolane" type="Marker3D" parent="PunktyStartowe"]
 position = Vector3(-19,0.04,16)

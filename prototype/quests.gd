@@ -1,6 +1,24 @@
 extends RefCounted
 
 const Journey := preload("res://journey.gd")
+const STORY := "Dzwonnica"
+const STORY_TITLE := "Milczący dzwon"
+
+# Warta offers several quests. A reward always takes priority over a new offer.
+static func marker(npc: String, states: Dictionary, contract: Dictionary, chapel: int, story_accepted: bool) -> String:
+	if not JOBS.has(npc): return ""
+	var stage := progress(states,npc)
+	if stage == goal(npc): return "?"
+	var available := stage < 0
+	var active := stage >= 0 and stage < goal(npc)
+	if npc == "Strazniczka":
+		var mine: String = contract.get("state","idle")
+		if mine == "ready" or (story_accepted and chapel == 2): return "?"
+		if not story_accepted and chapel == 0: available = true
+		if mine == "idle" and (contract.get("clears",0) == 0 or chapel == 2): available = true
+		active = active or story_accepted or mine == "active"
+	if available: return "!"
+	return "active" if active else ""
 
 # Missing key = offered. Each finished objective advances one step.
 # The step after the last objective records a paid reward.

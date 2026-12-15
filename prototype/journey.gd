@@ -12,7 +12,7 @@ const REWARD_TEXT := "15 złota · amulet Głos Popiołu (+2 do obrażeń fizycz
 const QUEST := [
 	"Kaplica Popiołu · pokonaj Dzwonnika na podejściu do kaplicy.",
 	"Kaplica Popiołu · pociągnij za linę przed kaplicą [E].",
-	"Dzwon znów rozbrzmiewa nad Traktem."
+	"Wróć do Warty przy bramie osady po amulet i zapłatę."
 ]
 
 static func level(xp: int) -> int:

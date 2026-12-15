@@ -3,6 +3,7 @@ extends Button
 const Gear := preload("res://gear.gd")
 const Bag := preload("res://backpack.gd")
 const Economy := preload("res://economy.gd")
+const Inspector := preload("res://item_inspector.gd")
 signal moved(source: String, target: String, item: String, displaced: String)
 signal consumed
 signal bag_full
@@ -40,16 +41,22 @@ func show_item(value: String, quantity: int):
 	if tier > 0:
 		text = ["","Ⅰ","Ⅱ","✦","◆"][tier]
 	tooltip_text = Bag.NAMES.get(key,"Wolne pole") if item.is_empty() else Economy.item_tip(item)
-	if key == "melee_weapon" and item.is_empty(): tooltip_text = "Miecz traktu · używany po zdjęciu noszonej broni."
+	if key == "melee_weapon" and item.is_empty(): tooltip_text = Economy.item_tip("")
 	if occupied_by_weapon: tooltip_text = "Obie ręce zajmuje broń. Założenie tarczy przeniesie ją do plecaka."
 
 func _get_tooltip(_position: Vector2) -> String:
-	if item.is_empty() or wearer.is_empty() or not Bag.is_bag(key): return tooltip_text
+	if item.is_empty() and key != "melee_weapon": return tooltip_text
+	if wearer.is_empty(): return tooltip_text
 	var tip := Economy.compare_tip(wearer,item)
+	if not Bag.is_bag(key): return tip
 	var target := Gear.slot(item)
 	if not target.is_empty() and not Bag.transfer(wearer,key,target,item,Bag.item_at(wearer,target),true):
 		tip += "\nZwolnij pole w plecaku na zdejmowany przedmiot."
 	return tip
+
+func _make_custom_tooltip(description: String) -> Object:
+	if item.is_empty() and key != "melee_weapon": return null
+	return Inspector.Details.new(item,description)
 
 func _gui_input(event):
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.double_click or not event.pressed: return

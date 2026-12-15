@@ -19,6 +19,7 @@ var quest_sites: QuestSites
 const Journey := preload("res://journey.gd")
 const Bag := preload("res://backpack.gd")
 const FieldHUD := preload("res://field_hud.gd")
+const ItemInspector := preload("res://item_inspector.gd")
 const Menu := preload("res://crypt_menu.gd")
 const PORT := 9080
 const TRAINING_PORT := 9081
@@ -97,6 +98,7 @@ var account: LineEdit
 var status: Label
 const TOWN_LABEL_LAYER := 20
 var hud: FieldHUD
+var loot_inspector: ItemInspector
 var notice: Label
 var notice_until := 0
 var bell_audio: AudioStreamPlayer3D
@@ -106,7 +108,6 @@ var show_ranges := true
 var show_crosshair := true
 var show_numbers := true
 var camera_shake := true
-var window_width := -1
 var muted_in_background := false
 var master_volume := 1.0
 var alive := false
@@ -168,6 +169,8 @@ func _ready():
 	add_child(bell_audio)
 	hud = FieldHUD.new()
 	add_child(hud)
+	loot_inspector = ItemInspector.new()
+	hud.add_child(loot_inspector)
 	enemy_view = EnemyView.new(destinations, hud.make_plate)
 	add_child(enemy_view)
 	fps = hud.fps
@@ -220,6 +223,7 @@ func update_world_overlays():
 	get_viewport().disable_3d = not panel.in_session
 	var playing := panel.in_session and not panel.visible
 	hud.visible = playing
+	if not playing: loot_inspector.hide()
 	camera.set_cull_mask_value(TOWN_LABEL_LAYER,playing)
 
 func apply_settings():
@@ -249,18 +253,7 @@ func apply_settings():
 	var sync := DisplayServer.VSYNC_ENABLED if prefs.option("vsync") else DisplayServer.VSYNC_DISABLED
 	if DisplayServer.window_get_vsync_mode() != sync:
 		DisplayServer.window_set_vsync_mode(sync)
-	var fullscreen := bool(prefs.option("fullscreen"))
-	var was_fullscreen := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
-	if fullscreen != was_fullscreen:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
-	var width := int(prefs.option("resolution"))
-	if not fullscreen and (window_width != width or was_fullscreen):
-		if width > 0 or window_width > 0:
-			var area := DisplayServer.screen_get_usable_rect(get_window().current_screen)
-			var actual := mini(width if width > 0 else 960,mini(area.size.x,int((area.size.y-50)*16.0/9.0)))
-			get_window().size = Vector2i(actual,roundi(actual*9.0/16.0))
-			get_window().position = area.get_center()-get_window().size/2
-		window_width = width
+	prefs.apply_window(get_window())
 
 func update_mute(focused: bool):
 	AudioServer.set_bus_mute(0,master_volume <= 0 or (muted_in_background and not focused))
@@ -447,6 +440,7 @@ func send_roster(id:int, preferred := "", deleted_id := ""):
 		entry.max_hp = lives.get_value(entry.id,"max_hp",5)
 		entry.xp = lives.get_value(entry.id,"xp",0)
 		entry.chapel = lives.get_value(entry.id,"chapel",0)
+		entry.story_accepted = lives.get_value(entry.id,"story_accepted",entry.chapel == 1)
 	receive_roster.rpc_id(id,list,preferred,training_server,deleted_id)
 
 @rpc("authority","reliable")
@@ -649,6 +643,8 @@ func add_player(id:int,entry:Dictionary):
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
 	p.chapel = lives.get_value(entry.id,"chapel",0)
+	# Old saves at stage 1 own the bell heart. Stage 2 already received the reward.
+	p.story_accepted = lives.get_value(entry.id,"story_accepted",p.chapel == 1)
 	p.expedition = Expedition.restore(lives.get_value(entry.id,"expedition",{}))
 	p.cave_size = cave.get_node("Potwory").get_child_count()
 	p.cave_remaining = p.cave_size
@@ -697,13 +693,16 @@ func apply_item(id: int, item: String):
 		var request := item.split("/")
 		if request.size() != 3 or town.nearby(p.p) != request[2]: return
 		var previous := p.duplicate(true)
-		if Quests.speak(p,request[2],request[1]):
+		var story := request[2] == "Strazniczka" and request[1] in ["accept_bell","claim_bell"]
+		var changed := bell_task(id,request[1]) if story else Quests.speak(p,request[2],request[1])
+		if changed:
 			if save_gear(id) != OK:
 				players[id] = previous
 				save_gear(id)
 				tell_player(id,"Serwer nie zapisał zadania. Spróbuj ponownie.")
 				return
 			var update := "Przyjęto zadanie · " + str(Quests.JOBS[request[2]].title)
+			if story: update = "Przyjęto zadanie · " + Quests.STORY_TITLE if p.story_accepted else "Odebrano nagrodę · " + Journey.REWARD_TEXT
 			if request[1] == "claim": update = "Odebrano nagrodę · " + Quests.reward_text(request[2])
 			tell_player(id,update)
 		return
@@ -852,7 +851,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
-	for key in ["training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
+	for key in ["training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
 func save_gear(id: int) -> Error:
@@ -998,7 +997,7 @@ func reward_encounter(enemy: Enemy, killer: int):
 		if id == killer: p.kills += 1
 		var message := ""
 		if before < Journey.level(p.xp): message = "Nowy poziom %d    ·    +1 życia i many" % Journey.level(p.xp)
-		if enemy.cave_id.is_empty() and enemy.kind == "warden" and p.chapel == 0:
+		if enemy.cave_id.is_empty() and enemy.kind == "warden" and p.story_accepted and p.chapel == 0:
 			p.chapel = 1
 			message = "Zdobywasz serce dzwonu. Zanieś je pod dzwonnicę."
 		if enemy.cave_id.is_empty(): save_gear(id)
@@ -1012,6 +1011,10 @@ func tell_player(id: int, message: String):
 
 @rpc("authority","reliable")
 func receive_notice(message: String):
+	# Dialogue covers the HUD, including any error when claiming a reward.
+	if not panel.dialog_npc.is_empty():
+		panel.feedback.text = message
+		panel.feedback.show()
 	# A loot pickup can arrive in the same frame as a level-up.
 	if Time.get_ticks_msec() >= notice_until: notice.text = message
 	else: notice.text = notice.text.get_slice("\n",notice.text.get_slice_count("\n")-1) + "\n" + message
@@ -1033,20 +1036,33 @@ func play_battle_sound(cue: String, where: Vector2):
 func sound_bell():
 	if not bell_audio.playing: bell_audio.play()
 
-func ring_chapel_bell(id: int):
+func bell_task(id: int, action: String) -> bool:
 	var p: Dictionary = players[id]
-	if p.chapel != 1 or p.hp <= 0 or bell_site.distance_to(p.p) > Journey.BELL_REACH: return
+	if action == "accept_bell" and p.chapel == 0 and not p.story_accepted:
+		p.story_accepted = true
+		return true
+	if action != "claim_bell" or p.chapel != 2 or not p.story_accepted: return false
 	if "bellheart" not in p.owned:
 		var space := Bag.first_free(p.bag)
 		if space.is_empty():
 			tell_player(id,"Zwolnij jedno miejsce w plecaku na relikwię.")
-			return
+			return false
 		p.bag[space] = "bellheart"
 		p.owned.append("bellheart")
-	p.chapel = 2
+	p.story_accepted = false
 	p.gold += 15
-	save_gear(id)
-	tell_player(id,"Dzwon znów bije. Głos Popiołu trafia do plecaka.   +15 złota")
+	return true
+
+func ring_chapel_bell(id: int):
+	var p: Dictionary = players[id]
+	if not p.story_accepted or p.chapel != 1 or p.hp <= 0 or bell_site.distance_to(p.p) > Journey.BELL_REACH: return
+	p.chapel = 2
+	if save_gear(id) != OK:
+		p.chapel = 1
+		cache_gear(id)
+		tell_player(id,"Nie udało się zapisać zadania. Spróbuj ponownie.")
+		return
+	tell_player(id,"Dzwon znów bije. Wróć do Warty po nagrodę.")
 	for viewer in players:
 		if viewer == 1: sound_bell()
 		else: sound_bell.rpc_id(viewer)
@@ -1118,6 +1134,7 @@ func sync_drops(visible_drops: Dictionary, underground: bool):
 				5: sprite.texture = preload("res://art/arena/silver.png")
 		else:
 			sprite.texture = Gear.texture(item)
+			sprite.set_meta("loot_item",item)
 			sprite.pixel_size = 0.016
 			var label := Label3D.new()
 			label.text = Gear.title(item)
@@ -1444,6 +1461,9 @@ func _input(event):
 
 func _physics_process(dt):
 	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED: return
+	if not server_only and hud.visible:
+		if alive and not drop_nodes.is_empty(): loot_inspector.inspect_world(camera,drop_nodes)
+		elif loot_inspector.visible: loot_inspector.hide()
 	elapsed+=dt
 	if elapsed<STEP: return
 	elapsed-=STEP
@@ -1627,10 +1647,11 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and not p.has_all(["chapel","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier"]):
+	if entering and not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier"]):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
+	loot_inspector.wearer = p
 	var below := Cave.inside(p.p)
 	var leaving_mine := Cave.inside(Vector2(camera.position.x,camera.position.z)) and not below and cave.point("Wejscie").distance_to(p.p) < 5
 	cave.present(camera,below)
@@ -1739,18 +1760,21 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not panel.waypoint_source.is_empty() and (nearby_site != panel.waypoint_source or not alive): resume_game()
 	town.greet_players(state)
 	if not panel.dialog_npc.is_empty() and (nearby_site != panel.dialog_npc or not alive): resume_game()
-	if entering or panel.quest_states != p.quests or panel.expedition != p.expedition or panel.story_stage != p.chapel:
-		town.show_jobs(p.quests,p.expedition,p.chapel)
+	if entering or panel.quest_states != p.quests or panel.expedition != p.expedition or panel.story_stage != p.chapel or panel.story_accepted != p.story_accepted:
+		town.show_jobs(p.quests,p.expedition,p.chapel,p.story_accepted)
 		quest_sites.display(p.quests)
-	panel.sync_quests(p.quests,p.chapel,p.character_id,p.expedition,p.cave_size)
+	panel.sync_quests(p.quests,p.chapel,p.character_id,p.expedition,p.cave_size,p.story_accepted)
 	panel.update_map(p,yaw)
 	if below and panel.map_open: panel.chart.mark_cave_enemies(encounters)
 	if panel.vault_open:
 		if nearby_site == "Schowek" and alive: panel.refresh_vault(p)
 		else: resume_game()
-	var title := "Milczący dzwon"
-	var objective: String = Journey.QUEST[p.chapel]
-	if panel.tracked_npc == Expedition.TRACK:
+	var title := ""
+	var objective := ""
+	if panel.tracked_npc == Quests.STORY:
+		title = Quests.STORY_TITLE
+		objective = Journey.QUEST[p.chapel]
+	elif panel.tracked_npc == Expedition.TRACK:
 		title = Expedition.TITLE
 		if Expedition.depth(p.expedition) > 0: title = "Próba głębi %d" % Expedition.depth(p.expedition)
 		objective = Expedition.objective(p.expedition,p.cave_size,p.chapel)
@@ -1817,7 +1841,9 @@ func _process(dt):
 			idle_time = idle_time + dt if multiplayer.get_peers().is_empty() else 0.0
 			if idle_time > 20.0: get_tree().quit()
 		return
-	if not notice.text.is_empty() and Time.get_ticks_msec() >= notice_until: notice.text = ""
+	if not notice.text.is_empty() and Time.get_ticks_msec() >= notice_until:
+		notice.text = ""
+		if not panel.dialog_npc.is_empty(): panel.feedback.hide()
 	if connect_deadline > 0 and Time.get_ticks_msec() >= connect_deadline:
 		reset_menu("Serwer %s nie odpowiedział na czas." % endpoint)
 	if not panel.in_session and enemy_nodes.is_empty() and figures.is_empty(): return

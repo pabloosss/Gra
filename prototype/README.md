@@ -32,7 +32,7 @@ Aby zwolnić miejsce na koncie, zaznacz bohatera na liście i wybierz **Usuń po
 
 ## Pierwsza wyprawa
 
-Zaczynasz w osadzie z jedną miksturą. Przy palenisku naciśnij **E**, żeby odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Za młynem możesz pójść przez cmentarz lub wypaloną wieś. Obie drogi prowadzą do Kaplicy Popiołu. **M** otwiera mapę z kierunkiem patrzenia, a **J** dziennik zadania *Milczący dzwon* i zleceń mieszkańców.
+Zaczynasz na rynku z jedną miksturą i pustym dziennikiem **J**. Złoty **!** nad mieszkańcem oznacza dostępne zadanie. Podejdź do niego i naciśnij **E**. Warta przy bramie zleca między innymi *Milczący dzwon*. Przy palenisku możesz odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Dalej droga przez cmentarz i droga przez wypaloną wieś prowadzą do Kaplicy Popiołu.
 
 | Przeciwnik | Życie | PD | Jak walczy |
 | --- | ---: | ---: | --- |
@@ -49,7 +49,9 @@ Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę
 
 ![Kościany wartownik i zamach widziane przez gracza](../reference/screenshots/kosciany-wartownik.webp)
 
-Na powierzchni szczur odradza się po 24 sekundach, szkielet po 32, zombie po 40, a Dzwonnik po 90. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD. Po pokonaniu Dzwonnika podejdź pod dzwon przy kaplicy i naciśnij **E**. Nagrodę za zadanie, amulet **Głos Popiołu** i 15 złota, każda postać może odebrać raz. Zostaw na niego miejsce w plecaku.
+Na powierzchni szczur odradza się po 24 sekundach, szkielet po 32, zombie po 40, a Dzwonnik po 90. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD.
+
+Aby zdobyć serce dzwonu, najpierw przyjmij *Milczący dzwon* u Warty. Pokonaj Dzwonnika, podejdź pod dzwon przy kaplicy i naciśnij **E**. Wróć do Warty po amulet **Głos Popiołu** i 15 złota. Zostaw wolne miejsce w plecaku. Każda postać może odebrać tę nagrodę raz.
 
 ### Rynek i powrót z wyprawy
 
@@ -62,7 +64,9 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 
 ### Zlecenia mieszkańców
 
-Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. Na karcie obok portretu zobaczysz słowa mieszkańca, wskazówkę i zapłatę. **J** otwiera dziennik. Możesz przejrzeć również nieprzyjęte zlecenia. Wybierz wpis i **Śledź na mapie**, aby złoty romb zaprowadził cię do zleceniodawcy. Po przyjęciu zadania znacznik wskazuje kolejny cel, a po jego wykonaniu miejsce odbioru zapłaty. Bieżące polecenie widzisz też w rogu ekranu podczas gry. Możesz prowadzić wszystkie trzy zlecenia jednocześnie, niezależnie od wyprawy do dzwonnicy.
+Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. U Warty najpierw wybierz temat rozmowy. Mieszkańcy z nowym zadaniem (**!**) lub nagrodą do odbioru (złoty **?**) lekko się mienią. Szary **?** oznacza zadanie w toku. Te same znaki zobaczysz pod **M → Plan osady**. Gdy u jednej osoby czeka kilka spraw, pierwszeństwo ma nagroda.
+
+Pod **J** znajdziesz przyjęte zadania, kolejne cele i zapłatę. Ostatnie przyjęte zadanie jest automatycznie śledzone. Wybierz wpis i **Śledź na mapie** lub **Przestań śledzić**. Złoty romb na mapie wskazuje cel, a po jego wykonaniu miejsce odbioru nagrody. Bieżące polecenie widzisz też w rogu ekranu. Po odebraniu zapłaty wpis znika.
 
 ![Rozmowa z Dobromirem i dziennik po pokonaniu pierwszego szczura](../reference/screenshots/dziennik-i-rozmowa.webp)
 
@@ -76,9 +80,9 @@ Srebrnik i księgę zbierasz klawiszem **E**. Trafiają do dziennika danej posta
 
 ### Wyrobisko Głuchych Żył
 
-Przy bramie porozmawiaj z Wartą. Wybierz **Jaskinia pod Traktem → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
+Przy bramie porozmawiaj z Wartą. Wybierz **Wyrobisko Głuchych Żył → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
 
-W komorach jest łącznie siedmiu przeciwników. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Jaskinia pod Traktem → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
+W komorach jest łącznie siedmiu przeciwników. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Wyrobisko Głuchych Żył → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
 
 Po oczyszczeniu wyrobiska możesz zabrać **Rudę z wyrobiska**. Podejdź do żyły żelaza w ostatniej komorze (oznaczenie **Żyła** na mapie) i naciśnij **E**. Próbka zajmuje jedno miejsce w plecaku. Dobromir odkupi ją za **4 złota**. Każdy uczestnik z ukończonym zleceniem może zabrać własną próbkę, raz na wyprawę, przed rozliczeniem u Warty.
 
@@ -86,7 +90,9 @@ Po odebraniu pierwszej zapłaty i uruchomieniu dzwonu Warta otwiera kolejno **g�
 
 ### Łup i zakupy
 
-Monety i sprzęt leżą na ziemi do podniesienia. Podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
+Skieruj celownik na ikonę lub nazwę sprzętu leżącego na ziemi, aby zobaczyć jego parametry i porównanie z założonym wyposażeniem. W plecaku, schowku, sklepie, skrzyni i przy nagrodach za zadania wystarczy najechać kursorem na przedmiot.
+
+Żeby podnieść łup, podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
 
 W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety. W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
 
@@ -136,6 +142,8 @@ W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik
 
 Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu.
 ## Ustawienia
+
+Domyślnie gra otwiera okno Full HD (1920 × 1080). Jeśli okno z ramką nie mieści się na pulpicie, gra włącza pełny ekran w rozdzielczości monitora. Wcześniej zapisane ustawienia obrazu pozostają w mocy.
 
 W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się lokalnie. Przycisk **Domyślne** po potwierdzeniu resetuje trzy zakładki, zachowując adres serwera, ostatnią postać i śledzone zadania.
 

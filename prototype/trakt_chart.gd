@@ -22,6 +22,7 @@ var training_ground := false
 var cave: Cave
 var cave_foes := PackedVector2Array()
 var services := {}
+var market: Town
 var town_plan := false:
 	set(value):
 		if town_plan != value:
@@ -59,8 +60,10 @@ func setup(world: Node3D, training := false):
 		var a: Vector3 = child.to_global(-half)
 		var b: Vector3 = child.to_global(half)
 		roads.append(PackedVector2Array([Vector2(a.x,a.z),Vector2(b.x,b.z)]))
-	for id in SERVICES: services[id] = world.get_node("Rynek").point(id)
-	for id in Town.WAYSTONES: waystones[id] = world.get_node("Rynek").point(id)
+	market = world.get_node("Rynek")
+	market.jobs_changed.connect(queue_redraw)
+	for id in SERVICES: services[id] = market.point(id)
+	for id in Town.WAYSTONES: waystones[id] = market.point(id)
 	for id in PLACES:
 		var point: Vector3 = world.get_node(NodePath(id)).global_position
 		places[id] = Vector2(point.x,point.z)
@@ -77,7 +80,7 @@ func to_page(point: Vector2) -> Vector2:
 	return Vector2(size.x*0.49 + point.x*(size.x/195.0),24 + (point.y+110.0)*(size.y-46.0)/138.0)
 
 func town_page(point: Vector2) -> Vector2:
-	return Vector2(size.x*0.5 + point.x*(size.x/50.0),14 + point.y*(size.y-36)/27.0)
+	return Vector2(size.x*0.5 + point.x*(size.x/50.0),12 + point.y*(size.y-44)/30.0)
 
 func cave_scale() -> float:
 	return minf((size.y-59)/50.0,(size.x-88)/48.0)
@@ -97,11 +100,12 @@ func _draw():
 	elif below: draw_cave(font)
 	else: draw_route(font)
 	draw_compass(PAPER if below else INK)
-	var key := Vector2(size.x-106,size.y-13)
+	var key := Vector2(size.x-(106 if is_instance_valid(target) else 38),size.y-13)
 	var key_color := PAPER if below else INK
 	draw_circle(key,5,Color("#193c3b"))
 	draw_colored_polygon(PackedVector2Array([key+Vector2(0,-4),key+Vector2(3,3),key+Vector2(-3,3)]),Color("#a8e8d1"))
 	draw_string(font,key+Vector2(9,4),"Ty",HORIZONTAL_ALIGNMENT_LEFT,-1,12,key_color)
+	if not is_instance_valid(target): return
 	var seal := key+Vector2(40,0)
 	var diamond := PackedVector2Array([seal+Vector2(0,-5),seal+Vector2(5,0),seal+Vector2(0,5),seal+Vector2(-5,0),seal+Vector2(0,-5)])
 	draw_polyline(diamond,INK,3,true)
@@ -182,12 +186,28 @@ func draw_town(font: Font):
 	var walls := Rect2(nw,se-nw)
 	draw_rect(walls,Color("#ac9875"))
 	draw_rect(walls,FADED,false,2)
-	draw_line(town_page(Vector2(0,2)),town_page(Vector2(0,21)),Color("#d4bd94"),8,true)
+	draw_line(town_page(Vector2(0,2)),town_page(Vector2(0,24)),Color("#d4bd94"),8,true)
 	draw_line(town_page(Vector2(-8,19)),town_page(Vector2(9,15)),Color("#d4bd94"),5,true)
+	for house in [Vector2(-10,13),Vector2(10,10),Vector2(-7.3,27),Vector2(9.2,26.8)]:
+		mark_place(town_page(house),"Chata")
+	var well := town_page(Vector2(4.5,11))
+	draw_circle(well,4,INK)
+	draw_circle(well,2,Color("#6eafad"))
 	for id in services:
 		var at := town_page(services[id])
-		draw_circle(at,4.0,INK)
-		label_place(at,SERVICES[id],id in ["Schowek","Zielarka"],font)
+		var status: String = market.job_markers.get(id,"")
+		if status.is_empty(): draw_circle(at,4.0,INK)
+		else: draw_job(at,status,font)
+		var title: String = SERVICES[id]
+		if size.x < 480: title = title.get_slice(" ",0)
+		if id == "Schowek": at.y += 8
+		label_place(at,title,id in ["Schowek","Zielarka"],font)
+	if size.x >= 320:
+		var legend := Vector2(16,size.y-14)
+		draw_job(legend,"!",font)
+		draw_string(font,legend+Vector2(11,4),"Zadanie",HORIZONTAL_ALIGNMENT_LEFT,-1,12,INK)
+		draw_job(legend+Vector2(79,0),"?",font)
+		draw_string(font,legend+Vector2(90,4),"Odbiór",HORIZONTAL_ALIGNMENT_LEFT,-1,12,INK)
 	if training_ground:
 		for site in Training.STATIONS:
 			var stone := town_page(site.p)
@@ -196,6 +216,12 @@ func draw_town(font: Font):
 		label_place(town_page(Vector2(-23,2)),"Polana",false,font)
 	draw_target(true)
 	if Town.safe(pos) or (training_ground and Rect2(-25,0,50,27).has_point(pos)): draw_player(town_page(pos))
+
+func draw_job(at: Vector2, status: String, font: Font):
+	var tint := Town.IN_PROGRESS if status == "active" else GOLD
+	draw_circle(at,8,INK,true,-1,true)
+	draw_circle(at,7,tint,false,1,true)
+	draw_string(font,at+Vector2(-7,5),"!" if status == "!" else "?",HORIZONTAL_ALIGNMENT_CENTER,14,14,tint)
 
 func draw_target(local: bool):
 	if not is_instance_valid(target): return

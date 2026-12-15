@@ -126,8 +126,37 @@ height = 0.34
 radial_segments = 9
 rings = 1
 
+[sub_resource type="Shader" id="quest_rim"]
+code = "shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
+
+void fragment() {
+	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float light = 0.75 + 0.25 * sin(TIME * 2.4 + VERTEX.y * 3.0);
+	ALBEDO = vec3(1.0, 0.61, 0.16);
+	ALPHA = (0.055 + 0.32 * rim * rim) * light * (1.0 - smoothstep(20.0, 32.0, length(VERTEX)));
+}
+"
+
+[sub_resource type="ShaderMaterial" id="quest_light"]
+shader = SubResource("quest_rim")
+
+[sub_resource type="BoxMesh" id="signboard"]
+size = Vector3(1.98, 0.36, 0.09)
+material = SubResource("oak")
+
+[sub_resource type="BoxShape3D" id="signpost"]
+size = Vector3(0.18, 2.55, 0.18)
+
+[sub_resource type="StandardMaterial3D" id="warm_glass"]
+albedo_color = Color(1, 0.66, 0.22, 1)
+emission_enabled = true
+emission = Color(1, 0.50, 0.10, 1)
+emission_energy_multiplier = 1.8
+
 [node name="Rynek" type="Node3D"]
 script = ExtResource("town")
+quest_glow = SubResource("quest_light")
 
 [node name="Kupiec" type="Marker3D" parent="."]
 position = Vector3(9, 0, 15)
@@ -135,13 +164,23 @@ rotation = Vector3(0, 0, 0)
 
 [node name="Nazwa" type="Label3D" parent="Kupiec"]
 text = "Dobromir · kupiec"
-position = Vector3(0, 2.38, 0)
+position = Vector3(0, 1.91, 0)
 billboard = 1
 pixel_size = 0.0038
 font_size = 36
 outline_size = 8
 modulate = Color(0.9255, 0.8392, 0.6549, 1)
-visibility_range_end = 10.0
+visibility_range_end = 12.0
+
+[node name="Zadanie" type="Label3D" parent="Kupiec"]
+visible = false
+position = Vector3(0, 2.23, 0)
+billboard = 1
+pixel_size = 0.0056
+font_size = 100
+outline_size = 18
+outline_modulate = Color(0.14, 0.075, 0.032, 1)
+visibility_range_end = 32.0
 
 [node name="Zielarka" type="Marker3D" parent="."]
 position = Vector3(-4.4, 0, 17.4)
@@ -149,13 +188,23 @@ rotation = Vector3(0, 0.45, 0)
 
 [node name="Nazwa" type="Label3D" parent="Zielarka"]
 text = "Ruta · zielarka"
-position = Vector3(0, 2.38, 0)
+position = Vector3(0, 1.91, 0)
 billboard = 1
 pixel_size = 0.0038
 font_size = 36
 outline_size = 8
 modulate = Color(0.9255, 0.8392, 0.6549, 1)
-visibility_range_end = 10.0
+visibility_range_end = 12.0
+
+[node name="Zadanie" type="Label3D" parent="Zielarka"]
+visible = false
+position = Vector3(0, 2.34, 0)
+billboard = 1
+pixel_size = 0.0061
+font_size = 100
+outline_size = 18
+outline_modulate = Color(0.14, 0.075, 0.032, 1)
+visibility_range_end = 32.0
 
 [node name="Strazniczka" type="Marker3D" parent="."]
 position = Vector3(2.5, 0, 4.8)
@@ -163,13 +212,23 @@ rotation = Vector3(0, 0.05, 0)
 
 [node name="Nazwa" type="Label3D" parent="Strazniczka"]
 text = "Warta · straż bramy"
-position = Vector3(0, 2.38, 0)
+position = Vector3(0, 1.91, 0)
 billboard = 1
 pixel_size = 0.0038
 font_size = 36
 outline_size = 8
 modulate = Color(0.9255, 0.8392, 0.6549, 1)
-visibility_range_end = 10.0
+visibility_range_end = 12.0
+
+[node name="Zadanie" type="Label3D" parent="Strazniczka"]
+visible = false
+position = Vector3(0, 2.57, 0)
+billboard = 1
+pixel_size = 0.009
+font_size = 100
+outline_size = 18
+outline_modulate = Color(0.14, 0.075, 0.032, 1)
+visibility_range_end = 32.0
 
 [node name="Schowek" type="Marker3D" parent="."]
 position = Vector3(-8.1, 0, 19.5)
@@ -666,3 +725,75 @@ rotation = Vector3(0, 0, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="Beczka2/Obrys"]
 shape = SubResource("sbeczka")
+
+[node name="Drogowskaz" type="StaticBody3D" parent="."]
+position = Vector3(-2.2, 0, 15.4)
+rotation = Vector3(0, 0.22, 0)
+
+[node name="Slup" type="MeshInstance3D" parent="Drogowskaz"]
+mesh = SubResource("mpost")
+material_override = SubResource("oak")
+position = Vector3(0, 1.27, 0)
+scale = Vector3(0.8, 1.54, 0.8)
+
+[node name="Obrys" type="CollisionShape3D" parent="Drogowskaz"]
+position = Vector3(0, 1.275, 0)
+shape = SubResource("signpost")
+
+[node name="Kaganek" type="MeshInstance3D" parent="Drogowskaz"]
+mesh = SubResource("mwiadro")
+material_override = SubResource("warm_glass")
+position = Vector3(0, 2.56, 0)
+scale = Vector3(0.75, 0.9, 0.75)
+
+[node name="Kaptur" type="MeshInstance3D" parent="Drogowskaz"]
+mesh = SubResource("mwiadro")
+material_override = SubResource("iron")
+position = Vector3(0, 2.76, 0)
+scale = Vector3(0.97, 0.31, 0.97)
+rotation = Vector3(3.14159, 0, 0)
+
+[node name="Brama" type="MeshInstance3D" parent="Drogowskaz"]
+mesh = SubResource("signboard")
+position = Vector3(0, 2.2, 0.13)
+rotation = Vector3(0, 0, 0)
+
+[node name="Napis" type="Label3D" parent="Drogowskaz/Brama"]
+text = "↑   Warta i trakt"
+position = Vector3(0, 0, 0.052)
+font_size = 42
+pixel_size = 0.0052
+outline_size = 4
+double_sided = false
+modulate = Color(1, 0.85, 0.55, 1)
+visibility_range_end = 16.0
+
+[node name="Ziola" type="MeshInstance3D" parent="Drogowskaz"]
+mesh = SubResource("signboard")
+position = Vector3(-0.23, 1.8, 0.13)
+rotation = Vector3(0, 0, 0.035)
+
+[node name="Napis" type="Label3D" parent="Drogowskaz/Ziola"]
+text = "←   Ruta"
+position = Vector3(0, 0, 0.052)
+font_size = 42
+pixel_size = 0.0052
+outline_size = 4
+double_sided = false
+modulate = Color(1, 0.85, 0.55, 1)
+visibility_range_end = 16.0
+
+[node name="Handel" type="MeshInstance3D" parent="Drogowskaz"]
+mesh = SubResource("signboard")
+position = Vector3(0.23, 1.4, 0.13)
+rotation = Vector3(0, 0, -0.032)
+
+[node name="Napis" type="Label3D" parent="Drogowskaz/Handel"]
+text = "Dobromir   →"
+position = Vector3(0, 0, 0.052)
+font_size = 42
+pixel_size = 0.0052
+outline_size = 4
+double_sided = false
+modulate = Color(1, 0.85, 0.55, 1)
+visibility_range_end = 16.0

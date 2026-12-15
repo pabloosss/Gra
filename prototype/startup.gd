@@ -1,6 +1,7 @@
 extends Control
 
 const GAME := "res://crypt.tscn"
+const GameSettings := preload("res://game_settings.gd")
 const FOES := [
 	"res://art/enemies/kaykit_skeleton/warrior.glb",
 	"res://art/enemies/kaykit_skeleton/motion.res",
@@ -17,6 +18,9 @@ func _ready():
 	if "--server" in OS.get_cmdline_user_args():
 		get_tree().change_scene_to_file.call_deferred(GAME)
 		return
+	var prefs := GameSettings.new()
+	prefs.load(GameSettings.PATH)
+	prefs.apply_window(get_window())
 	stage = Label.new()
 	progress = ProgressBar.new()
 	var background := preload("res://login_backdrop.gd").new()

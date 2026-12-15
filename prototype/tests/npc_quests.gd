@@ -11,6 +11,17 @@ func check(ok: bool, message: String):
 func _initialize(): call_deferred("run")
 
 func check_guide(world: Node3D):
+	var market = world.get_node("Rynek")
+	market.show_jobs({})
+	for npc in Quests.JOBS:
+		var icon: Label3D = market.get_node(npc + "/Zadanie")
+		check(icon.visible and icon.text == "!","Nowa postać widzi ofertę nad głową NPC " + npc)
+	market.show_jobs({"Zielarka":0,"Strazniczka":0},{"state":"active"},0,true)
+	check(market.job_markers.Zielarka == "active" and market.job_markers.Strazniczka == "active","Bez kolejnej oferty pozostaje szary pytajnik.")
+	market.show_jobs({"Zielarka":1,"Strazniczka":0})
+	check(market.job_markers.Zielarka == "?" and market.job_markers.Strazniczka == "!","Warta ma jeszcze ofertę, a Ruta czeka z nagrodą.")
+	market.show_jobs({"Zielarka":2})
+	check(not market.get_node("Zielarka/Zadanie").visible,"Po rozliczeniu bez kolejnego zadania znak znika.")
 	for npc in Quests.JOBS:
 		var goal := Quests.goal(npc)
 		for stage in range(-1,goal+2):
@@ -106,7 +117,62 @@ func run():
 	g.leave_world(1)
 	g.add_player(1,{"id":"second","name":"Tomir","model":1})
 	check(g.players[1].quests.is_empty(),"Druga postać ma własny dziennik.")
+	p = g.players[1]
+	check(not p.story_accepted and Guide.journal(p.quests,0,p.expedition,7,false).is_empty(),"Brak automatycznej fabuły.")
+	check(Guide.target_path("",{},0,p.expedition).is_empty(),"Pusty dziennik nie wskazuje bossa.")
+	g.apply_item(1,"quest/accept_bell/Strazniczka")
+	check(not p.story_accepted,"Zadanie dzwonu wymaga obecności przy Warcie.")
+	var boss := Enemy.new("warden",Vector2(0,-95))
+	g.deal_damage(1,boss,boss.hp)
+	check(p.chapel == 0,"Zabicie Dzwonnika przed rozmową nie zalicza celu.")
+	p.p = g.town.point("Strazniczka")
+	g.apply_item(1,"quest/accept_bell/Strazniczka")
+	check(p.story_accepted,"Zlecenie dzwonu dostępne przy bramie.")
+	boss = Enemy.new("warden",Vector2(0,-95))
+	g.deal_damage(1,boss,boss.hp)
+	check(p.chapel == 1,"Dopiero zlecony Dzwonnik daje serce.")
+	p.p = g.bell_site
+	g.ring_chapel_bell(1)
+	g.bell_audio.stop()
+	check(p.chapel == 2 and p.gold == 0 and not "bellheart" in p.owned,"Dzwon odsyła do zleceniodawcy.")
+	g.apply_item(1,"quest/claim_bell/Strazniczka")
+	check(p.gold == 0,"Zdalny odbiór jest odrzucony.")
+	g.leave_world(1)
+	g.lives.clear()
+	g.lives.load(g.save_path)
+	g.add_player(1,{"id":"second","name":"Tomir","model":1})
+	p = g.players[1]
+	check(Quests.marker("Strazniczka",p.quests,p.expedition,p.chapel,p.story_accepted) == "?","Nagroda ma pierwszeństwo nad ofertami po ponownym logowaniu.")
+	p.p = g.town.point("Strazniczka")
+	var saved_bag: Dictionary = p.bag.duplicate()
+	for i in g.Bag.SIZE: p.bag[g.Bag.bag_key(i)] = "helm"
+	g.panel.in_session = true
+	g.panel.dialog_npc = "Strazniczka"
+	g.apply_item(1,"quest/claim_bell/Strazniczka")
+	check(p.gold == 0 and p.story_accepted and "bellheart" not in p.owned,"Pełny plecak nie powoduje utraty zapłaty.")
+	check(g.panel.feedback.visible and "Zwolnij" in g.panel.feedback.text,"W rozmowie widać komunikat o braku miejsca.")
+	g.panel.dialog_npc = ""
+	g.panel.in_session = false
+	p.bag = saved_bag
+	g.apply_item(1,"quest/claim_bell/Strazniczka")
+	g.apply_item(1,"quest/claim_bell/Strazniczka")
+	check(p.gold == 15 and p.owned.count("bellheart") == 1 and not p.story_accepted,"Nagroda Warty jest jednorazowa.")
+	g.leave_world(1)
+	g.lives.set_value("heart","chapel",1)
+	g.add_player(1,{"id":"heart","name":"Starsza","model":1})
+	check(g.players[1].story_accepted and g.players[1].chapel == 1,"Stara postać z sercem dzwonu kontynuuje zadanie.")
+	g.leave_world(1)
+	g.lives.set_value("legacy","chapel",2)
+	g.add_player(1,{"id":"legacy","name":"Dawny","model":1})
+	p = g.players[1]
+	p.p = g.town.point("Strazniczka")
+	g.apply_item(1,"quest/claim_bell/Strazniczka")
+	check(p.gold == 0 and not p.story_accepted,"Stara postać z ukończonym dzwonem nie pobiera ponownej nagrody.")
+	g.leave_world(1)
 	DirAccess.remove_absolute(g.save_path)
+	g.queue_free()
+	# Let the audio mixer release the bell stream before shutting down the test.
+	await create_timer(0.15).timeout
 	for message in failures: printerr(message)
-	if failures.is_empty(): print("OK · Trzy zlecenia, warunki rozmowy, zapis postępu i jednorazowe nagrody")
+	if failures.is_empty(): print("OK · Znaczniki, trzy zlecenia, dzwonnica, starsze zapisy i jednorazowe nagrody")
 	quit(0 if failures.is_empty() else 1)

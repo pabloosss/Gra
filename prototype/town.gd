@@ -1,7 +1,12 @@
 extends Node3D
 
+signal jobs_changed
+
 const Quests := preload("res://quests.gd")
 const People := preload("res://people.gd")
+const OFFER := Color("#ffd15c")
+const REWARD := Color("#ffe28b")
+const IN_PROGRESS := Color("#b7b2aa")
 const REACH := 2.1
 const GREETING_DISTANCE := 2.8
 const WAYSTONES := {
@@ -23,16 +28,16 @@ const PROMPTS := {
 }
 const BRIEFING := [
 	"Szczury ciągną do młyna. Na rozstajach wybierz cmentarz albo wypaloną wieś. Obie drogi prowadzą do Dzwonnika.",
-	"Masz serce dzwonu. Lina wisi przed kaplicą. Zostaw w plecaku miejsce na amulet.",
+	"Masz serce dzwonu. Pociągnij za linę przy kaplicy i wróć do mnie po nagrodę.",
 	"Słyszysz? Od kaplicy aż po bramę. Pierwsza warta od dawna, podczas której słychać nasz dzwon."
 ]
+@export var quest_glow: ShaderMaterial
 var waiting := FOLK.keys()
-var titles := {}
+var job_markers := {}
 var inhabitants := {}
 
 func _ready():
 	for stone in WAYSTONES: get_node(NodePath(stone + "/Nazwa")).text = PROMPTS[stone].trim_prefix("[E] ")
-	for npc in FOLK: titles[npc] = get_node(NodePath(npc + "/Nazwa")).text
 	set_process(DisplayServer.get_name() != "headless" and "--server" not in OS.get_cmdline_user_args())
 
 func _process(_delta):
@@ -42,6 +47,7 @@ func _process(_delta):
 			if key == "Kupiec": actor.position.z = -0.75
 			get_node(NodePath(key)).add_child(actor)
 			inhabitants[key] = actor
+			highlight(key)
 			if key == "Strazniczka": People.animate(actor,&"watch")
 			waiting.erase(key)
 	if waiting.is_empty(): set_process(false)
@@ -79,19 +85,24 @@ func nearby(pos: Vector2) -> String:
 static func safe(pos: Vector2) -> bool:
 	return absf(pos.x) <= 14.0 and pos.y >= 2.0 and pos.y <= 31.0
 
-func show_jobs(states: Dictionary, contract := {}, chapel := 0):
+func highlight(npc: String):
+	if not inhabitants.has(npc): return
+	var available: bool = job_markers.get(npc,"") in ["!","?"]
+	for mesh: MeshInstance3D in inhabitants[npc].find_children("*","MeshInstance3D",true,false):
+		mesh.material_overlay = quest_glow if available else null
+
+func show_jobs(states: Dictionary, contract := {}, chapel := 0, story_accepted := false):
+	var changed := false
 	for npc in Quests.JOBS:
+		var status := Quests.marker(npc,states,contract,chapel,story_accepted)
+		if job_markers.get(npc) == status: continue
+		job_markers[npc] = status
+		changed = true
 		var label: Label3D = get_node(NodePath(npc + "/Nazwa"))
-		var stage := Quests.progress(states,npc)
-		label.text = titles[npc]
-		label.modulate = Color("#ecd6a7")
-		if npc == "Strazniczka" and contract.get("state","") == "ready":
-			label.text += "  ·  Zapłata za wyrobisko"
-			label.modulate = Color("#9fe1ba")
-		elif npc == "Strazniczka" and contract.get("state","") == "idle" and (contract.clears == 0 or chapel == 2) and stage != Quests.goal(npc):
-			label.text += "  ·  Zlecenie w wyrobisku"
-		elif stage < 0:
-			label.text += "  ·  Nowe zadanie"
-		elif stage == Quests.goal(npc):
-			label.text += "  ·  Odbierz nagrodę"
-			label.modulate = Color("#9fe1ba")
+		var icon: Label3D = get_node(NodePath(npc + "/Zadanie"))
+		icon.layers = label.layers
+		icon.visible = not status.is_empty()
+		icon.text = "?" if status == "active" else status
+		icon.modulate = IN_PROGRESS if status == "active" else REWARD if status == "?" else OFFER
+		highlight(npc)
+	if changed: jobs_changed.emit()
