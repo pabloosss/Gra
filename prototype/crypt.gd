@@ -1506,7 +1506,9 @@ func public_players() -> Dictionary:
 
 func send_view(id: int, public: Dictionary, encounters: Array):
 	var view := public.duplicate()
-	view[id] = players[id]
+	var actor: Dictionary = players[id]
+	view[id] = actor.duplicate()
+	view[id].recovery_ticks = maxi(0,maxi(actor.next,actor.cast)-tick)
 	if id == 1: draw_state(view,encounters,shots,drops)
 	elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
 		draw_state.rpc_id(id,view,encounters,shots,drops)
@@ -1670,6 +1672,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		impact_pause = 0
 		strike_pending = false
 	panel.update_inventory(p)
+	hud.set_recovery(p.get("recovery_ticks",0),STEP)
 	equip(equipped)
 	var local_shots := {}
 	for key in projectiles:

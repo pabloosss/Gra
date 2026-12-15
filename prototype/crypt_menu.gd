@@ -66,6 +66,9 @@ var session_actions: GridContainer
 var sign_in := VBoxContainer.new()
 var connection := VBoxContainer.new()
 var entry_button: Button
+var server_caption := Label.new()
+var bag_capacity: Label
+var equipment_summary: Label
 var server_field: LineEdit
 var key_reveal := CheckButton.new()
 var loading := ProgressBar.new()
@@ -111,11 +114,17 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	var chapter := Label.new()
 	chapter.text = "Milczący dzwon"
 	chapter.add_theme_font_override("font",CryptTheme.heading_font())
-	chapter.add_theme_font_size_override("font_size",24)
+	chapter.add_theme_font_size_override("font_size",21)
+	chapter.modulate = CryptTheme.GOLD
 	sign_in.add_child(chapter)
 	caption(sign_in,"Za młynem milczy dzwonnica.\nObie drogi z osady prowadzą do kaplicy.")
+	server_caption.modulate = CryptTheme.MUTED
+	server_caption.add_theme_font_size_override("font_size",13)
+	server_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sign_in.add_child(server_caption)
 	entry_button = action(sign_in,"Zaloguj się","play",join)
 	CryptTheme.primary(entry_button)
+	entry_button.custom_minimum_size.y = 48
 	arena_button(sign_in)
 	action(sign_in,"Serwer i klucz konta","settings",show_connection)
 	lobby.add_child(connection)
@@ -126,6 +135,8 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	address.placeholder_text = "Adres wspólnego serwera"
 	caption(connection,"Klucz konta")
 	connection.add_child(account)
+	address.text_submitted.connect(func(_value): join.call())
+	account.text_submitted.connect(func(_value): join.call())
 	account.secret = true
 	account.max_length = 48
 	account.placeholder_text = "Klucz konta"
@@ -159,7 +170,7 @@ func fit_front():
 		frame.add_theme_constant_override(side,8)
 	if is_instance_valid(session_actions): session_actions.columns = 1 if size.x < 480 else 2
 	if is_instance_valid(equipment_columns):
-		equipment_columns.columns = 1 if size.x < 395 else 2 if narrow else 3
+		equipment_columns.columns = 1 if size.x < 510 else 2 if size.x < 735 else 3
 		equipment_columns.custom_minimum_size.x = 0 if narrow else minf(640,size.x - 100)
 	if is_instance_valid(front_columns):
 		front_columns.vertical = narrow
@@ -294,6 +305,9 @@ func home():
 	if in_session or not signed_in:
 		for button in footer.get_children(): button.flat = true
 	if not signed_in and not in_session:
+		var host := server_field.text.strip_edges().get_slice("://",1).get_slice("/",0).get_slice("?",0)
+		host = host.get_slice("@",host.get_slice_count("@")-1)
+		server_caption.text = "Świat lokalny" if host in ["localhost:9080","127.0.0.1:9080"] else "Serwer  ·  " + host
 		focus_when_shown.call_deferred(entry_button)
 
 func character_selection():
@@ -321,7 +335,13 @@ func character_selection():
 	var identity := Label.new()
 	identity.modulate = CryptTheme.MUTED
 	detail.add_child(identity)
-	var portrait := preview(detail,244,165)
+	identity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var portrait := preview(detail,244,155)
+	var oath_effect := Label.new()
+	oath_effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	oath_effect.modulate = CryptTheme.GOLD
+	oath_effect.add_theme_font_size_override("font_size",13)
+	detail.add_child(oath_effect)
 	var rank := Label.new()
 	rank.modulate = CryptTheme.GOLD
 	detail.add_child(rank)
@@ -344,7 +364,9 @@ func character_selection():
 	var chosen: Button
 	for entry in roster:
 		var button := Button.new()
-		button.text = "%s\nPoziom %d" % [entry.name,Journey.level(entry.get("xp",0))]
+		button.text = "%s\nPoz. %d  ·  %s" % [entry.name,Journey.level(entry.get("xp",0)),People.caption(People.index(entry))]
+		button.tooltip_text = button.text
+		button.custom_minimum_size.y = 48
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.clip_text = true
 		button.toggle_mode = true
@@ -358,6 +380,7 @@ func character_selection():
 			var xp := int(entry.get("xp",0))
 			var level := Journey.level(xp)
 			identity.text = "%s  ·  Przysięga: %s" % [People.caption(People.index(entry)),Journey.OATHS[oath][0]]
+			oath_effect.text = Journey.OATHS[oath][1]
 			rank.text = Journey.progress(xp)
 			experience.min_value = Journey.THRESHOLDS[level - 1]
 			experience.max_value = Journey.THRESHOLDS[level] if level < Journey.THRESHOLDS.size() else experience.min_value + 1
@@ -726,7 +749,11 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 			var value := Label.new()
 			table.add_child(value)
 			stat_values[key] = value
-			caption(table,Economy.DETAILS[key])
+			var description := Label.new()
+			description.text = Economy.DETAILS[key]
+			description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			description.custom_minimum_size.x = clampf(size.x - 450,195,350)
+			table.add_child(description)
 			if key == "stamina": caption(table,"—")
 			else: add_offer(key,table)
 		action(page, "Wróć do gry", "back", func(): resume_requested.emit())
@@ -736,28 +763,52 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 	equipment_columns.add_theme_constant_override("v_separation",8)
 	page.add_child(equipment_columns)
 	fit_front()
-	var portrait := VBoxContainer.new()
-	equipment_columns.add_child(portrait)
-	caption(portrait,"Postać")
+	var portrait := equipment_panel("Postać")
 	preview_model = preview(portrait,135)
 	var portrait_area: Control = portrait.get_child(-1)
 	portrait_area.set_drag_forwarding(Callable(),portrait_accepts,portrait_drop)
-	var gear := VBoxContainer.new()
-	equipment_columns.add_child(gear)
-	caption(gear,"Założone")
+	equipment_summary = Label.new()
+	equipment_summary.modulate = CryptTheme.MUTED
+	portrait.add_child(equipment_summary)
+	var gear := equipment_panel("Założone")
+	var worn := GridContainer.new()
+	worn.columns = 3
+	worn.add_theme_constant_override("h_separation",6)
+	worn.add_theme_constant_override("v_separation",10)
+	gear.add_child(worn)
 	for key in Bag.NAMES:
-		var row := HBoxContainer.new()
-		gear.add_child(row)
-		add_cell(row,key)
-		caption(row,Bag.NAMES[key])
-	var storage := VBoxContainer.new()
-	equipment_columns.add_child(storage)
-	caption(storage,"Plecak")
+		var slot := VBoxContainer.new()
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		worn.add_child(slot)
+		add_cell(slot,key)
+		var title := Label.new()
+		title.text = Bag.NAMES[key]
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_font_size_override("font_size",12)
+		title.modulate = CryptTheme.MUTED
+		slot.add_child(title)
+	var storage := equipment_panel("Plecak")
+	bag_capacity = storage.get_child(0)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	storage.add_child(grid)
 	for i in Bag.SIZE: add_cell(grid,Bag.bag_key(i))
 	action(page, "Wróć do gry", "back", func(): resume_requested.emit())
+
+func equipment_panel(title: String) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel",CryptTheme.surface(CryptTheme.INK,CryptTheme.BORDER,9))
+	equipment_columns.add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	var label := Label.new()
+	label.text = title
+	label.modulate = CryptTheme.GOLD
+	label.add_theme_font_override("font",CryptTheme.heading_font())
+	column.add_child(label)
+	column.add_child(HSeparator.new())
+	return column
 
 func portrait_accepts(_position: Vector2, data: Variant) -> bool:
 	if not data is Dictionary: return false
@@ -812,8 +863,10 @@ func update_inventory(p: Dictionary):
 			stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]
 		inventory_text.text = "Przysięga: %s   ·   %s: %d   ·   Obrona %d\nKula ognia %d   ·   Mikstura +%d HP" % [Journey.OATHS[p.oath][0],Gear.WeaponData.stats(p.get("melee_weapon","")).name,Economy.main_damage(p),Economy.defense(p),Economy.spell_damage(p),Economy.potion_heal(p)]
 		return
-	inventory_text.text = "Przeciągnij przedmiot lub kliknij dwukrotnie, by go założyć, zdjąć albo wypić miksturę."
+	inventory_text.text = "Przeciągnij przedmiot lub kliknij go dwa razy, aby go użyć."
 	if Time.get_ticks_msec() < bag_hint_until: inventory_text.text = "Zwolnij pole w plecaku na zdejmowany przedmiot."
+	bag_capacity.text = "Plecak   %d / %d" % [p.bag.size(),Bag.SIZE]
+	equipment_summary.text = "Broń   %d\nKula ognia   %d\nObrona   %d" % [Economy.main_damage(p),Economy.spell_damage(p),Economy.defense(p)]
 	var held: String = p.get("melee_weapon","")
 	var shield: String = p.get("offhand","")
 	if last_model != p.model or last_weapon != held or last_offhand != shield:

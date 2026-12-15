@@ -31,6 +31,8 @@ var vitals := Vitals.new()
 var belt := VBoxContainer.new()
 var belt_title := Label.new()
 var slots: Array[PanelContainer] = []
+var recovery_labels: Array[Label] = []
+var recovery_ticks := 0
 var quantity := Label.new()
 var supplies := Label.new()
 var chosen_weapon := -1
@@ -173,7 +175,7 @@ func build_belt():
 	for i in ITEMS.size():
 		var slot := PanelContainer.new()
 		slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		slot.custom_minimum_size = Vector2(44,40)
+		slot.custom_minimum_size = Vector2(50,46)
 		slot.add_theme_stylebox_override("panel",plain_frame)
 		slots.append(slot)
 		row.add_child(slot)
@@ -192,6 +194,16 @@ func build_belt():
 		shortcut.add_theme_constant_override("outline_size",3)
 		shortcut.text = ["1","2","Q"][i]
 		overlay.add_child(shortcut)
+		if i < 2:
+			var countdown := Label.new()
+			label(countdown,16,CryptTheme.PAPER)
+			countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			countdown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			countdown.add_theme_stylebox_override("normal",CryptTheme.surface(Color("#100e10ce"),Color.TRANSPARENT,0))
+			overlay.add_child(countdown)
+			countdown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			countdown.hide()
+			recovery_labels.append(countdown)
 		if i == 2:
 			label(quantity,11,CryptTheme.PAPER)
 			quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -204,6 +216,13 @@ func build_belt():
 	belt_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	belt_title.add_theme_constant_override("outline_size",4)
 	belt.add_child(belt_title)
+
+func set_recovery(ticks: int, step: float):
+	if ticks == recovery_ticks: return
+	recovery_ticks = ticks
+	for countdown in recovery_labels:
+		countdown.visible = ticks > 0
+		if ticks > 0: countdown.text = "%.1f" % (ceilf(ticks * (step * 10.0)) / 10.0)
 
 func place_panels():
 	var compact := size.x < 660
@@ -236,7 +255,9 @@ func refresh(p: Dictionary, region: String, zone: String, title: String, task: S
 	var resources := "%d złota" % p.gold
 	if supplies.text != resources: supplies.text = resources
 	var item_count := str(p.potions)
-	if quantity.text != item_count: quantity.text = item_count
+	if quantity.text != item_count:
+		quantity.text = item_count
+		slots[2].modulate = Color.WHITE if p.potions > 0 else MUTED.darkened(0.35)
 	if quest_title.text != title or objective.text != task:
 		quest_title.text = title
 		objective.text = task
