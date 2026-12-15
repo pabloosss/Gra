@@ -52,6 +52,11 @@ func run():
 	await process_frame
 	check(rat.visible and rat.is_playing() and rat_plate.is_processing(),"Powrót na powierzchnię powinien wznowić animację szczura.")
 	check(game.enemy_nodes.keys() == [0] and not is_instance_valid(plate),"Po zakończeniu starcia trzeba usunąć zbędny pasek.")
+	game.clear_world_view()
+	await process_frame
+	await process_frame
+	check(game.enemy_nodes.is_empty() and not is_instance_valid(rat) and not is_instance_valid(rat_plate),
+		"Po wyjściu ze świata model i pasek zdrowia powinny zniknąć.")
 	game.queue_free()
 	await process_frame
 	for message in failures: push_error(message)

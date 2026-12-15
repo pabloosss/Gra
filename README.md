@@ -13,3 +13,41 @@ Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osa
 | [assets/source](assets/source/) | Oryginały wykorzystanych i zapasowych paczek, z podziałem na kategorie. [Katalog materiałów](assets/source/README.md). |
 | [reference](reference/) | Zrzuty z gry i referencyjny Starter Kit FPS. |
 | [tools](tools/) | Skrypty do przygotowania zasobów. |
+
+## Jak rozwijać grę
+
+Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuje go graczowi. [`crypt.gd`](prototype/crypt.gd) uruchamia obie części, obsługuje komunikację sieciową i koordynuje przebieg gry. Przed dodaniem kolejnej funkcji sprawdź, który moduł odpowiada za daną zmianę.
+
+| Chcę zmienić… | Od czego zacząć | Test w [prototype/tests](prototype/tests/) |
+| --- | --- | --- |
+| Zdrowie, zasięg lub nagrodę za potwora | [trakt_enemy.gd](prototype/trakt_enemy.gd) zawiera statystyki i tworzy dane dla klienta w `snapshot()`. | `skeleton_encounter.gd` |
+| Widoczność, animację lub kręgi przeciwnika | [enemy_view.gd](prototype/enemy_view.gd) tworzy modele, aktualizuje ich wygląd i usuwa je po wyjściu ze świata. [field_hud.gd](prototype/field_hud.gd) dodaje paski zdrowia. | `enemy_presentation.gd` |
+| Domyślne ustawienia i profile grafiki | [game_settings.gd](prototype/game_settings.gd) przechowuje wartości domyślne i profile. [crypt_menu.gd](prototype/crypt_menu.gd) buduje kontrolki. | `settings_sliders.gd` |
+| Ceny i zakupy | [economy.gd](prototype/economy.gd) zawiera reguły handlu. | `economy_balance.gd` |
+| Zlecenia mieszkańców | [quests.gd](prototype/quests.gd) opisuje zadania, a [quest_folio.gd](prototype/quest_folio.gd) odpowiada za ich prezentację. | `npc_quests.gd`, `quest_interface.gd` |
+
+### Dwa przykłady zmian
+
+- **Nowa opcja w menu.** Dodaj klucz i jego wartość domyślną do `GameSettings.DEFAULTS`, kontrolkę w `crypt_menu.gd → settings()` i odczyt przez `prefs.option()` w `crypt.gd → apply_settings()`. Przycisk **Domyślne** resetuje wszystkie klucze z tej tabeli. Adres serwera, ostatnia postać i śledzone zadania pozostają poza nią.
+- **Nowa informacja nad przeciwnikiem.** Sprawdź najpierw, co zwraca `snapshot()`. Jeśli potrzebujesz dodatkowego pola, dodaj je tam i odczytaj w `enemy_view.gd`. Przy zmianie podpisu uwzględnij nowe pole w warunku odświeżania `update_identity()`. Ten sam model może pozostać na ekranie po zmianie głębi.
+
+### Jak sprawdzić zmiany
+
+Z katalogu głównego repozytorium uruchom import zasobów i testy dotyczące zmienianych modułów.
+
+```sh
+cd prototype
+godot --headless --import
+godot --headless --script res://tests/enemy_presentation.gd
+godot --headless --script res://tests/settings_sliders.gd
+```
+
+Cały zestaw w Bash uruchomisz z katalogu `prototype`. Pętla zatrzyma się przy pierwszym błędzie.
+
+```bash
+for test in tests/*.gd; do
+  godot --headless --script "res://$test" || break
+done
+```
+
+[Instrukcja gry, konfiguracja serwera i pozostałe testy](prototype/README.md)

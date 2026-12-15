@@ -48,7 +48,8 @@ var stat_values := {}
 var signed_in := false
 var roster: Array = []
 var feedback: Label
-var prefs := ConfigFile.new()
+const GameSettings := preload("res://game_settings.gd")
+var prefs := GameSettings.new()
 var page := VBoxContainer.new()
 var lobby := VBoxContainer.new()
 var heading := Label.new()
@@ -975,14 +976,6 @@ func update_map(p: Dictionary, angle: float):
 	chart.locate(p.p,angle,p.chapel,p.get("waystones",[]))
 	if not chart.town_plan: heading.text = "Plan wyrobiska" if Chart.Cave.inside(p.p) else "Mapa Traktu"
 
-const SETTINGS_KEYS := [
-	"volume","effects","mute_background","sensitivity","fov","fullscreen","fps","ranges",
-	"limit","vsync","shadows","distance","msaa","crosshair","shake","numbers","resolution","ui_scale"
-]
-const PROFILES := {
-	"Niskie":[0,45,0], "Średnie":[25,75,0], "Wysokie":[60,120,1], "Ultra":[100,180,2]
-}
-
 func settings(tab := 0):
 	front_card()
 	clear_page()
@@ -1004,32 +997,32 @@ func settings(tab := 0):
 		0:
 			var profiles := HBoxContainer.new()
 			page.add_child(profiles)
-			for preset in PROFILES:
+			for preset in GameSettings.PROFILES:
 				var profile := Button.new()
 				profile.text = preset
 				profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				profile.pressed.connect(apply_profile.bind(preset))
 				profiles.add_child(profile)
-			toggle("Pełny ekran","fullscreen",false)
-			option_row("Rozmiar okna","resolution",[0,960,1280,1600,1920,2560],["Systemowy","960 × 540","1280 × 720","1600 × 900","1920 × 1080","2560 × 1440"],0)
-			option_row("Limit FPS","limit",[30,60,90,100,120,144,165,240,0],["30","60","90","100","120","144","165","240","Bez limitu"],165)
-			toggle("Synchronizacja pionowa","vsync",false)
-			option_row("Cienie","shadows",[0,25,60,100],["Wyłączone","Bliskie","Dalekie","Bardzo dalekie"],100)
-			option_row("Wygładzanie","msaa",[0,1,2],["Wyłączone","MSAA ×2","MSAA ×4"],0)
-			slider("Zasięg widzenia","distance",45,180,180," m")
+			toggle("Pełny ekran","fullscreen")
+			option_row("Rozmiar okna","resolution",[0,960,1280,1600,1920,2560],["Systemowy","960 × 540","1280 × 720","1600 × 900","1920 × 1080","2560 × 1440"])
+			option_row("Limit FPS","limit",[30,60,90,100,120,144,165,240,0],["30","60","90","100","120","144","165","240","Bez limitu"])
+			toggle("Synchronizacja pionowa","vsync")
+			option_row("Cienie","shadows",[0,25,60,100],["Wyłączone","Bliskie","Dalekie","Bardzo dalekie"])
+			option_row("Wygładzanie","msaa",[0,1,2],["Wyłączone","MSAA ×2","MSAA ×4"])
+			slider("Zasięg widzenia","distance",45,180," m")
 		1:
-			slider("Głośność główna","volume",0,100,100)
-			slider("Efekty walki i interakcji","effects",0,100,100)
-			toggle("Wycisz grę w tle","mute_background",false)
+			slider("Głośność główna","volume",0,100)
+			slider("Efekty walki i interakcji","effects",0,100)
+			toggle("Wycisz grę w tle","mute_background")
 		2:
-			slider("Czułość myszy","sensitivity",25,200,100)
-			slider("Pole widzenia","fov",55,100,75,"°")
-			option_row("Skala interfejsu","ui_scale",[80,90,100,110,120],["80%","90%","100%","110%","120%"],100)
-			toggle("Pokaż licznik FPS","fps",true)
-			toggle("Pokaż celownik","crosshair",true)
-			toggle("Pokaż obrażenia","numbers",true)
-			toggle("Drgania kamery przy trafieniu","shake",true)
-			toggle("Kręgi wykrycia i pościgu","ranges",true)
+			slider("Czułość myszy","sensitivity",25,200)
+			slider("Pole widzenia","fov",55,100,"°")
+			option_row("Skala interfejsu","ui_scale",[80,90,100,110,120],["80%","90%","100%","110%","120%"])
+			toggle("Pokaż licznik FPS","fps")
+			toggle("Pokaż celownik","crosshair")
+			toggle("Pokaż obrażenia","numbers")
+			toggle("Drgania kamery przy trafieniu","shake")
+			toggle("Kręgi wykrycia i pościgu","ranges")
 	var footer := HBoxContainer.new()
 	page.add_child(footer)
 	action(footer,"Wstecz","back",home)
@@ -1043,15 +1036,14 @@ func confirm_reset(tab: int):
 	dialog.cancel_button_text = "Anuluj"
 	add_child(dialog)
 	dialog.confirmed.connect(func():
-		for key in SETTINGS_KEYS:
-			if prefs.has_section_key("game",key): prefs.erase_section_key("game",key)
+		prefs.reset_options()
 		commit_preferences()
 		settings(tab))
 	dialog.visibility_changed.connect(func():
 		if not dialog.visible: dialog.queue_free())
 	dialog.popup_centered()
 
-func option_row(title: String, key: String, values: Array, labels: Array, initial: int):
+func option_row(title: String, key: String, values: Array, labels: Array):
 	var row := HBoxContainer.new()
 	page.add_child(row)
 	var label := Label.new()
@@ -1060,13 +1052,12 @@ func option_row(title: String, key: String, values: Array, labels: Array, initia
 	row.add_child(label)
 	var picker := OptionButton.new()
 	for item in labels: picker.add_item(item)
-	picker.select(maxi(0,values.find(int(prefs.get_value("game",key,initial)))))
+	picker.select(maxi(0,values.find(int(prefs.option(key)))))
 	row.add_child(picker)
 	picker.item_selected.connect(func(index): save_value(key,values[index]))
 
 func apply_profile(preset: String):
-	var keys := ["shadows","distance","msaa"]
-	for i in keys.size(): prefs.set_value("game",keys[i],PROFILES[preset][i])
+	prefs.apply_profile(preset)
 	commit_preferences()
 	settings()
 
@@ -1078,12 +1069,12 @@ func save_value(key: String, value: Variant):
 	prefs.set_value("game",key,value)
 	commit_preferences()
 
-func slider(caption: String, key: String, low: int, high: int, initial: int, unit := "%") -> HSlider:
+func slider(caption: String, key: String, low: int, high: int, unit := "%") -> HSlider:
 	var label := Label.new()
 	var bar := HSlider.new()
 	bar.min_value = low
 	bar.max_value = high
-	bar.value = prefs.get_value("game", key, initial)
+	bar.value = prefs.option(key)
 	label.text = "%s   %d%s" % [caption, bar.value, unit]
 	page.add_child(label)
 	page.add_child(bar)
@@ -1098,10 +1089,10 @@ func slider(caption: String, key: String, low: int, high: int, initial: int, uni
 		if changed: commit_preferences())
 	return bar
 
-func toggle(caption: String, key: String, initial: bool):
+func toggle(caption: String, key: String):
 	var box := CheckButton.new()
 	box.text = caption
-	box.button_pressed = prefs.get_value("game", key, initial)
+	box.button_pressed = prefs.option(key)
 	page.add_child(box)
 	box.toggled.connect(func(value): save_value(key, value))
 
