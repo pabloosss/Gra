@@ -18,6 +18,7 @@ const SEAL := Color("#7b3225")
 const PAPER := Color("#ddcfad")
 
 var entries := {}
+var wearer := {}
 var buttons := {}
 var selected_id := ""
 var tracked_id := ""
@@ -116,7 +117,8 @@ func reward(data: Dictionary):
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(icon)
-		row.tooltip_text = preload("res://economy.gd").item_tip(item)
+		row.wearer = wearer
+		row.tooltip_text = preload("res://economy.gd").compare_tip(wearer,item)
 	var text := label(row,"%s   ·   %s" % [wording,data.reward],14,INK)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 

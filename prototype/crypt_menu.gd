@@ -109,6 +109,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	stack.custom_minimum_size.x = 295
 	stack.add_theme_constant_override("separation",7)
 	stack.add_child(heading)
+	heading.item_rect_changed.connect(card.queue_redraw)
 	heading.add_theme_font_override("font",CryptTheme.heading_font())
 	heading.modulate = CryptTheme.GOLD
 	stack.add_child(title_rule)
@@ -173,6 +174,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 
 func fit_front():
 	fit_map()
+	if merchant: merchant.fit(size)
 	var narrow := size.x < 620
 	for side in ["margin_left","margin_right"]:
 		frame.add_theme_constant_override(side,10 if narrow else 34)
@@ -227,6 +229,7 @@ func arena_button(parent: Control):
 
 func clear_page():
 	close_camp()
+	merchant = null
 	if in_session: feedback.hide()
 	waypoint_source = ""
 	confirming_id = ""
@@ -528,11 +531,9 @@ func preview(parent: Control = page, width := 280, height := 145) -> Callable:
 
 const Economy := preload("res://economy.gd")
 var offers := {}
-var sale_list: VBoxContainer
-var sale_items := {}
-var selling := false
-var master_shop := false
-var compared_loadout := []
+const Merchant := preload("res://merchant.gd")
+var merchant: Merchant
+var wearer := {}
 var shop_open := false
 var chest_open := false
 const Bag := preload("res://backpack.gd")
@@ -563,10 +564,6 @@ func caption(parent: Control, value: String):
 
 
 func inventory(shop := false, stats := false, chest := false, sell := false, masters := false):
-	master_shop = shop and not chest and not sell and masters
-	compared_loadout.clear()
-	selling = shop and not chest and sell
-	sale_items.clear()
 	chest_open = chest and shop
 	stats_open = stats and not shop
 	stat_values.clear()
@@ -574,12 +571,27 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 	cells.clear()
 	bag_hint_until = 0
 	last_model = -1
-	offers.clear()
+	offers = {}
 	clear_page()
 	inventory_open = true
 	settings_open = false
 	lobby.hide()
-	heading.text = "Skrzynia treningowa" if chest_open else "Sklep" if shop else "Statystyki i rozwój" if stats_open else "Ekwipunek"
+	if shop:
+		heading.text = "Skrzynia treningowa" if chest_open else "Kram Dobromira"
+		merchant = Merchant.new()
+		page.add_child(merchant)
+		var mode := Merchant.Mode.BUY
+		if chest_open: mode = Merchant.Mode.CHEST
+		elif sell: mode = Merchant.Mode.SELL
+		elif masters: mode = Merchant.Mode.MASTER
+		merchant.setup(mode,size)
+		merchant.change_mode.connect(func(tab): inventory(true,false,false,tab == Merchant.Mode.SELL,tab == Merchant.Mode.MASTER))
+		merchant.requested.connect(item_requested.emit)
+		merchant.equipment.connect(inventory)
+		merchant.close.connect(resume_requested.emit)
+		offers = merchant.offers
+		return
+	heading.text = "Statystyki i rozwój" if stats_open else "Ekwipunek"
 	character_stats = Label.new()
 	character_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(character_stats)
@@ -587,86 +599,6 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 	inventory_text = Label.new()
 	inventory_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(inventory_text)
-	if shop:
-		if not chest_open:
-			var actions := HBoxContainer.new()
-			page.add_child(actions)
-			action(actions,"Kup","join",inventory.bind(true)).disabled = not selling and not master_shop
-			action(actions,"Mistrzowskie","join",inventory.bind(true,false,false,false,true)).disabled = master_shop
-			action(actions,"Sprzedaj z plecaka","back",inventory.bind(true,false,false,true)).disabled = selling
-		var goods := GridContainer.new()
-		goods.columns = 2 if chest_open else 3
-		goods.add_theme_constant_override("h_separation",24)
-		goods.add_theme_constant_override("v_separation",6)
-		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(480,clampf(get_viewport_rect().size.y-328,160,320))
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		scroll.follow_focus = true
-		if selling:
-			page.add_child(scroll)
-			sale_list = VBoxContainer.new()
-			scroll.add_child(sale_list)
-			goods.free()
-			action(page,"Wróć do gry","back",func(): resume_requested.emit())
-			return
-		if not master_shop:
-			var filters := HBoxContainer.new()
-			page.add_child(filters)
-			caption(filters,"Kategoria")
-			var picker := OptionButton.new()
-			picker.add_item("Wszystkie")
-			var groups := Economy.CATEGORIES.values() + ["Pozostałe"]
-			if chest_open: groups.append("Rytowane")
-			for group in groups: picker.add_item(group)
-			filters.add_child(picker)
-			picker.item_selected.connect(func(i: int):
-				var group := picker.get_item_text(i)
-				for key in offers:
-					var shown := i == 0 or Economy.category(key) == group
-					var btn: Button = offers[key]
-					btn.visible = shown
-					btn.get_meta("offer_row").visible = shown
-					if btn.has_meta("price_label"): btn.get_meta("price_label").visible = shown
-				scroll.scroll_vertical = 0)
-		page.add_child(scroll)
-		scroll.add_child(goods)
-		caption(goods,"Przedmiot")
-		if not chest_open: caption(goods,"Cena")
-		caption(goods,"Odbiór" if chest_open else "Zakup")
-		var products := Economy.STORE_ITEMS
-		if chest_open: products = Economy.training_items
-		elif master_shop: products = Gear.MASTERWORKS.keys()
-		for key in products:
-			var row := Inspector.Product.new(key)
-			goods.add_child(row)
-			var image := TextureRect.new()
-			image.texture = Gear.texture(key)
-			image.custom_minimum_size = Vector2(32,32)
-			image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			row.add_child(image)
-			caption(row,Gear.title(key))
-			row.tooltip_text = Economy.item_tip(key)
-			for child in row.get_children(): child.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var button := Inspector.Offer.new(key)
-			if not chest_open:
-				var price_label := Inspector.Product.new(key)
-				goods.add_child(price_label)
-				caption(price_label,"%d złota" % Economy.PRICES[key])
-				price_label.tooltip_text = row.tooltip_text
-				button.set_meta("price_label",price_label)
-			goods.add_child(button)
-			button.custom_minimum_size.x = 130
-			button.disabled = true
-			button.text = "Odbierz" if chest_open else "Kup"
-			button.tooltip_text = row.tooltip_text
-			button.set_meta("offer_row",row)
-			button.pressed.connect(func(): item_requested.emit(("take/" if chest_open else "buy/") + key))
-			offers[key] = button
-		action(page,"Postać i ekwipunek","back",inventory.bind(false))
-		action(page,"Wróć do gry","back",func(): resume_requested.emit())
-		return
 	var tabs := HBoxContainer.new()
 	page.add_child(tabs)
 	var bag_tab := action(tabs,"Ekwipunek  [I]","join",inventory.bind(false,false))
@@ -761,31 +693,12 @@ func add_offer(key: String, container: Control = null):
 	offers[key] = button
 
 func update_inventory(p: Dictionary):
+	wearer = p
 	if not inventory_open: return
-	character_stats.text = "%s   ·   %s   ·   %d złota" % [p.name,Journey.progress(p.xp),p.gold]
 	if shop_open:
-		if selling:
-			inventory_text.text = "Plecak jest pusty." if p.bag.is_empty() else "Wybierz przedmiot z plecaka, aby go sprzedać."
-			if p.bag != sale_items:
-				refresh_sales(p)
-			return
-		inventory_text.text = "Każda postać może odebrać po jednej sztuce." if chest_open else "Mikstury w plecaku: %d" % p.potions
-		if master_shop:
-			inventory_text.text = "Rozliczone próby głębi: %d. Zamówienia odblokowuje wypłata u Warty." % Economy.veteran_clears(p)
-		var loadout := [p.head,p.legs,p.charm,p.ring,p.get("melee_weapon",""),p.get("offhand",""),p.strength,p.spell_power,p.oath]
-		if compared_loadout != loadout:
-			compared_loadout = loadout
-			for key in offers:
-				var tip := Economy.compare_tip(p,key)
-				offers[key].tooltip_text = tip
-				offers[key].get_meta("offer_row").tooltip_text = tip
-				if offers[key].has_meta("price_label"):
-					offers[key].get_meta("price_label").tooltip_text = tip
-		for key in offers:
-			var status := Economy.item_status(p,key,chest_open)
-			offers[key].disabled = not status.is_empty()
-			offers[key].text = status if not status.is_empty() else ("Odbierz" if chest_open else "Kup")
+		if merchant: merchant.refresh(p)
 		return
+	character_stats.text = "%s   ·   %s   ·   %d złota" % [p.name,Journey.progress(p.xp),p.gold]
 	if stats_open:
 		for key in offers:
 			var price := Economy.training_price(p,key)
@@ -814,27 +727,6 @@ func update_inventory(p: Dictionary):
 		var item := Bag.item_at(p,key)
 		cells[key].wearer = p
 		cells[key].show_item(item,p.potions if item=="potion" else 1)
-
-func refresh_sales(p: Dictionary):
-	sale_items = p.bag.duplicate()
-	for row in sale_list.get_children():
-		sale_list.remove_child(row)
-		row.queue_free()
-	for i in Bag.SIZE:
-		var key := Bag.bag_key(i)
-		var item := Bag.item_at(p,key)
-		if item.is_empty(): continue
-		var price := Economy.sell_price(item)
-		var label := "%s    ·    %d złota" % [Gear.title(item),price]
-		if price == 0: label = Gear.title(item) + "   ·   Relikwia osobista"
-		var button := Inspector.Offer.new(item)
-		button.text = label
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.tooltip_text = Economy.compare_tip(p,item)
-		button.modulate = Gear.COLORS[Gear.tier(item)]
-		button.disabled = price == 0
-		button.pressed.connect(func(): item_requested.emit("sell/%s/%s" % [key,item]))
-		sale_list.add_child(button)
 
 func open_waypoints(source: String, destinations: Array):
 	if not in_session or not Town.WAYSTONES.has(source): return
@@ -1098,6 +990,7 @@ func dialogue_sheet(npc: String, data: Dictionary, words: String) -> HFlowContai
 	dialog_npc = npc
 	heading.text = Quests.JOBS[npc].name
 	var book := QuestFolio.new()
+	book.wearer = wearer
 	page.add_child(book)
 	book.dialogue(npc,data,words)
 	var buttons := HFlowContainer.new()
@@ -1219,6 +1112,7 @@ func open_journal():
 	heading.text = "Dziennik zadań"
 	heading.text += "   ·   %d" % journal_entries.size()
 	var book := QuestFolio.new()
+	book.wearer = wearer
 	page.add_child(book)
 	book.entry_selected.connect(func(id: String): journal_selection = id)
 	book.track_requested.connect(func(id: String):
@@ -1274,6 +1168,9 @@ func vault_row(rows: VBoxContainer, source: String, item: String, full: bool, p:
 	button.clip_text = true
 	button.tooltip_text = Economy.compare_tip(p,item) + ("\nBrak miejsca." if full else "")
 	button.disabled = full
-	button.modulate = Gear.COLORS[Gear.tier(item)]
+	button.wearer = p
+	button.warning = "Brak miejsca." if full else ""
+	for state in ["font_color","font_hover_color","font_disabled_color"]:
+		button.add_theme_color_override(state,Gear.COLORS[Gear.tier(item)])
 	button.pressed.connect(func(): item_requested.emit("vault/%s/%s" % [source,item]))
 	rows.add_child(button)

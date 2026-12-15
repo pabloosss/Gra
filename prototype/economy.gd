@@ -22,6 +22,7 @@ static var PRICES := catalog_prices()
 static var STORE_ITEMS: Array = stocked_items()
 static var training_items: Array = STORE_ITEMS + ["bellheart","iron_sample"] + Gear.MASTERWORKS.keys() + Gear.training_variants()
 const CATEGORIES := {"melee":"Broń biała","bow":"Łuki","magic":"Broń magiczna","shield":"Tarcze"}
+const TYPES := {"head":"Hełmy i maski","legs":"Nogawice","charm":"Amulety","ring":"Pierścienie"}
 
 static func catalog_prices() -> Dictionary:
 	var result := SUPPLY_PRICES.duplicate()
@@ -37,33 +38,32 @@ static func stocked_items() -> Array:
 	return result
 
 static func category(item: String) -> String:
-	if "~" in item: return "Rytowane"
-	if WeaponData.STATS.has(item): return CATEGORIES[WeaponData.stats(item).kind]
-	return "Pozostałe"
+	var id := Gear.base(item)
+	if WeaponData.STATS.has(id): return CATEGORIES[WeaponData.stats(id).kind]
+	if id == "potion": return "Mikstury"
+	return TYPES.get(Gear.slot(id),"Materiały")
 
 const ATTRIBUTES := ["strength","spell_power","max_hp","max_mana"]
 const NAMES := {"strength":"Siła","spell_power":"Moc zaklęć","max_hp":"Zdrowie","max_mana":"Mana","stamina":"Kondycja"}
 const DETAILS := {
-	"iron_sample":"Bryłka żelaznej rudy z wyrobiska. Dobromir odkupi ją za 4 złota.",
-	"seam_signet":"Palec · +4 do obrażeń fizycznych, +1 do leczenia miksturą.",
-	"slag_ring":"Palec · +4 do obrażeń magicznych, +1 do leczenia miksturą.",
-	"miners_knot":"Amulet · +2 do obrażeń fizycznych i magicznych, +2 do leczenia miksturą.",
-	"runner_legs":"Nogi · zwiększają prędkość sprintu o 15%.",
-	"seer_mask":"Głowa · +1 do obrażeń magicznych.",
-	"well_ring":"Palec · odnawia dodatkowy punkt many co 3 sekundy.",
-	"iron_ring":"Palec · +2 do obrażeń broni białej i łuków.",
-	"ember_ring":"Palec · +2 do obrażeń magicznych.",
 	"strength":"Każdy punkt zwiększa obrażenia broni białej i łuków o 1.",
 	"spell_power":"Każdy punkt zwiększa obrażenia kuli ognia i broni magicznej o 1.",
 	"max_hp":"Ulepszenie dodaje 2 do obecnego i maksymalnego życia.",
 	"max_mana":"Ulepszenie dodaje 2 many. Kula ognia zużywa 2, regenerujesz 1 co 3 s.",
-	"stamina":"Sprint i zamachy zużywają kondycję. Odpoczynek ją odnawia.",
-	"helm":"Głowa · zmniejsza otrzymane obrażenia o 1, do minimum 1.",
-	"pants":"Nogi · sprint zużywa o 20% mniej kondycji.",
-	"power":"Amulet · +1 do obrażeń broni białej i łuków.",
-	"magic":"Amulet · +1 do obrażeń magicznych.",
-	"bellheart":"Amulet · +2 do obrażeń fizycznych i magicznych.",
-	"potion":"Bazowe leczenie wynosi 3 życia. Wypij klawiszem Q lub dwuklikiem w plecaku."
+	"stamina":"Sprint i zamachy zużywają kondycję. Odpoczynek ją odnawia."
+}
+
+const EFFECTS := {
+	"helm":"Obrona +1",
+	"seer_mask":"+1 do obrażeń magicznych",
+	"pants":"−20% do kosztu sprintu",
+	"runner_legs":"+15% do prędkości sprintu",
+	"magic":"+1 do obrażeń magicznych",
+	"power":"+1 do obrażeń fizycznych",
+	"well_ring":"+1 do regeneracji many co 3 s",
+	"iron_ring":"+2 do obrażeń fizycznych",
+	"ember_ring":"+2 do obrażeń magicznych",
+	"bellheart":"+2 do obrażeń fizycznych i magicznych"
 }
 
 # Before purchase counters were saved, only level-ups and Ruta's elixir
@@ -123,59 +123,141 @@ static func defense(p: Dictionary) -> int:
 static func potion_heal(p: Dictionary) -> int:
 	return 3 + Gear.mark_bonus(p,"herb") + 2 * int(p.oath == "spring")
 
-static func item_tip(item: String) -> String:
-	var kind := Gear.base(item)
-	var lines := PackedStringArray([Gear.title(item),Gear.TIERS[Gear.tier(item)]])
-	if Gear.slot(item) == "offhand":
-		lines.append("Lewa ręka · Obrona +%d. Zmniejsza obrażenia ciosów, do minimum 1. Pasuje do broni jednoręcznej." % WeaponData.stats(kind).defense)
-	elif item.is_empty() or Gear.slot(item) == "melee_weapon":
-		var weapon := WeaponData.stats(kind)
-		var grip := "oburącz" if weapon.two_handed else "jedna ręka"
-		lines.append("%s · %s · +%d do obrażeń" % [CATEGORIES[weapon.kind],grip,weapon.damage])
-		lines.append("Zasięg %.2f m · Odstęp %.2f s" % [weapon.reach,weapon.ticks*0.05])
-		if weapon.stamina > 0: lines.append("Atak zużywa %d kondycji." % weapon.stamina)
-		if weapon.mana > 0: lines.append("Atak zużywa %d many." % weapon.mana)
-		if weapon.kind == "bow": lines.append("Strzały są niewyczerpane.")
+static func sprint_speed(p: Dictionary) -> float:
+	return 6.9 if Gear.base(p.get("legs","")) == "runner_legs" else 6.0
+
+static func sprint_cost(p: Dictionary) -> float:
+	return 0.20 if Gear.base(p.get("legs","")) == "pants" else 0.25
+
+static func mana_regen(p: Dictionary) -> int:
+	return 1 + int(Gear.base(p.ring) == "well_ring")
+
+# One description for the HUD, menu tooltips and their plain-text fallback.
+static func _line(kind: String, text: String) -> Dictionary:
+	return {"kind":kind,"text":text}
+
+static func _item_type(id: String) -> String:
+	if WeaponData.STATS.has(id):
+		var weapon := WeaponData.stats(id)
+		if weapon.kind == "shield": return "Tarcza  ·  Lewa ręka"
+		var kind: String = {"melee":"Broń biała","bow":"Łuk","magic":"Broń magiczna"}[weapon.kind]
+		return kind + ("  ·  Oburącz" if weapon.two_handed else "  ·  Jedna ręka")
+	if id == "iron_sample": return "Towar"
+	if id == "potion": return "Do użycia"
+	return Bag.NAMES.get(Gear.slot(id),"Przedmiot")
+
+static func _attack_cost(weapon: Dictionary) -> String:
+	if weapon.mana > 0: return "%d many" % weapon.mana
+	return "%d kondycji" % weapon.stamina
+
+static func _weapon_lines(lines: Array, id: String, preview: Dictionary):
+	var weapon := WeaponData.stats(id)
+	if weapon.kind == "shield":
+		lines.append(_line("stat","Obrona +%d" % weapon.defense))
+		lines.append(_line("note","Wymaga broni jednoręcznej."))
+		return
+	if preview.is_empty():
+		var source := "Moc zaklęć" if weapon.kind == "magic" else "Siła"
+		if weapon.damage > 0: source += " + %d" % weapon.damage
+		lines.append(_line("stat","Obrażenia  ·  " + source))
 	else:
-		lines.append(DETAILS.get(kind,"Przedmiot ze starszego zapisu."))
-	if Gear.MASTERWORKS.has(item):
-		lines.append("Zamówienie u Dobromira po rozliczeniu głębi %d." % Gear.MASTERWORKS[item].depth)
+		var value := "Obrażenia %d" % main_damage(preview)
+		if weapon.damage > 0: value += "  ·  W tym z broni +%d" % weapon.damage
+		lines.append(_line("stat",value))
+	lines.append(_line("stat","Zasięg %.2f m  ·  Odstęp %.2f s" % [weapon.reach,weapon.ticks*0.05]))
+	lines.append(_line("stat","Koszt ataku  ·  " + _attack_cost(weapon)))
+	if weapon.kind == "bow": lines.append(_line("note","Strzały są niewyczerpane."))
+	if id.is_empty(): lines.append(_line("note","Wraca po zdjęciu innej broni."))
+
+static func item_lines(item: String, p: Dictionary = {}) -> Array[Dictionary]:
+	var id := Gear.base(item)
+	var slot := "melee_weapon" if item.is_empty() else Gear.slot(item)
+	var preview := {}
+	var stowed := ""
+	if not slot.is_empty() and p.has_all(["strength","spell_power","oath","charm","head","ring"]):
+		preview = p.duplicate()
+		preview[slot] = item
+		# Mirror the other slot cleared by Bag.transfer when both hands are needed.
+		if not preview.get("offhand","").is_empty() and not WeaponData.can_use_shield(preview.get("melee_weapon","")):
+			var other := "offhand" if slot == "melee_weapon" else "melee_weapon"
+			stowed = preview[other]
+			preview[other] = ""
+	var lines: Array[Dictionary] = [
+		_line("title",Gear.title(id)),
+		_line("type",Gear.TIERS[Gear.tier(item)] + "  ·  " + _item_type(id))
+	]
+	if WeaponData.STATS.has(id):
+		_weapon_lines(lines,id,preview)
+	elif Gear.MASTERWORKS.has(item):
+		var spec: Dictionary = Gear.MASTERWORKS[item]
+		if spec.has("edge"): lines.append(_line("bonus","+%d do obrażeń fizycznych" % spec.edge))
+		if spec.has("cinder"): lines.append(_line("bonus","+%d do obrażeń magicznych" % spec.cinder))
+		if spec.has("herb"): lines.append(_line("bonus","+%d do leczenia miksturą" % spec.herb))
+		lines.append(_line("requirement","Zakup po rozliczeniu głębi %d." % spec.depth))
+	elif id == "potion":
+		var heal := potion_heal(p) if p.has("oath") else 3
+		lines.append(_line("bonus","Przywraca %d pkt życia." % heal))
+		lines.append(_line("note","Użyj Q lub kliknij dwukrotnie."))
+	elif id == "iron_sample":
+		lines.append(_line("note","Dobromir skupuje rudę z wyrobiska."))
+	elif EFFECTS.has(id):
+		lines.append(_line("bonus",EFFECTS[id]))
+		if id == "bellheart": lines.append(_line("note","Relikwia osobista  ·  Bez sprzedaży"))
+	else:
+		lines.append(_line("note","Przedmiot ze starszego zapisu."))
 	for mark in item.split("~").slice(1):
-		if Gear.MARKS.has(mark): lines.append(Gear.MARKS[mark][1])
-	if item.is_empty(): lines.append("Broń startowa · dostępna po zdjęciu innej broni.")
-	elif item == "bellheart": lines.append("Relikwia osobista · nie można sprzedać.")
-	elif kind != "iron_sample" and PRICES.has(kind):
-		lines.append("Sprzedaż · %d szt. złota" % sell_price(item))
-	return "\n".join(lines)
+		if Gear.MARKS.has(mark):
+			lines.append(_line("bonus","%s  ·  %s" % Gear.MARKS[mark]))
+	if not stowed.is_empty(): lines.append(_line("note","Do plecaka  ·  " + Gear.title(Gear.base(stowed))))
+	if not preview.is_empty(): _compare(lines,p,preview,slot)
+	var price := sell_price(item)
+	if price > 0: lines.append(_line("price","Sprzedaż  ·  %d szt. złota" % price))
+	return lines
+
+static func _change(lines: Array, label: String, old: float, next: float, format := "%d → %d", lower_better := false):
+	if is_equal_approx(old,next): return
+	var better := next < old if lower_better else next > old
+	lines.append(_line("gain" if better else "loss",label + " " + format % [old,next]))
+
+static func _compare(lines: Array, p: Dictionary, after: Dictionary, slot: String):
+	var old: String = p.get(slot,"")
+	if old == after[slot]:
+		lines.append(_line("compare","Na postaci"))
+		lines.append(_line("neutral","Obrażenia %d  ·  Obrona %d" % [main_damage(p),defense(p)]))
+		lines.append(_line("neutral","Kula ognia %d  ·  Mikstura +%d HP" % [spell_damage(p),potion_heal(p)]))
+		return
+	var empty := old.is_empty() and slot != "melee_weapon"
+	lines.append(_line("compare","Po założeniu" if empty else "Zamiast  ·  " + Gear.title(old)))
+	var start := lines.size()
+	var current := WeaponData.stats(p.get("melee_weapon",""))
+	var next := WeaponData.stats(after.get("melee_weapon",""))
+	if current == next:
+		_change(lines,current.name,main_damage(p),main_damage(after),"%d → %d obr.")
+	else:
+		_change(lines,"Obrażenia",main_damage(p),main_damage(after))
+	_change(lines,"Obrona",defense(p),defense(after))
+	_change(lines,"Kula ognia",spell_damage(p),spell_damage(after))
+	_change(lines,"Mikstura",potion_heal(p),potion_heal(after),"+%d → +%d HP")
+	_change(lines,"Mana co 3 s",mana_regen(p),mana_regen(after),"+%d → +%d")
+	_change(lines,"Sprint",sprint_speed(p),sprint_speed(after),"%.1f → %.1f m/s")
+	_change(lines,"Koszt sprintu",sprint_cost(p)*20,sprint_cost(after)*20,"%d → %d kondycji/s",true)
+	if current != next:
+		_change(lines,"Zasięg",current.reach,next.reach,"%.2f → %.2f m")
+		_change(lines,"Odstęp",current.ticks*0.05,next.ticks*0.05,"%.2f → %.2f s",true)
+		if (current.mana > 0) != (next.mana > 0):
+			lines.append(_line("neutral","Koszt %s → %s" % [_attack_cost(current),_attack_cost(next)]))
+		else:
+			_change(lines,"Koszt",current.mana,next.mana,"%d → %d many",true)
+			_change(lines,"Koszt",current.stamina,next.stamina,"%d → %d kondycji",true)
+	if lines.size() == start: lines.append(_line("neutral","Bez zmian w obecnym zestawie."))
+
+static func item_tip(item: String) -> String:
+	return compare_tip({},item)
 
 static func compare_tip(p: Dictionary, item: String) -> String:
-	var tooltip := item_tip(item)
-	var target := Gear.slot(item)
-	if not p.has_all(["strength","spell_power","oath","charm","head","ring"]): return tooltip
-	if item == "potion": return tooltip + "\n\nLeczenie tej postaci · +%d HP" % potion_heal(p)
-	if item.is_empty() or (not target.is_empty() and p.get(target,"") == item):
-		return "%s\n\nNa postaci · %s\nObrażenia %d · Obrona %d\nKula ognia %d · Mikstura +%d HP" % [
-			tooltip,WeaponData.stats(p.get("melee_weapon","")).name,main_damage(p),defense(p),spell_damage(p),potion_heal(p)]
-	if target.is_empty(): return tooltip
-	var after := p.duplicate()
-	after[target] = item
-	var equipped: String = p.get(target,"")
-	var current := "wolny slot" if equipped.is_empty() else Gear.title(equipped)
-	var stowed := ""
-	if WeaponData.stats(after.get("melee_weapon","")).two_handed and not after.get("offhand","").is_empty():
-		var other := "offhand" if target == "melee_weapon" else "melee_weapon"
-		stowed = "\nDo plecaka wróci: " + Gear.title(after[other]) + "."
-		after[other] = ""
-	if target == "melee_weapon":
-		var current_weapon := WeaponData.stats(p.get("melee_weapon",""))
-		var next_weapon := WeaponData.stats(Gear.base(item))
-		return "%s\n\nZałożona broń: %s\nObrażenia %d → %d · Obrona %d → %d\nKula ognia %d → %d · Mikstura %d → %d\nOdstęp między atakami %.2f → %.2f s%s" % [
-			tooltip,current_weapon.name,main_damage(p),main_damage(after),defense(p),defense(after),
-			spell_damage(p),spell_damage(after),potion_heal(p),potion_heal(after),
-			current_weapon.ticks*0.05,next_weapon.ticks*0.05,stowed]
-	return "%s\n\nNa postaci: %s\n%s %d → %d · Obrona %d → %d\nKula ognia %d → %d · Mikstura %d → %d%s" % [
-		tooltip,current,WeaponData.stats(p.get("melee_weapon","")).name,main_damage(p),main_damage(after),defense(p),defense(after),
-		spell_damage(p),spell_damage(after),potion_heal(p),potion_heal(after),stowed]
+	var text := PackedStringArray()
+	for line in item_lines(item,p): text.append(line.text)
+	return "\n".join(text)
 
 static func veteran_clears(p: Dictionary) -> int:
 	# The first paid commission is the story cave; veteran depths follow it.
@@ -183,9 +265,9 @@ static func veteran_clears(p: Dictionary) -> int:
 
 static func sell_price(item: String) -> int:
 	if item == "iron_sample": return 4
-	if item == "bellheart": return 0
+	if not PRICES.has(Gear.base(item)): return 0
 	if Gear.MASTERWORKS.has(item): return int(PRICES[item]) / 4
-	return maxi(1,int(PRICES[Gear.base(item)]) / 4) + int(RUNE_PREMIUM[Gear.tier(item)])
+	return maxi(1,int(PRICES[Gear.base(item)]) / 4) + int(RUNE_PREMIUM[Gear.rune_count(item)])
 
 static func item_status(p: Dictionary, item: String, chest: bool) -> String:
 	if chest and item in p.chest_claimed: return "Odebrano"

@@ -4,50 +4,142 @@ const Economy := preload("res://economy.gd")
 const Gear := preload("res://gear.gd")
 const Style := preload("res://crypt_theme.gd")
 
-# The same card is used by Godot tooltips and by the crosshair in the world.
-class Details extends VBoxContainer:
-	const WIDTH := 308
+# The same card is used in the shop, in Godot popups and at the crosshair.
+class Details extends PanelContainer:
+	const COLORS := {
+		"stat":Style.PAPER, "type":Style.MUTED, "note":Style.MUTED,
+		"bonus":Color("#91e889"), "gain":Color("#91e889"), "loss":Color("#ff8b79"),
+		"neutral":Style.MUTED, "compare":Style.GOLD, "price":Color("#ffce69"),
+		"requirement":Style.EMBER
+	}
+	const PADDING := 11
+	const ICON := 38
+	const GAP := 9
+	static var title_font: SystemFont
+	static var detail_font: FontVariation
+	var body := VBoxContainer.new()
+	var text_width: int
 
-	func _init(item: String, description: String):
-		custom_minimum_size.x = WIDTH
+	func _init(item: String, wearer := {}, warning := "", width := 300):
+		custom_minimum_size.x = width
+		text_width = width - 2*PADDING
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_theme_constant_override("separation",5)
-		var lines := description.split("\n",true,1)
-		add_text(lines[0],Gear.COLORS[Gear.tier(item)],17)
-		if lines.size() < 2: return
-		var sections := lines[1].split("\n\n",true,1)
-		add_text(sections[0],Style.PAPER,14)
-		if sections.size() == 2:
-			var rule := ColorRect.new()
-			rule.custom_minimum_size.y = 1
-			rule.color = Style.BORDER
-			rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			add_child(rule)
-			add_text(sections[1],Style.GOLD,14)
+		var tint: Color = Gear.COLORS[Gear.tier(item)]
+		var skin := Style.surface(Color("#141218fa"),tint.lerp(Style.BORDER,0.28),PADDING)
+		skin.border_width_top = 2
+		skin.set_content_margin(SIDE_TOP,10)
+		skin.set_content_margin(SIDE_BOTTOM,9)
+		add_theme_stylebox_override("panel",skin)
+		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lines := Economy.item_lines(item,wearer)
+		var compact := lines.size() >= 11
+		body.add_theme_constant_override("separation",1 if compact else 3)
+		add_child(body)
+		var heading := header(item,tint)
+		var price := ""
+		for row in lines:
+			match row.kind:
+				"title": line(heading,row.text,tint,17,true)
+				"type": line(heading,row.text,Style.MUTED,13)
+				"price": price = row.text
+				_:
+					if row.kind == "compare": divider()
+					line(body,row.text,COLORS.get(row.kind,Style.PAPER),13 if compact or row.kind in ["note","requirement"] else 14)
+		if not warning.is_empty(): line(body,warning,COLORS.loss,13)
+		if not price.is_empty():
+			divider()
+			line(body,price,COLORS.price,14)
 
-	func add_text(words: String, tint: Color, pixels: int):
-		var line := Label.new()
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.size.x = WIDTH
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.text = words
-		line.add_theme_color_override("font_color",tint)
-		line.add_theme_font_size_override("font_size",pixels)
-		add_child(line)
+	func _enter_tree():
+		# A custom tooltip is automatically wrapped in a second themed panel.
+		var popup := get_parent()
+		if popup is PopupPanel and popup.theme_type_variation == &"TooltipPanel":
+			popup.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+
+	func header(item: String, tint: Color) -> VBoxContainer:
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation",GAP)
+		body.add_child(row)
+		var frame := PanelContainer.new()
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		frame.custom_minimum_size = Vector2(ICON,ICON)
+		frame.add_theme_stylebox_override("panel",Style.surface(Color("#100f14").lerp(tint,0.08),tint.darkened(0.25),3))
+		row.add_child(frame)
+		var icon := TextureRect.new()
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.texture = Gear.texture(item)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		frame.add_child(icon)
+		var heading := VBoxContainer.new()
+		heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		heading.add_theme_constant_override("separation",0)
+		row.add_child(heading)
+		divider()
+		return heading
+
+	func divider():
+		var rule := ColorRect.new()
+		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rule.custom_minimum_size.y = 1
+		rule.color = Style.BORDER
+		body.add_child(rule)
+
+	func line(parent: Control, words: String, tint: Color, pixels: int, title := false):
+		var label := Label.new()
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# The popup asks for the minimum height before the first layout pass.
+		label.size.x = text_width if parent == body else text_width - ICON - GAP
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.text = words
+		label.add_theme_constant_override("line_spacing",0)
+		label.add_theme_color_override("font_color",tint)
+		label.add_theme_font_size_override("font_size",pixels)
+		if title:
+			if not title_font: title_font = Style.heading_font()
+			label.add_theme_font_override("font",title_font)
+		elif "→" in words:
+			# Avoid resolving a system font per comparison arrow on every hover.
+			if not detail_font:
+				var symbols := SystemFont.new()
+				symbols.font_names = PackedStringArray(["Segoe UI Symbol","DejaVu Sans"])
+				detail_font = FontVariation.new()
+				detail_font.base_font = label.get_theme_font("font")
+				detail_font.fallbacks = [symbols]
+			label.add_theme_font_override("font",detail_font)
+		parent.add_child(label)
 
 class Offer extends Button:
 	var item: String
+	var wearer := {}
+	var warning := ""
+	var pinned := false
 	func _init(id: String):
 		item = id
+	func _get_tooltip(_point: Vector2) -> String:
+		if pinned and is_inside_tree() and get_viewport().gui_get_hovered_control() == self: return ""
+		return tooltip_text
 	func _make_custom_tooltip(text: String) -> Object:
-		return Details.new(item,text)
+		if pinned or text.is_empty(): return null
+		return Details.new(item,wearer,warning)
 
 class Product extends HBoxContainer:
 	var item: String
+	var wearer := {}
+	var warning := ""
+	var pinned := false
 	func _init(id: String):
 		item = id
+	func _get_tooltip(_point: Vector2) -> String:
+		if pinned and is_inside_tree() and get_viewport().gui_get_hovered_control() == self: return ""
+		return tooltip_text
 	func _make_custom_tooltip(text: String) -> Object:
-		return Details.new(item,text)
+		if pinned or text.is_empty(): return null
+		return Details.new(item,wearer,warning)
 
 var wearer := {}
 var last_item := ""
@@ -56,7 +148,7 @@ var last_loadout := []
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 2
-	add_theme_stylebox_override("panel",Style.surface(Color("#19151af7"),Style.GOLD,12))
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	hide()
 
 func inspect_world(camera: Camera3D, drops: Dictionary):
@@ -70,7 +162,7 @@ func inspect_world(camera: Camera3D, drops: Dictionary):
 		last_item = item
 		last_loadout = loadout
 		if get_child_count(): get_child(0).free()
-		add_child(Details.new(item,Economy.compare_tip(wearer,item)))
+		add_child(Details.new(item,wearer))
 		reset_size()
 	show()
 	var screen := get_viewport_rect().size

@@ -104,7 +104,22 @@ Po odebraniu pierwszej zapłaty i uruchomieniu dzwonu Warta otwiera kolejno **g�
 
 ### Łup i zakupy
 
-Skieruj celownik na ikonę lub nazwę sprzętu leżącego na ziemi, aby zobaczyć jego parametry i porównanie z założonym wyposażeniem. W plecaku, schowku, sklepie, skrzyni i przy nagrodach za zadania wystarczy najechać kursorem na przedmiot.
+Skieruj celownik na ikonę lub nazwę łupu na ziemi. W plecaku, schowku, sklepie, skrzyni i przy nagrodach za zadania najedź kursorem na przedmiot. Karta pokazuje rzadkość, działanie, cenę sprzedaży i zmiany po założeniu sprzętu. Zielone liczby oznaczają poprawę, czerwone pogorszenie. W przypadku broni dwuręcznej porównanie uwzględnia też zdjęcie tarczy i utratę jej premii.
+
+| Rzadkość | Kolor | Przykład |
+| --- | --- | --- |
+| Zwykłe | Biały | Żelazny hełm |
+| Rzadkie | Niebieski | Maska jasnowidza |
+| Epickie | Fioletowy | Łuk wojenny |
+| Legendarne | Pomarańczowy | Głos Popiołu, Węzeł Głębi |
+
+Przedmiot z jednym rytem jest co najmniej rzadki, a z dwoma co najmniej epicki. Rzadkość pomaga rozpoznać sprzęt. O cenie skupu decydują rodzaj przedmiotu i liczba rytów. Głos Popiołu to osobista nagroda, której nie można sprzedać.
+
+U Dobromira wybierz **Pokaż towary**. Filtry typu i rzadkości możesz łączyć z wyszukiwaniem po nazwie. Posortuj listę według ceny, rzadkości lub nazwy. Na zakładce **Kup** zobaczysz całą ofertę, a w **Mistrzowskich** tylko specjalne zamówienia. Moneta obok towaru pokazuje cenę transakcji. Na zakładce **Sprzedaj** każda mikstura jest sprzedawana osobno.
+
+![Kram Dobromira z porównaniem łuku z założonym mieczem i tarczą](../reference/screenshots/kram_dobromira.webp)
+
+![Cztery rzadkości w plecaku i cena skupu sygnetu z dwoma rytami](../reference/screenshots/sprzedaz.webp)
 
 Żeby podnieść łup, podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
 
@@ -168,6 +183,8 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 ## Testy gry
 
 Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
+
+Test `godot --headless --script res://tests/merchant.gd` sprawdza filtry, sortowanie, podgląd ofert, zakup, sprzedaż i odbiór ze skrzyni. Uruchom `godot --headless --script res://tests/item_descriptions.gd`, aby porównać opisy z efektami po założeniu przedmiotów.
 
 Po zaimportowaniu projektu uruchom w katalogu `prototype` polecenie `godot --headless --script res://tests/loot_progression.gd`. Sprawdza wczytanie starszego ekwipunku, przenoszenie rytowanego przedmiotu, naliczanie premii i awanse. Reguły osady, schowka oraz podróży sprawdza polecenie `godot --headless --script res://tests/town_services.gd`.
 

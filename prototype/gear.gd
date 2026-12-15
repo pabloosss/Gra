@@ -9,8 +9,8 @@ const SLOTS := {
 	"seam_signet":"ring","slag_ring":"ring","miners_knot":"charm"
 }
 const MARKS := {
-	"edge":["Ostrze","+1 do obrażeń broni białej i łuków"],
-	"cinder":["Iskra","+1 do obrażeń kuli ognia i broni magicznej"],
+	"edge":["Ostrze","+1 do obrażeń fizycznych"],
+	"cinder":["Iskra","+1 do obrażeń magicznych"],
 	"herb":["Bylica","+1 do leczenia miksturą"]
 }
 const MASTERWORKS := {
@@ -26,8 +26,24 @@ const BASE_NAMES := {
 	"well_ring":"Pierścień źródła","potion":"Mikstura zdrowia","bellheart":"Głos Popiołu",
 	"seam_signet":"Sygnet z żyły stali","slag_ring":"Pierścień żużlowy","miners_knot":"Węzeł Głębi"
 }
-const TIERS := ["Zwykły","Rytowany","Dwurytowy","Relikwia","Mistrzowski"]
-const COLORS := [Color("#edddc5"),Color("#95dcca"),Color("#d4acfa"),Color("#ffc96d"),Color("#7fcbe9")]
+enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
+const TIERS := ["Zwykły","Rzadki","Epicki","Legendarny"]
+const COLORS := [Color("#f2eee7"),Color("#61b6ff"),Color("#cf8aff"),Color("#ffa445")]
+
+# Rarity is a property of the item, independent of price and acquisition route.
+# Unlisted equipment and supplies are common. Runes can raise the minimum tier.
+const BASE_RARITY := {
+	"duelist_rapier":Rarity.RARE, "raider_axe":Rarity.RARE, "bearded_axe":Rarity.RARE,
+	"iron_mace":Rarity.RARE, "claw_knuckles":Rarity.RARE, "watch_spear":Rarity.RARE,
+	"march_sword":Rarity.RARE, "march_axe":Rarity.RARE, "march_mace":Rarity.RARE,
+	"spark_wand":Rarity.RARE, "guard_shield":Rarity.RARE, "kite_shield":Rarity.RARE,
+	"seer_mask":Rarity.RARE, "runner_legs":Rarity.RARE, "well_ring":Rarity.RARE,
+	"ember_ring":Rarity.RARE, "iron_ring":Rarity.RARE,
+	"rune_sword":Rarity.EPIC, "greatsword":Rarity.EPIC, "war_hammer":Rarity.EPIC,
+	"war_bow":Rarity.EPIC, "watch_halberd":Rarity.EPIC, "ember_staff":Rarity.EPIC,
+	"tower_shield":Rarity.EPIC, "seam_signet":Rarity.EPIC, "slag_ring":Rarity.EPIC,
+	"bellheart":Rarity.LEGENDARY, "miners_knot":Rarity.LEGENDARY
+}
 
 static func base(item: String) -> String:
 	return item.get_slice("~",0)
@@ -38,21 +54,30 @@ static func slot(item: String) -> String:
 		return "offhand" if WeaponData.stats(id).kind == "shield" else "melee_weapon"
 	return SLOTS.get(id,"")
 
+static func rune_count(item: String) -> int:
+	return mini(item.count("~"),2)
+
 static func tier(item: String) -> int:
-	if MASTERWORKS.has(item): return 4
-	return 3 if item == "bellheart" else mini(item.count("~"),2)
+	return maxi(BASE_RARITY.get(base(item),Rarity.COMMON),rune_count(item))
+
+static func rune_names(item: String) -> String:
+	var names := PackedStringArray()
+	for mark in item.split("~").slice(1):
+		if MARKS.has(mark): names.append(MARKS[mark][0])
+	return " · ".join(names)
 
 static func title(item: String) -> String:
-	var parts := item.split("~")
-	var result: String = WeaponData.stats(parts[0]).name if WeaponData.STATS.has(parts[0]) else BASE_NAMES.get(parts[0],parts[0])
-	for mark in parts.slice(1):
-		if MARKS.has(mark): result += " · " + MARKS[mark][0]
-	return result
+	var id := base(item)
+	var result: String = WeaponData.stats(id).name if WeaponData.STATS.has(id) else BASE_NAMES.get(id,id)
+	if id == item: return result
+	var runes := rune_names(item)
+	return result if runes.is_empty() else result + " · " + runes
 
 static func texture(item: String) -> Texture2D:
 	if item.is_empty(): return load("res://art/shop/starter_weapon.png")
 	if item == "iron_sample": return load("res://art/mine/iron_sample.png")
 	var icon: String = MASTERWORKS[item].icon if MASTERWORKS.has(item) else base(item)
+	if not BASE_NAMES.has(icon) and not WeaponData.STATS.has(icon): return null
 	return load("res://art/shop/%s.png" % icon)
 
 static func mark_bonus(p: Dictionary, mark: String) -> int:

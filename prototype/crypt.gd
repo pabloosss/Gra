@@ -1380,6 +1380,8 @@ func travel_stone(id: int, site: String, destination := ""):
 
 func _input(event):
 	if server_only: return
+	if event is InputEventKey and event.keycode != KEY_ESCAPE and panel.merchant and panel.merchant.search.has_focus():
+		return
 	if event is InputEventKey and event.keycode == KEY_J and event.pressed and not event.echo and alive:
 		if panel.journal_open: resume_game()
 		else:
@@ -1482,15 +1484,15 @@ func _physics_process(dt):
 	for id in players:
 		var p:Dictionary=players[id]
 		if p.hp<=0: continue
-		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + 1 + int(Gear.base(p.ring) == "well_ring"))
+		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + Economy.mana_regen(p))
 		var running: bool = p.sprint and inputs[id] != Vector2.ZERO and p.stamina >= 0.25
 		if running:
-			p.stamina -= 0.20 if Gear.base(p.legs) == "pants" else 0.25
+			p.stamina -= Economy.sprint_cost(p)
 			p.rest_until = tick + 20
 		elif tick >= p.rest_until and (not p.sprint or inputs[id] == Vector2.ZERO):
 			p.stamina = minf(20.0, p.stamina + 0.15)
 		var speed := 4.0
-		if running: speed = 6.9 if Gear.base(p.legs) == "runner_legs" else 6.0
+		if running: speed = Economy.sprint_speed(p)
 		var walker: CharacterBody3D = walkers[id]
 		walker.position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
 		var step: Vector2 = inputs[id]*STEP*speed
