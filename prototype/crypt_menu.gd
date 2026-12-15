@@ -35,6 +35,8 @@ signal enter_requested(character_id: String)
 const Gear := preload("res://gear.gd")
 const Journey := preload("res://journey.gd")
 const People := preload("res://people.gd")
+const Camp := preload("res://character_camp.gd")
+var camp: Camp
 const CryptTheme := preload("res://crypt_theme.gd")
 const Chart := preload("res://trakt_chart.gd")
 const Town := preload("res://town.gd")
@@ -80,6 +82,7 @@ var title_rule := TextureRect.new()
 func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	prefs.load(PATH)
 	theme = CryptTheme.new()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -107,7 +110,9 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	heading.add_theme_font_override("font",CryptTheme.heading_font())
 	heading.modulate = CryptTheme.GOLD
 	stack.add_child(title_rule)
-	title_rule.texture = preload("res://art/ui/gothic/frames and bars/light_boundary_large.png")
+	title_rule.texture = preload("res://art/menu/rule.svg")
+	title_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	title_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	title_rule.custom_minimum_size.y = 12
 	title_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -204,22 +209,10 @@ func show_connection():
 	feedback.text = ""
 	server_field.grab_focus()
 
-const ACTION_ICONS := {
-	"play":preload("res://art/menu/play.png"),
-	"join":preload("res://art/menu/join.png"),
-	"back":preload("res://art/menu/back.png"),
-	"settings":preload("res://art/menu/settings.png"),
-	"exit":preload("res://art/menu/exit.png"),
-	"map":preload("res://art/ui/gothic/24px/24px_pocketwatch.png"),
-	"journal":preload("res://art/ui/gothic/24px/24px_inkwell_and_quill.png"),
-	"bag":preload("res://art/ui/gothic/24px/24px_satchel.png"),
-	"stats":preload("res://art/ui/gothic/24px/24px_potion.png")
-}
-
 func action(parent: Control, caption: String, icon_name: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.icon = ACTION_ICONS[icon_name]
+	CryptTheme.set_action_icon(button,icon_name)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(callback)
@@ -231,6 +224,7 @@ func arena_button(parent: Control):
 	button.tooltip_text = "Otwórz lokalną arenę z osobnymi postaciami treningowymi."
 
 func clear_page():
+	close_camp()
 	if in_session: feedback.hide()
 	waypoint_source = ""
 	confirming_id = ""
@@ -247,6 +241,7 @@ func clear_page():
 		item.queue_free()
 
 func show_loading(message: String):
+	close_camp()
 	front_card()
 	settings_open = false
 	lobby.hide()
@@ -293,14 +288,8 @@ func home():
 		page.add_child(HSeparator.new())
 		action(page,"Zmień postać","back",func(): switch_requested.emit())
 	elif signed_in:
-		heading.text = "Postacie treningowe" if training else "Twoje postacie"
-		if roster.is_empty():
-			if not training: arena_button(page)
-			selected_id = ""
-			caption(page,"Nie masz jeszcze postaci na tym koncie.")
-			focus_when_shown.call_deferred(action(page, "Stwórz pierwszą postać", "join", creator))
-		else:
-			character_selection()
+		character_selection()
+		return
 	var footer := HFlowContainer.new()
 	page.add_child(footer)
 	action(footer, "Ustawienia", "settings", settings)
@@ -315,98 +304,52 @@ func home():
 		focus_when_shown.call_deferred(entry_button)
 
 func character_selection():
-	front_columns = BoxContainer.new()
-	page.add_child(front_columns)
-	fit_front()
-	var list := VBoxContainer.new()
-	list.custom_minimum_size.x = 182
-	front_columns.add_child(list)
-	caption(list,"Bohaterowie   %d / 4" % roster.size())
-	if not training: arena_button(list)
-	var detail := VBoxContainer.new()
-	var dossier := PanelContainer.new()
-	dossier.add_theme_stylebox_override("panel",CryptTheme.surface(Color("#211c1e"),CryptTheme.BORDER,12))
-	front_columns.add_child(dossier)
-	dossier.add_child(detail)
-	detail.custom_minimum_size.x = 244
-	detail.add_theme_constant_override("separation",6)
-	var nameplate := Label.new()
-	nameplate.clip_text = true
-	nameplate.add_theme_font_override("font",CryptTheme.heading_font())
-	nameplate.add_theme_font_size_override("font_size",22)
-	nameplate.modulate = CryptTheme.GOLD
-	detail.add_child(nameplate)
-	var identity := Label.new()
-	identity.modulate = CryptTheme.MUTED
-	detail.add_child(identity)
-	identity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var portrait := preview(detail,244,155)
-	var oath_effect := Label.new()
-	oath_effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	oath_effect.modulate = CryptTheme.GOLD
-	oath_effect.add_theme_font_size_override("font_size",13)
-	detail.add_child(oath_effect)
-	var rank := Label.new()
-	rank.modulate = CryptTheme.GOLD
-	detail.add_child(rank)
-	var experience := ProgressBar.new()
-	experience.custom_minimum_size.y = 5
-	experience.show_percentage = false
-	experience.add_theme_stylebox_override("background",CryptTheme.surface(CryptTheme.INK,CryptTheme.BORDER,0))
-	experience.add_theme_stylebox_override("fill",CryptTheme.surface(CryptTheme.GOLD,CryptTheme.GOLD,0))
-	detail.add_child(experience)
-	var vitals := Label.new()
-	detail.add_child(vitals)
-	detail.add_child(HSeparator.new())
-	var summary := Label.new()
-	summary.modulate = CryptTheme.MUTED
-	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail.add_child(summary)
-	var enter := action(detail,"Wejdź na arenę" if training else "Wejdź na Trakt","play",func(): enter_requested.emit(selected_id))
-	CryptTheme.primary(enter)
-	var group := ButtonGroup.new()
-	var chosen: Button
-	for entry in roster:
-		var button := Button.new()
-		button.text = "%s\nPoz. %d  ·  %s" % [entry.name,Journey.level(entry.get("xp",0)),People.caption(People.index(entry))]
-		button.tooltip_text = button.text
-		button.custom_minimum_size.y = 48
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.clip_text = true
-		button.toggle_mode = true
-		button.button_group = group
-		list.add_child(button)
-		button.pressed.connect(func():
-			selected_id = entry.id
-			var oath: String = entry.get("oath","spring")
-			nameplate.text = entry.name
-			nameplate.tooltip_text = entry.name
-			var xp := int(entry.get("xp",0))
-			var level := Journey.level(xp)
-			identity.text = "%s  ·  Przysięga: %s" % [People.caption(People.index(entry)),Journey.OATHS[oath][0]]
-			oath_effect.text = Journey.OATHS[oath][1]
-			rank.text = Journey.progress(xp)
-			experience.min_value = Journey.THRESHOLDS[level - 1]
-			experience.max_value = Journey.THRESHOLDS[level] if level < Journey.THRESHOLDS.size() else experience.min_value + 1
-			experience.value = xp if level < Journey.THRESHOLDS.size() else experience.max_value
-			vitals.text = "Życie  %d / %d     ·     Złoto  %d" % [entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0)]
-			if entry.get("story_accepted",false):
-				summary.text = Journey.QUEST[entry.chapel]
-			elif entry.get("chapel",0) == 2:
-				summary.text = "Dzwon znów rozbrzmiewa nad Traktem."
-			else:
-				summary.text = "Osada pod Dzwonnicą · szukaj mieszkańców ze złotym wykrzyknikiem."
-			portrait.call(People.index(entry))
-			enter.tooltip_text = "Wejdź jako %s" % entry.name)
-		if chosen == null or entry.id == selected_id: chosen = button
-	chosen.button_pressed = true
-	chosen.pressed.emit()
-	focus_when_shown.call_deferred(chosen)
-	action(list,"Zmień wygląd","settings",edit_appearance)
-	if roster.size() < 4: action(list,"Nowa postać","join",creator)
-	var remove := action(list,"Usuń postać","exit",confirm_deletion)
-	remove.flat = true
-	remove.modulate = CryptTheme.EMBER
+	frame.hide()
+	backdrop.hide()
+	camp = Camp.new()
+	add_child(camp)
+	camp.selected.connect(func(id: String): selected_id = id)
+	camp.setup(roster,selected_id,training)
+	feedback.reparent(camp,false)
+	feedback.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	feedback.offset_top = 54
+	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	feedback.mouse_filter = MOUSE_FILTER_IGNORE
+	if not training: arena_button(camp.tools)
+	action(camp.tools,"Ustawienia","settings",settings)
+	action(camp.tools,"Wyloguj","back",func(): logout_requested.emit())
+	action(camp.tools,"Wyjdź z gry","exit",func(): get_tree().quit())
+	for button: Button in camp.tools.get_children():
+		button.flat = true
+		button.set_meta("caption",button.text)
+		button.add_theme_font_size_override("font_size",14)
+		button.add_theme_constant_override("icon_max_width",18)
+	if roster.is_empty():
+		selected_id = ""
+		var first := action(camp.enter_actions,"Stwórz pierwszą postać","new",creator)
+		CryptTheme.primary(first)
+		focus_when_shown.call_deferred(first)
+	else:
+		action(camp.actions,"Zmień wygląd","appearance",edit_appearance).flat = true
+		var remove := action(camp.actions,"Usuń postać","delete",confirm_deletion)
+		remove.flat = true
+		remove.modulate = CryptTheme.EMBER
+		if roster.size() < 4: action(camp.enter_actions,"Nowa postać","new",creator)
+		camp.enter = action(camp.enter_actions,"Wejdź na arenę" if training else "Wejdź na Trakt","play",func(): enter_requested.emit(selected_id))
+		camp.enter.tooltip_text = "Wejdź jako %s" % roster[camp.current].name
+		CryptTheme.primary(camp.enter)
+	camp.fit()
+
+func close_camp():
+	if not camp: return
+	feedback.reparent(card.get_child(0),false)
+	feedback.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
+	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	remove_child(camp)
+	camp.queue_free()
+	camp = null
+	frame.show()
+	backdrop.visible = not in_session
 
 func confirm_deletion():
 	if not signed_in or in_session or not deleting_id.is_empty(): return
@@ -432,7 +375,7 @@ func confirm_deletion():
 		var buttons := HFlowContainer.new()
 		page.add_child(buttons)
 		var cancel := action(buttons,"Anuluj","back",home)
-		var remove := action(buttons,"Usuń na stałe","exit",submit_deletion.bind(entry.id))
+		var remove := action(buttons,"Usuń na stałe","delete",submit_deletion.bind(entry.id))
 		remove.modulate = CryptTheme.EMBER
 		focus_when_shown(cancel)
 		return
@@ -476,7 +419,7 @@ func creator():
 	effect.text = Journey.OATHS[oaths[0]][1]
 	form.add_child(effect)
 	pledge.item_selected.connect(func(i): effect.text = Journey.OATHS[oaths[i]][1])
-	var submit := action(detail,"Stwórz postać","play",func():
+	var submit := action(detail,"Stwórz postać","new",func():
 		create_requested.emit(edit.text.strip_edges(),look.get_selected_id(),oaths[pledge.selected]))
 	CryptTheme.primary(submit)
 	submit.disabled = true
@@ -500,7 +443,7 @@ func hero_picker(parent: Control, entry := {}) -> OptionButton:
 	return picker
 
 func bind_hero_preview(picker: OptionButton, detail: Control):
-	var show_model := preview(detail,250,176)
+	var show_model := preview(detail,260,232)
 	picker.item_selected.connect(func(_i): show_model.call(picker.get_selected_id()))
 	show_model.call(picker.get_selected_id())
 
@@ -539,19 +482,16 @@ func choice(parent: Control, title: String, options: Array) -> OptionButton:
 	return picker
 
 func preview(parent: Control = page, width := 280, height := 145) -> Callable:
-	var display := SubViewportContainer.new()
+	var display := preload("res://crisp_view.gd").new()
 	display.custom_minimum_size = Vector2(width,height)
-	display.stretch = true
 	parent.add_child(display)
-	var view := SubViewport.new()
-	view.own_world_3d = true
+	var view := display.view
 	var studio := Environment.new()
 	studio.background_mode = Environment.BG_COLOR
 	studio.background_color = Color("#282124")
 	studio.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	studio.ambient_light_color = Color("#ab9890")
 	studio.ambient_light_energy = 0.55
-	display.add_child(view)
 	var camera := Camera3D.new()
 	view.add_child(camera)
 	camera.position = Vector3(0,0.86,3.8)

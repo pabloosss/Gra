@@ -11,6 +11,25 @@ const EMBER := Color("#de9875")
 const HEADER_ART := preload("res://art/trakt/obraz_traktu.webp")
 const FRAME_CORNER := preload("res://art/ui/gothic/frames and bars/16px_outer_corner_01.png")
 const HUD_ATLAS := preload("res://art/ui/trakt_interface.res")
+const ACTION_ICONS := {
+	"appearance":preload("res://art/menu/appearance.svg"),
+	"new":preload("res://art/menu/new.svg"),
+	"delete":preload("res://art/menu/delete.svg"),
+	"play":preload("res://art/menu/play.svg"),
+	"join":preload("res://art/menu/join.svg"),
+	"back":preload("res://art/menu/back.svg"),
+	"settings":preload("res://art/menu/settings.svg"),
+	"exit":preload("res://art/menu/exit.svg"),
+	"map":preload("res://art/ui/gothic/24px/24px_pocketwatch.png"),
+	"journal":preload("res://art/ui/gothic/24px/24px_inkwell_and_quill.png"),
+	"bag":preload("res://art/ui/gothic/24px/24px_satchel.png"),
+	"stats":preload("res://art/ui/gothic/24px/24px_potion.png")
+}
+
+static func set_action_icon(button: Button, key: String, width := 24):
+	button.icon = ACTION_ICONS[key]
+	button.add_theme_constant_override("icon_max_width",width)
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 static func item_socket(highlighted: bool) -> StyleBoxTexture:
 	var skin := StyleBoxTexture.new()
@@ -36,6 +55,7 @@ static func surface(base: Color, edge: Color, padding: int) -> StyleBoxFlat:
 static func heading_font() -> SystemFont:
 	var face := SystemFont.new()
 	face.font_names = PackedStringArray(["Georgia","Noto Serif","DejaVu Serif"])
+	face.disable_embedded_bitmaps = true
 	return face
 
 func _init():

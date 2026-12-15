@@ -14,9 +14,15 @@ Otwórz `prototype/project.godot` i naciśnij **F5**. Wybierz **Zaloguj się**. 
    ```
 2. Otwórz projekt w Godot i uruchom grę przez F5. Na komputerze serwera użyj adresu ws://localhost:9080. Pozostali gracze wpisują ws://ADRES_SERWERA:9080. Do testów używaj sieci lokalnej lub VPN. Przy udostępnianiu przez internet skonfiguruj WSS na reverse proxy.
 3. Kliknij **Zaloguj się**. Przy pierwszym uruchomieniu klient przygotowuje osobisty klucz konta. Aby otworzyć te same postacie na drugim urządzeniu, pokaż klucz i wpisz go w drugim kliencie, po wylogowaniu z pierwszego. Zachowaj klucz w prywatnym miejscu.
-4. Utwórz postać. Podaj imię i wybierz wygląd bohatera. Możesz obrócić model myszą. Przysięgę wybierasz osobno. **Żelazo** dodaje 1 do obrażeń broni białej, **Żar** dodaje 1 do obrażeń kuli ognia, a **Źródło** dodaje 2 do leczenia miksturą. Kliknij **Wejdź na Trakt**. Konto ma cztery miejsca. W grze **Esc → Zmień postać** wraca do listy. Postacie ze starszych zapisów zachowują wyposażenie i otrzymują przysięgę Źródła.
+4. W obozie wybierz **Stwórz pierwszą postać**. Podaj imię i wybierz wygląd bohatera. Możesz obrócić model myszą. Przysięgę wybierasz osobno. **Żelazo** dodaje 1 do obrażeń broni białej i łuków, **Żar** dodaje 1 do obrażeń kuli ognia i broni magicznej, a **Źródło** dodaje 2 do leczenia miksturą. Postacie ze starszych zapisów zachowują wyposażenie i otrzymują przysięgę Źródła.
 
 Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klienci.
+
+### Wybór postaci przy ognisku
+
+Przy ognisku stoją twoi bohaterowie, maksymalnie czterej. Kliknij model lub imię albo użyj strzałek **←** i **→**. Wybrana postać robi krok do przodu, kiwa głową i zyskuje złotą poświatę. Na dole zobaczysz jej poziom, życie, złoto i przysięgę. Kliknij **Wejdź na Trakt** lub naciśnij **Enter**. W grze **Esc → Zmień postać** przenosi z powrotem do obozu.
+
+![Wybór spośród czterech bohaterów przy ognisku](../reference/screenshots/oboz.webp)
 
 ### Wygląd bohatera
 
@@ -24,9 +30,9 @@ Do wyboru są barbarzyńca, rycerz, mag, tropiciel, łotrzyk i zakapturzony łot
 
 Starsze sylwetki Low Poly People korzystają z animacji ruchu i walki Quaterniusa. Na rynku Warta stoi ze złożonymi rękami, a mieszkańcy reagują gestem, gdy podchodzisz porozmawiać. U innych graczy możesz też zobaczyć postawę z tarczą oraz ruch podczas rzucania zaklęcia kosturem. [Powitanie Warty w grze](../reference/screenshots/powitanie-warty.webp)
 
-Na liście postaci wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Starsza postać zachowuje dotychczasową sylwetkę do czasu zmiany. W tym samym oknie możesz później wybrać jej pierwotny wygląd. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
+W obozie wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Starsza postać zachowuje dotychczasową sylwetkę do czasu zmiany. W tym samym oknie możesz później wybrać jej pierwotny wygląd. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
 
-Aby zwolnić miejsce na koncie, zaznacz bohatera na liście i wybierz **Usuń postać**. Sprawdź imię i wybierz **Usuń na stałe**. Razem z postacią znikają jej złoto, przedmioty w plecaku i schowku oraz postęp zadań. **Anuluj** lub **Esc** wraca do listy.
+Aby zwolnić miejsce na koncie, zaznacz bohatera w obozie i wybierz **Usuń postać**. Sprawdź imię i wybierz **Usuń na stałe**. Razem z postacią znikają jej złoto, przedmioty w plecaku i schowku oraz postęp zadań. **Anuluj** lub **Esc** wraca do obozu.
 
 ![Stoisko Dobromira, widok drugiego gracza w osadzie i sześć wyglądów z kreatora](../reference/screenshots/bohaterowie-rynek.webp)
 
@@ -152,6 +158,8 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 - **Gra** — czułość myszy, pole widzenia, skala interfejsu, licznik FPS, celownik, liczby obrażeń, drgania kamery i kręgi wykrycia.
 
 ## Testy gry
+
+Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
 
 Po zaimportowaniu projektu uruchom w katalogu `prototype` polecenie `godot --headless --script res://tests/loot_progression.gd`. Sprawdza wczytanie starszego ekwipunku, przenoszenie rytowanego przedmiotu, naliczanie premii i awanse. Reguły osady, schowka oraz podróży sprawdza polecenie `godot --headless --script res://tests/town_services.gd`.
 
