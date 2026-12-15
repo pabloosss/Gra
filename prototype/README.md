@@ -145,6 +145,22 @@ W plecaku (**I**) przeciągnij przedmiot na pole broni lub tarczy. Przy zmianie 
 
 Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słychać je też u pobliskich graczy. Nagrania z zestawu **Free Fantasy SFX Pack by TomMusic** towarzyszą również podniesieniu rudy i otwieraniu kufra.
 
+### Talenty
+
+Naciśnij **T**. Najedź na ikonę, żeby sprawdzić efekt i wymagania. Wybierz talent i kliknij **Naucz się**. Możesz też wybrać ikonę strzałkami i dwukrotnie nacisnąć **Enter**.
+
+Od poziomu 2 każdy awans daje jeden punkt. Na poziomie 10 masz ich łącznie 9. Starsze postacie od razu dostają punkty za zdobyte poziomy. Możesz łączyć gałęzie i wybrać oba środkowe talenty w każdej z nich. Do odblokowania ostatniego wystarczy jeden z dwóch środkowych.
+
+| Gałąź | Od poziomu 2 · 1 pkt | Od poziomu 3 · po 1 pkt | Od poziomu 5 · 2 pkt |
+|---|---|---|---|
+| Ogień | **Dwie kule** wysyłają drugą kulę za połowę obrażeń bez dodatkowego kosztu many. | **Wybuch** razi pozostałych wrogów w promieniu 2,5 m. **Żniwo many** zwraca 1 punkt many za każdego wroga zabitego kulą lub wybuchem. | **Pełna moc** zwiększa obrażenia drugiej kuli do 100%. |
+| Oręż | **Krwawienie** po trafieniu bronią białą lub łukiem zadaje 1 obrażenie co sekundę przez 3 s. | **Szeroki cios** trafia drugiego wroga za połowę obrażeń. **Wampiryzm** przywraca 1 punkt życia za trafienie krwawiącego celu raz na 4 s. | **Trzeci cios** podwaja obrażenia co trzeciego trafienia bronią białą lub łukiem. |
+| Przetrwanie | **Unik** chroni przed pierwszym trafieniem i odnawia się co 12 s. | Po uniku **Odwet** zadaje napastnikowi 2 obrażenia, a **Drugi oddech** przywraca 2 punkty many i 5 punktów kondycji. | **Zasłona** chroni przed kolejnymi atakami przez 2 s po uniku. |
+
+W azylu w osadzie wybierz **Zwróć punkty** i potwierdź, żeby bezpłatnie rozdać je ponownie. Na arenie treningowej od początku masz 9 punktów i możesz je zwrócić przy skrzyni. Serwer zapisuje wybory osobno dla każdej postaci.
+
+![Drzewko talentów postaci na poziomie 8](../reference/screenshots/talenty.webp)
+
 ### Mistrzowskie zamówienia
 
 U Dobromira otwórz **Pokaż towary → Mistrzowskie**. Po odebraniu od Warty zapłaty za głębię 1 możesz za 120 złota zamówić sygnet dający +4 do obrażeń miecza lub pierścień dający +4 do obrażeń kuli ognia. Oba zwiększają leczenie miksturą o 1. Po rozliczeniu głębi 3 odblokujesz **Węzeł Głębi** za 190 złota. Ten amulet dodaje po 2 do obrażeń miecza, kuli ognia i leczenia miksturą. Najedź na ofertę, aby porównać efekt z założonym wyposażeniem.
@@ -166,7 +182,7 @@ W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik
 | WASD, mysz, Shift | Ruch, rozglądanie się i sprint |
 | 1, 2, LPM | Wybór założonej broni lub kuli ognia i atak |
 | E, Q | Interakcja ze światem i wypicie mikstury |
-| I, C, M, J | Plecak, rozwój postaci, mapa, dziennik zadań |
+| I, C, T, M, J | Plecak, rozwój postaci, talenty, mapa, dziennik zadań |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |
 
 Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu.
@@ -181,6 +197,8 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 - **Gra** — czułość myszy, pole widzenia, skala interfejsu, licznik FPS, celownik, liczby obrażeń, drgania kamery i kręgi wykrycia.
 
 ## Testy gry
+
+Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. Tą samą komendą uruchom `talent_combat.gd` dla efektów wszystkich 12 talentów i `talent_menu.gd` dla obsługi myszy, klawiatury i skalowania drzewka.
 
 Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
 

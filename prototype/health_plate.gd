@@ -6,6 +6,7 @@ var actor_name := "":
 		if not caption.text.is_empty(): refresh_caption()
 var target: Node3D
 var caption := Label.new()
+var bleeding := Label.new()
 var gauge := ProgressBar.new()
 
 func setup(actor: Node3D, tint: Color):
@@ -19,6 +20,17 @@ func setup(actor: Node3D, tint: Color):
 	caption.add_theme_font_size_override("font_size", 14)
 	caption.add_theme_constant_override("outline_size", 4)
 	add_child(caption)
+	# Keep the gauge at the same height when a timed effect starts or ends.
+	caption.add_child(bleeding)
+	bleeding.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bleeding.offset_top = -18
+	bleeding.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bleeding.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bleeding.text = "Krwawienie"
+	bleeding.add_theme_font_size_override("font_size",12)
+	bleeding.add_theme_constant_override("outline_size",4)
+	bleeding.add_theme_color_override("font_color",Color("#ff847a"))
+	bleeding.hide()
 	gauge.max_value = 5
 	gauge.show_percentage = false
 	gauge.custom_minimum_size.y = 6
@@ -30,7 +42,8 @@ func setup(actor: Node3D, tint: Color):
 		gauge.add_theme_stylebox_override(part, style)
 	add_child(gauge)
 
-func update_health(hp: int, maximum := 5):
+func update_health(hp: int, maximum := 5, is_bleeding := false):
+	bleeding.visible = hp > 0 and is_bleeding
 	if caption.text.is_empty() or gauge.value != hp or gauge.max_value != maximum:
 		gauge.max_value = maximum
 		gauge.value = hp
@@ -41,7 +54,9 @@ func refresh_caption():
 
 func update_visibility():
 	set_process(target.is_visible_in_tree())
-	if not is_processing(): hide()
+	if not is_processing():
+		bleeding.hide()
+		hide()
 
 func _process(_delta):
 	if not is_instance_valid(target):

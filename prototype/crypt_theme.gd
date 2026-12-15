@@ -22,6 +22,7 @@ const ACTION_ICONS := {
 	"exit":preload("res://art/menu/exit.svg"),
 	"map":preload("res://art/ui/gothic/24px/24px_pocketwatch.png"),
 	"journal":preload("res://art/ui/gothic/24px/24px_inkwell_and_quill.png"),
+	"talents":preload("res://art/ui/gothic/24px/24px_crow.png"),
 	"bag":preload("res://art/ui/gothic/24px/24px_satchel.png"),
 	"stats":preload("res://art/ui/gothic/24px/24px_potion.png")
 }

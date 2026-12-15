@@ -31,6 +31,7 @@ var respawn_at := 0
 var motion := "idle"
 var facing := 0.0
 var contributors := {}
+var bleeds := {}
 var training: bool
 var expedition_tier := 0
 
@@ -51,6 +52,7 @@ func respawn():
 	swing_target = 0
 	hurt_until = 0
 	contributors.clear()
+	bleeds.clear()
 	motion = "idle"
 	facing = 0.0
 
@@ -72,6 +74,7 @@ func attack_reach() -> float:
 
 func snapshot() -> Dictionary:
 	var state := {"kind":kind,"p":pos,"hp":hp,"max_hp":max_health(),"tier":expedition_tier,"motion":motion}
+	if not bleeds.is_empty(): state.bleeding = true
 	if kind != "rat": state.facing = facing
 	if is_overseer(): state.overseer = true
 	return state
@@ -82,6 +85,7 @@ func hit(amount: int, tick: int) -> int:
 	hurt_until = tick + 4
 	if strike_at == 0: motion = "hurt"
 	if hp == 0:
+		bleeds.clear()
 		respawn_at = tick + int(RESPAWN_TICKS[kind])
 		target = 0
 		strike_at = 0

@@ -34,6 +34,8 @@ signal delete_requested(character_id: String)
 signal enter_requested(character_id: String)
 const Gear := preload("res://gear.gd")
 const Journey := preload("res://journey.gd")
+const TalentTree := preload("res://talent_tree.gd")
+var tree_panel: TalentTree
 const People := preload("res://people.gd")
 const Camp := preload("res://character_camp.gd")
 var camp: Camp
@@ -175,6 +177,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 func fit_front():
 	fit_map()
 	if merchant: merchant.fit(size)
+	if tree_panel: tree_panel.fit(size)
 	var narrow := size.x < 620
 	for side in ["margin_left","margin_right"]:
 		frame.add_theme_constant_override(side,10 if narrow else 34)
@@ -230,6 +233,7 @@ func arena_button(parent: Control):
 func clear_page():
 	close_camp()
 	merchant = null
+	tree_panel = null
 	if in_session: feedback.hide()
 	waypoint_source = ""
 	confirming_id = ""
@@ -288,6 +292,7 @@ func home():
 		action(session_actions,"Dziennik zadań  [J]","journal",open_journal)
 		action(session_actions,"Ekwipunek  [I]","bag",inventory)
 		action(session_actions,"Statystyki i rozwój  [C]","stats",inventory.bind(false,true))
+		action(session_actions,"Talenty  [T]","talents",open_talents)
 		for control: Button in session_actions.get_children():
 			control.custom_minimum_size.y = 42
 		page.add_child(HSeparator.new())
@@ -563,6 +568,19 @@ func caption(parent: Control, value: String):
 	parent.add_child(label)
 
 
+func open_talents():
+	clear_page()
+	inventory_open = false
+	settings_open = false
+	lobby.hide()
+	heading.text = "Talenty"
+	tree_panel = TalentTree.new()
+	page.add_child(tree_panel)
+	tree_panel.setup(size)
+	tree_panel.requested.connect(item_requested.emit)
+	tree_panel.close.connect(resume_requested.emit)
+	if wearer.has("talents"): tree_panel.refresh(wearer)
+
 func inventory(shop := false, stats := false, chest := false, sell := false, masters := false):
 	chest_open = chest and shop
 	stats_open = stats and not shop
@@ -603,6 +621,7 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 	page.add_child(tabs)
 	var bag_tab := action(tabs,"Ekwipunek  [I]","join",inventory.bind(false,false))
 	var stats_tab := action(tabs,"Statystyki  [C]","settings",inventory.bind(false,true))
+	action(tabs,"Talenty  [T]","talents",open_talents)
 	bag_tab.disabled = not stats_open
 	stats_tab.disabled = stats_open
 	if stats_open:
@@ -694,6 +713,7 @@ func add_offer(key: String, container: Control = null):
 
 func update_inventory(p: Dictionary):
 	wearer = p
+	if tree_panel: tree_panel.refresh(p)
 	if not inventory_open: return
 	if shop_open:
 		if merchant: merchant.refresh(p)

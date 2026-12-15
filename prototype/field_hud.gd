@@ -5,6 +5,9 @@ const Gear := preload("res://gear.gd")
 const Economy := preload("res://economy.gd")
 const WeaponData := preload("res://weapon_data.gd")
 const Vitals := preload("res://vitals.gd")
+const Talents := preload("res://talents.gd")
+const TalentIcon := preload("res://talent_icon.gd")
+const TICKS_PER_SECOND := float(preload("res://talent_combat.gd").SECOND)
 const Quill := preload("res://art/ui/gothic/24px/24px_inkwell_and_quill.png")
 const Scrollwork := preload("res://art/ui/gothic/frames and bars/light_boundary_large.png")
 const ITEMS := [
@@ -15,6 +18,41 @@ const ITEMS := [
 const MUTED := Color("#c2b9a7")
 const PANEL_COLOR := Color("#19171bf0")
 const EDGE := Color("#715c43")
+
+class Effect extends PanelContainer:
+	var symbol: TalentIcon
+	var value := Label.new()
+
+	func _init(id: String):
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		custom_minimum_size.x = 125 if id == "leech" else 109
+		add_theme_stylebox_override("panel",CryptTheme.surface(PANEL_COLOR,EDGE,5))
+		var line := HBoxContainer.new()
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_theme_constant_override("separation",4)
+		add_child(line)
+		symbol = TalentIcon.new(id)
+		symbol.custom_minimum_size = Vector2(20,20)
+		line.add_child(symbol)
+		value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		value.add_theme_font_size_override("font_size",12)
+		line.add_child(value)
+		hide()
+
+	func display(words: String, tint: Color):
+		if value.text != words: value.text = words
+		if value.self_modulate != tint: value.self_modulate = tint
+
+var talent_prompt := HBoxContainer.new()
+var talent_points := Label.new()
+var effects := BoxContainer.new()
+var dodge := Effect.new("dodge")
+var leech := Effect.new("leech")
+var frenzy := Effect.new("frenzy")
 var location_card := PanelContainer.new()
 var quest_card := PanelContainer.new()
 var objective := Label.new()
@@ -50,6 +88,11 @@ func _ready():
 	build_prompt()
 	build_belt()
 	add_child(vitals)
+	add_child(effects)
+	effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	effects.alignment = BoxContainer.ALIGNMENT_CENTER
+	effects.add_theme_constant_override("separation",4)
+	for badge in [dodge,leech,frenzy]: effects.add_child(badge)
 	add_child(reward_notice)
 	label(reward_notice,14,CryptTheme.GOLD)
 	reward_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -113,12 +156,23 @@ func build_location():
 	label(region_status,12,CryptTheme.GOLD)
 	stack.add_child(region_status)
 	var telemetry := HBoxContainer.new()
+	telemetry.custom_minimum_size.y = 18
 	telemetry.add_theme_constant_override("separation",10)
 	stack.add_child(telemetry)
 	label(online,11,MUTED)
 	telemetry.add_child(online)
 	label(fps,11,MUTED)
 	telemetry.add_child(fps)
+	telemetry.add_child(talent_prompt)
+	talent_prompt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	talent_prompt.alignment = BoxContainer.ALIGNMENT_END
+	talent_prompt.add_theme_constant_override("separation",5)
+	var talent_key := Label.new()
+	keycap(talent_key,"T")
+	talent_prompt.add_child(talent_key)
+	label(talent_points,12,CryptTheme.GOLD)
+	talent_prompt.add_child(talent_points)
+	talent_prompt.hide()
 
 func build_quest():
 	card(quest_card,12)
@@ -238,16 +292,20 @@ func place_panels():
 	vitals.position = Vector2(inset,size.y-inset-vitals.size.y)
 	belt.size = belt.get_combined_minimum_size()
 	belt.position = Vector2(size.x-inset-belt.size.x,size.y-inset-belt.size.y)
+	effects.vertical = size.x < 760
+	effects.size = Vector2(size.x,Vitals.HEIGHT if effects.vertical else 30)
+	effects.position = Vector2(0,size.y-inset-effects.size.y)
 	align_prompt()
 	reward_notice.position = Vector2(inset,size.y-198)
 	reward_notice.size = Vector2(size.x-inset*2,47)
 
 func align_prompt():
 	prompt.size = prompt.get_combined_minimum_size()
-	prompt.position = Vector2((size.x-prompt.size.x)*0.5,size.y-132)
+	prompt.position = Vector2((size.x-prompt.size.x)*0.5,size.y-(144 if effects.vertical else 132))
 
 func refresh(p: Dictionary, region: String, zone: String, title: String, task: String, peers: int, safe: bool):
 	vitals.refresh(p)
+	refresh_talents(p)
 	quest_card.visible = not title.is_empty()
 	if area.text != region: area.text = region
 	if region_status.text != zone: region_status.text = zone
@@ -262,6 +320,30 @@ func refresh(p: Dictionary, region: String, zone: String, title: String, task: S
 	if quest_title.text != title or objective.text != task:
 		quest_title.text = title
 		objective.text = task
+
+func refresh_talents(p: Dictionary):
+	var free := Talents.available(p)
+	talent_prompt.visible = free > 0 and p.hp > 0
+	if talent_prompt.visible: talent_points.text = "Talenty +%d" % free
+	var learned: Array = p.get("talents",[])
+	dodge.visible = p.hp > 0 and "dodge" in learned
+	leech.visible = p.hp > 0 and "leech" in learned
+	frenzy.visible = p.hp > 0 and "frenzy" in learned
+	if dodge.visible:
+		var veil := ceili(p.get("veil_ticks",0) / TICKS_PER_SECOND)
+		var wait := ceili(p.get("dodge_ticks",0) / TICKS_PER_SECOND)
+		dodge.symbol.talent = "veil" if veil > 0 else "dodge"
+		if veil > 0: dodge.display("Zasłona %d s" % veil,Color("#82e9ef"))
+		elif wait > 0: dodge.display("Unik %d s" % wait,MUTED)
+		else: dodge.display("Unik gotowy",Color("#9ceac4"))
+	if leech.visible:
+		var wait := ceili(p.get("leech_ticks",0) / TICKS_PER_SECOND)
+		if wait > 0: leech.display("Wampiryzm %d s" % wait,MUTED)
+		else: leech.display("Wampiryzm",Color("#9ceac4"))
+	if frenzy.visible:
+		var combo: int = p.get("combo",0)
+		if combo == 2: frenzy.display("Seria 2/3 · ×2",CryptTheme.GOLD)
+		else: frenzy.display("Seria %d/3" % combo,CryptTheme.PAPER)
 
 func set_action(key: String, action: String):
 	if prompt_text.text == action and prompt_key.text == key: return

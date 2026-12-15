@@ -17,6 +17,9 @@ const Quests := preload("res://quests.gd")
 const QuestSites := preload("res://quest_relics.gd")
 var quest_sites: QuestSites
 const Journey := preload("res://journey.gd")
+const Talents := preload("res://talents.gd")
+const TalentCombat := preload("res://talent_combat.gd")
+var effects := TalentCombat.new(self)
 const Bag := preload("res://backpack.gd")
 const FieldHUD := preload("res://field_hud.gd")
 const ItemInspector := preload("res://item_inspector.gd")
@@ -264,6 +267,7 @@ func _notification(what: int):
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: update_mute(true)
 
 func resume_game():
+	if panel.tree_panel: panel.clear_page()
 	panel.waypoint_source = ""
 	panel.dialog_npc = ""
 	panel.journal_open = false
@@ -642,6 +646,12 @@ func add_player(id:int,entry:Dictionary):
 		p[key] = lives.get_value(entry.id,key,defaults[key])
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
+	p.talent_training = training_server
+	p.talents = Talents.restore(p,lives.get_value(entry.id,"talents",[]))
+	p.combo = 0
+	p.dodge_ready = 0
+	p.veil_until = 0
+	p.leech_ready = 0
 	p.chapel = lives.get_value(entry.id,"chapel",0)
 	# Old saves at stage 1 own the bell heart. Stage 2 already received the reward.
 	p.story_accepted = lives.get_value(entry.id,"story_accepted",p.chapel == 1)
@@ -686,6 +696,9 @@ func use_item(item: String):
 func apply_item(id: int, item: String):
 	if not players.has(id) or players[id].hp <= 0: return
 	var p: Dictionary = players[id]
+	if item.begins_with("talent/"):
+		change_talents(id,item)
+		return
 	if item.begins_with("cave/"):
 		cave_contract_action(id,item)
 		return
@@ -729,6 +742,25 @@ func apply_item(id: int, item: String):
 	p.hp = mini(p.hp + Economy.potion_heal(p), p.max_hp)
 	if p.potions == 0: p.bag.erase(p.bag.find_key("potion"))
 	save_gear(id)
+
+func change_talents(id: int, request: String):
+	var p: Dictionary = players[id]
+	var previous: Array = p.talents
+	if request == "talent/reset":
+		if not Talents.reset_blocked(p).is_empty(): return
+		p.talents = []
+	elif request.begins_with("talent/learn/"):
+		var key := request.trim_prefix("talent/learn/")
+		if not Talents.blocked(p,key).is_empty(): return
+		p.talents = previous + [key]
+	else: return
+	if save_gear(id) != OK:
+		p.talents = previous
+		cache_gear(id)
+		tell_player(id,"Nie udało się zapisać talentów. Spróbuj ponownie.")
+		return
+	if p.talents.is_empty():
+		effects.clear_actor(id)
 
 func cave_contract_action(id: int, request: String):
 	var p: Dictionary = players[id]
@@ -851,7 +883,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
-	for key in ["training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
+	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
 func save_gear(id: int) -> Error:
@@ -871,7 +903,9 @@ func remove_player(id:int):
 	leave_world(id)
 
 func leave_world(id:int):
-	if players.has(id): save_gear(id)
+	if players.has(id):
+		save_gear(id)
+		effects.clear_actor(id)
 	for enemy in enemies:
 		if enemy.target == id: enemy.target = 0
 		enemy.contributors.erase(id)
@@ -944,19 +978,19 @@ func attack(id: int, angle: float, vertical := 0.0):
 		if not clear_path(origin,enemy.pos): continue
 		victim = enemy
 		closest = distance
-	if victim: deal_damage(id,victim,damage)
+	if victim: effects.physical_hit(id,victim,damage,"hit")
 
 func clear_path(start: Vector2, end: Vector2) -> bool:
 	if start.is_equal_approx(end): return true
 	var query := PhysicsRayQueryParameters3D.create(Vector3(start.x,0.6,start.y),Vector3(end.x,0.6,end.y))
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
-func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit"):
+func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", secondary := false):
 	if enemy.hp <= 0: return
 	var dealt := enemy.hit(damage,tick)
-	emit_battle_sound(hit_sound,enemy.pos)
+	if not hit_sound.is_empty(): emit_battle_sound(hit_sound,enemy.pos)
 	if players.has(id):
-		players[id].hits += 1
+		if not secondary: players[id].hits += 1
 		enemy.contributors[id] = true
 		if enemy.hp > 0 and enemy.pos.distance_to(players[id].p) <= CHASE_RADIUS:
 			enemy.target = id
@@ -975,9 +1009,10 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit"):
 		point.y = SkeletonFoe.body_height(enemy.kind == "warden") + 0.28
 	elif enemy.kind == "zombie":
 		point.y = ZombieFoe.HEIGHT + 0.28
+	var peers := multiplayer.get_peers()
 	for viewer in players:
 		if viewer == 1: show_damage(point, dealt)
-		elif multiplayer.multiplayer_peer.get_peer(viewer).get_ready_state() == WebSocketPeer.STATE_OPEN:
+		elif viewer in peers:
 			show_damage.rpc_id(viewer, point, dealt)
 
 func reward_encounter(enemy: Enemy, killer: int):
@@ -996,7 +1031,7 @@ func reward_encounter(enemy: Enemy, killer: int):
 		Journey.gain_xp(p,Enemy.XP[enemy.kind])
 		if id == killer: p.kills += 1
 		var message := ""
-		if before < Journey.level(p.xp): message = "Nowy poziom %d    ·    +1 życia i many" % Journey.level(p.xp)
+		if before < Journey.level(p.xp): message = "Nowy poziom %d    ·    +1 życia i many    ·    Talenty [T]" % Journey.level(p.xp)
 		if enemy.cave_id.is_empty() and enemy.kind == "warden" and p.story_accepted and p.chapel == 0:
 			p.chapel = 1
 			message = "Zdobywasz serce dzwonu. Zanieś je pod dzwonnicę."
@@ -1007,12 +1042,13 @@ func reward_encounter(enemy: Enemy, killer: int):
 
 func tell_player(id: int, message: String):
 	if id == 1: receive_notice(message)
-	else: receive_notice.rpc_id(id,message)
+	elif id in multiplayer.get_peers(): receive_notice.rpc_id(id,message)
 
 @rpc("authority","reliable")
 func receive_notice(message: String):
 	# Dialogue covers the HUD, including any error when claiming a reward.
-	if not panel.dialog_npc.is_empty():
+	if panel.tree_panel: panel.tree_panel.notice.text = message
+	elif not panel.dialog_npc.is_empty():
 		panel.feedback.text = message
 		panel.feedback.show()
 	# A loot pickup can arrive in the same frame as a level-up.
@@ -1176,18 +1212,32 @@ func launch(id: int, direction: Vector3):
 	p.gesture_until = tick + 10
 	if Vector2(direction.x,direction.z).length_squared() > 0.0001:
 		p.facing = atan2(direction.x,direction.z)
-	add_shot(id,direction.normalized(),Economy.spell_damage(p),"fireball",INF)
+	var shot := add_shot(id,direction.normalized(),Economy.spell_damage(p),"fireball",INF)
+	effects.cast_fireball(shot,p.talents)
 	emit_battle_sound("spell",p.p)
 
-func add_shot(id: int, direction: Vector3, damage: int, kind: String, reach: float, item := ""):
+func add_shot(id: int, direction: Vector3, damage: int, kind: String, reach: float, item := "") -> Dictionary:
 	shot_number += 1
 	var origin: Vector2 = players[id].p
 	var speed := 23.0 if kind == "arrow" else (16.0 if kind == "arcane" else 13.0)
 	shots[shot_number] = {"owner":id,"damage":damage,"kind":kind,"weapon":item,
 		"p":Vector3(origin.x,1.55,origin.y),"v":direction * speed,"remaining":reach}
+	return shots[shot_number]
+
+func emit_blast(point: Vector2):
+	var peers := multiplayer.get_peers()
+	for id in players:
+		if point.distance_squared_to(players[id].p) > 30.0*30.0: continue
+		if id == 1: show_blast(point)
+		elif id in peers: show_blast.rpc_id(id,point)
+
+@rpc("authority","unreliable")
+func show_blast(point: Vector2):
+	if panel.in_session: ProjectileVisual.blast(self,point,TalentCombat.RADIUS)
 
 func advance_shots():
 	const HIT_RADIUS := 0.85
+	effects.release_echoes()
 	for key in shots.keys():
 		var shot:Dictionary = shots[key]
 		var start:Vector3 = shot.p
@@ -1217,7 +1267,10 @@ func advance_shots():
 				closest = distance
 		var contact_sound := "arrow_hit" if shot.get("kind","fireball") == "arrow" else "magic_hit"
 		if victim:
-			deal_damage(shot.owner,victim,shot.damage,contact_sound)
+			match shot.get("kind","fireball"):
+				"fireball": effects.fire_impact(shot,victim)
+				"arrow": effects.physical_hit(shot.owner,victim,shot.damage,contact_sound)
+				_: deal_damage(shot.owner,victim,shot.damage,contact_sound)
 			shots.erase(key)
 		elif not wall.is_empty():
 			emit_battle_sound(contact_sound,Vector2(end.x,end.z))
@@ -1382,6 +1435,14 @@ func _input(event):
 	if server_only: return
 	if event is InputEventKey and event.keycode != KEY_ESCAPE and panel.merchant and panel.merchant.search.has_focus():
 		return
+	if event is InputEventKey and event.keycode == KEY_T and event.pressed and not event.echo and alive:
+		if panel.tree_panel: resume_game()
+		else:
+			panel.open_talents()
+			panel.show()
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.keycode == KEY_J and event.pressed and not event.echo and alive:
 		if panel.journal_open: resume_game()
 		else:
@@ -1401,7 +1462,7 @@ func _input(event):
 	if event is InputEventKey and event.keycode in [KEY_I,KEY_C] and event.pressed and not event.echo and alive:
 		var want_stats: bool = event.keycode == KEY_C
 		if panel.inventory_open and not panel.shop_open and panel.stats_open == want_stats: resume_game()
-		elif panel.inventory_open or panel.map_open or not panel.visible:
+		elif panel.inventory_open or panel.map_open or panel.tree_panel or not panel.visible:
 			panel.inventory(false,want_stats)
 			panel.show()
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1531,6 +1592,7 @@ func send_view(id: int, public: Dictionary, encounters: Array):
 	var view := public.duplicate()
 	var actor: Dictionary = players[id]
 	view[id] = actor.duplicate()
+	effects.snapshot(view[id])
 	view[id].recovery_ticks = maxi(0,maxi(actor.next,actor.cast)-tick)
 	if id == 1: draw_state(view,encounters,shots,drops)
 	elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -1570,6 +1632,7 @@ func surface_approach(enemy: Enemy, goal: Vector2, step: float) -> Vector2:
 	return enemy.pos
 
 func advance_enemy(enemy: Enemy):
+	if not enemy.bleeds.is_empty(): effects.advance_bleeds(enemy)
 	if enemy.hp == 0:
 		if enemy.cave_id.is_empty() and tick >= enemy.respawn_at and (enemy.training or surface_spawn_clear(enemy)):
 			enemy.respawn()
@@ -1636,11 +1699,13 @@ func resolve_enemy_strike(enemy: Enemy):
 			var forward := Vector2(sin(enemy.facing),cos(enemy.facing))
 			if forward.dot(p.p - enemy.pos) < 0: continue
 		if not clear_path(enemy.pos,p.p): continue
+		if effects.evaded(id,enemy): continue
 		var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
 		var damage := maxi(1,raw - Economy.defense(p))
 		if damage < maxi(1,raw - int(Gear.base(p.head) == "helm")):
 			emit_battle_sound("block",p.p)
 		p.hp = maxi(0,p.hp-damage)
+		if p.hp == 0: effects.clear_actor(id)
 		save_gear(id)
 
 @rpc("authority","unreliable_ordered")
@@ -1649,7 +1714,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier"]):
+	if entering and not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents"]):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
@@ -1845,6 +1910,7 @@ func _process(dt):
 		return
 	if not notice.text.is_empty() and Time.get_ticks_msec() >= notice_until:
 		notice.text = ""
+		if panel.tree_panel: panel.tree_panel.notice.text = ""
 		if not panel.dialog_npc.is_empty(): panel.feedback.hide()
 	if connect_deadline > 0 and Time.get_ticks_msec() >= connect_deadline:
 		reset_menu("Serwer %s nie odpowiedział na czas." % endpoint)
