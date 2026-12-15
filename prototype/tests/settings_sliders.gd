@@ -37,6 +37,26 @@ func run():
 				quit(1)
 				return
 			index += 1
+	menu.prefs.set_value("game", "address", "ws://localhost:9001")
+	menu.prefs.set_value("game", "last_character", "hero")
+	menu.prefs.set_value("journal", "hero", "quest")
+	var volume: float = menu.prefs.option("volume")
+	menu.apply_profile("Niskie")
+	if menu.prefs.option("distance") != 45 or menu.prefs.option("shadows") != 0 or menu.prefs.option("volume") != volume:
+		printerr("Profil grafiki powinien zmieniać tylko opcje obrazu.")
+		quit(1)
+		return
+	menu.prefs.reset_options()
+	if menu.prefs.option("distance") != 180 or menu.prefs.option("volume") != 100 or menu.prefs.option("fov") != 75:
+		printerr("Reset nie przywrócił domyślnych wartości.")
+		quit(1)
+		return
+	if (menu.prefs.get_value("game", "address") != "ws://localhost:9001"
+			or menu.prefs.get_value("game", "last_character") != "hero"
+			or menu.prefs.get_value("journal", "hero") != "quest"):
+		printerr("Reset naruszył dane gracza.")
+		quit(1)
+		return
 	menu.queue_free()
 	await process_frame
 	print("Sprawdzono suwaki: ",index)

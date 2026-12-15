@@ -283,3 +283,10 @@ func set_weapon(code: int, safe: bool, alive: bool, item_id := "", stamina := IN
 	slots[1].modulate = Color.WHITE if mana >= Economy.CAST_COST else MUTED.darkened(0.35)
 	var text := "Broń schowana" if safe else (str(stats.name) if code == 0 else "Kula ognia")
 	if belt_title.text != text: belt_title.text = text
+
+func make_plate(actor:Node3D, tint:Color):
+	var plate := preload("res://health_plate.gd").new()
+	plate.z_index = -1
+	add_child(plate)
+	plate.setup(actor,tint)
+	actor.set_meta("plate",plate)

@@ -7,6 +7,8 @@ const XP := {"rat":4,"skeleton":7,"zombie":8,"warden":18}
 const DROP_CHANCE := {"rat":0.12,"skeleton":0.25,"zombie":0.30,"warden":1.0}
 const COINS := {"rat":[1,1,1,1,5],"skeleton":[1,1,5,5,5],"zombie":[1,5,5,5,10],"warden":[10]}
 # Distances in metres, timings in 20 Hz server ticks.
+const NOTICE_RADIUS := 5.0
+const CHASE_RADIUS := NOTICE_RADIUS * 2.0
 const REACH := {"rat":0.95,"skeleton":1.5,"zombie":1.6,"warden":2.8}
 const WINDUP := {"rat":4,"skeleton":9,"zombie":16,"warden":20}
 const OVERSEER_REACH := 2.6
