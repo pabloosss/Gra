@@ -1,0 +1,43 @@
+extends SceneTree
+
+# Exercise real controls without overwriting the player's configuration.
+class TestMenu extends "res://crypt_menu.gd":
+	var saves := 0
+	func commit_preferences():
+		saves += 1
+		preferences_changed.emit()
+
+var updates := 0
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var menu := TestMenu.new()
+	root.add_child(menu)
+	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
+	menu.prefs.clear()
+	menu.preferences_changed.connect(func(): updates += 1)
+	var keys := ["distance","volume","effects","sensitivity","fov"]
+	var index := 0
+	for tab in 3:
+		menu.settings(tab)
+		for bar: HSlider in menu.page.find_children("*","HSlider",true,false):
+			var before := menu.saves
+			var previous := updates
+			bar.drag_started.emit()
+			bar.value = bar.min_value + 1
+			bar.value = bar.min_value + 2
+			var ok := updates == previous + 2 and menu.saves == before
+			bar.drag_ended.emit(true)
+			ok = ok and menu.saves == before + 1
+			bar.value = bar.min_value + 3
+			if not ok or menu.saves != before + 2 or menu.prefs.get_value("game",keys[index]) != bar.value:
+				printerr("Błąd ustawienia ",keys[index])
+				quit(1)
+				return
+			index += 1
+	menu.queue_free()
+	await process_frame
+	print("Sprawdzono suwaki: ",index)
+	quit(0 if index == keys.size() else 1)

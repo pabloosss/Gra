@@ -1034,12 +1034,14 @@ func slider(caption: String, key: String, low: int, high: int, initial: int, uni
 	label.text = "%s   %d%s" % [caption, bar.value, unit]
 	page.add_child(label)
 	page.add_child(bar)
+	bar.drag_started.connect(func(): bar.set_meta("dragging",true))
 	bar.value_changed.connect(func(value):
 		label.text = "%s   %d%s" % [caption, value, unit]
 		prefs.set_value("game",key,value)
-		if not bar.is_dragging(): commit_preferences()
-		else: preferences_changed.emit())
+		if bar.get_meta("dragging",false): preferences_changed.emit()
+		else: commit_preferences())
 	bar.drag_ended.connect(func(changed):
+		bar.set_meta("dragging",false)
 		if changed: commit_preferences())
 	return bar
 
