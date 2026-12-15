@@ -14,15 +14,23 @@ Otwórz `prototype/project.godot` i naciśnij **F5**. Wybierz **Zaloguj się**. 
    ```
 2. Otwórz projekt w Godot i uruchom grę przez F5. Na komputerze serwera użyj adresu ws://localhost:9080. Pozostali gracze wpisują ws://ADRES_SERWERA:9080. Do testów używaj sieci lokalnej lub VPN. Przy udostępnianiu przez internet skonfiguruj WSS na reverse proxy.
 3. Kliknij **Zaloguj się**. Przy pierwszym uruchomieniu klient przygotowuje osobisty klucz konta. Aby otworzyć te same postacie na drugim urządzeniu, pokaż klucz i wpisz go w drugim kliencie, po wylogowaniu z pierwszego. Zachowaj klucz w prywatnym miejscu.
-4. W obozie wybierz **Stwórz pierwszą postać**. Podaj imię i wybierz wygląd bohatera. Możesz obrócić model myszą. Przysięgę wybierasz osobno. **Żelazo** dodaje 1 do obrażeń broni białej i łuków, **Żar** dodaje 1 do obrażeń kuli ognia i broni magicznej, a **Źródło** dodaje 2 do leczenia miksturą. Postacie ze starszych zapisów zachowują wyposażenie i otrzymują przysięgę Źródła.
+4. W obozie wybierz **Stwórz pierwszą postać**. Przy kolejnych bohaterach użyj przycisku **Nowa postać**.
 
 Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klienci.
 
-### Wybór postaci przy ognisku
+### Tworzenie postaci przy ognisku
 
-Przy ognisku stoją twoi bohaterowie, maksymalnie czterej. Kliknij model lub imię albo użyj strzałek **←** i **→**. Wybrana postać robi krok do przodu, kiwa głową i zyskuje złotą poświatę. Na dole zobaczysz jej poziom, życie, złoto i przysięgę. Kliknij **Wejdź na Trakt** lub naciśnij **Enter**. W grze **Esc → Zmień postać** przenosi z powrotem do obozu.
+Na leśnej polanie stoi sześć postaci. Kliknij sylwetkę lub podpis. Wybrany bohater robi krok do przodu, kiwa głową i zyskuje delikatną złotą poświatę. Przeciągnij myszą po modelu, żeby go obrócić. Po zaznaczeniu możesz też przełączać wygląd strzałkami **←** i **→**. Zmiana wyglądu zachowuje wpisane imię i przysięgę.
 
-![Wybór spośród czterech bohaterów przy ognisku](../reference/screenshots/oboz.webp)
+Wpisz imię i wybierz przysięgę. **Żelazo** zwiększa obrażenia broni białej i łuków o 1, **Żar** zwiększa obrażenia kuli ognia i broni magicznej o 1, a **Źródło** zwiększa leczenie miksturą o 2. Zatwierdź przyciskiem **Stwórz postać** lub wróć do obozu klawiszem **Esc** bez zapisywania.
+
+![Sześć modeli do wyboru na leśnej polanie](../reference/screenshots/kreator.webp)
+
+### Obóz wędrowców
+
+Przed namiotami stoją twoi zapisani bohaterowie, maksymalnie czterej. Kliknij model lub imię albo użyj strzałek **←** i **→**. Na dole zobaczysz poziom, życie, złoto i przysięgę wybranej postaci. Kliknij **Wejdź na Trakt** lub naciśnij **Enter**. W grze **Esc → Zmień postać** przenosi z powrotem do obozu.
+
+![Wybór zapisanej postaci w obozie](../reference/screenshots/oboz.webp)
 
 ### Wygląd bohatera
 

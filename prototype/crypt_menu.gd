@@ -37,6 +37,8 @@ const Journey := preload("res://journey.gd")
 const People := preload("res://people.gd")
 const Camp := preload("res://character_camp.gd")
 var camp: Camp
+const Creator := preload("res://character_creator.gd")
+var builder: Creator
 const CryptTheme := preload("res://crypt_theme.gd")
 const Chart := preload("res://trakt_chart.gd")
 const Town := preload("res://town.gd")
@@ -304,17 +306,11 @@ func home():
 		focus_when_shown.call_deferred(entry_button)
 
 func character_selection():
-	frame.hide()
-	backdrop.hide()
 	camp = Camp.new()
 	add_child(camp)
 	camp.selected.connect(func(id: String): selected_id = id)
 	camp.setup(roster,selected_id,training)
-	feedback.reparent(camp,false)
-	feedback.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	feedback.offset_top = 54
-	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	feedback.mouse_filter = MOUSE_FILTER_IGNORE
+	show_camp(camp)
 	if not training: arena_button(camp.tools)
 	action(camp.tools,"Ustawienia","settings",settings)
 	action(camp.tools,"Wyloguj","back",func(): logout_requested.emit())
@@ -340,14 +336,26 @@ func character_selection():
 		CryptTheme.primary(camp.enter)
 	camp.fit()
 
+func show_camp(screen: Control):
+	frame.hide()
+	backdrop.hide()
+	feedback.reparent(screen,false)
+	feedback.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	feedback.offset_top = 54
+	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	feedback.mouse_filter = MOUSE_FILTER_IGNORE
+
 func close_camp():
-	if not camp: return
+	var screen: Control = camp if camp else builder
+	if not screen: return
+	if builder: feedback.text = ""
 	feedback.reparent(card.get_child(0),false)
 	feedback.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
 	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	remove_child(camp)
-	camp.queue_free()
+	remove_child(screen)
+	screen.queue_free()
 	camp = null
+	builder = null
 	frame.show()
 	backdrop.visible = not in_session
 
@@ -392,40 +400,13 @@ func creator():
 	clear_page()
 	creating = true
 	feedback.text = ""
-	heading.text = "Nowa postać"
-	front_columns = BoxContainer.new()
-	page.add_child(front_columns)
-	fit_front()
-	var form := VBoxContainer.new()
-	form.custom_minimum_size.x = 176
-	front_columns.add_child(form)
-	caption(form,"Imię postaci")
-	var edit := LineEdit.new()
-	edit.placeholder_text = "2–20 znaków"
-	edit.max_length = 20
-	form.add_child(edit)
-	var look := hero_picker(form)
-	var detail := VBoxContainer.new()
-	front_columns.add_child(detail)
-	bind_hero_preview(look,detail)
-	var oaths := Journey.OATHS.keys()
-	var names := []
-	for oath in oaths: names.append(Journey.OATHS[oath][0])
-	var pledge := choice(form,"Przysięga",names)
-	var effect := Label.new()
-	effect.custom_minimum_size.x = 220
-	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	effect.modulate = CryptTheme.GOLD
-	effect.text = Journey.OATHS[oaths[0]][1]
-	form.add_child(effect)
-	pledge.item_selected.connect(func(i): effect.text = Journey.OATHS[oaths[i]][1])
-	var submit := action(detail,"Stwórz postać","new",func():
-		create_requested.emit(edit.text.strip_edges(),look.get_selected_id(),oaths[pledge.selected]))
-	CryptTheme.primary(submit)
-	submit.disabled = true
-	edit.text_changed.connect(func(value): submit.disabled = value.strip_edges().length() < 2)
-	action(form,"Wróć do listy","back",home)
-	edit.grab_focus()
+	builder = Creator.new()
+	add_child(builder)
+	builder.setup()
+	builder.back.pressed.connect(home)
+	builder.name_feedback.connect(func(message: String): feedback.text = message)
+	builder.submitted.connect(create_requested.emit)
+	show_camp(builder)
 
 func hero_picker(parent: Control, entry := {}) -> OptionButton:
 	caption(parent,"Wygląd bohatera")

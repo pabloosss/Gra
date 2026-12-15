@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Menu := preload("res://crypt_menu.gd")
+const Stage := preload("res://camp_stage.gd")
 const HEROES := [
 	{"id":"a","name":"Wędrowiec","cloak":5},
 	{"id":"b","name":"Bruna","model":19,"appearance":20,"oath":"ember","xp":24},
@@ -9,71 +10,88 @@ const HEROES := [
 ]
 var failures := PackedStringArray()
 var entered := []
+var created := []
 
 func _initialize(): run.call_deferred()
 
 func check(ok: bool, message: String):
 	if not ok: failures.append(message)
 
-func press(key: Key):
+func press(key: Key, unicode := 0):
 	var event := InputEventKey.new()
 	event.keycode = key
+	event.unicode = unicode
 	event.pressed = true
 	root.push_input(event,true)
 	event.pressed = false
 	root.push_input(event,true)
 
-func click(point: Vector2):
+func type_text(value: String):
+	for letter in value:
+		press(letter.to_upper().unicode_at(0),letter.unicode_at(0))
+
+func click(point: Vector2, drag := Vector2.ZERO):
 	var motion := InputEventMouseMotion.new()
 	motion.position = point
 	root.push_input(motion,true)
 	for down in [true,false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
 		event.pressed = down
 		event.position = point
 		root.push_input(event,true)
+		if down and not drag.is_zero_approx():
+			point += drag
+			motion = InputEventMouseMotion.new()
+			motion.position = point
+			motion.relative = drag
+			motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+			root.push_input(motion,true)
 
-func run():
-	root.disable_3d = true
-	root.size = Vector2i(1920,1080)
-	var menu := Menu.new()
-	root.add_child(menu)
-	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
-	menu.enter_requested.connect(func(id: String): entered.append(id))
-	menu.signed_in = true
-	menu.home()
-	check(menu.camp.stage.travellers.is_empty() and menu.selected_id.is_empty(),"Na pustym koncie nie wybieramy postaci.")
-	menu.creator()
-	await process_frame
-	await process_frame
-	var studio := menu.page.find_children("*","SubViewport",true,false).front() as SubViewport
-	check(studio.size.x >= 500 and studio.size.y >= 352,"Kreator używa fizycznych pikseli w Full HD.")
-	menu.roster = HEROES.duplicate(true)
-	menu.selected_id = "b"
-	menu.home()
-	# Go back while models are still loading, then return to the same selection.
-	menu.settings()
-	menu.home()
-	var stage := menu.camp.stage
+func model_point(stage: Stage, index: int) -> Vector2:
+	var local := stage.local_point(stage.camera.unproject_position(stage.travellers[index].position+Vector3.UP))
+	return stage.get_global_transform() * local
+
+func check_stage(menu: Menu):
+	var builder := menu.builder
+	var stage: Stage = builder.stage if builder else menu.camp.stage
 	for i in 12: await process_frame
-	check(stage.selected == "b" and stage.travellers[1].model == 20,"Obóz przywraca wybór oraz zapisany wygląd.")
-	check(stage.view.size.x == 1920 and stage.view.msaa_3d != Viewport.MSAA_DISABLED,"Obóz w Full HD ma fizyczną szerokość okna i wygładzenie.")
+	check(stage.clearing.fire.is_visible_in_tree(),"Ognisko pozostaje widoczne na obu ekranach.")
+	var outpost := stage.clearing.outpost
+	if builder:
+		check(outpost == null,"Nowe postacie stoją na leśnej polanie.")
+	else:
+		check(outpost != null and outpost.is_visible_in_tree() and outpost.get_child_count() > 0,"Zapisane postacie stoją w zabudowanym obozie.")
 	for scale in [0.8,1.0,1.2]:
 		root.content_scale_factor = scale
 		for i in 4: await process_frame
-		check(stage.view.size.x == 1920,"Zmiana skali menu nie obniża rozdzielczości.")
-		var previous := Rect2()
+		check(stage.view.size.x == 1920 and stage.view.msaa_3d != Viewport.MSAA_DISABLED,"Zmiana skali menu zachowuje fizyczną szerokość Full HD i wygładzanie.")
+		var plates: Array[Rect2] = []
 		for i in stage.travellers.size():
 			var person := stage.travellers[i]
+			var button := stage.names[i]
+			var context := "%s (%.0f%%)" % [button.text,scale*100]
 			var point := stage.local_point(stage.camera.unproject_position(person.position+Vector3.UP))
-			check(stage.at_point(point) == i,"Sylwetka prowadzi do właściwej postaci.")
-			var plate := stage.names[i].get_rect()
-			check(Rect2(Vector2.ZERO,stage.size).encloses(plate) and not plate.intersects(previous),"Imiona są widoczne i nie zachodzą na siebie.")
-			previous = plate
-	var hero := stage.travellers[0]
-	click(stage.local_point(stage.camera.unproject_position(hero.position+Vector3.UP)))
-	check(menu.selected_id == "a" and hero.chosen,"Kliknięcie modelu wybiera też postać ze starego zapisu.")
+			check(person.actor != null and stage.at_point(point) == i,"Trafienie w sylwetkę · " + context)
+			var plate := button.get_rect()
+			check(button.is_visible_in_tree() and Rect2(Vector2.ZERO,stage.size).encloses(plate),"Podpis w granicach sceny · " + context)
+			for previous in plates:
+				check(not plate.intersects(previous),"Rozłączne podpisy · " + context)
+			plates.append(plate)
+			var text_width := button.get_theme_font("font").get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size")).x
+			check(text_width + button.get_theme_stylebox("normal").get_minimum_size().x <= plate.size.x,"Pełny podpis · " + context)
+			if builder:
+				var model := Menu.People.FIRST_HERO+i
+				check(person.actor != null and person.actor.get_child(0).scene_file_path == Menu.People.path_for(model),"Właściwa sylwetka · " + context)
+				click(stage.get_global_transform() * point)
+				check(person.chosen and button.button_pressed and builder.model == model,"Wybór właściwego modelu · " + context)
+		if builder:
+			for i in stage.names.size():
+				click(stage.names[i].get_global_rect().get_center())
+				check(builder.model == Menu.People.FIRST_HERO+i,"Wybór przez podpis · " + stage.names[i].text)
+
+func check_greeting(hero: Stage.Traveller):
 	check(hero.actor.get_node("Motion").assigned_animation == "walk","Zaznaczony bohater robi krok.")
 	var bowed := false
 	var deadline := create_timer(2.0)
@@ -82,6 +100,96 @@ func run():
 		if hero.greeting.angle > 0.02: bowed = true
 		if not hero.transition.is_running(): break
 	check(bowed and hero.amount > 0.99 and hero.position.z > hero.rest.z,"Ukłon, poświata i krok do przodu.")
+
+func check_creator(menu: Menu):
+	menu.creator()
+	var builder := menu.builder
+	var stage := builder.stage
+	check(menu.creating and menu.camp == null and not menu.frame.visible,"Kreator zastępuje obóz i zajmuje pełny ekran.")
+	check(stage.travellers.size() == 6 and stage.names.size() == 6,"Wybór spośród sześciu bohaterów przy ognisku.")
+	await check_stage(menu)
+	click(stage.names[3].get_global_rect().get_center())
+	await check_greeting(stage.travellers[3])
+	var start := model_point(stage,3)
+	var actor := stage.travellers[3].actor
+	var angle := actor.rotation.y
+	click(start,model_point(stage,4)-start)
+	check(not is_equal_approx(actor.rotation.y,angle),"Przeciągnięcie obraca model przy ognisku.")
+	check(builder.model == Menu.People.FIRST_HERO+3 and stage.names[3].has_focus(),"Przeciągnięcie nad sąsiednią postacią zachowuje wybór i fokus klawiatury.")
+	click(stage.names[0].get_global_rect().get_center())
+	check(builder.model == Menu.People.FIRST_HERO,"Podpis wybiera odpowiadający mu model.")
+	press(KEY_LEFT)
+	check(builder.model == Menu.People.FIRST_HERO+5,"Strzałka w lewo wraca do ostatniego modelu.")
+	press(KEY_RIGHT)
+	check(builder.model == Menu.People.FIRST_HERO,"Strzałka w prawo wybiera pierwszy model.")
+	var edit := builder.name_input
+	click(edit.get_global_rect().get_center())
+	type_text(" E")
+	await process_frame
+	check(builder.submit.disabled,"Jedna litera ze spacją nie wystarcza do utworzenia postaci.")
+	type_text("wa/")
+	await process_frame
+	check(builder.submit.disabled and menu.feedback.is_visible_in_tree() and not menu.feedback.text.is_empty(),"Niedozwolony znak blokuje utworzenie postaci i wyświetla podpowiedź.")
+	press(KEY_BACKSPACE)
+	await process_frame
+	check(menu.feedback.text.is_empty(),"Poprawienie imienia usuwa komunikat.")
+	press(KEY_LEFT)
+	check(edit.has_focus() and edit.caret_column == 3 and builder.model == Menu.People.FIRST_HERO,"Strzałka w polu imienia przesuwa tylko kursor.")
+	press(KEY_RIGHT)
+	check(edit.caret_column == 4 and builder.model == Menu.People.FIRST_HERO,"Strzałka w prawo w polu imienia nie zmienia modelu.")
+	press(KEY_ENTER)
+	click(builder.pledges[2].get_global_rect().get_center())
+	click(stage.names[3].get_global_rect().get_center())
+	press(KEY_ENTER)
+	check(created.is_empty() and entered.is_empty() and not builder.submit.disabled,"Zmiana modelu lub przysięgi nie uruchamia gry ani nie tworzy bohatera.")
+	click(builder.submit.get_global_rect().get_center())
+	check(created == [["Ewa",Menu.People.FIRST_HERO+3,"ember"]],"Wysłano raz imię bez spacji, wybrany model i przysięgę.")
+
+func check_cancel(menu: Menu):
+	created.clear()
+	menu.roster = HEROES.slice(0,2)
+	menu.selected_id = "b"
+	menu.home()
+	for i in 4: await process_frame
+	click(menu.camp.enter_actions.get_child(0).get_global_rect().get_center())
+	for i in 4: await process_frame
+	var builder := menu.builder
+	click(builder.pledges[1].get_global_rect().get_center())
+	click(builder.name_input.get_global_rect().get_center())
+	type_text("Lena")
+	await process_frame
+	click(builder.stage.names[4].get_global_rect().get_center())
+	check(builder.pledges[1].button_pressed and not builder.submit.disabled,"Można złożyć przysięgę przed wpisaniem imienia.")
+	click(builder.back.get_global_rect().get_center())
+	await process_frame
+	check(created.is_empty() and entered.is_empty(),"Powrót z kreatora nie tworzy ani nie uruchamia postaci.")
+	check(menu.builder == null and menu.camp != null and menu.camp.stage.selected == "b" and menu.selected_id == "b","Po powrocie do obozu pozostaje poprzedni wybór.")
+
+func run():
+	root.disable_3d = true
+	root.size = Vector2i(1920,1080)
+	var menu := Menu.new()
+	root.add_child(menu)
+	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
+	menu.enter_requested.connect(func(id: String): entered.append(id))
+	menu.create_requested.connect(func(hero_name: String,model: int,oath: String): created.append([hero_name,model,oath]))
+	menu.signed_in = true
+	menu.home()
+	check(menu.camp.stage.travellers.is_empty() and menu.selected_id.is_empty(),"Na pustym koncie nie wybieramy postaci.")
+	await check_creator(menu)
+	await check_cancel(menu)
+	menu.roster = HEROES.duplicate(true)
+	menu.home()
+	# Go back while models are still loading, then return to the same selection.
+	menu.settings()
+	menu.home()
+	var stage := menu.camp.stage
+	check(stage.selected == "b" and stage.travellers[1].model == 20,"Obóz przywraca wybór oraz zapisany wygląd.")
+	await check_stage(menu)
+	var hero := stage.travellers[0]
+	click(model_point(stage,0))
+	check(menu.selected_id == "a" and hero.chosen,"Kliknięcie modelu wybiera też postać ze starego zapisu.")
+	await check_greeting(hero)
 	check(stage.travellers[1].amount < 0.01,"Poprzednia postać przestaje świecić.")
 	click(stage.names[3].get_global_rect().get_center())
 	check(menu.selected_id == "d","Wybór przez imię.")
@@ -94,7 +202,11 @@ func run():
 	check(menu.camp == null and menu.confirming_id == "d" and menu.frame.visible,"Potwierdzenie usunięcia dotyczy zaznaczonej postaci.")
 	menu.home()
 	menu.edit_appearance()
-	check(menu.creating and menu.camp == null,"Zmiana wyglądu zwalnia scenę obozu.")
+	check(menu.creating and menu.camp == null and menu.builder == null,"Zmiana wyglądu zwalnia scenę obozu.")
+	await process_frame
+	await process_frame
+	var studio := menu.page.find_children("*","SubViewport",true,false).front() as SubViewport
+	check(studio.size.x >= 500 and studio.size.y >= 352,"Edycja wyglądu używa fizycznych pikseli w Full HD.")
 	menu.training = true
 	menu.roster = HEROES.slice(0,1)
 	menu.home()
@@ -105,5 +217,5 @@ func run():
 	await process_frame
 	Menu.People.release()
 	for message in failures: printerr(message)
-	if failures.is_empty(): print("OK · Obóz, jakość obrazu, animacje, mysz, klawiatura i przełączanie ekranów")
+	if failures.is_empty(): print("OK · Kreator przy ognisku, obóz, jakość obrazu, animacje, mysz, klawiatura i przełączanie ekranów")
 	quit(0 if failures.is_empty() else 1)

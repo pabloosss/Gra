@@ -1,20 +1,9 @@
-extends Control
-
-const Stage := preload("res://camp_stage.gd")
-const Style := preload("res://crypt_theme.gd")
-const People := preload("res://people.gd")
-const Journey := preload("res://journey.gd")
+extends "res://camp_screen.gd"
 
 signal selected(id: String)
-var stage := Stage.new()
-var top := HBoxContainer.new()
-var tools := HBoxContainer.new()
-var footer := PanelContainer.new()
-var info := HBoxContainer.new()
 var actions := VBoxContainer.new()
 var enter_actions := VBoxContainer.new()
 var news := VBoxContainer.new()
-var heading := Label.new()
 var identity := Label.new()
 var progress: Label
 var experience: ProgressBar
@@ -30,34 +19,9 @@ var enter: Button
 func setup(heroes: Array, preferred: String, training: bool):
 	roster = heroes
 	practice = training
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(stage)
-	stage.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	stage.setup(roster)
+	build(roster,false)
 	stage.picked.connect(show_hero)
-	add_child(top)
-	top.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	top.offset_top = 9
-	label(top,heading,Style.GOLD,26,true)
-	heading.text = "Postacie treningowe" if training else "Wybierz postać"
-	if roster.is_empty(): heading.text = "Obóz treningowy" if training else "Obóz wędrowców"
-	heading.size_flags_horizontal = SIZE_EXPAND_FILL
-	heading.clip_text = true
-	top.add_child(tools)
-	tools.add_theme_constant_override("separation",1)
-	var skin := Style.surface(Color("#151215"),Color("#866542"),16)
-	skin.set_corner_radius_all(0)
-	skin.border_width_bottom = 0
-	skin.border_width_left = 0
-	skin.border_width_right = 0
-	skin.shadow_color = Color("#110e1477")
-	skin.shadow_size = 8
-	add_child(footer)
-	footer.add_theme_stylebox_override("panel",skin)
-	footer.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	footer.grow_vertical = GROW_DIRECTION_BEGIN
-	footer.add_child(info)
-	info.add_theme_constant_override("separation",16)
+	heading.text = "Obóz treningowy" if training else "Obóz wędrowców"
 	var stats := VBoxContainer.new()
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	stats.add_theme_constant_override("separation",3)
@@ -102,35 +66,16 @@ func setup(heroes: Array, preferred: String, training: bool):
 		summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var first := roster.find_custom(func(entry): return entry.id == preferred)
 		stage.choose(maxi(0,first),false)
-	resized.connect(fit)
-	footer.resized.connect(fit_stage)
 	fit()
 
-func label(parent: Control, item: Label, tint: Color, pixels: int, serif := false):
-	item.add_theme_color_override("font_color",tint)
-	item.add_theme_font_size_override("font_size",pixels)
-	if serif: item.add_theme_font_override("font",Style.heading_font())
-	parent.add_child(item)
-
-func fit_stage():
-	stage.offset_bottom = -footer.size.y
-
 func fit():
+	super.fit()
 	var narrow := size.x < 760
-	var margin := 12 if narrow else 21
-	top.offset_left = margin
-	top.offset_right = -margin
-	heading.add_theme_font_size_override("font_size",20 if narrow else 26)
-	for button: Button in tools.get_children():
-		button.text = "" if narrow else button.get_meta("caption")
-		button.tooltip_text = button.get_meta("caption") if narrow else ""
 	if not roster.is_empty():
 		news.visible = not narrow
 		var stats := identity.get_parent() as VBoxContainer
 		stats.size_flags_horizontal = SIZE_EXPAND_FILL if narrow else SIZE_FILL
 		stats.custom_minimum_size.x = 0 if narrow else minf(size.x*0.255,290)
-	footer.offset_top = -clampf(size.y*0.19,102,114)
-	fit_stage()
 
 func show_hero(id: String):
 	current = roster.find_custom(func(entry): return entry.id == id)
@@ -150,7 +95,7 @@ func show_hero(id: String):
 	experience.value = xp if level < Journey.THRESHOLDS.size() else experience.max_value
 	vitals.text = "Życie  %d / %d     ·     Złoto  %d" % [entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0)]
 	oath.text = "Przysięga · " + pledge[0]
-	effect.text = {"spring":"Mikstury leczą o 2 więcej.","iron":"Broń biała i łuki zadają +1 obrażeń.","ember":"Kula ognia i broń magiczna zadają +1 obrażeń."}[key]
+	effect.text = OATH_EFFECT[key]
 	effect.tooltip_text = pledge[1]
 	summary.tooltip_text = ""
 	if practice:

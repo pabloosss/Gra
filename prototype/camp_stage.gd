@@ -13,6 +13,10 @@ const PLACES := [
 	[Vector2(-2.22,0.24),Vector2(-0.91,-0.12),Vector2(0.91,-0.12),Vector2(2.22,0.24)]
 ]
 const FIRE_X := [0.0,0.87,0.0,0.5,0.0]
+const CREATOR_PLACES := [
+	Vector2(-3.1,0.20),Vector2(-1.91,-0.01),Vector2(-0.76,-0.25),
+	Vector2(0.76,-0.25),Vector2(1.91,-0.01),Vector2(3.1,0.20)
+]
 const VIGNETTE := """
 shader_type canvas_item;
 void fragment() {
@@ -103,6 +107,9 @@ class Traveller extends Node3D:
 		var duration := 0.46 if moving else 0.12
 		transition.tween_property(self,"position",target,duration)
 		transition.parallel().tween_property(self,"rotation:y",-rest.x * (0.07 if on else 0.19),duration)
+		if not on:
+			actor.rotation.y = wrapf(actor.rotation.y,-PI,PI)
+			transition.parallel().tween_property(actor,"rotation:y",0.0,duration)
 		transition.parallel().tween_method(highlight,amount,1.0 if on else 0.0,0.23)
 		transition.parallel().tween_property(greeting,"angle",0.0,0.12)
 		transition.tween_callback(func():
@@ -117,15 +124,20 @@ var names: Array[Button] = []
 var selected := ""
 var camera := Camera3D.new()
 var clearing := Clearing.new()
+var choosing_look := false
+var rotating: Traveller
 
-func setup(roster: Array):
+func setup(roster: Array, creator := false):
+	choosing_look = creator
+	var places: Array = CREATOR_PLACES if creator else PLACES[roster.size()]
 	var shade := ShaderMaterial.new()
 	shade.shader = Shader.new()
 	shade.shader.code = VIGNETTE
 	material = shade
+	clearing.is_outpost = not creator
 	view.add_child(clearing)
-	clearing.fire.position = Vector3(FIRE_X[roster.size()],0,0.83)
-	clearing.fire.scale = Vector3.ONE * 0.94
+	clearing.fire.position = Vector3(0.0 if creator else FIRE_X[roster.size()],0,0.83)
+	clearing.fire.scale = Vector3.ONE * (1.08 if creator else 0.94)
 	view.add_child(camera)
 	camera.position = Vector3(0,1.39,5.75)
 	camera.look_at(Vector3(0,0.84,0))
@@ -137,7 +149,7 @@ func setup(roster: Array):
 	for i in roster.size():
 		var entry: Dictionary = roster[i]
 		var person := Traveller.new()
-		var point: Vector2 = PLACES[roster.size()][i]
+		var point: Vector2 = places[i]
 		person.hero_id = entry.id
 		person.model = People.index(entry)
 		person.rest = Vector3(point.x,0,point.y)
@@ -158,7 +170,7 @@ func setup(roster: Array):
 		var button := Button.new()
 		button.clip_text = true
 		button.text = entry.name
-		button.tooltip_text = "%s  ·  %s" % [entry.name,People.caption(person.model)]
+		if not creator: button.tooltip_text = "%s  ·  %s" % [entry.name,People.caption(person.model)]
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.toggle_mode = true
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -193,11 +205,22 @@ func compose():
 	if not camera.is_inside_tree() or size.y <= 0 or size.x <= 0: return
 	var aspect := float(view.size.x)/view.size.y
 	var min_width := 6.62 if travellers.size() == 4 else 5.85
+	if choosing_look: min_width = 8.6
 	camera.fov = rad_to_deg(2.0 * atan(maxf(3.12,min_width/aspect) / 11.5))
 	var width := minf(136.0,size.x / (travellers.size() + 3.1))
+	var spacing := minf(size.x*0.148,156.0)
+	if choosing_look: width = spacing - 6.0
 	for i in travellers.size():
 		var button := names[i]
 		var foot := local_point(camera.unproject_position(travellers[i].rest))
+		if choosing_look:
+			foot.x = size.x*0.5 + (i-(travellers.size()-1)*0.5)*spacing
+			var font := button.get_theme_font("font")
+			var available := width - button.get_theme_stylebox("normal").get_minimum_size().x
+			var points := 16
+			while points > 11 and font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x > available:
+				points -= 1
+			button.add_theme_font_size_override("font_size",points)
 		button.size = Vector2(width,30)
 		button.position = Vector2(foot.x - width * 0.5,size.y-button.size.y-10).round()
 
@@ -214,14 +237,22 @@ func at_point(point: Vector2) -> int:
 
 func _gui_input(event):
 	if event is InputEventMouseMotion:
+		if rotating and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			if rotating.actor: rotating.actor.rotate_y(event.relative.x * 0.016)
+			accept_event()
+			return
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if at_point(event.position) >= 0 else Control.CURSOR_ARROW
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		rotating = null
+		if not event.pressed: return
 		var index := at_point(event.position)
 		if index >= 0:
 			choose(index)
+			if choosing_look: rotating = travellers[index]
 			accept_event()
 
 func choose(index: int, focus := true):
+	rotating = null
 	selected = travellers[index].hero_id
 	for i in travellers.size():
 		names[i].set_pressed_no_signal(i == index)

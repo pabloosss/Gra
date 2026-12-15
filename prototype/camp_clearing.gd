@@ -2,7 +2,10 @@ extends Node3D
 
 const Fire := preload("res://campfire.gd")
 const Patch := preload("res://woodland_patch.gd")
+const Outpost := preload("res://camp_outpost.gd")
 var fire := Fire.new()
+var is_outpost := false
+var outpost: Node3D
 var forest := StandardMaterial3D.new()
 
 func _ready():
@@ -44,21 +47,25 @@ func _ready():
 	forest.roughness = 1.0
 	forest.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	plant(preload("res://art/forest/spruce.obj"),[
-		Vector4(-4.3,-1.7,-20,0.83),Vector4(4.6,-2.1,50,1.1),
+		Vector4(-5.3,-1.7,-20,0.83),Vector4(5.6,-2.1,50,1.1),
 		Vector4(-3.2,-4.8,14,0.86),Vector4(2.3,-5.7,30,0.8),Vector4(6,-6.5,110,1),
 		Vector4(-6,-7.3,40,1.3),Vector4(-1.6,-8.4,-12,0.81),Vector4(4.7,-9,45,1.16),
 		Vector4(-9,-12,120,0.85),Vector4(-5,-12,40,1.2),Vector4(0.7,-13,15,0.85),
 		Vector4(8,-12,18,0.95),Vector4(-11,-15,10,1.2),Vector4(4,-16,82,1.1)])
+	if is_outpost:
+		outpost = Outpost.new()
+		add_child(outpost)
+		return
 	plant(preload("res://art/forest/snag.obj"),[Vector4(-2.2,-3.3,12,0.95),Vector4(3.2,-3,-35,1.1)])
 	plant(preload("res://art/forest/outcrop.obj"),[Vector4(3.7,-2.5,2,0.68),Vector4(-4.1,-3.8,49,0.78)])
-	plant(preload("res://art/forest/log.obj"),[Vector4(-1.9,-1.4,98,1.45),Vector4(3.2,-0.6,34,1.08)])
+	plant(preload("res://art/forest/log.obj"),[Vector4(-1.9,-1.4,98,1.45),Vector4(3.8,-1.3,34,1.08)])
 	plant(preload("res://art/forest/shrub.obj"),[Vector4(-3,-1.6,80,0.72),Vector4(2.1,-2,25,0.82),Vector4(0.6,-3.4,170,0.6)])
-	plant(preload("res://art/forest/stones.obj"),[Vector4(-2.95,0.5,-70,0.26),Vector4(3,-0.2,0,0.45),Vector4(-0.4,-1.8,30,0.24)])
+	plant(preload("res://art/forest/stones.obj"),[Vector4(-3.85,0.5,-70,0.26),Vector4(4,-0.2,0,0.45),Vector4(-0.4,-1.8,30,0.24)])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1874
 	var grass: Array[Vector4] = []
 	for i in 76:
-		var point := Vector2(3.2,0).rotated(rng.randf_range(-PI,0.0)) * rng.randf_range(1.0,1.55)
+		var point := Vector2(4.1,0).rotated(rng.randf_range(-PI,0.0)) * rng.randf_range(1.0,1.55)
 		grass.append(Vector4(point.x,point.y*0.52,rng.randf_range(0,360),rng.randf_range(0.32,0.78)))
 	plant(preload("res://art/forest/grass.obj"),grass)
 
