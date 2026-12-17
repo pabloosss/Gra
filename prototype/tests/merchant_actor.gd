@@ -22,6 +22,39 @@ func appearance(actor: Node3D) -> Array:
 			if material is BaseMaterial3D: result.append([material.albedo_color,material.albedo_texture])
 	return result
 
+# Sample the colours actually mapped to triangles, not unused parts of the texture.
+func has_merchant_colours(actor: Node3D) -> bool:
+	var red := 0
+	var light := 0
+	var brown := 0
+	for part: MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
+		if not part.is_visible_in_tree() or not part.mesh: continue
+		for i in part.mesh.get_surface_count():
+			var material := part.get_active_material(i) as BaseMaterial3D
+			if not material or not material.albedo_texture: continue
+			var image := material.albedo_texture.get_image()
+			if not image or image.is_empty(): continue
+			if image.is_compressed() and image.decompress() != OK: continue
+			var size := Vector2(image.get_size())
+			var arrays := part.mesh.surface_get_arrays(i)
+			if arrays[Mesh.ARRAY_TEX_UV] == null: continue
+			var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+			var indices = arrays[Mesh.ARRAY_INDEX]
+			if indices == null: indices = range(uv.size())
+			for j in range(0,indices.size(),3):
+				var a := uv[indices[j]]
+				var b := uv[indices[j+1]]
+				var c := uv[indices[j+2]]
+				if (b-a).cross(c-a) == 0.0: continue
+				var center := (a+b+c)/3.0
+				if not Rect2(0,0,1,1).has_point(center): continue
+				var color := image.get_pixelv(Vector2i(center * size)) * material.albedo_color
+				if color.r > 0.45 and color.g < 0.35 and color.r > maxf(color.g,color.b)*2.0: red += 1
+				elif color.r > 0.7 and color.g > 0.42 and color.r > color.b+0.12: light += 1
+				elif color.r < 0.6 and color.r > color.g+0.04 and color.g > color.b: brown += 1
+				if red >= 4 and light >= 4 and brown >= 4: return true
+	return false
+
 func check_job(town, actor: Node3D, status: String, glow: bool):
 	var icon: Label3D = town.get_node("Kupiec/Zadanie")
 	check(icon.visible == (status != "") and (not icon.visible or icon.text == status),"Znacznik zlecenia Dobromira " + status)
@@ -39,6 +72,7 @@ func run():
 	town.show_jobs({})
 	town._process(0.0)
 	var seller: Node3D = town.inhabitants.Kupiec
+	check(has_merchant_colours(seller),"Na modelu kupca brakuje tekstury z czerwienią beretu, jasną skórą i brązem brody.")
 	var look := appearance(seller)
 	var model := seller.get_child(0).scene_file_path
 	check(model.get_file() == "Dobromir.glb" and not look.is_empty() and look != original,"Kupiec ma własny wygląd.")
