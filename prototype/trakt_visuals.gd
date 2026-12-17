@@ -17,3 +17,34 @@ func set_surface_visible(enabled: bool):
 		if node.name in [&"Jaskinia",&"PunktyStartowe",&"Wedrowiec"] or node is Camera3D: continue
 		hidden_surface.append(node)
 		node.hide()
+
+# Draw the spawn and mine materials once during loading. Never move the player
+# camera or toggle the real scenery while compiling the first lighting variants.
+func warm_up_world() -> Camera3D:
+	if DisplayServer.get_name() == "headless" or "--server" in OS.get_cmdline_user_args(): return null
+	preview_camera($PunktyStartowe/Gracz,false)
+	# Give the window a frame to respond between the two lighting setups.
+	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
+	var camera := preview_camera($Jaskinia/Powrot,true)
+	camera.environment = $Jaskinia.environment
+	# Keep the sun out of the mine. Share meshes and materials but no scripts,
+	# signals or groups. Physics stays in the preview's private world.
+	var room := $Jaskinia/Wnetrze.duplicate(0) as Node3D
+	room.transform = $Jaskinia/Wnetrze.global_transform
+	room.show()
+	camera.get_viewport().add_child(room)
+	return camera
+
+func preview_camera(marker: Node3D, isolated: bool) -> Camera3D:
+	var preview := SubViewport.new()
+	preview.size = Vector2i(64,36)
+	preview.own_world_3d = isolated
+	preview.msaa_3d = get_viewport().msaa_3d
+	preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(preview)
+	var camera := Camera3D.new()
+	camera.position = marker.global_position + Vector3.UP*1.65
+	preview.add_child(camera)
+	RenderingServer.frame_post_draw.connect(preview.queue_free,CONNECT_ONE_SHOT)
+	return camera

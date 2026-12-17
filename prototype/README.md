@@ -245,7 +245,9 @@ W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i 
 Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu.
 ## Ustawienia
 
-Domyślnie gra otwiera okno Full HD (1920 × 1080). Jeśli okno z ramką nie mieści się na pulpicie, gra włącza pełny ekran w rozdzielczości monitora. Wcześniej zapisane ustawienia obrazu pozostają w mocy.
+Przed wyświetleniem menu klient przygotowuje modele, ikony, odgłosy walki i grafikę osady oraz kopalni. Pierwsze uruchomienie może potrwać dłużej. Serwer pomija ten etap.
+
+Domyślnie gra otwiera okno Full HD (1920 × 1080). Jeśli okno z ramką nie mieści się na pulpicie, gra włącza pełny ekran w rozdzielczości monitora. Jeśli gra działa wewnątrz edytora, rozmiarem okna zarządza Godot. Wcześniej zapisane ustawienia obrazu pozostają w mocy.
 
 W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się lokalnie. Przycisk **Domyślne** po potwierdzeniu resetuje trzy zakładki, zachowując adres serwera, ostatnią postać i śledzone zadania.
 
@@ -253,7 +255,13 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 - **Dźwięk** — głośność główna, efekty walki i interakcji oraz wyciszenie po przełączeniu do innej aplikacji.
 - **Gra** — czułość myszy, pole widzenia, skala interfejsu, licznik FPS, celownik, liczby obrażeń, drgania kamery i kręgi wykrycia.
 
+Opcja **Gra → Kursor gry w menu** jest domyślnie włączona. Grot złotej strzałki pokazuje punkt kliknięcia. Wyłącz tę opcję, jeśli wolisz kursor systemowy.
+
 ## Testy gry
+
+Test `godot --headless --script res://tests/pointer_alignment.gd` sprawdza krawędzie przycisków logowania i pauzy w trzech rozdzielczościach przy skalach 80%, 100% i 120%.
+
+Test `godot --headless --script res://tests/client_warmup.gd` uruchamia grę przez ekran ładowania i sprawdza gotowość broni, dźwięków oraz ponowne użycie liczb obrażeń. Uruchom go również bez `--headless`, aby sprawdzić zwolnienie podglądów po wyrenderowaniu świata.
 
 Test `godot --headless --script res://tests/camp_scenery.gd` sprawdza tekstury i kolory 14 modeli po imporcie oraz obecność pięciu namiotów na planie osady.
 

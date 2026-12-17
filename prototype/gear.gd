@@ -78,12 +78,17 @@ static func ui_texture(item: String) -> Texture2D:
 	var art := TrinketArt.texture(base(item))
 	return art if art else texture(item)
 
+static func texture_path(item: String) -> String:
+	if item.is_empty(): return "res://art/shop/starter_weapon.png"
+	var icon := base(item)
+	if icon == "iron_sample": return "res://art/mine/iron_sample.png"
+	if MASTERWORKS.has(icon): icon = MASTERWORKS[icon].icon
+	if not BASE_NAMES.has(icon) and not WeaponData.STATS.has(icon): return ""
+	return "res://art/shop/%s.png" % icon
+
 static func texture(item: String) -> Texture2D:
-	if item.is_empty(): return load("res://art/shop/starter_weapon.png")
-	if item == "iron_sample": return load("res://art/mine/iron_sample.png")
-	var icon: String = MASTERWORKS[item].icon if MASTERWORKS.has(item) else base(item)
-	if not BASE_NAMES.has(icon) and not WeaponData.STATS.has(icon): return null
-	return load("res://art/shop/%s.png" % icon)
+	var path := texture_path(item)
+	return load(path) if not path.is_empty() else null
 
 static func mark_bonus(p: Dictionary, mark: String) -> int:
 	var bonus := 0

@@ -58,6 +58,7 @@ var roster: Array = []
 var feedback: Label
 const GameSettings := preload("res://game_settings.gd")
 var prefs := GameSettings.new()
+var pointer := preload("res://menu_cursor.gd").new()
 var page := VBoxContainer.new()
 var lobby := VBoxContainer.new()
 var header := HBoxContainer.new()
@@ -173,6 +174,12 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.modulate = Color("#efce9e")
 	stack.add_child(status)
+	pointer.enabled = prefs.option("game_cursor")
+	add_child(pointer)
+	preferences_changed.connect(func():
+		if pointer.enabled != prefs.option("game_cursor"):
+			pointer.enabled = prefs.option("game_cursor")
+			pointer.sync_menu())
 	resized.connect(fit_front)
 	fit_front()
 	home()
@@ -820,6 +827,7 @@ func settings(tab := 0):
 			slider("Czułość myszy","sensitivity",25,200)
 			slider("Pole widzenia","fov",55,100,"°")
 			option_row("Skala interfejsu","ui_scale",[80,90,100,110,120],["80%","90%","100%","110%","120%"])
+			toggle("Kursor gry w menu","game_cursor")
 			toggle("Pokaż licznik FPS","fps")
 			toggle("Pokaż celownik","crosshair")
 			toggle("Pokaż obrażenia","numbers")

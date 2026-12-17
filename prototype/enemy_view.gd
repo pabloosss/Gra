@@ -6,7 +6,13 @@ const SkeletonFoe := preload("res://skeleton_visual.gd")
 const ZombieFoe := preload("res://zombie_visual.gd")
 const OrcFoe := preload("res://orc_visual.gd")
 
+# Show every actor inside the combat and health plate radii immediately.
+const NEAR_DISTANCE := 20.0
+
 var enemy_nodes := {}
+var turning := {}
+var pending: Array[Dictionary] = []
+var pending_ranges := false
 var encounter_slots := 0
 var range_meshes := {}
 var rat_frames: SpriteFrames
@@ -19,24 +25,33 @@ func _init(movement_targets: Dictionary, attach_plate: Callable):
 	rat_frames = create_rat_frames()
 
 func clear() -> void:
+	pending.clear()
+	set_process(false)
 	for index in enemy_nodes.keys():
 		remove_enemy_node(index)
 	encounter_slots = 0
 
 func update_facing(follow: float) -> void:
-	for foe: Node3D in enemy_nodes.values():
-		if foe.visible and foe.has_meta("facing"):
-			foe.rotation.y = lerp_angle(foe.rotation.y,foe.get_meta("facing",0.0),follow)
+	if turning.is_empty(): return
+	for foe: Node3D in turning.keys():
+		var target: float = turning[foe]
+		var angle := lerp_angle(foe.rotation.y,target,follow)
+		if absf(angle_difference(angle,target)) < 0.001:
+			turning.erase(foe)
+			angle = target
+		foe.rotation.y = angle
 
 func remove_enemy_node(index: int):
 	var foe: Node3D = enemy_nodes.get(index)
 	if foe:
 		foe.hide()
 		destinations.erase(foe)
+		turning.erase(foe)
 		foe.queue_free()
 		enemy_nodes.erase(index)
 
 func suspend_enemy(foe: Node3D):
+	turning.erase(foe)
 	foe.hide()
 	destinations.erase(foe)
 	if foe is AnimatedSprite3D: foe.pause()
@@ -96,7 +111,16 @@ func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
 	make_plate.call(foe,Color("#cf514a"))
 	return foe
 
-func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool):
+func _process(_delta: float):
+	if not pending.is_empty():
+		var next: Dictionary = pending.pop_back()
+		present(next.index,next.entry,null,pending_ranges,true)
+	set_process(not pending.is_empty())
+
+func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool, stream_distant := false):
+	# A fresh snapshot replaces pending spawns on death, teleport or slot reuse.
+	pending.clear()
+	pending_ranges = show_ranges
 	for i in range(encounters.size(),encounter_slots): remove_enemy_node(i)
 	encounter_slots = encounters.size()
 	var viewer := Vector2(camera.position.x,camera.position.z)
@@ -108,7 +132,8 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool):
 			remove_enemy_node(i)
 			foe = null
 		var cutoff := camera.far + (8.0 if foe and foe.visible else 4.0)
-		if Cave.inside(entry.p) != underground or viewer.distance_squared_to(entry.p) > cutoff * cutoff:
+		var distance_squared := viewer.distance_squared_to(entry.p)
+		if Cave.inside(entry.p) != underground or distance_squared > cutoff * cutoff:
 			if foe and foe.visible: suspend_enemy(foe)
 			continue
 		if entry.hp <= 0:
@@ -116,30 +141,46 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool):
 				if foe is AnimatedSprite3D: suspend_enemy(foe)
 				else: start_enemy_death(foe,entry)
 			continue
-		var overseer: bool = entry.get("overseer",false)
-		var height := 0.0
-		if entry.kind == "rat": height = 0.56
-		var pos := Vector3(entry.p.x,height,entry.p.y)
-		var spawned := not foe
-		if spawned:
-			foe = create_enemy_node(entry,height)
-			enemy_nodes[i] = foe
-		var reappeared: bool = spawned or not foe.visible or foe.get_meta("dead",false)
-		if reappeared:
-			foe.position = pos
-			foe.set_meta("dead",false)
-			foe.process_mode = Node.PROCESS_MODE_INHERIT
-			foe.show()
-			foe.get_meta("plate").update_visibility()
-		if foe.position != pos: destinations[foe] = pos
-		else: destinations.erase(foe)
-		update_identity(foe, entry, height)
-		update_motion(foe, entry, reappeared, overseer)
-		foe.get_node("Wykrycie").visible = show_ranges
-		foe.get_node("Poscig").visible = show_ranges
-		if foe.has_node("Uderzenie"):
-			foe.get_node("Uderzenie").visible = (entry.kind == "warden" or overseer) and entry.motion == "windup"
-		foe.get_meta("plate").update_health(entry.hp,entry.get("max_hp",Enemy.HEALTH[entry.kind]),entry)
+		var distant := stream_distant and distance_squared > NEAR_DISTANCE * NEAR_DISTANCE
+		if not foe and distant:
+			pending.append({"index":i,"entry":entry,"distance_squared":distance_squared})
+			continue
+		present(i,entry,foe,show_ranges,distant)
+	if not pending.is_empty():
+		pending.sort_custom(func(a,b): return a.distance_squared > b.distance_squared)
+	set_process(not pending.is_empty())
+
+func present(i: int, entry: Dictionary, foe: Node3D, show_ranges: bool, distant: bool):
+	var overseer: bool = entry.get("overseer",false)
+	var height := 0.0
+	if entry.kind == "rat": height = 0.56
+	var pos := Vector3(entry.p.x,height,entry.p.y)
+	var spawned := not foe
+	if spawned:
+		foe = create_enemy_node(entry,height)
+		enemy_nodes[i] = foe
+	var reappeared: bool = spawned or not foe.visible or foe.get_meta("dead",false)
+	if reappeared:
+		foe.position = pos
+		foe.set_meta("dead",false)
+		foe.process_mode = Node.PROCESS_MODE_INHERIT
+		foe.show()
+	if foe.position != pos: destinations[foe] = pos
+	else: destinations.erase(foe)
+	update_identity(foe, entry, height)
+	update_motion(foe, entry, reappeared, overseer)
+	foe.get_node("Wykrycie").visible = show_ranges
+	foe.get_node("Poscig").visible = show_ranges
+	if foe.has_node("Uderzenie"):
+		foe.get_node("Uderzenie").visible = (entry.kind == "warden" or overseer) and entry.motion == "windup"
+	var plate = foe.get_meta("plate")
+	if distant:
+		if plate.is_processing():
+			plate.set_process(false)
+			plate.hide()
+	else:
+		if reappeared or not plate.is_processing(): plate.update_visibility()
+		plate.update_health(entry.hp,entry.get("max_hp",Enemy.HEALTH[entry.kind]),entry)
 
 func update_identity(foe: Node3D, entry: Dictionary, height: float) -> void:
 	var boss: bool = entry.kind == "warden"
@@ -165,8 +206,13 @@ func update_motion(foe: Node3D, entry: Dictionary, reappeared: bool, overseer: b
 	var windup: bool = entry.motion == "windup"
 	if not foe is AnimatedSprite3D:
 		var heading: float = entry.get("facing",foe.rotation.y)
-		foe.set_meta("facing",heading)
-		if reappeared: foe.rotation.y = heading
+		if reappeared:
+			turning.erase(foe)
+			foe.rotation.y = heading
+		elif absf(angle_difference(foe.rotation.y,heading)) > 0.001:
+			turning[foe] = heading
+		else:
+			turning.erase(foe)
 		foe.set_motion(entry.motion)
 	else:
 		var sprite := foe as AnimatedSprite3D

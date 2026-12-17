@@ -131,6 +131,26 @@ func check_inspection(game, p: Dictionary):
 	loot.queue_free()
 	panel.home()
 
+func check_weapon_swaps(hand):
+	hand.set_weapon("guard_sword","guard_shield")
+	var sword: Node3D = hand.equipped_mesh
+	var shield: Node3D = hand.shield_mesh
+	hand.prepare_weapon("war_bow~edge")
+	hand.prepare_weapon("war_bow")
+	var bow: Node3D = hand.prepared.war_bow
+	check(hand.equipped_mesh == sword and not bow.is_visible_in_tree() and not bow.can_process(),
+		"Przygotowany łuk pozostaje nieaktywny i nie zastępuje miecza.")
+	hand.set_weapon("war_bow")
+	hand.pose(0.5)
+	var arrow: Node3D = bow.get_meta("bow_arrow")
+	check(not arrow.visible and not shield.can_process(),"Po strzale strzała znika, a tarcza pozostaje odłożona.")
+	hand.set_weapon("guard_sword~edge","guard_shield~cinder")
+	check(hand.right.get_node("HeldWeapon") == sword and hand.left.get_node("Offhand") == shield,
+		"Ponowne założenie broni z rytem przywraca te same modele w obu rękach.")
+	hand.set_weapon("war_bow")
+	check(hand.left.get_node("HeldWeapon") == bow and arrow.visible,
+		"Ponownie założony łuk ma gotową strzałę.")
+
 func check_weapon_colors(hand):
 	for id: String in WeaponData.STATS:
 		var model: Node3D
@@ -151,6 +171,7 @@ func run():
 	check_catalog()
 	var game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
+	check_weapon_swaps(game.sword)
 	check_weapon_colors(game.sword)
 	game.set_physics_process(false)
 	game.save_path = OS.get_temp_dir().path_join("weapon-shop-%s.cfg" % Crypto.new().generate_random_bytes(8).hex_encode())

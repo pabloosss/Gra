@@ -14,6 +14,12 @@ const HAND_SCALES := {
 
 var right := Node3D.new()
 var left := Node3D.new()
+# Dormant models belong to this player. Keep them out of the moving camera
+# hierarchy, invisible and unprocessed, until the corresponding item is drawn.
+var rack := Node3D.new()
+var prepared := {}
+var finishes := {}
+var last_phase := -1.0
 var starter: Node3D
 var equipped_mesh: Node3D
 var shield_mesh: Node3D
@@ -22,14 +28,22 @@ var offhand_id := ""
 var grip := "swing"
 var two_handed := false
 
-func _ready():
+func _init():
+	rack.name = "StoredWeapons"
+	rack.top_level = true
+	rack.process_mode = PROCESS_MODE_DISABLED
+	rack.hide()
+	add_child(rack)
 	right.name = "RightHand"
 	left.name = "LeftHand"
 	add_child(right)
 	add_child(left)
+
+func _ready():
 	build_glove(right,1.0)
 	build_glove(left,-1.0)
-	starter = mount_model("",right)
+	starter = build_model("")
+	right.add_child(starter)
 	starter.name = "Starter"
 	# A caller may set a saved loadout before adding this node to the tree.
 	var requested := weapon_id
@@ -37,7 +51,6 @@ func _ready():
 	weapon_id = ""
 	offhand_id = ""
 	set_weapon(requested,shield)
-	pose(1.0)
 
 func set_weapon(item: String, offhand: String = ""):
 	var id := Weapons.id_for(item)
@@ -46,8 +59,12 @@ func set_weapon(item: String, offhand: String = ""):
 		weapon_id = id
 		offhand_id = shield
 		return
-	if weapon_id != id:
-		retire(equipped_mesh)
+	var main_changed := weapon_id != id
+	var shield_changed := offhand_id != shield
+	if main_changed or shield_changed: last_phase = -1.0
+	if main_changed: stow(equipped_mesh,weapon_id)
+	if shield_changed: stow(shield_mesh,offhand_id)
+	if main_changed:
 		equipped_mesh = null
 		weapon_id = id
 		var data := Weapons.stats(id)
@@ -55,23 +72,37 @@ func set_weapon(item: String, offhand: String = ""):
 		two_handed = data.two_handed
 		starter.visible = id.is_empty()
 		if not id.is_empty():
-			equipped_mesh = mount_model(id,left if grip == "shoot" else right)
-			equipped_mesh.name = "HeldWeapon"
-	if offhand_id != shield:
-		retire(shield_mesh)
+			equipped_mesh = take(id,left if grip == "shoot" else right,"HeldWeapon")
+	if shield_changed:
 		shield_mesh = null
 		offhand_id = shield
 		if not shield.is_empty():
-			shield_mesh = mount_model(shield,left)
-			shield_mesh.name = "Offhand"
+			shield_mesh = take(shield,left,"Offhand")
 	pose(1.0)
 
-func retire(model: Node3D):
-	if model:
-		model.get_parent().remove_child(model)
-		model.queue_free()
+# Can be called one item per frame during loading. Runes never create extra models.
+func prepare_weapon(item: String) -> void:
+	var id := Weapons.id_for(item)
+	if id.is_empty() or prepared.has(id): return
+	take(id,rack,id)
 
-func mount_model(id: String, hand: Node3D) -> Node3D:
+func stow(model: Node3D, id: String):
+	if model:
+		model.name = id
+		model.reparent(rack,false)
+
+func take(id: String, parent: Node3D, label: String) -> Node3D:
+	var model: Node3D = prepared.get(id)
+	if not model:
+		model = build_model(id)
+		prepared[id] = model
+		parent.add_child(model)
+	else:
+		model.reparent(parent,false)
+	model.name = label
+	return model
+
+func build_model(id: String) -> Node3D:
 	var model := Weapons.model(id)
 	var kind: String = Weapons.stats(id).grip
 	match kind:
@@ -90,20 +121,24 @@ func mount_model(id: String, hand: Node3D) -> Node3D:
 	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for surface in mesh.mesh.get_surface_count():
-			var material := mesh.get_active_material(surface).duplicate() as StandardMaterial3D
-			material.emission_enabled = true
-			# Keep the atlas hue in dim rooms without adding white to every texel.
-			material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-			material.emission = material.albedo_color
-			material.emission_texture = material.albedo_texture
-			material.emission_energy_multiplier = 0.22
-			mesh.set_surface_override_material(surface,material)
-	hand.add_child(model)
+			var source := mesh.get_active_material(surface)
+			if not finishes.has(source):
+				var material := source.duplicate() as StandardMaterial3D
+				material.emission_enabled = true
+				# Keep the atlas hue in dim rooms without adding white to every texel.
+				material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+				material.emission = material.albedo_color
+				material.emission_texture = material.albedo_texture
+				material.emission_energy_multiplier = 0.22
+				finishes[source] = material
+			mesh.set_surface_override_material(surface,finishes[source])
 	return model
 
 func pose(phase: float):
 	if not starter: return
 	var t := clampf(phase,0.0,1.0)
+	if t == last_phase: return
+	last_phase = t
 	var recovery := smoothstep(0.49,1.0,t)
 	var lift := smoothstep(0,0.23,t)-recovery
 	var cut := smoothstep(0.23,0.48,t)-recovery

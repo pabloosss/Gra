@@ -11,7 +11,7 @@ const DEFAULTS := {
 	"shadows": 100, "msaa": 0, "distance": 180,
 	"volume": 100, "effects": 100, "mute_background": false,
 	"sensitivity": 100, "fov": 75, "ui_scale": 100, "fps": true,
-	"crosshair": true, "numbers": true, "shake": true, "ranges": true,
+	"game_cursor": true, "crosshair": true, "numbers": true, "shake": true, "ranges": true,
 }
 const PROFILES := {
 	"Niskie": {"shadows": 0, "distance": 45, "msaa": 0},
@@ -38,7 +38,11 @@ static func fitted_size(width: int, usable: Vector2i) -> Vector2i:
 	return Vector2i(actual,roundi(actual * 9.0 / 16.0))
 
 func apply_window(window: Window) -> void:
-	if DisplayServer.get_name() == "headless": return
+	var scale := clampf(float(option("ui_scale")) / 100.0,0.8,1.2)
+	if not is_equal_approx(window.content_scale_factor,scale):
+		window.content_scale_factor = scale
+	# In embedded play the editor owns the native window and its input origin.
+	if DisplayServer.get_name() == "headless" or Engine.is_embedded_in_editor(): return
 	var area := DisplayServer.screen_get_usable_rect(window.current_screen)
 	if not area.has_area(): return
 	var fullscreen := fullscreen_for(area.size)

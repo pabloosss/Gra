@@ -57,8 +57,47 @@ func run():
 	await process_frame
 	check(game.enemy_nodes.is_empty() and not is_instance_valid(rat) and not is_instance_valid(rat_plate),
 		"Po wyjściu ze świata model i pasek zdrowia powinny zniknąć.")
+	await check_streaming(game)
 	game.queue_free()
 	await process_frame
 	for message in failures: push_error(message)
 	if failures.is_empty(): print("Widoczność potworów i paski zdrowia: OK")
 	quit(0 if failures.is_empty() else 1)
+
+func check_streaming(game):
+	var view = game.enemy_view
+	game.camera.position = Vector3(0,1.65,0)
+	game.camera.far = 120.0
+	var packet := [
+		{"kind":"skeleton","hp":7,"p":Vector2(0,-65),"motion":"idle"},
+		{"kind":"zombie","hp":10,"p":Vector2(0,-35),"motion":"idle"},
+		{"kind":"orc","hp":14,"p":Vector2(0,-5),"motion":"windup","facing":0.0}
+	]
+	view.sync_enemies(packet,game.camera,false,true)
+	check(view.enemy_nodes.keys() == [2] and view.enemy_nodes[2].motion == &"windup",
+		"Bliski ork od razu sygnalizuje cios, a dalekie modele czekają.")
+	await process_frame
+	check(view.enemy_nodes.keys() == [2,1],"W kolejnej klatce pojawia się tylko najbliższy z odległych modeli.")
+	var zombie: Node3D = view.enemy_nodes[1]
+	check(not zombie.get_meta("plate").is_processing(),"Odległy pasek zdrowia nie przelicza położenia.")
+	packet[0].hp = 0
+	packet[2].facing = 1.5
+	packet[1].p = Vector2(0,-8)
+	view.sync_enemies(packet,game.camera,true,true)
+	view.update_facing(0.5)
+	check(is_equal_approx(view.enemy_nodes[2].rotation.y,0.75),"Bliski ork obraca się płynnie do celu.")
+	check(view.enemy_nodes[1] == zombie and zombie.get_meta("plate").is_processing() and zombie.get_node("Poscig").visible,
+		"Powrót w zasięg uruchamia pasek i odświeża kręgi bez wymiany modelu.")
+	await process_frame
+	check(not view.enemy_nodes.has(0),"Martwy przeciwnik znika z kolejki.")
+	packet[0].hp = 7
+	view.sync_enemies(packet,game.camera,false,true)
+	game.camera.position.x = 160
+	view.sync_enemies(packet,game.camera,false,true)
+	await process_frame
+	check(not view.enemy_nodes.has(0) and not zombie.visible,"Zmiana strefy anuluje oczekujące modele.")
+	game.camera.position.x = 0
+	view.sync_enemies(packet,game.camera,false,true)
+	view.clear()
+	await process_frame
+	check(view.enemy_nodes.is_empty() and not view.is_processing(),"Po opuszczeniu świata nie powstają kolejne modele.")

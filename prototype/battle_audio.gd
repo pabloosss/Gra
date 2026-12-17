@@ -23,6 +23,26 @@ var random := RandomNumberGenerator.new()
 var next_voice := 0
 var gain_db := -4.0
 
+static func clip_paths() -> Array[String]:
+	var paths: Array[String] = []
+	for choices in CLIPS.values():
+		for clip in choices: paths.append(FOLDER + clip + ".res")
+	return paths
+
+func prepare():
+	for path in clip_paths():
+		streams[path.get_file().get_basename()] = load(path)
+	while voices.size() < 4: add_voice()
+
+func add_voice() -> AudioStreamPlayer3D:
+	var voice := AudioStreamPlayer3D.new()
+	voice.max_distance = REACH
+	voice.unit_size = 5.0
+	voice.volume_db = gain_db
+	add_child(voice)
+	voices.append(voice)
+	return voice
+
 func set_gain(level: float):
 	gain_db = -4.0 + linear_to_db(maxf(level,0.00001))
 	for voice in voices: voice.volume_db = gain_db
@@ -49,12 +69,7 @@ func play_at(cue: String, place: Vector2):
 			break
 	if not voice:
 		if voices.size() < MAX_VOICES:
-			voice = AudioStreamPlayer3D.new()
-			voice.max_distance = REACH
-			voice.unit_size = 5.0
-			voice.volume_db = gain_db
-			add_child(voice)
-			voices.append(voice)
+			voice = add_voice()
 		else:
 			voice = voices[next_voice]
 			next_voice = (next_voice+1) % MAX_VOICES

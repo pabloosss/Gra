@@ -74,6 +74,7 @@ var held_fire: Node3D
 var held_flame: Sprite3D
 const BattleAudio := preload("res://battle_audio.gd")
 var battle_audio: BattleAudio
+var idle_numbers: Array[Label3D] = []
 const NOTICE_RADIUS := Enemy.NOTICE_RADIUS
 const CHASE_RADIUS := Enemy.CHASE_RADIUS
 var shown_stamina := 20.0
@@ -219,7 +220,7 @@ func _ready():
 	panel.arena_requested.connect(join_game.bind(true))
 	panel.switch_requested.connect(func(): choose_another.rpc_id(1))
 	panel.logout_requested.connect(func(): reset_menu("Wylogowano."))
-	apply_settings()
+	apply_settings(not has_meta("startup_resources"))
 	multiplayer.connected_to_server.connect(func(): login.rpc_id(1,account.text.strip_edges()))
 	multiplayer.connection_failed.connect(on_connection_failed)
 	multiplayer.server_disconnected.connect(func(): reset_menu("Serwer rozłączony."))
@@ -231,7 +232,7 @@ func update_world_overlays():
 	if not playing: loot_inspector.hide()
 	camera.set_cull_mask_value(TOWN_LABEL_LAYER,playing)
 
-func apply_settings():
+func apply_settings(update_window := true):
 	var prefs := panel.prefs
 	camera.fov = prefs.option("fov")
 	sensitivity = 0.003 * float(prefs.option("sensitivity")) / 100.0
@@ -240,7 +241,7 @@ func apply_settings():
 	update_mute(get_window().has_focus())
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(master_volume,0.0001)))
 	battle_audio.set_gain(float(prefs.option("effects")) / 100.0)
-	get_window().content_scale_factor = clampf(float(prefs.option("ui_scale"))/100.0,0.8,1.2)
+	if update_window: prefs.apply_window(get_window())
 	fps.visible = prefs.option("fps")
 	show_ranges = prefs.option("ranges")
 	show_crosshair = prefs.option("crosshair")
@@ -258,7 +259,6 @@ func apply_settings():
 	var sync := DisplayServer.VSYNC_ENABLED if prefs.option("vsync") else DisplayServer.VSYNC_DISABLED
 	if DisplayServer.window_get_vsync_mode() != sync:
 		DisplayServer.window_set_vsync_mode(sync)
-	prefs.apply_window(get_window())
 
 func update_mute(focused: bool):
 	AudioServer.set_bus_mute(0,master_volume <= 0 or (muted_in_background and not focused))
@@ -1111,22 +1111,38 @@ func ring_chapel_bell(id: int):
 		if viewer == 1: sound_bell()
 		else: sound_bell.rpc_id(viewer)
 
-@rpc("authority","reliable")
-func show_damage(point: Vector3, amount: int):
-	if not show_numbers: return
+static func damage_label() -> Label3D:
 	var number := Label3D.new()
-	number.text = str(amount)
 	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	number.font_size = 48
 	number.pixel_size = 0.008
-	number.modulate = Color("#ffd48b")
 	number.outline_size = 8
+	return number
+
+func recycle_damage(number: Label3D):
+	if idle_numbers.size() >= 16:
+		number.queue_free()
+	else:
+		number.hide()
+		idle_numbers.append(number)
+
+@rpc("authority","reliable")
+func show_damage(point: Vector3, amount: int):
+	if not show_numbers: return
+	var number: Label3D
+	if idle_numbers.is_empty():
+		number = damage_label()
+		add_child(number)
+	else:
+		number = idle_numbers.pop_back()
+	number.text = str(amount)
+	number.modulate = Color("#ffd48b")
 	number.position = point
-	add_child(number)
+	number.show()
 	var flight := number.create_tween().set_parallel(true)
 	flight.tween_property(number,"position",point + Vector3(randf_range(-0.3,0.3),0.95,0),0.8)
 	flight.tween_property(number,"modulate:a",0.0,0.35).set_delay(0.45)
-	flight.chain().tween_callback(number.queue_free)
+	flight.chain().tween_callback(recycle_damage.bind(number))
 
 func collect_drops():
 	for key in drops.keys():
@@ -1445,7 +1461,6 @@ func offer_waypoints(source: String, destinations: Array):
 	if not panel.in_session or panel.visible or not alive or nearby_site != source: return
 	panel.open_waypoints(source,destinations)
 	panel.show()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func travel_stone(id: int, site: String, destination := ""):
 	if not players.has(id) or not Town.WAYSTONES.has(site): return
@@ -1497,7 +1512,6 @@ func _input(event):
 		else:
 			panel.open_talents()
 			panel.show()
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.keycode == KEY_J and event.pressed and not event.echo and alive:
@@ -1505,7 +1519,6 @@ func _input(event):
 		else:
 			panel.open_journal()
 			panel.show()
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.keycode == KEY_M and event.pressed and not event.echo and alive:
@@ -1513,7 +1526,6 @@ func _input(event):
 		else:
 			panel.open_map()
 			panel.show()
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.keycode in [KEY_I,KEY_C] and event.pressed and not event.echo and alive:
@@ -1522,7 +1534,6 @@ func _input(event):
 		elif panel.inventory_open or panel.map_open or panel.tree_panel or not panel.visible:
 			panel.inventory(false,want_stats)
 			panel.show()
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed and not event.echo:
@@ -1533,7 +1544,6 @@ func _input(event):
 			else:
 				panel.home()
 				panel.show()
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
 		return
 	if panel.visible or not alive: return
@@ -1549,14 +1559,12 @@ func _input(event):
 					panel.open_vault()
 				else: panel.open_dialogue(nearby_site)
 				panel.show()
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				return
 			var at_chest := training_server and Economy.CHEST.distance_to(location) <= Economy.REACH
 			if at_chest or Economy.SHOP.distance_to(location) <= Economy.REACH:
 				if at_chest: play_battle_sound("chest",location)
 				panel.inventory(true,false,at_chest)
 				panel.show()
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				return
 			if multiplayer.is_server(): activate_station(1)
 			else: press_station.rpc_id(1)
@@ -1796,10 +1804,11 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		yaw = 2.55 if leaving_mine else 0.0
 		pitch = 0.0
 		camera.rotation = Vector3.ZERO
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if p.hp > 0 else Input.MOUSE_MODE_VISIBLE
+		if entering or not panel.visible:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if p.hp > 0 else Input.MOUSE_MODE_VISIBLE
 	destinations[camera] = eye
 	sync_drops(visible_drops,below)
-	sync_enemies(encounters)
+	enemy_view.sync_enemies(encounters,camera,show_ranges,true)
 	if entering:
 		connect_deadline = 0
 		entering_character = ""
@@ -1927,7 +1936,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		hud.set_action("E",world_action(p))
 	else:
 		hud.set_action("N","Odrodź się w osadzie")
-		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+		if not panel.visible: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if not panel.visible and Input.is_key_pressed(KEY_N):
 			if me==1: new_life(1)
 			else: rebirth.rpc_id(1)
@@ -1983,9 +1992,11 @@ func _process(dt):
 		reset_menu("Serwer %s nie odpowiedział na czas." % endpoint)
 	if not panel.in_session and enemy_nodes.is_empty() and figures.is_empty(): return
 	var follow := 1.0-exp(-25.0*dt)
-	for body: Node3D in figures.values():
+	for id in figures:
+		var body: Node3D = figures[id]
 		var heading: float = body.get_meta("facing")
-		body.rotation.y = lerp_angle(body.rotation.y,heading,follow)
+		if body.rotation.y != heading:
+			body.rotation.y = heading if absf(angle_difference(body.rotation.y,heading)) < 0.001 else lerp_angle(body.rotation.y,heading,follow)
 	enemy_view.update_facing(follow)
 	for node in destinations:
 		var goal: Vector3 = destinations[node]
@@ -1998,10 +2009,10 @@ func _process(dt):
 	if fps_timer <= 0:
 		fps.text = "%d FPS" % Engine.get_frames_per_second()
 		fps_timer = 0.5
-	camera.rotation=Vector3(pitch,yaw,0)
 	if held_fire.visible:
 		held_flame.frame = int(Time.get_ticks_msec()/200.0)%4
-	for projectile in shot_nodes.values():
+	for key in shot_nodes:
+		var projectile: Node3D = shot_nodes[key]
 		if projectile is Sprite3D and projectile.hframes > 1:
 			projectile.frame = int(Time.get_ticks_msec()/120.0)%4
 	if not alive:
@@ -2017,7 +2028,10 @@ func _process(dt):
 		if multiplayer.is_server(): attack(1,yaw,pitch)
 		else: strike.rpc_id(1,yaw,pitch)
 	if sword.visible: sword.pose(phase)
-	camera.rotation.z = 0.012 * sin(PI*flash/0.23) if camera_shake else 0.0
+	# A camera transform also dirties every visible hand and weapon mesh.
+	var roll := 0.012 * sin(PI*flash/0.23) if camera_shake and flash > 0 else 0.0
+	var rotation_goal := Vector3(pitch,yaw,roll)
+	if camera.rotation != rotation_goal: camera.rotation = rotation_goal
 
 
 func box(size:Vector3,pos:Vector3,color:Color,parent: Node3D = self) -> MeshInstance3D:
