@@ -80,6 +80,10 @@ Na mapie **M** poszukaj czerwonego namiotu na północny wschód od Wypalonej ws
 
 ### Rynek i powrót z wyprawy
 
+Od kamiennej rozety biegnie droga pod [bramę z dzwonem](../reference/screenshots/brama-osady.webp). Po lewej stronie rynku znajdziesz zielony stragan Ruty, po prawej studnię i ladę Dobromira. Zachodnie wyjście za zielarnią prowadzi na polanę treningową.
+
+![Rynek osady widziany od strony miejsca startu](../reference/screenshots/rynek.webp)
+
 Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przerywają pościg, a postać chowa broń do czasu wyjścia w teren. Pod **M → Plan osady** znajdziesz położenie usług. Podejdź do wybranego miejsca i naciśnij **E**.
 
 - Dobromira poznasz po czerwonym berecie, siwej brodzie i złotej zapince. Kiedy podejdziesz do lady pod wiatą, kupiec skinie głową i uniesie dłoń. Naciśnij **E** i wybierz **Pokaż towary**, żeby kupić lub sprzedać sprzęt.

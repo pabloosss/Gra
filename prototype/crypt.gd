@@ -2062,7 +2062,6 @@ func build_room():
 		var stone: Training = preload("res://training_stone.tscn").instantiate()
 		training_ground.add_child(stone)
 		stone.place(site)
-	add_waypost(Vector3(2.7,0,9),"Trakt do młyna  ↑")
 	add_waypost(Vector3(-2,0,-50),"Cmentarz  ↖     ↗  Ruina\nKaplica za rozstajami")
 	var chest := Vector3(Economy.CHEST.x,0.34,Economy.CHEST.y)
 	box(Vector3(1.45,0.68,0.82),chest,Color("#70472f"),training_ground)

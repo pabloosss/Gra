@@ -28,11 +28,15 @@ void fragment() {
 }
 """
 
-var light := OmniLight3D.new()
+var light: OmniLight3D
 var clock := 0.0
 var rng := RandomNumberGenerator.new()
 
 func _ready():
+	if DisplayServer.get_name() == "headless":
+		set_process(false)
+		return
+	light = OmniLight3D.new()
 	rng.seed = 941
 	var pit := SurfaceTool.new()
 	pit.begin(Mesh.PRIMITIVE_TRIANGLES)

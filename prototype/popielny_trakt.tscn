@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://art/village/bruk.webp" id="bruk"]
 [ext_resource type="PackedScene" path="res://hollow_cave.tscn" id="cave"]
 [ext_resource type="PackedScene" path="res://woodland.tscn" id="forest"]
 [ext_resource type="Script" path="res://trakt_visuals.gd" id="world_visuals"]
@@ -14,6 +15,10 @@
 [ext_resource type="Texture2D" path="res://art/trakt/grain.png" id="grain"]
 [ext_resource type="PackedScene" path="res://town_square.tscn" id="town_square"]
 [ext_resource type="PackedScene" path="res://trakt_landmarks.tscn" id="landmarks"]
+
+[ext_resource type="PackedScene" path="res://art/village/Brama.glb" id="Brama"]
+[ext_resource type="PackedScene" path="res://art/village/Apteka.glb" id="Apteka"]
+[ext_resource type="PackedScene" path="res://art/village/Sukiennice.glb" id="Sukiennice"]
 
 [sub_resource type="ShaderMaterial" id="r0"]
 shader = ExtResource("weathered")
@@ -36,9 +41,16 @@ shader_parameter/low_tone = Color(0.3333,0.2902,0.2667,1)
 shader_parameter/high_tone = Color(0.6196,0.5569,0.4392,1)
 shader_parameter/pattern = 1
 
-[sub_resource type="BoxMesh" id="r4"]
-material = SubResource("r3")
-size = Vector3(30,0.06,22)
+[sub_resource type="StandardMaterial3D" id="cobbles"]
+albedo_texture = ExtResource("bruk")
+texture_filter = 5
+albedo_color = Color(0.82, 0.83, 0.85, 1)
+roughness = 0.96
+metallic_specular = 0.12
+
+[sub_resource type="PlaneMesh" id="r4"]
+material = SubResource("cobbles")
+size = Vector2(28, 28.5)
 
 [sub_resource type="BoxMesh" id="r5"]
 material = SubResource("r3")
@@ -86,10 +98,6 @@ shader_parameter/low_tone = Color(0.5098,0.4471,0.3725,1)
 shader_parameter/high_tone = Color(0.7333,0.6667,0.5294,1)
 shader_parameter/pattern = 2
 
-[sub_resource type="BoxMesh" id="r15"]
-material = SubResource("r14")
-size = Vector3(6,3,7)
-
 [sub_resource type="BoxShape3D" id="r16"]
 size = Vector3(6,3,7)
 
@@ -111,16 +119,8 @@ albedo_color = Color(0.2196078431372549,0.1843137254901961,0.16470588235294117,1
 material = SubResource("r19")
 size = Vector3(1.4,2.4,0.15)
 
-[sub_resource type="BoxMesh" id="r21"]
-material = SubResource("r14")
-size = Vector3(7,3,6)
-
 [sub_resource type="BoxShape3D" id="r22"]
 size = Vector3(7,3,6)
-
-[sub_resource type="BoxMesh" id="r23"]
-material = SubResource("r17")
-size = Vector3(4.34,0.4,7)
 
 [sub_resource type="BoxMesh" id="r24"]
 material = SubResource("r14")
@@ -169,22 +169,8 @@ albedo_color = Color(0.7686274509803922,0.6823529411764706,0.5019607843137255,1)
 material = SubResource("r35")
 size = Vector3(0.68,9,0.32)
 
-[sub_resource type="StandardMaterial3D" id="r37"]
-albedo_color = Color(0.28627450980392155,0.23137254901960785,0.19607843137254902,1)
-
-[sub_resource type="BoxMesh" id="r38"]
-material = SubResource("r37")
-size = Vector3(1,5,1)
-
 [sub_resource type="BoxShape3D" id="r39"]
-size = Vector3(1,5,1)
-
-[sub_resource type="StandardMaterial3D" id="r40"]
-albedo_color = Color(0.3607843137254902,0.27058823529411763,0.20784313725490197,1)
-
-[sub_resource type="BoxMesh" id="r41"]
-material = SubResource("r40")
-size = Vector3(7,1,1)
+size = Vector3(1.28,5,1.68)
 
 [sub_resource type="ShaderMaterial" id="r42"]
 shader = ExtResource("weathered")
@@ -222,9 +208,9 @@ size = Vector3(110,5,1)
 size = Vector3(110,5,1)
 
 [sub_resource type="ProceduralSkyMaterial" id="dusk"]
-sky_top_color = Color(0.17,0.21,0.28,1)
-sky_horizon_color = Color(0.50,0.39,0.37,1)
-sky_curve = 0.28
+sky_top_color = Color(0.06,0.136,0.294,1)
+sky_horizon_color = Color(0.89,0.535,0.368,1)
+sky_curve = 0.113
 ground_horizon_color = Color(0.44,0.39,0.38,1)
 ground_bottom_color = Color(0.23,0.20,0.20,1)
 sun_angle_max = 8.0
@@ -261,13 +247,12 @@ rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Ziemia"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Ziemia/Body"]
 shape = SubResource("r2")
 
 [node name="Osada" type="MeshInstance3D" parent="."]
 mesh = SubResource("r4")
-position = Vector3(0,0,14)
+position = Vector3(0,0.033,16.25)
 rotation = Vector3(0,0,0)
 
 [node name="Dziedziniec" type="MeshInstance3D" parent="."]
@@ -277,7 +262,7 @@ rotation = Vector3(0,0,0)
 
 [node name="Droga0" type="MeshInstance3D" parent="."]
 mesh = SubResource("r7")
-position = Vector3(0.0,0,5.0)
+position = Vector3(0,-0.012,5)
 rotation = Vector3(0,3.1416,0)
 
 [node name="Droga1" type="MeshInstance3D" parent="."]
@@ -310,63 +295,23 @@ mesh = SubResource("r13")
 position = Vector3(8.0,0,-87.5)
 rotation = Vector3(0,-2.6374,0)
 
-[node name="Chata" type="Node3D" parent="."]
-position = Vector3(-10,0,13)
+[node name="Chata" parent="." groups=["town_house"] instance=ExtResource("Apteka")]
+position = Vector3(-10, 0, 13)
 
-[node name="Mury" type="MeshInstance3D" parent="Chata"]
-mesh = SubResource("r15")
-position = Vector3(0,1.5,0)
-rotation = Vector3(0,0,0)
+[node name="Body" type="StaticBody3D" parent="Chata"]
+position = Vector3(0, 1.5, 0)
 
-[node name="Body" type="StaticBody3D" parent="Chata/Mury"]
-
-
-[node name="Collider" type="CollisionShape3D" parent="Chata/Mury/Body"]
+[node name="Shape" type="CollisionShape3D" parent="Chata/Body"]
 shape = SubResource("r16")
 
-[node name="Dach0" type="MeshInstance3D" parent="Chata"]
-mesh = SubResource("r18")
-position = Vector3(-1.5,3.78,0)
-rotation = Vector3(0,0,0.48)
+[node name="Kupiectwo" parent="." groups=["town_house"] instance=ExtResource("Sukiennice")]
+position = Vector3(10, 0, 10)
 
-[node name="Dach1" type="MeshInstance3D" parent="Chata"]
-mesh = SubResource("r18")
-position = Vector3(1.5,3.78,0)
-rotation = Vector3(0,0,-0.48)
+[node name="Body" type="StaticBody3D" parent="Kupiectwo"]
+position = Vector3(0, 1.5, 0)
 
-[node name="Drzwi" type="MeshInstance3D" parent="Chata"]
-mesh = SubResource("r20")
-position = Vector3(0,1.2,3.5)
-rotation = Vector3(0,0,0)
-
-[node name="Kupiectwo" type="Node3D" parent="."]
-position = Vector3(10,0,10)
-
-[node name="Mury" type="MeshInstance3D" parent="Kupiectwo"]
-mesh = SubResource("r21")
-position = Vector3(0,1.5,0)
-rotation = Vector3(0,0,0)
-
-[node name="Body" type="StaticBody3D" parent="Kupiectwo/Mury"]
-
-
-[node name="Collider" type="CollisionShape3D" parent="Kupiectwo/Mury/Body"]
+[node name="Shape" type="CollisionShape3D" parent="Kupiectwo/Body"]
 shape = SubResource("r22")
-
-[node name="Dach0" type="MeshInstance3D" parent="Kupiectwo"]
-mesh = SubResource("r23")
-position = Vector3(-1.75,3.91,0)
-rotation = Vector3(0,0,0.48)
-
-[node name="Dach1" type="MeshInstance3D" parent="Kupiectwo"]
-mesh = SubResource("r23")
-position = Vector3(1.75,3.91,0)
-rotation = Vector3(0,0,-0.48)
-
-[node name="Drzwi" type="MeshInstance3D" parent="Kupiectwo"]
-mesh = SubResource("r20")
-position = Vector3(0,1.2,3.0)
-rotation = Vector3(0,0,0)
 
 [node name="Mlyn" type="Node3D" parent="."]
 position = Vector3(-12,0,-31)
@@ -377,7 +322,6 @@ position = Vector3(0,3.5,0)
 rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Mlyn/Mury"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Mlyn/Mury/Body"]
 shape = SubResource("r25")
@@ -407,7 +351,6 @@ rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Ruina/Mury"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Ruina/Mury/Body"]
 shape = SubResource("r27")
 
@@ -436,7 +379,6 @@ rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Kaplica/Mury"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Kaplica/Mury/Body"]
 shape = SubResource("r30")
 
@@ -464,7 +406,6 @@ position = Vector3(0,6.5,0)
 rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Dzwonnica/Mury"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Dzwonnica/Mury/Body"]
 shape = SubResource("r33")
@@ -504,32 +445,40 @@ mesh = SubResource("r36")
 position = Vector3(0,5,3.8)
 rotation = Vector3(0,0,2.3562)
 
-[node name="Filar-1" type="MeshInstance3D" parent="."]
-mesh = SubResource("r38")
-position = Vector3(-3,2.5,2)
-rotation = Vector3(0,0,0)
+[node name="Brama" parent="." instance=ExtResource("Brama")]
+position = Vector3(0, 0, 2)
 
-[node name="Body" type="StaticBody3D" parent="Filar-1"]
+[node name="FilarZachod" type="StaticBody3D" parent="Brama"]
+position = Vector3(-3, 2.5, 0)
 
-
-[node name="Collider" type="CollisionShape3D" parent="Filar-1/Body"]
+[node name="Shape" type="CollisionShape3D" parent="Brama/FilarZachod"]
 shape = SubResource("r39")
 
-[node name="Filar1" type="MeshInstance3D" parent="."]
-mesh = SubResource("r38")
-position = Vector3(3,2.5,2)
-rotation = Vector3(0,0,0)
+[node name="PochodniaZachod" type="OmniLight3D" parent="Brama"]
+position = Vector3(-3, 2.4, 1.55)
+light_color = Color(1, 0.55, 0.24, 1)
+light_energy = 1.5
+light_specular = 0.1
+omni_range = 4.6
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 7.0
 
-[node name="Body" type="StaticBody3D" parent="Filar1"]
+[node name="FilarWschod" type="StaticBody3D" parent="Brama"]
+position = Vector3(3, 2.5, 0)
 
-
-[node name="Collider" type="CollisionShape3D" parent="Filar1/Body"]
+[node name="Shape" type="CollisionShape3D" parent="Brama/FilarWschod"]
 shape = SubResource("r39")
 
-[node name="Brama" type="MeshInstance3D" parent="."]
-mesh = SubResource("r41")
-position = Vector3(0,5,2)
-rotation = Vector3(0,0,0)
+[node name="PochodniaWschod" type="OmniLight3D" parent="Brama"]
+position = Vector3(3, 2.4, 1.55)
+light_color = Color(1, 0.55, 0.24, 1)
+light_energy = 1.5
+light_specular = 0.1
+omni_range = 4.6
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 7.0
 
 [node name="Nagrobek0" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
@@ -537,7 +486,6 @@ position = Vector3(-27.0,0.65,-65)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek0"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek0/Body"]
 shape = SubResource("r44")
@@ -549,7 +497,6 @@ rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek1"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek1/Body"]
 shape = SubResource("r44")
 
@@ -559,7 +506,6 @@ position = Vector3(-23.4,0.65,-65)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek2"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek2/Body"]
 shape = SubResource("r44")
@@ -571,7 +517,6 @@ rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek3"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek3/Body"]
 shape = SubResource("r44")
 
@@ -581,7 +526,6 @@ position = Vector3(-25.2,0.65,-67)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek4"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek4/Body"]
 shape = SubResource("r44")
@@ -593,7 +537,6 @@ rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek5"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek5/Body"]
 shape = SubResource("r44")
 
@@ -603,7 +546,6 @@ position = Vector3(-27.0,0.65,-69)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek6"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek6/Body"]
 shape = SubResource("r44")
@@ -615,7 +557,6 @@ rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek7"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek7/Body"]
 shape = SubResource("r44")
 
@@ -625,7 +566,6 @@ position = Vector3(-23.4,0.65,-69)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek8"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek8/Body"]
 shape = SubResource("r44")
@@ -637,7 +577,6 @@ rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek9"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek9/Body"]
 shape = SubResource("r44")
 
@@ -647,7 +586,6 @@ position = Vector3(-25.2,0.65,-71)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek10"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek10/Body"]
 shape = SubResource("r44")
@@ -659,7 +597,6 @@ rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek11"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek11/Body"]
 shape = SubResource("r44")
 
@@ -670,7 +607,6 @@ rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek12"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek12/Body"]
 shape = SubResource("r44")
 
@@ -680,7 +616,6 @@ position = Vector3(-25.2,0.65,-73)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek13"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Nagrobek13/Body"]
 shape = SubResource("r44")
@@ -694,7 +629,6 @@ rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Skarpa0"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Skarpa0/Body"]
 shape = SubResource("r52")
 
@@ -704,7 +638,6 @@ position = Vector3(54,2,-47)
 rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Skarpa1"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Skarpa1/Body"]
 shape = SubResource("r52")
@@ -716,7 +649,6 @@ rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Skarpa2"]
 
-
 [node name="Collider" type="CollisionShape3D" parent="Skarpa2/Body"]
 shape = SubResource("r54")
 
@@ -726,7 +658,6 @@ position = Vector3(0,2,32)
 rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Skarpa3"]
-
 
 [node name="Collider" type="CollisionShape3D" parent="Skarpa3/Body"]
 shape = SubResource("r54")

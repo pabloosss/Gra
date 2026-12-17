@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://campfire.gd" id="campfire"]
+
 [ext_resource type="PackedScene" path="res://art/props/stall_empty.glb" id="stall_empty"]
 [ext_resource type="PackedScene" path="res://art/props/farmcrate_apple.glb" id="farmcrate_apple"]
 [ext_resource type="PackedScene" path="res://art/props/barrel.glb" id="barrel"]
@@ -7,6 +9,8 @@
 
 [ext_resource type="ArrayMesh" path="res://art/trakt/ridgeline.obj" id="ridge"]
 [ext_resource type="Shader" path="res://art/trakt/fire.gdshader" id="fire"]
+
+[ext_resource type="PackedScene" path="res://art/village/Palenisko.glb" id="Palenisko"]
 
 [sub_resource type="StandardMaterial3D" id="res1"]
 albedo_color = Color(0.3059,0.2118,0.1647,1)
@@ -39,10 +43,6 @@ size = Vector3(0.11, 1.12, 0.08)
 material = SubResource("res5")
 size = Vector3(1.05, 0.1, 0.08)
 
-[sub_resource type="BoxMesh" id="res8"]
-material = SubResource("res1")
-size = Vector3(0.24, 3, 0.23)
-
 [sub_resource type="BoxMesh" id="res9"]
 material = SubResource("res1")
 size = Vector3(6.2, 0.27, 0.25)
@@ -50,14 +50,6 @@ size = Vector3(6.2, 0.27, 0.25)
 [sub_resource type="StandardMaterial3D" id="res10"]
 albedo_color = Color(0.5098,0.4745,0.4275,1)
 roughness = 0.89
-
-[sub_resource type="BoxMesh" id="res11"]
-material = SubResource("res10")
-size = Vector3(0.7, 1.75, 0.8)
-
-[sub_resource type="BoxMesh" id="res12"]
-material = SubResource("res1")
-size = Vector3(7.2, 0.27, 0.25)
 
 [sub_resource type="BoxMesh" id="res13"]
 material = SubResource("res1")
@@ -268,160 +260,6 @@ height = 0.9
 
 [node name="ZabudowaniaTraktu" type="Node3D"]
 
-[node name="DetaleChata" type="Node3D" parent="."]
-position = Vector3(-10, 0, 13)
-
-[node name="Okno0" type="Node3D" parent="DetaleChata"]
-position = Vector3(-1.74, 1.92, 3.565)
-
-[node name="Futryna" type="MeshInstance3D" parent="DetaleChata/Okno0"]
-position = Vector3(0, 0, 0)
-mesh = SubResource("res2")
-
-[node name="Swiatlo" type="MeshInstance3D" parent="DetaleChata/Okno0"]
-position = Vector3(0, 0, 0.1)
-mesh = SubResource("res4")
-
-[node name="Szpros" type="MeshInstance3D" parent="DetaleChata/Okno0"]
-position = Vector3(0, 0, 0.17)
-mesh = SubResource("res6")
-
-[node name="Poprzeczka" type="MeshInstance3D" parent="DetaleChata/Okno0"]
-position = Vector3(0, 0.1, 0.18)
-mesh = SubResource("res7")
-
-[node name="Naroznik0" type="MeshInstance3D" parent="DetaleChata"]
-position = Vector3(-2.94, 1.5, 3.5)
-mesh = SubResource("res8")
-
-[node name="Okno1" type="Node3D" parent="DetaleChata"]
-position = Vector3(1.74, 1.92, 3.565)
-
-[node name="Futryna" type="MeshInstance3D" parent="DetaleChata/Okno1"]
-position = Vector3(0, 0, 0)
-mesh = SubResource("res2")
-
-[node name="Swiatlo" type="MeshInstance3D" parent="DetaleChata/Okno1"]
-position = Vector3(0, 0, 0.1)
-mesh = SubResource("res4")
-
-[node name="Szpros" type="MeshInstance3D" parent="DetaleChata/Okno1"]
-position = Vector3(0, 0, 0.17)
-mesh = SubResource("res6")
-
-[node name="Poprzeczka" type="MeshInstance3D" parent="DetaleChata/Okno1"]
-position = Vector3(0, 0.1, 0.18)
-mesh = SubResource("res7")
-
-[node name="Naroznik1" type="MeshInstance3D" parent="DetaleChata"]
-position = Vector3(2.94, 1.5, 3.5)
-mesh = SubResource("res8")
-
-[node name="Nadproze" type="MeshInstance3D" parent="DetaleChata"]
-position = Vector3(0, 2.77, 3.5)
-mesh = SubResource("res9")
-
-[node name="OknoBoczne" type="Node3D" parent="DetaleChata"]
-position = Vector3(3.04, 1.9, -0.4)
-rotation = Vector3(0, 1.5708, 0)
-
-[node name="Futryna" type="MeshInstance3D" parent="DetaleChata/OknoBoczne"]
-position = Vector3(0, 0, 0)
-mesh = SubResource("res2")
-
-[node name="Swiatlo" type="MeshInstance3D" parent="DetaleChata/OknoBoczne"]
-position = Vector3(0, 0, 0.1)
-mesh = SubResource("res4")
-
-[node name="Szpros" type="MeshInstance3D" parent="DetaleChata/OknoBoczne"]
-position = Vector3(0, 0, 0.17)
-mesh = SubResource("res6")
-
-[node name="Poprzeczka" type="MeshInstance3D" parent="DetaleChata/OknoBoczne"]
-position = Vector3(0, 0.1, 0.18)
-mesh = SubResource("res7")
-
-[node name="Komin" type="MeshInstance3D" parent="DetaleChata"]
-position = Vector3(1.2, 4.15, -1.75)
-mesh = SubResource("res11")
-
-[node name="DetaleKupiectwo" type="Node3D" parent="."]
-position = Vector3(10, 0, 10)
-
-[node name="Okno0" type="Node3D" parent="DetaleKupiectwo"]
-position = Vector3(-2.03, 1.92, 3.065)
-
-[node name="Futryna" type="MeshInstance3D" parent="DetaleKupiectwo/Okno0"]
-position = Vector3(0, 0, 0)
-mesh = SubResource("res2")
-
-[node name="Swiatlo" type="MeshInstance3D" parent="DetaleKupiectwo/Okno0"]
-position = Vector3(0, 0, 0.1)
-mesh = SubResource("res4")
-
-[node name="Szpros" type="MeshInstance3D" parent="DetaleKupiectwo/Okno0"]
-position = Vector3(0, 0, 0.17)
-mesh = SubResource("res6")
-
-[node name="Poprzeczka" type="MeshInstance3D" parent="DetaleKupiectwo/Okno0"]
-position = Vector3(0, 0.1, 0.18)
-mesh = SubResource("res7")
-
-[node name="Naroznik0" type="MeshInstance3D" parent="DetaleKupiectwo"]
-position = Vector3(-3.44, 1.5, 3)
-mesh = SubResource("res8")
-
-[node name="Okno1" type="Node3D" parent="DetaleKupiectwo"]
-position = Vector3(2.03, 1.92, 3.065)
-
-[node name="Futryna" type="MeshInstance3D" parent="DetaleKupiectwo/Okno1"]
-position = Vector3(0, 0, 0)
-mesh = SubResource("res2")
-
-[node name="Swiatlo" type="MeshInstance3D" parent="DetaleKupiectwo/Okno1"]
-position = Vector3(0, 0, 0.1)
-mesh = SubResource("res4")
-
-[node name="Szpros" type="MeshInstance3D" parent="DetaleKupiectwo/Okno1"]
-position = Vector3(0, 0, 0.17)
-mesh = SubResource("res6")
-
-[node name="Poprzeczka" type="MeshInstance3D" parent="DetaleKupiectwo/Okno1"]
-position = Vector3(0, 0.1, 0.18)
-mesh = SubResource("res7")
-
-[node name="Naroznik1" type="MeshInstance3D" parent="DetaleKupiectwo"]
-position = Vector3(3.44, 1.5, 3)
-mesh = SubResource("res8")
-
-[node name="Nadproze" type="MeshInstance3D" parent="DetaleKupiectwo"]
-position = Vector3(0, 2.77, 3)
-mesh = SubResource("res12")
-
-[node name="OknoBoczne" type="Node3D" parent="DetaleKupiectwo"]
-position = Vector3(-3.54, 1.9, -0.4)
-rotation = Vector3(0, -1.5708, 0)
-
-[node name="Futryna" type="MeshInstance3D" parent="DetaleKupiectwo/OknoBoczne"]
-position = Vector3(0, 0, 0)
-mesh = SubResource("res2")
-
-[node name="Swiatlo" type="MeshInstance3D" parent="DetaleKupiectwo/OknoBoczne"]
-position = Vector3(0, 0, 0.1)
-mesh = SubResource("res4")
-
-[node name="Szpros" type="MeshInstance3D" parent="DetaleKupiectwo/OknoBoczne"]
-position = Vector3(0, 0, 0.17)
-mesh = SubResource("res6")
-
-[node name="Poprzeczka" type="MeshInstance3D" parent="DetaleKupiectwo/OknoBoczne"]
-position = Vector3(0, 0.1, 0.18)
-mesh = SubResource("res7")
-
-[node name="Komin" type="MeshInstance3D" parent="DetaleKupiectwo"]
-position = Vector3(1.4, 4.15, -1.5)
-mesh = SubResource("res11")
-
 [node name="DetaleMlyn" type="Node3D" parent="."]
 position = Vector3(-12, 0, -31)
 
@@ -528,42 +366,13 @@ mesh = SubResource("res14")
 position = Vector3(0, 5.77, 5.5)
 mesh = SubResource("res15")
 
-[node name="PaleniskoOsady" type="Node3D" parent="."]
+[node name="PaleniskoOsady" parent="." instance=ExtResource("Palenisko")]
 position = Vector3(-3, 0, 17)
 
-[node name="Cokol" type="MeshInstance3D" parent="PaleniskoOsady"]
-position = Vector3(0, 0.115, 0)
-mesh = SubResource("res16")
-
-[node name="Trzon" type="MeshInstance3D" parent="PaleniskoOsady"]
-position = Vector3(0, 0.55, 0)
-mesh = SubResource("res17")
-
-[node name="Misa" type="MeshInstance3D" parent="PaleniskoOsady"]
-position = Vector3(0, 1.01, 0)
-mesh = SubResource("res19")
-
-[node name="Wegiel" type="MeshInstance3D" parent="PaleniskoOsady"]
-position = Vector3(0, 1.2, 0)
-mesh = SubResource("res21")
-
-[node name="Ogien0" type="MeshInstance3D" parent="PaleniskoOsady"]
-position = Vector3(-0.16, 1.445, 0)
-mesh = SubResource("res23")
-
-[node name="Ogien1" type="MeshInstance3D" parent="PaleniskoOsady"]
-position = Vector3(0.13, 1.51, 0.04)
-mesh = SubResource("res24")
-
-[node name="Ogien2" type="MeshInstance3D" parent="PaleniskoOsady"]
-position = Vector3(0, 1.64, -0.08)
-mesh = SubResource("res25")
-
-[node name="Blask" type="OmniLight3D" parent="PaleniskoOsady"]
-position = Vector3(0, 1.65, 0)
-light_color = Color(1,0.54,0.23,1)
-light_energy = 2
-omni_range = 8
+[node name="Plomienie" type="Node3D" parent="PaleniskoOsady"]
+position = Vector3(0, 1.21, 0)
+scale = Vector3(0.88, 1.02, 0.88)
+script = ExtResource("campfire")
 
 [node name="OgnikNaRozstajach" type="Node3D" parent="."]
 position = Vector3(-7, 0, -48)
@@ -638,32 +447,6 @@ position = Vector3(0, 1.65, 0)
 light_color = Color(1,0.54,0.23,1)
 light_energy = 2
 omni_range = 8
-
-[node name="ProporzecBramy" type="Node3D" parent="."]
-position = Vector3(-3.9, 0, 4)
-rotation = Vector3(0, -0.1, 0)
-
-[node name="Slup" type="MeshInstance3D" parent="ProporzecBramy"]
-position = Vector3(0, 1.9, 0)
-mesh = SubResource("res26")
-
-[node name="Rygiel" type="MeshInstance3D" parent="ProporzecBramy"]
-position = Vector3(0, 3.65, 0)
-mesh = SubResource("res27")
-
-[node name="Sukno" type="MeshInstance3D" parent="ProporzecBramy"]
-position = Vector3(0, 2.65, 0.08)
-mesh = SubResource("res29")
-
-[node name="Haft0" type="MeshInstance3D" parent="ProporzecBramy"]
-position = Vector3(-0.145, 2.8, 0.115)
-rotation = Vector3(0, 0, -0.46)
-mesh = SubResource("res31")
-
-[node name="Haft1" type="MeshInstance3D" parent="ProporzecBramy"]
-position = Vector3(0.145, 2.8, 0.115)
-rotation = Vector3(0, 0, 0.46)
-mesh = SubResource("res31")
 
 [node name="ProporzecKaplicy" type="Node3D" parent="."]
 position = Vector3(3.7, 0, -100)

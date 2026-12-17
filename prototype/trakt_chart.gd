@@ -35,6 +35,7 @@ var target: Node3D:
 			target = value
 			queue_redraw()
 var roads: Array[PackedVector2Array] = []
+var houses := PackedVector2Array()
 var trees := PackedVector2Array()
 var places := {}
 var waystones := {}
@@ -63,6 +64,9 @@ func setup(world: Node3D, training := false):
 		roads.append(PackedVector2Array([Vector2(a.x,a.z),Vector2(b.x,b.z)]))
 	market = world.get_node("Rynek")
 	market.jobs_changed.connect(queue_redraw)
+	for house: Node3D in world.get_tree().get_nodes_in_group("town_house"):
+		if world.is_ancestor_of(house):
+			houses.append(Vector2(house.global_position.x,house.global_position.z))
 	for id in SERVICES: services[id] = market.point(id)
 	for id in Town.WAYSTONES: waystones[id] = market.point(id)
 	for id in PLACES:
@@ -189,15 +193,34 @@ func label_place(at: Vector2, title: String, left: bool, font: Font):
 
 func draw_town(font: Font):
 	var nw := town_page(Vector2(-14,2))
-	var se := town_page(Vector2(14,29))
-	var walls := Rect2(nw,se-nw)
-	draw_rect(walls,Color("#ac9875"))
-	draw_rect(walls,FADED,false,2)
-	draw_line(town_page(Vector2(0,2)),town_page(Vector2(0,24)),Color("#d4bd94"),8,true)
-	draw_line(town_page(Vector2(-8,19)),town_page(Vector2(9,15)),Color("#d4bd94"),5,true)
-	for house in [Vector2(-10,13),Vector2(10,10),Vector2(-7.3,27),Vector2(9.2,26.8)]:
+	var se := town_page(Vector2(14,30.5))
+	draw_rect(Rect2(nw,se-nw),Color("#ac9875"))
+	var street := Color("#d4bd94")
+	draw_line(town_page(Vector2(0,2)),town_page(Vector2(0,24)),street,8,true)
+	draw_polyline(PackedVector2Array([
+		town_page(Vector2(-14,18.55)),town_page(Vector2(-7,17.7)),
+		town_page(Vector2(0,15.38)),town_page(Vector2(7,18.55)),town_page(Vector2(14,18.55))
+	]),street,5,true)
+	var center := town_page(Vector2(0.28,15.38))
+	var radius := minf(town_page(Vector2(5.24,15.38)).x-center.x,town_page(Vector2(0,20.34)).y-center.y)
+	draw_circle(center,radius,street)
+	draw_arc(center,radius*0.85,0,TAU,48,Color("#b19567"),1.5,true)
+	var rose := PackedVector2Array()
+	for i in 16:
+		var ray := Vector2.UP.rotated(i*TAU/16.0)
+		rose.append(center + ray * radius * (0.18 if i%2 else 0.53))
+	draw_colored_polygon(rose,Color("#947345"))
+	# Leave the arch and both side paths open on the plan.
+	draw_line(Vector2(nw.x,se.y),se,FADED,2)
+	for side: int in [-1,1]:
+		var x: float = 14.0 * side
+		draw_line(town_page(Vector2(x,2)),town_page(Vector2(2.36*side,2)),FADED,2)
+		draw_circle(town_page(Vector2(3.0*side,2)),3.5,INK)
+		draw_line(town_page(Vector2(x,2)),town_page(Vector2(x,16.4)),FADED,2)
+		draw_line(town_page(Vector2(x,20.7)),town_page(Vector2(x,30.5)),FADED,2)
+	for house in houses:
 		mark_place(town_page(house),"Chata")
-	var well := town_page(Vector2(4.5,11))
+	var well := town_page(market.point("StudniaRynkowa"))
 	draw_circle(well,4,INK)
 	draw_circle(well,2,Color("#6eafad"))
 	for id in services:
