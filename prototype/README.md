@@ -137,15 +137,27 @@ Skieruj celownik na ikonę lub nazwę łupu na ziemi. W plecaku, schowku, sklepi
 
 Przedmiot z jednym rytem jest co najmniej rzadki, a z dwoma co najmniej epicki. Rzadkość pomaga rozpoznać sprzęt. O cenie skupu decydują rodzaj przedmiotu i liczba rytów. Głos Popiołu to osobista nagroda, której nie można sprzedać.
 
-U Dobromira wybierz **Pokaż towary**. Filtry typu i rzadkości możesz łączyć z wyszukiwaniem po nazwie. Posortuj listę według ceny, rzadkości lub nazwy. Na zakładce **Kup** zobaczysz całą ofertę, a w **Mistrzowskich** tylko specjalne zamówienia. Moneta obok towaru pokazuje cenę transakcji. Na zakładce **Sprzedaj** każda mikstura jest sprzedawana osobno.
+U Dobromira wybierz **Pokaż towary**. W zakładce **Kup** zobaczysz całą ofertę, a w **Mistrzowskie** tylko specjalne zamówienia. Możesz przełączać siatkę i listę, sortować towary oraz łączyć filtry typu i rzadkości z wyszukiwaniem. Wpisz np. `luk`, żeby znaleźć łuki. **Tylko dostępne** ukrywa rzeczy, których nie da się teraz kupić, sprzedać lub odebrać. Przy zmianie zakładki gra pamięta filtry i pozycję przewijania do powrotu do gry.
+
+- Kliknij nazwę lub ikonę, żeby przypiąć porównanie. Najechanie na inny przedmiot pozwala chwilowo podejrzeć jego statystyki.
+- **Kup** wkłada przedmiot do plecaka. **Kup i załóż** od razu wyposaża postać i odkłada poprzedni sprzęt do plecaka. Jeśli brakuje miejsca na zdejmowane rzeczy, zakup z założeniem jest zablokowany.
+- W zakładce **Sprzedaj** mikstury sprzedajesz pojedynczo. Sprzedaż sprzętu epickiego, legendarnego lub z rytem wymaga potwierdzenia. Cena obok monety dotyczy jednej sztuki.
 
 ![Kram Dobromira z porównaniem łuku z założonym mieczem i tarczą](../reference/screenshots/kram_dobromira.webp)
 
-![Cztery rzadkości w plecaku i cena skupu sygnetu z dwoma rytami](../reference/screenshots/sprzedaz.webp)
+![Potwierdzenie sprzedaży sygnetu z dwoma rytami](../reference/screenshots/sprzedaz.webp)
 
 Żeby podnieść łup, podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
 
-W plecaku **I** najedź na przedmiot, żeby zobaczyć jego działanie, i przeciągnij go na sylwetkę lub odpowiednie pole. Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety. W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+### Ekwipunek
+
+Otwórz ekwipunek klawiszem **I**. Kliknij przedmiot, żeby przypiąć jego opis. Prawy przycisk myszy, dwuklik lub **Enter** zakłada sprzęt, zdejmuje go albo wypija miksturę. Możesz też przeciągać przedmioty między polami lub na model postaci. Pasujące miejsca podświetlają się na zielono. Przeciągnij samą sylwetkę, aby ją obrócić.
+
+Plecak ma 16 pól. Przyciski **Typu** i **Rzadkości** porządkują zawartość bez zmian w założonym zestawie. Przy Dobromirze przycisk **Do skupu** otwiera zakładkę sprzedaży na wybranym przedmiocie. Samo otwarcie skupu niczego nie sprzedaje.
+
+![Założony sprzęt, plecak i porównanie pierścieni](../reference/screenshots/ekwipunek.webp)
+
+Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety. W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
 
 ### Zbrojownia Dobromira
 
@@ -253,7 +265,7 @@ Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby spr
 
 Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
 
-Test `godot --headless --script res://tests/merchant.gd` sprawdza filtry, sortowanie, podgląd ofert, zakup, sprzedaż i odbiór ze skrzyni. Uruchom `godot --headless --script res://tests/item_descriptions.gd`, aby porównać opisy z efektami po założeniu przedmiotów.
+Test `godot --headless --script res://tests/merchant.gd` sprawdza filtry, podgląd ofert, zakup, potwierdzanie sprzedaży i odbiór ze skrzyni. Uruchom w ten sam sposób `tests/loadout_view.gd` dla obsługi plecaka i skalowania interfejsu oraz `tests/trade_actions.gd` dla zakupu z założeniem, sortowania i cofania zmian po błędzie zapisu. Uruchom `godot --headless --script res://tests/item_descriptions.gd`, aby porównać opisy z efektami po założeniu przedmiotów.
 
 Po zaimportowaniu projektu uruchom w katalogu `prototype` polecenie `godot --headless --script res://tests/loot_progression.gd`. Sprawdza wczytanie starszego ekwipunku, przenoszenie rytowanego przedmiotu, naliczanie premii i awanse. Reguły osady, schowka oraz podróży sprawdza polecenie `godot --headless --script res://tests/town_services.gd`.
 

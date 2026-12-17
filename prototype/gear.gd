@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Item keys in saves have the form base, base~mark or base~mark~mark.
+const TrinketArt := preload("res://trinket_art.gd")
 const WeaponData := preload("res://weapon_data.gd")
 const SLOTS := {
 	"helm":"head","seer_mask":"head","pants":"legs","runner_legs":"legs",
@@ -72,6 +73,10 @@ static func title(item: String) -> String:
 	if id == item: return result
 	var runes := rune_names(item)
 	return result if runes.is_empty() else result + " · " + runes
+
+static func ui_texture(item: String) -> Texture2D:
+	var art := TrinketArt.texture(base(item))
+	return art if art else texture(item)
 
 static func texture(item: String) -> Texture2D:
 	if item.is_empty(): return load("res://art/shop/starter_weapon.png")

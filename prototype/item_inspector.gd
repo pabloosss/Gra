@@ -7,48 +7,56 @@ const Style := preload("res://crypt_theme.gd")
 # The same card is used in the shop, in Godot popups and at the crosshair.
 class Details extends PanelContainer:
 	const COLORS := {
-		"stat":Style.PAPER, "type":Style.MUTED, "note":Style.MUTED,
-		"bonus":Color("#91e889"), "gain":Color("#91e889"), "loss":Color("#ff8b79"),
-		"neutral":Style.MUTED, "compare":Style.GOLD, "price":Color("#ffce69"),
-		"requirement":Style.EMBER
+		"stat":Style.PAPER, "note":Style.MUTED, "bonus":Color("#a3e59d"),
+		"gain":Color("#94ec9c"), "loss":Color("#ff9386"), "neutral":Style.MUTED,
+		"compare":Style.GOLD, "price":Color("#ffd27a"), "requirement":Style.EMBER
 	}
-	const PADDING := 11
-	const ICON := 38
-	const GAP := 9
+	const GAP := 8
 	static var title_font: SystemFont
-	static var detail_font: FontVariation
 	var body := VBoxContainer.new()
 	var text_width: int
+	var tint: Color
+	var table: GridContainer
+	var heading := HBoxContainer.new()
 
-	func _init(item: String, wearer := {}, warning := "", width := 300):
+	func _init(item: String, wearer := {}, warning := "", width := 300, embedded := false):
+		var pad := 9 if embedded else 11
 		custom_minimum_size.x = width
-		text_width = width - 2*PADDING
+		text_width = width - 2*pad
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tint: Color = Gear.COLORS[Gear.tier(item)]
-		var skin := Style.surface(Color("#141218fa"),tint.lerp(Style.BORDER,0.28),PADDING)
+		tint = Gear.COLORS[Gear.tier(item)]
+		var skin := Style.surface(Color("#151216fc"),tint.lerp(Style.BORDER,0.48),pad)
 		skin.border_width_top = 2
-		skin.set_content_margin(SIDE_TOP,10)
-		skin.set_content_margin(SIDE_BOTTOM,9)
+		skin.set_content_margin(SIDE_TOP,pad)
+		skin.set_content_margin(SIDE_BOTTOM,pad-2)
 		add_theme_stylebox_override("panel",skin)
 		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var lines := Economy.item_lines(item,wearer)
-		var compact := lines.size() >= 11
+		var compact := lines.size() >= 11 or embedded and width < 255
 		body.add_theme_constant_override("separation",1 if compact else 3)
 		add_child(body)
-		var heading := header(item,tint)
+		header(item,lines[0].text,lines[1].text,compact)
 		var price := ""
-		for row in lines:
-			match row.kind:
-				"title": line(heading,row.text,tint,17,true)
-				"type": line(heading,row.text,Style.MUTED,13)
-				"price": price = row.text
-				_:
-					if row.kind == "compare": divider()
-					line(body,row.text,COLORS.get(row.kind,Style.PAPER),13 if compact or row.kind in ["note","requirement"] else 14)
-		if not warning.is_empty(): line(body,warning,COLORS.loss,13)
+		for row in lines.slice(2):
+			if row.kind == "price":
+				price = row.text
+			elif row.has("before"):
+				comparison(row,13 if compact else 14)
+			else:
+				if row.kind == "compare": divider()
+				var small: bool = compact or row.kind in ["note","requirement"]
+				line(body,row.text,COLORS.get(row.kind,Style.PAPER),13 if small else 14,text_width)
+		if table:
+			# The grid's value columns keep their natural widths. Size the wrapping
+			# first column now so a tooltip can reserve its height before layout.
+			var remaining := maxi(text_width-ceili(table.get_combined_minimum_size().x),1)
+			for i in range(0,table.get_child_count(),table.columns):
+				table.get_child(i).size.x = remaining
+		if not warning.is_empty(): line(body,warning,COLORS.loss,13,text_width)
 		if not price.is_empty():
 			divider()
-			line(body,price,COLORS.price,14)
+			var value := line(body,price,COLORS.price,13 if compact else 14,text_width)
+			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	func _enter_tree():
 		# A custom tooltip is automatically wrapped in a second themed panel.
@@ -56,62 +64,93 @@ class Details extends PanelContainer:
 		if popup is PopupPanel and popup.theme_type_variation == &"TooltipPanel":
 			popup.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 
-	func header(item: String, tint: Color) -> VBoxContainer:
-		var row := HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation",GAP)
-		body.add_child(row)
+	func _draw():
+		var edge := size.x-1
+		var base := body.position.y+heading.size.y+4
+		draw_polygon(PackedVector2Array([Vector2(1,2),Vector2(edge,2),Vector2(edge,base),Vector2(1,base)]),
+			PackedColorArray([Color(tint,0.15),Color(tint,0.06),Color(tint,0),Color(tint,0)]))
+		for x in [2,edge-1]:
+			var step := 1 if x == 2 else -1
+			draw_polyline(PackedVector2Array([Vector2(x,11),Vector2(x,3),Vector2(x+step*8,3)]),tint,1.3,true)
+
+	func header(item: String, title: String, category: String, compact: bool):
+		heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		heading.add_theme_constant_override("separation",GAP)
+		heading.resized.connect(queue_redraw)
+		body.add_child(heading)
 		var frame := PanelContainer.new()
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		frame.custom_minimum_size = Vector2(ICON,ICON)
-		frame.add_theme_stylebox_override("panel",Style.surface(Color("#100f14").lerp(tint,0.08),tint.darkened(0.25),3))
-		row.add_child(frame)
+		var extent := 42 if compact else 48
+		frame.custom_minimum_size = Vector2(extent,extent)
+		frame.add_theme_stylebox_override("panel",Style.surface(Color("#100f14").lerp(tint,0.055),tint.darkened(0.23),3))
+		heading.add_child(frame)
 		var icon := TextureRect.new()
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.texture = Gear.texture(item)
+		icon.texture = Gear.ui_texture(item)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		frame.add_child(icon)
-		var heading := VBoxContainer.new()
-		heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		heading.add_theme_constant_override("separation",0)
-		row.add_child(heading)
+		var words := VBoxContainer.new()
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.add_theme_constant_override("separation",0)
+		heading.add_child(words)
+		var available := text_width-extent-GAP
+		var name_label := line(words,title,tint,16 if compact else 18,available)
+		if not title_font: title_font = Style.heading_font()
+		name_label.add_theme_font_override("font",title_font)
+		line(words,category.replace("  ·  "," · "),Style.MUTED,12 if compact else 13,available)
 		divider()
-		return heading
 
 	func divider():
-		var rule := ColorRect.new()
+		var rule := Control.new()
 		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rule.custom_minimum_size.y = 1
-		rule.color = Style.BORDER
+		rule.custom_minimum_size.y = 7
 		body.add_child(rule)
+		rule.draw.connect(func():
+			var center := rule.size*0.5
+			rule.draw_line(Vector2(0,center.y),Vector2(rule.size.x,center.y),Style.BORDER)
+			rule.draw_colored_polygon(PackedVector2Array([center+Vector2.UP*2.7,center+Vector2.RIGHT*4,
+				center+Vector2.DOWN*2.7,center+Vector2.LEFT*4]),Style.GOLD.darkened(0.2)))
 
-	func line(parent: Control, words: String, tint: Color, pixels: int, title := false):
+	func comparison(row: Dictionary, pixels: int):
+		if not table:
+			table = GridContainer.new()
+			table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			table.columns = 4
+			table.add_theme_constant_override("v_separation",0)
+			table.add_theme_constant_override("h_separation",5)
+			body.add_child(table)
+		var key := line(table,row.label,Style.PAPER,pixels,text_width)
+		key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var old := line(table,row.before,Style.MUTED,pixels)
+		old.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var arrow := Control.new()
+		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		arrow.custom_minimum_size.x = 11
+		table.add_child(arrow)
+		arrow.draw.connect(func():
+			var y := arrow.size.y*0.5
+			arrow.draw_line(Vector2(0,y),Vector2(10,y),Style.MUTED,1.0,true)
+			arrow.draw_polyline(PackedVector2Array([Vector2(6,y-3),Vector2(10,y),Vector2(6,y+3)]),Style.MUTED,1.2,true))
+		line(table,row.after,COLORS[row.kind],pixels)
+
+	func line(parent: Control, words: String, ink: Color, pixels: int, width := 0) -> Label:
 		var label := Label.new()
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		# The popup asks for the minimum height before the first layout pass.
-		label.size.x = text_width if parent == body else text_width - ICON - GAP
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if width > 0:
+			label.size.x = width
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.text = words
 		label.add_theme_constant_override("line_spacing",0)
-		label.add_theme_color_override("font_color",tint)
+		label.add_theme_color_override("font_color",ink)
 		label.add_theme_font_size_override("font_size",pixels)
-		if title:
-			if not title_font: title_font = Style.heading_font()
-			label.add_theme_font_override("font",title_font)
-		elif "→" in words:
-			# Avoid resolving a system font per comparison arrow on every hover.
-			if not detail_font:
-				var symbols := SystemFont.new()
-				symbols.font_names = PackedStringArray(["Segoe UI Symbol","DejaVu Sans"])
-				detail_font = FontVariation.new()
-				detail_font.base_font = label.get_theme_font("font")
-				detail_font.fallbacks = [symbols]
-			label.add_theme_font_override("font",detail_font)
 		parent.add_child(label)
+		return label
 
 class Offer extends Button:
 	var item: String

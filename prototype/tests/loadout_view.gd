@@ -1,0 +1,150 @@
+extends SceneTree
+
+const Menu := preload("res://crypt_menu.gd")
+const Bag := preload("res://backpack.gd")
+const Economy := preload("res://economy.gd")
+
+var menu := Menu.new()
+var failures := PackedStringArray()
+var commands: Array[String] = []
+var hero := {
+	"name":"Ewa","model":18,"xp":80,"p":Economy.SHOP,"gold":73,"hp":5,"max_hp":8,
+	"strength":3,"spell_power":4,"oath":"spring","head":"helm","legs":"","charm":"","ring":"",
+	"melee_weapon":"guard_sword","offhand":"buckler","potions":2,
+	"owned":["guard_sword","buckler","helm","war_bow","iron_ring~edge~herb","bellheart","iron_sample"],
+	"bag":{"bag1":"potion","bag3":"war_bow","bag5":"iron_ring~edge~herb","bag6":"iron_sample","bag7":"bellheart"}
+}
+
+func _initialize(): run.call_deferred()
+
+func check(ok: bool, message: String):
+	if not ok: failures.append(message)
+
+func motion(point: Vector2, delta := Vector2.ZERO):
+	var event := InputEventMouseMotion.new()
+	event.position = point
+	event.relative = delta
+	event.button_mask = 0 if delta == Vector2.ZERO else MOUSE_BUTTON_MASK_LEFT
+	root.push_input(event,true)
+
+func mouse(point: Vector2, down: bool, button := MOUSE_BUTTON_LEFT, twice := false):
+	var event := InputEventMouseButton.new()
+	event.position = point
+	event.button_index = button
+	event.double_click = twice and down
+	event.pressed = down
+	if down: event.button_mask = MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT
+	root.push_input(event,true)
+
+func click(target: Control, button := MOUSE_BUTTON_LEFT, twice := false):
+	var point := target.get_global_rect().get_center()
+	motion(point)
+	mouse(point,true,button,twice)
+	mouse(point,false,button)
+
+func expect(command: String):
+	check(commands == [command],"Jedno polecenie „%s”, otrzymano %s." % [command,commands])
+	commands.clear()
+
+func check_layout():
+	var view := menu.loadout
+	for scale in [0.8,1.0,1.2]:
+		root.content_scale_factor = scale
+		for i in 6: await process_frame
+		var bounds := menu.card.get_global_rect()
+		check(root.get_visible_rect().encloses(bounds),"Okno ekwipunku mieści się na ekranie przy %.0f%%." % (100*scale))
+		var occupied: Array[Rect2] = []
+		for cell: Button in menu.cells.values():
+			var rect := cell.get_global_rect()
+			check(bounds.encloses(rect) and cell.is_visible_in_tree(),"Widoczne pole "+cell.key)
+			for other in occupied: check(not rect.intersects(other),"Pola nie nachodzą na siebie · "+cell.key)
+			occupied.append(rect)
+		motion(menu.cells.bag3.get_global_rect().get_center())
+		for i in 3: await process_frame
+		check(view.selected == "bag3" and view.detail.get_child(0).table != null,"Podgląd łuku porównuje sprzęt.")
+		check(view.detail.get_child(0).size.x <= view.detail.size.x,"Porównanie mieści się w kolumnie.")
+		check(menu.card.get_global_rect() == bounds,"Podgląd przedmiotu nie zmienia rozmiaru okna.")
+
+func check_actions():
+	var view := menu.loadout
+	var cells := menu.cells
+	var original := hero.duplicate(true)
+	click(cells.bag3)
+	motion(cells.bag5.get_global_rect().get_center())
+	check(view.selected == "bag5" and view.pinned == "bag3" and commands.is_empty(),"Najechanie zachowuje przypięty łuk.")
+	click(view.use)
+	expect("move/bag3/melee_weapon/war_bow/guard_sword")
+	click(cells.head,MOUSE_BUTTON_RIGHT)
+	expect("move/head/bag0/helm/")
+	click(cells.bag5,MOUSE_BUTTON_LEFT,true)
+	expect("move/bag5/ring/iron_ring~edge~herb/")
+	cells.bag5.grab_focus()
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	for down in [true,false]:
+		key.pressed = down
+		root.push_input(key,true)
+	expect("move/bag5/ring/iron_ring~edge~herb/")
+	click(cells.bag1,MOUSE_BUTTON_RIGHT)
+	expect("potion")
+	click(cells.bag6,MOUSE_BUTTON_RIGHT)
+	click(cells.legs,MOUSE_BUTTON_RIGHT)
+	check(commands.is_empty() and hero == original,"Materiał i puste pole są nieaktywne. Klient czeka na stan serwera.")
+	hero.hp = hero.max_hp
+	menu.update_inventory(hero)
+	click(cells.bag1,MOUSE_BUTTON_RIGHT)
+	check(commands.is_empty() and view.use.disabled,"Pełne zdrowie blokuje użycie mikstury.")
+	var from: Vector2 = cells.bag5.get_global_rect().get_center()
+	var to: Vector2 = cells.ring.get_global_rect().get_center()
+	motion(from)
+	mouse(from,true)
+	var step := Vector2(12,0)
+	motion(from+step,step)
+	await process_frame
+	motion(to,to-from-step)
+	await process_frame
+	check(root.gui_is_dragging() and cells.ring.drop_target and not cells.head.drop_target,"Podświetlenie pasującego pola.")
+	mouse(to,false)
+	await process_frame
+	expect("move/bag5/ring/iron_ring~edge~herb/")
+	check(not cells.ring.drop_target,"Po upuszczeniu gaśnie podświetlenie.")
+	click(cells.bag3)
+	for button in [view.sort_rarity,view.sort_type]:
+		var command := "sort/rarity" if button == view.sort_rarity else "sort/type"
+		click(button)
+		expect(command)
+		check(Economy.trade(hero,command,false),"Sortowanie przez serwer.")
+		menu.update_inventory(hero)
+		check(view.selected == hero.bag.find_key("war_bow"),"Sortowanie zachowuje zaznaczony przedmiot.")
+	click(view.use)
+	expect("move/%s/melee_weapon/war_bow/guard_sword" % hero.bag.find_key("war_bow"))
+	for item in Economy.STORE_ITEMS:
+		if hero.bag.size() == Bag.SIZE: break
+		if item in hero.owned or item == "potion": continue
+		hero.bag[Bag.first_free(hero.bag)] = item
+		hero.owned.append(item)
+	menu.update_inventory(hero)
+	check(view.use.disabled and not view.use.tooltip_text.is_empty(),"Przy pełnym plecaku brakuje miejsca na broń i tarczę.")
+	click(cells.head)
+	check(view.use.disabled and not view.use.tooltip_text.is_empty(),"Przy pełnym plecaku nie można zdjąć hełmu.")
+	click(cells.head,MOUSE_BUTTON_RIGHT)
+	check(commands.is_empty(),"Zablokowane zdejmowanie nie wysyła polecenia.")
+
+func run():
+	root.disable_3d = true
+	root.size = Vector2i(1920,1080)
+	root.add_child(menu)
+	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
+	menu.in_session = true
+	menu.home()
+	menu.item_requested.connect(func(command): commands.append(command))
+	menu.inventory()
+	menu.update_inventory(hero)
+	check(menu.cells.size() == Bag.SIZE+Bag.NAMES.size(),"Wszystkie pola ekwipunku i plecaka.")
+	await check_layout()
+	await check_actions()
+	menu.queue_free()
+	await process_frame
+	for message in failures: printerr(message)
+	if failures.is_empty(): print("OK · Ekwipunek, porównanie, sterowanie, sortowanie i skala UI")
+	quit(0 if failures.is_empty() else 1)

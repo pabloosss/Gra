@@ -214,10 +214,15 @@ static func item_lines(item: String, p: Dictionary = {}) -> Array[Dictionary]:
 	if price > 0: lines.append(_line("price","Sprzedaż  ·  %d szt. złota" % price))
 	return lines
 
-static func _change(lines: Array, label: String, old: float, next: float, format := "%d → %d", lower_better := false):
+static func _change(lines: Array, label: String, old: float, next: float, format := "%d", unit := "", lower_better := false):
 	if is_equal_approx(old,next): return
 	var better := next < old if lower_better else next > old
-	lines.append(_line("gain" if better else "loss",label + " " + format % [old,next]))
+	_delta(lines,"gain" if better else "loss",label,format % old,format % next + unit)
+
+# Preserve the plain-text tooltip and supply the same values to the comparison table.
+static func _delta(lines: Array, kind: String, label: String, before: String, after: String):
+	lines.append({"kind":kind,"text":"%s %s → %s" % [label,before,after],
+		"label":label,"before":before,"after":after})
 
 static func _compare(lines: Array, p: Dictionary, after: Dictionary, slot: String):
 	var old: String = p.get(slot,"")
@@ -232,23 +237,23 @@ static func _compare(lines: Array, p: Dictionary, after: Dictionary, slot: Strin
 	var current := WeaponData.stats(p.get("melee_weapon",""))
 	var next := WeaponData.stats(after.get("melee_weapon",""))
 	if current == next:
-		_change(lines,current.name,main_damage(p),main_damage(after),"%d → %d obr.")
+		_change(lines,current.name,main_damage(p),main_damage(after),"%d"," obr.")
 	else:
 		_change(lines,"Obrażenia",main_damage(p),main_damage(after))
 	_change(lines,"Obrona",defense(p),defense(after))
 	_change(lines,"Kula ognia",spell_damage(p),spell_damage(after))
-	_change(lines,"Mikstura",potion_heal(p),potion_heal(after),"+%d → +%d HP")
-	_change(lines,"Mana co 3 s",mana_regen(p),mana_regen(after),"+%d → +%d")
-	_change(lines,"Sprint",sprint_speed(p),sprint_speed(after),"%.1f → %.1f m/s")
-	_change(lines,"Koszt sprintu",sprint_cost(p)*20,sprint_cost(after)*20,"%d → %d kondycji/s",true)
+	_change(lines,"Mikstura",potion_heal(p),potion_heal(after),"+%d"," HP")
+	_change(lines,"Mana co 3 s",mana_regen(p),mana_regen(after),"+%d")
+	_change(lines,"Sprint",sprint_speed(p),sprint_speed(after),"%.1f"," m/s")
+	_change(lines,"Koszt sprintu",sprint_cost(p)*20,sprint_cost(after)*20,"%d"," kondycji/s",true)
 	if current != next:
-		_change(lines,"Zasięg",current.reach,next.reach,"%.2f → %.2f m")
-		_change(lines,"Odstęp",current.ticks*0.05,next.ticks*0.05,"%.2f → %.2f s",true)
+		_change(lines,"Zasięg",current.reach,next.reach,"%.2f"," m")
+		_change(lines,"Odstęp",current.ticks*0.05,next.ticks*0.05,"%.2f"," s",true)
 		if (current.mana > 0) != (next.mana > 0):
-			lines.append(_line("neutral","Koszt %s → %s" % [_attack_cost(current),_attack_cost(next)]))
+			_delta(lines,"neutral","Koszt",_attack_cost(current),_attack_cost(next))
 		else:
-			_change(lines,"Koszt",current.mana,next.mana,"%d → %d many",true)
-			_change(lines,"Koszt",current.stamina,next.stamina,"%d → %d kondycji",true)
+			_change(lines,"Koszt",current.mana,next.mana,"%d"," many",true)
+			_change(lines,"Koszt",current.stamina,next.stamina,"%d"," kondycji",true)
 	if lines.size() == start: lines.append(_line("neutral","Bez zmian w obecnym zestawie."))
 
 static func item_tip(item: String) -> String:
@@ -269,22 +274,62 @@ static func sell_price(item: String) -> int:
 	if Gear.MASTERWORKS.has(item): return int(PRICES[item]) / 4
 	return maxi(1,int(PRICES[Gear.base(item)]) / 4) + int(RUNE_PREMIUM[Gear.rune_count(item)])
 
-static func item_status(p: Dictionary, item: String, chest: bool) -> String:
+static func _stock_status(p: Dictionary, item: String, chest: bool) -> String:
 	if chest and item in p.chest_claimed: return "Odebrano"
 	if item in p.owned: return "W posiadaniu"
 	if p.hp <= 0: return "Postać poległa"
 	if not chest and Gear.MASTERWORKS.has(item) and veteran_clears(p) < int(Gear.MASTERWORKS[item].depth):
 		return "Wymaga głębi %d" % Gear.MASTERWORKS[item].depth
 	if not chest and p.gold < PRICES[item]: return "Brak złota"
+	return ""
+
+static func item_status(p: Dictionary, item: String, chest: bool) -> String:
+	var reason := _stock_status(p,item,chest)
+	if not reason.is_empty(): return reason
 	if (item != "potion" or p.potions == 0) and Bag.first_free(p.bag).is_empty():
 		return "Pełny plecak"
 	return ""
+
+static func _for_sale(item: String) -> bool:
+	return item in STORE_ITEMS or Gear.MASTERWORKS.has(item)
+
+static func equip_status(p: Dictionary, item: String) -> String:
+	if not _for_sale(item) or Gear.slot(item).is_empty(): return "Brak w ofercie"
+	if SHOP.distance_to(p.p) > REACH: return "Podejdź do kupca"
+	var reason := _stock_status(p,item,false)
+	if not reason.is_empty(): return reason
+	if not Bag.equip_new(p,item,true): return "Brak miejsca na zdjęty sprzęt"
+	return ""
+
+static func sort_bag(p: Dictionary, order: String) -> bool:
+	if order not in ["type","rarity"]: return false
+	var items: Array = p.bag.values()
+	items.sort_custom(func(a: String, b: String):
+		if order == "type":
+			var group := category(a).naturalnocasecmp_to(category(b))
+			if group != 0: return group < 0
+		if Gear.tier(a) != Gear.tier(b): return Gear.tier(a) > Gear.tier(b)
+		var title := Gear.title(a).naturalnocasecmp_to(Gear.title(b))
+		return title < 0 if title != 0 else a < b)
+	var sorted := {}
+	for i in items.size(): sorted[Bag.bag_key(i)] = items[i]
+	if p.bag == sorted: return false
+	p.bag = sorted
+	return true
 
 static func trade(p: Dictionary, request: String, training_server: bool) -> bool:
 	if p.hp <= 0: return false
 	var fields := request.split("/",true)
 	if fields.size() < 2: return false
 	match fields[0]:
+		"sort":
+			return fields.size() == 2 and sort_bag(p,fields[1])
+		"buy_equip":
+			if fields.size() != 2 or not equip_status(p,fields[1]).is_empty(): return false
+			if not Bag.equip_new(p,fields[1]): return false
+			p.gold -= PRICES[fields[1]]
+			p.owned.append(fields[1])
+			return true
 		"train":
 			return fields.size() == 3 and fields[2].is_valid_int() and buy_training(p,fields[1],int(fields[2]))
 		"sell":
@@ -312,7 +357,7 @@ static func sell_from_bag(p: Dictionary, key: String, item: String) -> bool:
 static func buy_product(p: Dictionary, item: String, chest: bool) -> bool:
 	if chest:
 		if item not in training_items: return false
-	elif item not in STORE_ITEMS and not Gear.MASTERWORKS.has(item): return false
+	elif not _for_sale(item): return false
 	var station := CHEST if chest else SHOP
 	if station.distance_to(p.p) > REACH or not item_status(p,item,chest).is_empty(): return false
 	if item != "potion" or p.potions == 0:

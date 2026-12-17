@@ -20,37 +20,59 @@ var category_picker := OptionButton.new()
 var rarity_picker := OptionButton.new()
 var sort_picker := OptionButton.new()
 var search := LineEdit.new()
+var reset := Button.new()
+var available := Button.new()
+var layout := Button.new()
 var listing := ScrollContainer.new()
-var rows := VBoxContainer.new()
+var rows := GridContainer.new()
 var empty := Label.new()
 var detail := ScrollContainer.new()
 var selected := ""
-var capacity := Label.new()
-var purse := Label.new()
+var pinned := ""
 var summary := Label.new()
+var count_label := Label.new()
 var entries := {}
 var hero := {}
 var loadout := []
 var stock := {}
 var card_width := 300
+var equip := Button.new()
+var confirm_bar := HBoxContainer.new()
+var accept := Button.new()
+var cancel := Button.new()
+var pending := ""
+var last_request := ""
+var restore := {}
+var result_count := 0
+var notice_timer := Timer.new()
 
-func setup(tab: Mode, viewport_size: Vector2):
+func filters() -> Dictionary:
+	return {"category":category_picker.selected,"rarity":rarity_picker.selected,"order":sort_picker.selected,
+		"search":search.text,"available":available.button_pressed,"list":layout.button_pressed,
+		"selected":pinned,"scroll":listing.scroll_vertical}
+
+func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 	mode = tab
-	add_theme_constant_override("separation",8)
+	restore = saved
+	add_theme_constant_override("separation",7)
 	var nav := HBoxContainer.new()
+	nav.add_theme_constant_override("separation",5)
 	add_child(nav)
 	if mode != Mode.CHEST:
 		var names := ["Kup","Mistrzowskie","Sprzedaj"]
 		for i in names.size():
 			var button := Button.new()
 			button.text = names[i]
-			button.custom_minimum_size.x = 94
+			button.custom_minimum_size.x = 82
 			button.toggle_mode = true
 			button.button_pressed = mode == i
-			button.focus_mode = FOCUS_ALL
 			if mode == i:
 				button.mouse_filter = MOUSE_FILTER_IGNORE
 				button.focus_mode = FOCUS_NONE
+				var tab_skin := Style.surface(Color("#50312a"),Style.GOLD,10)
+				tab_skin.border_width_bottom = 2
+				button.add_theme_stylebox_override("pressed",tab_skin)
+				button.add_theme_color_override("font_pressed_color",Color("#ffe0a6"))
 			else:
 				button.pressed.connect(change_mode.emit.bind(i))
 			nav.add_child(button)
@@ -58,21 +80,33 @@ func setup(tab: Mode, viewport_size: Vector2):
 		var hint := Label.new()
 		hint.text = "Po jednej sztuce na postać"
 		nav.add_child(hint)
-	capacity.size_flags_horizontal = SIZE_EXPAND_FILL
-	capacity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	capacity.add_theme_color_override("font_color",Style.MUTED)
-	purse.add_theme_color_override("font_color",Row.GOLD)
-	nav.add_child(capacity)
-	nav.add_child(VSeparator.new())
-	nav.add_child(Row.coin(20))
-	nav.add_child(purse)
+	count_label.size_flags_horizontal = SIZE_EXPAND_FILL
+	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count_label.add_theme_color_override("font_color",Style.MUTED)
+	count_label.add_theme_font_size_override("font_size",13)
+	nav.add_child(count_label)
+	available.toggle_mode = true
+	available.text = "Tylko dostępne"
+	available.add_theme_color_override("font_pressed_color",Color("#b0edbb"))
+	available.add_theme_stylebox_override("pressed",Style.surface(Color("#18362d"),Color("#64967a"),10))
+	available.button_pressed = saved.get("available",false)
+	available.toggled.connect(func(_value): filter_rows())
+	nav.add_child(available)
+	layout.toggle_mode = true
+	layout.button_pressed = saved.get("list",false)
+	layout.toggled.connect(func(_value):
+		arrange_rows()
+		if not pinned.is_empty(): scroll_to_pin.call_deferred())
+	layout.custom_minimum_size.x = 79
+	nav.add_child(layout)
 
-	var filters := HBoxContainer.new()
-	add_child(filters)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation",5)
+	add_child(bar)
 	var categories := ["Wszystkie typy"] + Economy.CATEGORIES.values() + Economy.TYPES.values() + ["Mikstury"]
 	if mode in [Mode.SELL,Mode.CHEST]: categories.append_array(["Materiały","Z rytami"])
-	picker(filters,category_picker,categories)
-	picker(filters,rarity_picker,["Rzadkość","Zwykłe","Rzadkie","Epickie","Legendarne"])
+	picker(bar,category_picker,categories)
+	picker(bar,rarity_picker,["Rzadkość","Zwykłe","Rzadkie","Epickie","Legendarne"])
 	for i in Gear.TIERS.size():
 		var swatch := GradientTexture2D.new()
 		swatch.width = 10
@@ -80,36 +114,62 @@ func setup(tab: Mode, viewport_size: Vector2):
 		swatch.gradient = Gradient.new()
 		swatch.gradient.colors = PackedColorArray([Gear.COLORS[i],Gear.COLORS[i]])
 		rarity_picker.set_item_icon(i+1,swatch)
-	picker(filters,sort_picker,["Najtańsze","Najdroższe","Rzadkość ↓","Nazwa A–Z"])
+	picker(bar,sort_picker,["Najtańsze","Najdroższe","Rzadkość ↓","Nazwa A–Z"])
 	if mode == Mode.CHEST:
 		sort_picker.set_item_disabled(Order.CHEAPEST,true)
 		sort_picker.set_item_disabled(Order.EXPENSIVE,true)
-		sort_picker.select(Order.NAME)
-	search.placeholder_text = "Szukaj po nazwie"
+	category_picker.select(saved.get("category",0))
+	rarity_picker.select(saved.get("rarity",0))
+	sort_picker.select(saved.get("order",Order.NAME if mode == Mode.CHEST else Order.CHEAPEST))
+	search.placeholder_text = "Szukaj…"
 	search.clear_button_enabled = true
+	search.text = saved.get("search","")
 	search.max_length = 60
 	search.size_flags_horizontal = SIZE_EXPAND_FILL
 	search.text_changed.connect(func(_value): filter_rows())
-	filters.add_child(search)
+	bar.add_child(search)
+	reset.text = "Wyczyść"
+	reset.add_theme_font_size_override("font_size",13)
+	reset.pressed.connect(clear_filters)
+	bar.add_child(reset)
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation",10)
 	add_child(body)
-	for scroll in [listing,detail]:
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		body.add_child(scroll)
+	body.add_child(listing)
+	body.add_child(detail)
+	detail.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	Style.primary(equip)
+	equip.custom_minimum_size.y = 35
+	equip.pressed.connect(buy_and_equip)
+	equip.hide()
+	confirm_bar.hide()
+	Style.primary(accept)
+	accept.size_flags_horizontal = SIZE_EXPAND_FILL
+	cancel.text = "Anuluj"
+	confirm_bar.add_child(accept)
+	confirm_bar.add_child(cancel)
+	accept.pressed.connect(confirm_sale)
+	cancel.pressed.connect(cancel_sale)
+
 	listing.follow_focus = true
+	listing.mouse_exited.connect(restore_pin)
+	detail.mouse_entered.connect(restore_pin)
+	equip.mouse_entered.connect(restore_pin)
+	listing.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	listing.size_flags_horizontal = SIZE_EXPAND_FILL
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = SIZE_EXPAND_FILL
 	listing.add_child(column)
 	column.add_child(rows)
-	rows.add_theme_constant_override("separation",3)
+	rows.add_theme_constant_override("h_separation",6)
+	rows.add_theme_constant_override("v_separation",5)
 	empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	empty.add_theme_color_override("font_color",Style.MUTED)
 	column.add_child(empty)
 
 	var footer := HBoxContainer.new()
+	footer.custom_minimum_size.y = 35
 	add_child(footer)
 	summary.size_flags_horizontal = SIZE_EXPAND_FILL
 	summary.clip_text = true
@@ -117,12 +177,18 @@ func setup(tab: Mode, viewport_size: Vector2):
 	summary.add_theme_color_override("font_color",Style.MUTED)
 	summary.add_theme_font_size_override("font_size",13)
 	footer.add_child(summary)
-	for command in [["Ekwipunek  [I]","bag",equipment],["Wróć do gry  [Esc]","back",close]]:
+	footer.add_child(equip)
+	footer.add_child(confirm_bar)
+	accept.custom_minimum_size.y = 35
+	for command in [["Ekwipunek  [I]","bag",equipment],["Wróć  [Esc]","back",close]]:
 		var button := Button.new()
 		button.text = command[0]
 		Style.set_action_icon(button,command[1],18)
 		button.pressed.connect(command[2].emit)
 		footer.add_child(button)
+	add_child(notice_timer)
+	notice_timer.one_shot = true
+	notice_timer.timeout.connect(update_hint)
 	fit(viewport_size)
 	var products := []
 	match mode:
@@ -133,10 +199,11 @@ func setup(tab: Mode, viewport_size: Vector2):
 	filter_rows()
 
 func fit(viewport_size: Vector2):
-	custom_minimum_size.x = clampf(viewport_size.x-104,660,1000)
-	listing.custom_minimum_size.y = clampf(viewport_size.y-208,200,468)
-	card_width = clampi(int(custom_minimum_size.x*0.37),266,334)
-	detail.custom_minimum_size.x = card_width + 10
+	custom_minimum_size.x = clampf(viewport_size.x-104,660,1060)
+	listing.custom_minimum_size.y = clampf(viewport_size.y-210,230,470)
+	card_width = clampi(int(custom_minimum_size.x*0.36),246,339)
+	detail.custom_minimum_size.x = card_width+12
+	arrange_rows()
 	if not selected.is_empty(): show_details()
 
 func picker(parent: Control, input: OptionButton, options: Array):
@@ -145,19 +212,30 @@ func picker(parent: Control, input: OptionButton, options: Array):
 	input.item_selected.connect(func(_i): filter_rows())
 	parent.add_child(input)
 
+func clear_filters():
+	category_picker.select(0)
+	rarity_picker.select(0)
+	sort_picker.select(Order.NAME if mode == Mode.CHEST else Order.CHEAPEST)
+	search.text = ""
+	available.set_pressed_no_signal(false)
+	filter_rows()
+
 func add_item(item: String, source := ""):
 	var price: int = Economy.sell_price(item) if mode == Mode.SELL else Economy.PRICES.get(item,0)
 	var row := Row.new(item,price,mode == Mode.CHEST)
+	row.source = source
 	entries[item] = row
 	offers[item] = row.button
 	rows.add_child(row)
 	row.mouse_entered.connect(inspect.bind(item))
 	row.button.mouse_entered.connect(inspect.bind(item))
-	row.button.focus_entered.connect(inspect.bind(item))
-	var command := "buy/" + item
-	if mode == Mode.CHEST: command = "take/" + item
-	elif mode == Mode.SELL: command = "sell/%s/%s" % [source,item]
-	row.button.pressed.connect(requested.emit.bind(command))
+	row.mouse_exited.connect(restore_pin)
+	row.button.mouse_exited.connect(restore_pin)
+	row.button.focus_entered.connect(pin.bind(item))
+	row.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			pin(item))
+	row.button.pressed.connect(transact.bind(item))
 
 func precedes(a: Row, b: Row) -> bool:
 	match sort_picker.selected:
@@ -169,55 +247,153 @@ func precedes(a: Row, b: Row) -> bool:
 			if a.tier != b.tier: return a.tier > b.tier
 	return a.title.naturalnocasecmp_to(b.title) < 0
 
-func filter_rows():
+func filter_rows(preserve := false):
+	cancel_sale()
 	var group := category_picker.get_item_text(category_picker.selected)
 	var tier := rarity_picker.selected - 1
 	rarity_picker.add_theme_color_override("font_color",Gear.COLORS[tier] if tier >= 0 else Style.PAPER)
-	var term := search.text.strip_edges()
+	var term := Row.simplified(search.text.strip_edges())
 	var ordered := entries.values()
 	ordered.sort_custom(precedes)
 	var first := ""
-	var count := 0
+	result_count = 0
 	for row: Row in ordered:
 		var matches_type := category_picker.selected == 0 or row.category == group or (group == "Z rytami" and Gear.rune_count(row.item) > 0)
-		var shown := matches_type and (tier < 0 or row.tier == tier) and (term.is_empty() or row.title.findn(term) >= 0)
-		row.visible = shown
-		row.product.visible = shown
-		row.button.visible = shown
-		if row.cost: row.cost.visible = shown
-		if shown:
-			if count == 0: first = row.item
-			if row.get_index() != count: rows.move_child(row,count)
-			count += 1
-	empty.visible = count == 0
-	empty.text = "Plecak jest pusty." if entries.is_empty() else "Brak pasujących przedmiotów. Zmień filtr lub wyszukiwaną nazwę."
-	update_summary(count)
-	listing.scroll_vertical = 0
+		var shown := matches_type and (tier < 0 or row.tier == tier) and (term.is_empty() or term in row.keyword)
+		row.visible = shown and (not available.button_pressed or row.actionable)
+		row.product.visible = row.visible
+		row.button.visible = row.visible
+		if row.cost: row.cost.visible = row.visible
+		if row.visible:
+			if result_count == 0: first = row.item
+			if row.get_index() != result_count: rows.move_child(row,result_count)
+			result_count += 1
+	empty.visible = result_count == 0
+	empty.text = "Plecak jest pusty." if entries.is_empty() else "Brak pasujących przedmiotów. Wyczyść filtry lub zmień nazwę."
+	count_label.text = "%d / %d" % [result_count,entries.size()]
+	arrange_rows()
+	if not preserve: listing.scroll_vertical = 0
+	if not entries.has(pinned) or not entries[pinned].visible: pinned = ""
+	if preserve and entries.has(selected) and entries[selected].visible: first = selected
+	if not pinned.is_empty(): first = pinned
 	inspect(first)
+	update_hint()
 
-func update_summary(count: int):
-	summary.text = "Przedmioty  %d / %d" % [count,entries.size()]
-	if mode == Mode.MASTER: summary.text += "     ·     Rozliczone głębie  %d" % Economy.veteran_clears(hero)
+func arrange_rows():
+	var width := int(custom_minimum_size.x)-int(detail.custom_minimum_size.x)-24
+	rows.columns = 1 if layout.button_pressed or result_count <= 2 else 3 if width >= 480 else 2
+	layout.text = "Siatka" if layout.button_pressed else "Lista"
+	layout.disabled = result_count <= 2
+	for row: Row in entries.values():
+		row.fit(rows.columns > 1,floori(width/float(rows.columns))-5)
 
 func inspect(item: String):
-	if item == selected: return
+	if item == selected or not pending.is_empty(): return
 	if entries.has(selected): entries[selected].select(false)
 	selected = item
 	if entries.has(selected): entries[selected].select(true)
 	show_details()
 
+func restore_pin():
+	if not pinned.is_empty(): inspect(pinned)
+
+func pin(item: String):
+	if not pending.is_empty(): return
+	pinned = item
+	inspect(item)
+	update_action()
+	update_hint()
+
+func reveal(item: String):
+	if not entries.has(item): return
+	if not entries[item].visible: clear_filters()
+	pin(item)
+	scroll_to_pin.call_deferred()
+
+func restore_scroll(offset: int):
+	if is_inside_tree(): listing.scroll_vertical = offset
+
+func scroll_to_pin():
+	if is_inside_tree() and entries.has(pinned): listing.ensure_control_visible(entries[pinned])
+
 func show_details():
 	for child in detail.get_children():
 		detail.remove_child(child)
 		child.queue_free()
+	equip.hide()
 	if selected.is_empty(): return
-	var card := Inspector.Details.new(selected,hero,"",card_width)
+	var card := Inspector.Details.new(selected,hero,"",card_width,true)
 	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.add_child(card)
 	detail.scroll_vertical = 0
+	update_action()
+
+func update_action():
+	if hero.is_empty() or selected.is_empty() or mode not in [Mode.BUY,Mode.MASTER] or Gear.slot(selected).is_empty():
+		equip.hide()
+		return
+	equip.show()
+	var reason := Economy.equip_status(hero,selected)
+	equip.text = "Kup i załóż   ·   %d złota" % entries[selected].price if reason.is_empty() else reason
+	# Only a deliberate selection may spend gold on a combined transaction.
+	equip.disabled = not reason.is_empty() or pinned != selected
+	equip.tooltip_text = "Kliknij nazwę lub ikonę przedmiotu." if pinned != selected and reason.is_empty() else ""
+	equip.add_theme_font_size_override("font_size",13 if reason.length() > 19 else 15)
+
+func buy_and_equip():
+	if equip.disabled or not equip.visible or selected != pinned or not Economy.equip_status(hero,selected).is_empty(): return
+	send_order("buy_equip/"+selected)
+
+func send_order(command: String):
+	last_request = command
+	requested.emit(command)
+
+func transact(item: String):
+	if not pending.is_empty() or offers[item].disabled: return
+	pin(item)
+	var row: Row = entries[item]
+	if mode == Mode.SELL:
+		if row.tier >= Gear.Rarity.EPIC or Gear.rune_count(item) > 0:
+			pending = item
+			accept.text = "Sprzedaj za %d złota" % row.price
+			notice_timer.stop()
+			confirm_bar.show()
+			cancel.grab_focus()
+			update_hint()
+		else: send_order("sell/%s/%s" % [row.source,item])
+	else: send_order(("take/" if mode == Mode.CHEST else "buy/")+item)
+
+func confirm_sale():
+	if pending.is_empty(): return
+	var row: Row = entries[pending]
+	cancel_sale()
+	if not row.button.disabled and Bag.item_at(hero,row.source) == row.item:
+		send_order("sell/%s/%s" % [row.source,row.item])
+
+func cancel_sale():
+	pending = ""
+	confirm_bar.hide()
+	update_hint()
+
+func notify(message: String):
+	summary.text = message
+	summary.tooltip_text = message
+	summary.add_theme_color_override("font_color",Style.GOLD)
+	notice_timer.start(3.0)
+
+func update_hint():
+	if not notice_timer.is_stopped(): return
+	summary.add_theme_color_override("font_color",Style.MUTED)
+	if not pending.is_empty(): summary.text = "Sprzedać przedmiot „%s”?" % Gear.title(Gear.base(pending))
+	elif mode == Mode.MASTER: summary.text = "Rozliczone głębie  ·  %d" % Economy.veteran_clears(hero)
+	elif not pinned.is_empty(): summary.text = "Przypięto  ·  "+entries[pinned].title
+	else: summary.text = "Kliknij, aby przypiąć przedmiot."
+	summary.tooltip_text = summary.text
 
 func sale_rows(bag: Dictionary):
+	cancel_sale()
+	if pinned not in bag.values(): pinned = ""
 	selected = ""
 	offers.clear()
 	entries.clear()
@@ -227,35 +403,66 @@ func sale_rows(bag: Dictionary):
 	for i in Bag.SIZE:
 		var key := Bag.bag_key(i)
 		if bag.has(key): add_item(bag[key],key)
-	filter_rows()
-	if entries.is_empty(): show_details()
+	show_details()
 
 func refresh(p: Dictionary):
 	# A snapshot arrives every tick. Only reprice or compare on relevant changes.
 	hero = p
 	var equipped := [p.strength,p.spell_power,p.oath]
 	for slot in Bag.NAMES: equipped.append(p.get(slot,""))
-	var state := {"gold":p.gold,"alive":p.hp > 0,"bag":p.bag,"potions":p.potions,
+	var station := Economy.CHEST if mode == Mode.CHEST else Economy.SHOP
+	var near: bool = p.p.distance_to(station) <= Economy.REACH
+	var state := {"gold":p.gold,"alive":p.hp > 0,"bag":p.bag,"potions":p.potions,"near":near,
 		"owned":p.owned,"claimed":p.get("chest_claimed",[]),"clears":Economy.veteran_clears(p)}
 	var compare := equipped != loadout
 	if not compare and state == stock: return
-	if mode == Mode.SELL and p.bag != stock.get("bag"):
+	if not last_request.is_empty() and not stock.is_empty():
+		# Give feedback only once the server snapshot contains the transaction.
+		var key := last_request.get_slice("/",last_request.count("/"))
+		var action := last_request.get_slice("/",0)
+		var arrived: bool = key in p.owned and key not in stock.owned
+		var gone: bool = key not in p.owned and key in stock.owned
+		if key == "potion":
+			arrived = p.potions > stock.potions
+			gone = p.potions < stock.potions
+		if action == "sell" and gone:
+			notify("Sprzedano  ·  "+Gear.title(key))
+			last_request = ""
+		elif action != "sell" and arrived:
+			var verb: String = {"buy":"Kupiono","buy_equip":"Założono","take":"Odebrano"}[action]
+			notify(verb+"  ·  "+Gear.title(key))
+			last_request = ""
+	var rebuild: bool = mode == Mode.SELL and p.bag != stock.get("bag")
+	if rebuild:
 		sale_rows(p.bag)
 		compare = true
 	stock = state.duplicate(true)
 	loadout = equipped
-	purse.text = "%d złota" % p.gold
-	capacity.text = "Plecak  %d / %d" % [p.bag.size(),Bag.SIZE]
 	for row: Row in entries.values():
 		if compare: row.describe(p)
 		if mode == Mode.SELL:
 			var reason := "Osobisty" if row.price == 0 else ""
 			if p.hp <= 0: reason = "Postać poległa"
+			elif not near: reason = "Za daleko"
 			row.update_action("Sprzedaj 1" if row.item == "potion" else "Sprzedaj",reason,true)
 		else:
-			var reason := Economy.item_status(p,row.item,mode == Mode.CHEST)
+			var reason := Economy.item_status(p,row.item,mode == Mode.CHEST) if near else "Za daleko"
+			if reason == "W posiadaniu":
+				if row.item in p.bag.values(): reason = "W plecaku"
+				elif row.item in equipped: reason = "Na postaci"
+				else: reason = "W schowku"
 			row.update_action("Odbierz" if mode == Mode.CHEST else "Kup",reason,mode == Mode.CHEST or p.gold >= row.price)
+			if not row.actionable and mode != Mode.CHEST and reason == "Pełny plecak":
+				row.actionable = Economy.equip_status(hero,row.item).is_empty()
 	if entries.has("potion"):
-		entries.potion.subtitle.text = "Zwykły  ·  W plecaku  %d" % p.potions
-	if mode == Mode.MASTER: update_summary(entries.values().filter(func(row): return row.visible).size())
+		entries.potion.subtitle.text = "W plecaku  %d" % p.potions
+	if rebuild or available.button_pressed: filter_rows(true)
+	if not pending.is_empty() and offers[pending].disabled: cancel_sale()
+	if not restore.is_empty():
+		var item: String = restore.get("selected","")
+		if entries.has(item) and entries[item].visible: pin(item)
+		restore_scroll.call_deferred(restore.get("scroll",0))
+		restore = {}
 	if compare: show_details()
+	else: update_action()
+	update_hint()

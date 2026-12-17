@@ -77,8 +77,8 @@ var sign_in := VBoxContainer.new()
 var connection := VBoxContainer.new()
 var entry_button: Button
 var server_caption := Label.new()
-var bag_capacity: Label
-var equipment_summary: Label
+var purse: Label
+var bag_count: Label
 var server_field: LineEdit
 var key_reveal := CheckButton.new()
 var loading := ProgressBar.new()
@@ -105,7 +105,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	placement.add_child(card)
 	card.draw.connect(func():
 		if in_session:
-			var end := heading.global_position.y - card.global_position.y + heading.size.y + 2.0
+			var end := header.size.y + card.get_theme_stylebox("panel").get_content_margin(SIDE_TOP) + 2.0
 			CryptTheme.draw_session_header(card,end))
 	var stack := VBoxContainer.new()
 	card.add_child(stack)
@@ -114,7 +114,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	stack.add_child(header)
 	header.add_theme_constant_override("separation",22)
 	header.add_child(heading)
-	heading.item_rect_changed.connect(card.queue_redraw)
+	header.item_rect_changed.connect(card.queue_redraw)
 	heading.add_theme_font_override("font",CryptTheme.heading_font())
 	heading.modulate = CryptTheme.GOLD
 	stack.add_child(title_rule)
@@ -180,6 +180,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 func fit_front():
 	fit_map()
 	if merchant: merchant.fit(size)
+	if loadout: loadout.fit(size)
 	if tree_panel: tree_panel.fit(size)
 	var narrow := size.x < 620
 	for side in ["margin_left","margin_right"]:
@@ -187,9 +188,6 @@ func fit_front():
 	for side in ["margin_top","margin_bottom"]:
 		frame.add_theme_constant_override(side,8)
 	if is_instance_valid(session_actions): session_actions.columns = 1 if size.x < 480 else 2
-	if is_instance_valid(equipment_columns):
-		equipment_columns.columns = 1 if size.x < 510 else 2 if size.x < 735 else 3
-		equipment_columns.custom_minimum_size.x = 0 if narrow else minf(640,size.x - 100)
 	if is_instance_valid(front_columns):
 		front_columns.vertical = narrow
 		front_columns.add_theme_constant_override("separation",10 if narrow else 20)
@@ -235,11 +233,14 @@ func arena_button(parent: Control):
 
 func clear_page():
 	close_camp()
+	if merchant: shop_views[merchant.mode] = merchant.filters()
 	merchant = null
-	if tree_panel:
-		header.remove_child(tree_panel.bar)
-		tree_panel.bar.queue_free()
-		tree_panel = null
+	loadout = null
+	tree_panel = null
+	for control in header.get_children():
+		if control != heading:
+			header.remove_child(control)
+			control.queue_free()
 	if in_session: feedback.hide()
 	waypoint_source = ""
 	confirming_id = ""
@@ -476,13 +477,14 @@ func choice(parent: Control, title: String, options: Array) -> OptionButton:
 	parent.add_child(picker)
 	return picker
 
-func preview(parent: Control = page, width := 280, height := 145) -> Callable:
+func preview(parent: Control = page, width := 280, height := 145, dressed := false) -> Callable:
 	var display := preload("res://crisp_view.gd").new()
 	display.custom_minimum_size = Vector2(width,height)
 	parent.add_child(display)
 	var view := display.view
 	var studio := Environment.new()
-	studio.background_mode = Environment.BG_COLOR
+	view.transparent_bg = dressed
+	studio.background_mode = Environment.BG_CLEAR_COLOR if dressed else Environment.BG_COLOR
 	studio.background_color = Color("#282124")
 	studio.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	studio.ambient_light_color = Color("#ab9890")
@@ -490,7 +492,7 @@ func preview(parent: Control = page, width := 280, height := 145) -> Callable:
 	var camera := Camera3D.new()
 	view.add_child(camera)
 	camera.position = Vector3(0,0.86,3.8)
-	camera.fov = 29
+	camera.fov = 32 if dressed else 29
 	camera.environment = studio
 	var dais := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
@@ -548,25 +550,16 @@ var wearer := {}
 var shop_open := false
 var chest_open := false
 const Bag := preload("res://backpack.gd")
-const Cell := preload("res://item_cell.gd")
+const Loadout := preload("res://loadout.gd")
 const Inspector := preload("res://item_inspector.gd")
 var cells := {}
-var equipment_columns: GridContainer
-var preview_model: Callable
-var last_model := -1
-var last_weapon := ""
-var last_offhand := ""
-var bag_hint_until := 0
+var loadout: Loadout
+var shop_views := {}
 
-func add_cell(parent: Control, key: String):
-	var cell := Cell.new()
-	cell.setup(key)
-	parent.add_child(cell)
-	cell.moved.connect(func(source,target,item,displaced):
-		item_requested.emit("move/%s/%s/%s/%s" % [source,target,item,displaced]))
-	cell.consumed.connect(func(): item_requested.emit("potion"))
-	cell.bag_full.connect(func(): bag_hint_until = Time.get_ticks_msec() + 2500)
-	cells[key] = cell
+func nearby_trade(item: String):
+	inventory(true,false,training,not item.is_empty())
+	if not item.is_empty() and merchant:
+		merchant.reveal(item)
 
 func caption(parent: Control, value: String):
 	var label := Label.new()
@@ -588,19 +581,32 @@ func open_talents():
 	tree_panel.close.connect(resume_requested.emit)
 	if wearer.has("talents"): tree_panel.refresh(wearer)
 
+func add_balance(show_capacity: bool):
+	var balance := HBoxContainer.new()
+	bag_count = Label.new()
+	bag_count.visible = show_capacity
+	purse = Label.new()
+	header.add_child(balance)
+	balance.size_flags_horizontal = SIZE_EXPAND_FILL
+	balance.alignment = BoxContainer.ALIGNMENT_END
+	bag_count.add_theme_color_override("font_color",CryptTheme.PAPER)
+	balance.add_child(bag_count)
+	balance.add_child(Merchant.Row.coin(22))
+	purse.add_theme_color_override("font_color",Merchant.Row.GOLD)
+	balance.add_child(purse)
+
 func inventory(shop := false, stats := false, chest := false, sell := false, masters := false):
 	chest_open = chest and shop
 	stats_open = stats and not shop
 	stat_values.clear()
 	shop_open = shop
-	cells.clear()
-	bag_hint_until = 0
-	last_model = -1
+	cells = {}
 	offers = {}
 	clear_page()
 	inventory_open = true
 	settings_open = false
 	lobby.hide()
+	if not stats_open: add_balance(shop)
 	if shop:
 		heading.text = "Skrzynia treningowa" if chest_open else "Kram Dobromira"
 		merchant = Merchant.new()
@@ -609,14 +615,28 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 		if chest_open: mode = Merchant.Mode.CHEST
 		elif sell: mode = Merchant.Mode.SELL
 		elif masters: mode = Merchant.Mode.MASTER
-		merchant.setup(mode,size)
+		merchant.setup(mode,size,shop_views.get(mode,{}))
 		merchant.change_mode.connect(func(tab): inventory(true,false,false,tab == Merchant.Mode.SELL,tab == Merchant.Mode.MASTER))
 		merchant.requested.connect(item_requested.emit)
 		merchant.equipment.connect(inventory)
 		merchant.close.connect(resume_requested.emit)
 		offers = merchant.offers
+		if wearer.has("bag"): update_inventory(wearer)
 		return
-	heading.text = "Statystyki i rozwój" if stats_open else "Ekwipunek"
+	if not stats_open:
+		heading.text = "Ekwipunek"
+		loadout = Loadout.new()
+		page.add_child(loadout)
+		loadout.setup(size,preview,training)
+		loadout.requested.connect(item_requested.emit)
+		loadout.stats.connect(inventory.bind(false,true))
+		loadout.talents.connect(open_talents)
+		loadout.trade.connect(nearby_trade)
+		loadout.close.connect(resume_requested.emit)
+		cells = loadout.cells
+		if wearer.has("bag"): update_inventory(wearer)
+		return
+	heading.text = "Statystyki i rozwój"
 	character_stats = Label.new()
 	character_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(character_stats)
@@ -631,84 +651,23 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 	action(tabs,"Talenty  [T]","talents",open_talents)
 	bag_tab.disabled = not stats_open
 	stats_tab.disabled = stats_open
-	if stats_open:
-		var table := GridContainer.new()
-		table.columns = 3
-		table.add_theme_constant_override("h_separation",15)
-		table.add_theme_constant_override("v_separation",7)
-		page.add_child(table)
-		for key in Economy.ATTRIBUTES + ["stamina"]:
-			var value := Label.new()
-			table.add_child(value)
-			stat_values[key] = value
-			var description := Label.new()
-			description.text = Economy.DETAILS[key]
-			description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			description.custom_minimum_size.x = clampf(size.x - 450,195,350)
-			table.add_child(description)
-			if key == "stamina": caption(table,"—")
-			else: add_offer(key,table)
-		action(page, "Wróć do gry", "back", func(): resume_requested.emit())
-		return
-	equipment_columns = GridContainer.new()
-	equipment_columns.add_theme_constant_override("h_separation",14)
-	equipment_columns.add_theme_constant_override("v_separation",8)
-	page.add_child(equipment_columns)
-	fit_front()
-	var portrait := equipment_panel("Postać")
-	preview_model = preview(portrait,135)
-	var portrait_area: Control = portrait.get_child(-1)
-	portrait_area.set_drag_forwarding(Callable(),portrait_accepts,portrait_drop)
-	equipment_summary = Label.new()
-	equipment_summary.modulate = CryptTheme.MUTED
-	portrait.add_child(equipment_summary)
-	var gear := equipment_panel("Założone")
-	var worn := GridContainer.new()
-	worn.columns = 3
-	worn.add_theme_constant_override("h_separation",6)
-	worn.add_theme_constant_override("v_separation",10)
-	gear.add_child(worn)
-	for key in Bag.NAMES:
-		var slot := VBoxContainer.new()
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		worn.add_child(slot)
-		add_cell(slot,key)
-		var title := Label.new()
-		title.text = Bag.NAMES[key]
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_size_override("font_size",12)
-		title.modulate = CryptTheme.MUTED
-		slot.add_child(title)
-	var storage := equipment_panel("Plecak")
-	bag_capacity = storage.get_child(0)
-	var grid := GridContainer.new()
-	grid.columns = 4
-	storage.add_child(grid)
-	for i in Bag.SIZE: add_cell(grid,Bag.bag_key(i))
+	var table := GridContainer.new()
+	table.columns = 3
+	table.add_theme_constant_override("h_separation",15)
+	table.add_theme_constant_override("v_separation",7)
+	page.add_child(table)
+	for key in Economy.ATTRIBUTES + ["stamina"]:
+		var value := Label.new()
+		table.add_child(value)
+		stat_values[key] = value
+		var description := Label.new()
+		description.text = Economy.DETAILS[key]
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.custom_minimum_size.x = clampf(size.x - 450,195,350)
+		table.add_child(description)
+		if key == "stamina": caption(table,"—")
+		else: add_offer(key,table)
 	action(page, "Wróć do gry", "back", func(): resume_requested.emit())
-
-func equipment_panel(title: String) -> VBoxContainer:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel",CryptTheme.surface(CryptTheme.INK,CryptTheme.BORDER,9))
-	equipment_columns.add_child(panel)
-	var column := VBoxContainer.new()
-	panel.add_child(column)
-	var label := Label.new()
-	label.text = title
-	label.modulate = CryptTheme.GOLD
-	label.add_theme_font_override("font",CryptTheme.heading_font())
-	column.add_child(label)
-	column.add_child(HSeparator.new())
-	return column
-
-func portrait_accepts(_position: Vector2, data: Variant) -> bool:
-	if not data is Dictionary: return false
-	var slot := Gear.slot(data.get("item",""))
-	return cells.has(slot) and cells[slot]._can_drop_data(Vector2.ZERO,data)
-
-func portrait_drop(_position: Vector2, data: Variant):
-	cells[Gear.slot(data.item)]._drop_data(Vector2.ZERO,data)
 
 func add_offer(key: String, container: Control = null):
 	var button := Button.new()
@@ -722,38 +681,25 @@ func update_inventory(p: Dictionary):
 	wearer = p
 	if tree_panel: tree_panel.refresh(p)
 	if not inventory_open: return
-	if shop_open:
+	if shop_open or loadout:
+		purse.text = "%d złota" % p.gold
+		bag_count.text = "Plecak  %d / %d     ·" % [p.bag.size(),Bag.SIZE]
 		if merchant: merchant.refresh(p)
+		if loadout: loadout.refresh(p)
 		return
+	if not stats_open: return
 	character_stats.text = "%s   ·   %s   ·   %d złota" % [p.name,Journey.progress(p.xp),p.gold]
-	if stats_open:
-		for key in offers:
-			var price := Economy.training_price(p,key)
-			var button: Button = offers[key]
-			var gain := 2 if key in ["max_hp","max_mana"] else 1
-			button.set_meta("price",price)
-			button.text = "+%d   ·   %d złota" % [gain,price]
-			button.disabled = p.hp <= 0 or p.gold < price
-		for key in stat_values:
-			var amount: int = 20 if key=="stamina" else p[key]
-			stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]
-		inventory_text.text = "Przysięga: %s   ·   %s: %d   ·   Obrona %d\nKula ognia %d   ·   Mikstura +%d HP" % [Journey.OATHS[p.oath][0],Gear.WeaponData.stats(p.get("melee_weapon","")).name,Economy.main_damage(p),Economy.defense(p),Economy.spell_damage(p),Economy.potion_heal(p)]
-		return
-	inventory_text.text = "Przeciągnij przedmiot lub kliknij go dwa razy, aby go użyć."
-	if Time.get_ticks_msec() < bag_hint_until: inventory_text.text = "Zwolnij pole w plecaku na zdejmowany przedmiot."
-	bag_capacity.text = "Plecak   %d / %d" % [p.bag.size(),Bag.SIZE]
-	equipment_summary.text = "Broń   %d\nKula ognia   %d\nObrona   %d" % [Economy.main_damage(p),Economy.spell_damage(p),Economy.defense(p)]
-	var held: String = p.get("melee_weapon","")
-	var shield: String = p.get("offhand","")
-	if last_model != p.model or last_weapon != held or last_offhand != shield:
-		last_model = p.model
-		last_weapon = held
-		last_offhand = shield
-		preview_model.call(last_model,held,shield)
-	for key in cells:
-		var item := Bag.item_at(p,key)
-		cells[key].wearer = p
-		cells[key].show_item(item,p.potions if item=="potion" else 1)
+	for key in offers:
+		var price := Economy.training_price(p,key)
+		var button: Button = offers[key]
+		var gain := 2 if key in ["max_hp","max_mana"] else 1
+		button.set_meta("price",price)
+		button.text = "+%d   ·   %d złota" % [gain,price]
+		button.disabled = p.hp <= 0 or p.gold < price
+	for key in stat_values:
+		var amount: int = 20 if key=="stamina" else p[key]
+		stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]
+	inventory_text.text = "Przysięga: %s   ·   %s: %d   ·   Obrona %d\nKula ognia %d   ·   Mikstura +%d HP" % [Journey.OATHS[p.oath][0],Gear.WeaponData.stats(p.get("melee_weapon","")).name,Economy.main_damage(p),Economy.defense(p),Economy.spell_damage(p),Economy.potion_heal(p)]
 
 func open_waypoints(source: String, destinations: Array):
 	if not in_session or not Town.WAYSTONES.has(source): return

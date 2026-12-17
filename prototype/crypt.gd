@@ -269,7 +269,8 @@ func _notification(what: int):
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: update_mute(true)
 
 func resume_game():
-	if panel.tree_panel: panel.clear_page()
+	if panel.tree_panel or panel.inventory_open: panel.clear_page()
+	panel.shop_views.clear()
 	panel.waypoint_source = ""
 	panel.dialog_npc = ""
 	panel.journal_open = false
@@ -723,10 +724,16 @@ func apply_item(id: int, item: String):
 			tell_player(id,update)
 		return
 	var operation := item.get_slice("/",0)
-	if operation in ["move","vault","buy","sell","take","train"]:
+	if operation in ["move","vault","buy","buy_equip","sell","take","train","sort","potion"]:
 		var previous := p.duplicate(true)
 		var changed := false
 		match operation:
+			"potion":
+				if item != "potion" or p.potions <= 0 or p.hp >= p.max_hp: return
+				p.potions -= 1
+				p.hp = mini(p.hp + Economy.potion_heal(p), p.max_hp)
+				if p.potions == 0: p.bag.erase(p.bag.find_key("potion"))
+				changed = true
 			"move":
 				var fields := item.split("/",true)
 				changed = fields.size() == 5 and Bag.transfer(p,fields[1],fields[2],fields[3],fields[4])
@@ -736,15 +743,9 @@ func apply_item(id: int, item: String):
 			_:
 				changed = Economy.trade(p,item,training_server)
 		if changed and save_gear(id) != OK:
-			players[id] = previous
-			save_gear(id)
+			p.assign(previous)
+			cache_gear(id)
 			tell_player(id,"Serwer nie zapisał zmiany ekwipunku. Spróbuj ponownie.")
-		return
-	if item != "potion" or p.potions <= 0 or p.hp >= p.max_hp: return
-	p.potions -= 1
-	p.hp = mini(p.hp + Economy.potion_heal(p), p.max_hp)
-	if p.potions == 0: p.bag.erase(p.bag.find_key("potion"))
-	save_gear(id)
 
 func change_talents(id: int, request: String):
 	var p: Dictionary = players[id]
@@ -1053,6 +1054,8 @@ func tell_player(id: int, message: String):
 func receive_notice(message: String):
 	# Dialogue covers the HUD, including any error when claiming a reward.
 	if panel.tree_panel: panel.tree_panel.notice.text = message
+	elif panel.loadout: panel.loadout.notify(message)
+	elif panel.merchant: panel.merchant.notify(message)
 	elif not panel.dialog_npc.is_empty():
 		panel.feedback.text = message
 		panel.feedback.show()

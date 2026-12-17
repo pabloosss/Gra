@@ -42,7 +42,7 @@ func hover(control: Control):
 	motion.position = control.get_global_rect().get_center()
 	root.push_input(motion,true)
 
-func click(button: Button):
+func click(button: Control):
 	var event := InputEventMouseButton.new()
 	event.position = button.get_global_rect().get_center()
 	event.button_index = MOUSE_BUTTON_LEFT
@@ -140,6 +140,89 @@ func check_sales():
 	await switch_tab("Kup")
 	check(menu.offers.has_all(Economy.STORE_ITEMS) and not menu.offers.potion.disabled,"Powrót do zakładki zakupów przywraca katalog.")
 
+func check_new_controls():
+	var shop := menu.merchant
+	click(shop.reset)
+	for i in 4: await process_frame
+	check(shop.rows.columns > 1 and shown().size() == menu.offers.size(),"Widok kafelków po wyczyszczeniu filtrów.")
+	var old_gold: int = p.gold
+	p.gold = 6
+	menu.update_inventory(p)
+	click(shop.available)
+	check(not shown().is_empty() and shown().all(func(id): return not menu.offers[id].disabled),
+		"Tylko dostępne ukrywa za drogie i posiadane rzeczy.")
+	p.gold = old_gold
+	menu.update_inventory(p)
+	check("war_bow" not in shown() and "helm" in shown(),"Filtr reaguje na zmianę zawartości sakiewki.")
+	for i in 4: await process_frame
+	click(shop.layout)
+	for i in 4: await process_frame
+	check(shop.rows.columns == 1,"Zwarta lista towarów.")
+	search("ZELAZNY HELM")
+	for i in 4: await process_frame
+	check(shown() == ["helm"],"Wyszukiwanie działa bez polskich znaków.")
+	var product: Control = shop.entries.helm.product
+	hover(product)
+	check(shop.equip.disabled and requests.is_empty(),"Samo najechanie nie odblokowuje zakupu z założeniem.")
+	click(product)
+	for i in 3: await process_frame
+	check(shop.pinned == "helm" and not shop.equip.disabled and requests.is_empty(),"Kliknięcie nazwy przypina podgląd bez zakupu.")
+	hover(shop.equip)
+	click(shop.equip)
+	trade("buy_equip/helm")
+	check(p.head == "helm" and p.gold == old_gold-Economy.PRICES.helm and shown().is_empty(),
+		"Jedna transakcja zakłada hełm i odświeża filtr.")
+	await switch_tab("Sprzedaj")
+	await switch_tab("Kup")
+	shop = menu.merchant
+	check(shop.layout.button_pressed and shop.search.text == "ZELAZNY HELM" and shop.available.button_pressed,
+		"Filtry i układ każdej zakładki wracają po przełączeniu.")
+	click(shop.reset)
+	for i in 4: await process_frame
+	check(shop.entries.helm.button.text == "Na postaci","Etykieta pokazuje wyposażenie postaci.")
+	search("Topór")
+	for i in 4: await process_frame
+	var first = shop.rows.get_child(0)
+	var other = shop.rows.get_child(1)
+	click(first.product)
+	hover(other.product)
+	check(shop.selected == other.item and shop.pinned == first.item,"Podgląd sąsiedniego przedmiotu zachowuje wybór.")
+	hover(shop.detail)
+	check(shop.selected == first.item and not shop.equip.disabled,"Po wyjściu z katalogu wraca przypięty przedmiot.")
+
+func check_protected_sales():
+	var marked := "iron_ring~edge"
+	p.bag.bag6 = marked
+	p.owned.append(marked)
+	menu.update_inventory(p)
+	menu.inventory()
+	for i in 5: await process_frame
+	click(menu.cells.bag6)
+	for i in 3: await process_frame
+	click(menu.loadout.sell)
+	for i in 5: await process_frame
+	var shop := menu.merchant
+	check(shop != null and shop.pinned == marked and requests.is_empty(),"Do skupu wybiera konkretną rzecz bez jej sprzedaży.")
+	if not shop: return
+	click(menu.offers[marked])
+	for i in 4: await process_frame
+	check(requests.is_empty() and shop.confirm_bar.visible and shop.pending == marked,"Przedmiot z rytem wymaga potwierdzenia.")
+	hover(menu.offers.war_bow)
+	check(shop.selected == marked and shop.pending == marked,"W trakcie potwierdzania nie można podmienić przedmiotu.")
+	click(shop.cancel)
+	check(requests.is_empty() and not shop.confirm_bar.visible and p.bag.bag6 == marked,"Anulowanie nie sprzedaje przedmiotu.")
+	click(menu.offers.war_bow)
+	for i in 4: await process_frame
+	check(shop.pending == "war_bow" and requests.is_empty(),"Epicki łuk wymaga potwierdzenia.")
+	click(shop.accept)
+	trade("sell/bag0/war_bow")
+	for i in 4: await process_frame
+	click(menu.offers[marked])
+	p.bag.erase("bag6")
+	p.bag.bag7 = marked
+	menu.update_inventory(p)
+	check(not shop.confirm_bar.visible and requests.is_empty(),"Zmiana położenia przedmiotu unieważnia oczekującą sprzedaż.")
+
 func check_chest():
 	p.p = Economy.CHEST
 	menu.inventory(true,false,true)
@@ -166,6 +249,8 @@ func run():
 		"Premię przy skupie dają tylko ryty, niezależnie od koloru sprzętu.")
 	await check_catalog()
 	await check_sales()
+	await check_new_controls()
+	await check_protected_sales()
 	check_chest()
 	menu.queue_free()
 	await process_frame

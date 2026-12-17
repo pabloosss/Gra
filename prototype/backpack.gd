@@ -66,6 +66,23 @@ static func transfer(p: Dictionary, source: String, target: String, expected: St
 	next.bag = p.bag.duplicate()
 	put(next,source,displaced)
 	put(next,target,expected)
+	return _finish_change(p,next,preview)
+
+# A new purchase has no source slot. Only the displaced items need bag space.
+static func equip_new(p: Dictionary, item: String, preview := false) -> bool:
+	var target := Gear.slot(item)
+	if target.is_empty(): return false
+	var next := p.duplicate()
+	next.bag = p.bag.duplicate()
+	var previous := item_at(p,target)
+	if not previous.is_empty():
+		var free := first_free(next.bag)
+		if free.is_empty(): return false
+		next.bag[free] = previous
+	next[target] = item
+	return _finish_change(p,next,preview)
+
+static func _finish_change(p: Dictionary, next: Dictionary, preview: bool) -> bool:
 	if not next.get("offhand","").is_empty() and not Gear.WeaponData.can_use_shield(next.get("melee_weapon","")):
 		var stow := "offhand" if next.melee_weapon != p.get("melee_weapon","") else "melee_weapon"
 		var free := first_free(next.bag)

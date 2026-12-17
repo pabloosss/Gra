@@ -1,0 +1,348 @@
+extends VBoxContainer
+
+const Bag := preload("res://backpack.gd")
+const Gear := preload("res://gear.gd")
+const Economy := preload("res://economy.gd")
+const Journey := preload("res://journey.gd")
+const Style := preload("res://crypt_theme.gd")
+const Cell := preload("res://item_cell.gd")
+const Inspector := preload("res://item_inspector.gd")
+const DEFAULT_HINT := "Klik przypina · PPM używa"
+const SIDES := [["head","melee_weapon","legs"],["charm","offhand","ring"]]
+
+signal requested(command: String)
+signal trade(item: String)
+signal stats
+signal talents
+signal close
+
+# The model turns independently of the engraved arch and the six equipment slots.
+class Alcove extends Control:
+	func _draw():
+		var w := size.x
+		var h := size.y
+		var center := Vector2(w*0.5,h*0.45)
+		draw_rect(Rect2(Vector2.ZERO,size),Color("#151217"))
+		for i in range(24,0,-1):
+			draw_circle(center,h*0.023*i,Color("#de925807"))
+		for side in [-1,1]:
+			for radius in [0.29,0.31,0.36]:
+				var arch := PackedVector2Array()
+				for i in 25:
+					var f := i/24.0
+					arch.append(Vector2(center.x+side*radius*w*(2*f-f*f),h*(0.39-radius+0.39*f)))
+				arch.append(Vector2(center.x+side*radius*w,h*0.89))
+				draw_polyline(arch,Color("#ad80545c"),1.0,true)
+			for i in 6:
+				var pos := Vector2(center.x+side*w*0.335,h*(0.48+i*0.069))
+				draw_colored_polygon(PackedVector2Array([pos+Vector2.UP*5,pos+Vector2.RIGHT*2,pos+Vector2.DOWN*5,pos+Vector2.LEFT*2]),Color("#ae854c8a"))
+		draw_rect(Rect2(Vector2.ZERO,size),Style.BORDER,false)
+
+var cells := {}
+var hero := {}
+var selected := ""
+var pinned := ""
+var last_state := []
+var model_state := []
+var preview_model: Callable
+var body := HBoxContainer.new()
+var character := VBoxContainer.new()
+var storage := VBoxContainer.new()
+var stage := Alcove.new()
+var identity := Label.new()
+var level := Label.new()
+var numbers := []
+var grid := GridContainer.new()
+var capacity := Label.new()
+var actions := VBoxContainer.new()
+var detail := ScrollContainer.new()
+var use := Button.new()
+var sell := Button.new()
+var shop := Button.new()
+var hint := Label.new()
+var hint_until := 0
+var sort_type := Button.new()
+var sort_rarity := Button.new()
+var card_width := 260
+var training := false
+
+func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
+	training = practice
+	body.add_theme_constant_override("separation",9)
+	add_child(body)
+	make_panel(character)
+	make_panel(storage)
+	body.add_child(actions)
+	actions.add_theme_constant_override("separation",7)
+
+	var top := HBoxContainer.new()
+	character.add_child(top)
+	heading(top,identity)
+	identity.clip_text = true
+	identity.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	identity.size_flags_horizontal = SIZE_EXPAND_FILL
+	level.add_theme_font_size_override("font_size",13)
+	level.add_theme_color_override("font_color",Style.MUTED)
+	top.add_child(level)
+	stage.clip_contents = true
+	stage.size_flags_vertical = SIZE_EXPAND_FILL
+	character.add_child(stage)
+	preview_model = make_preview.call(stage,1,1,true)
+	var display := stage.get_child(0) as Control
+	display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	display.set_drag_forwarding(Callable(),portrait_accepts,portrait_drop)
+	for side in SIDES:
+		for key in side:
+			var slot := VBoxContainer.new()
+			slot.add_theme_constant_override("separation",0)
+			slot.mouse_filter = MOUSE_FILTER_IGNORE
+			stage.add_child(slot)
+			add_cell(slot,key)
+			var label := Label.new()
+			label.text = Bag.NAMES[key]
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.add_theme_font_size_override("font_size",11)
+			label.add_theme_constant_override("outline_size",3)
+			label.add_theme_color_override("font_color",Style.PAPER)
+			label.mouse_filter = MOUSE_FILTER_IGNORE
+			slot.add_child(label)
+	stage.resized.connect(place_worn)
+	var values := HBoxContainer.new()
+	character.add_child(values)
+	for text in ["Broń","Obrona","Kula ognia"]:
+		var meter := VBoxContainer.new()
+		meter.add_theme_constant_override("separation",0)
+		meter.size_flags_horizontal = SIZE_EXPAND_FILL
+		values.add_child(meter)
+		var title := Label.new()
+		title.text = text
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_color_override("font_color",Style.MUTED)
+		title.add_theme_font_size_override("font_size",12)
+		meter.add_child(title)
+		var value := Label.new()
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		value.add_theme_color_override("font_color",Style.GOLD)
+		value.add_theme_font_size_override("font_size",17)
+		meter.add_child(value)
+		numbers.append(value)
+
+	var bag_header := HBoxContainer.new()
+	storage.add_child(bag_header)
+	var bag_title := Label.new()
+	bag_title.text = "Plecak"
+	heading(bag_header,bag_title)
+	capacity.size_flags_horizontal = SIZE_EXPAND_FILL
+	capacity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	capacity.add_theme_font_size_override("font_size",14)
+	bag_header.add_child(capacity)
+	var center := CenterContainer.new()
+	center.size_flags_vertical = SIZE_EXPAND_FILL
+	storage.add_child(center)
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation",4)
+	grid.add_theme_constant_override("v_separation",4)
+	center.add_child(grid)
+	for i in Bag.SIZE: add_cell(grid,Bag.bag_key(i))
+	var legend := Label.new()
+	legend.text = "Sortuj według"
+	legend.add_theme_color_override("font_color",Style.MUTED)
+	legend.add_theme_font_size_override("font_size",12)
+	storage.add_child(legend)
+	var sorting := HBoxContainer.new()
+	storage.add_child(sorting)
+	for button in [sort_type,sort_rarity]:
+		button.text = "Typu" if button == sort_type else "Rzadkości"
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size",13)
+		button.pressed.connect(requested.emit.bind("sort/type" if button == sort_type else "sort/rarity"))
+		sorting.add_child(button)
+
+	detail.size_flags_vertical = SIZE_EXPAND_FILL
+	detail.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	actions.add_child(detail)
+	var controls := HBoxContainer.new()
+	actions.add_child(controls)
+	use.size_flags_horizontal = SIZE_EXPAND_FILL
+	use.pressed.connect(activate_selected)
+	Style.primary(use)
+	controls.add_child(use)
+	sell.text = "Do skupu"
+	sell.pressed.connect(func(): trade.emit(cells[selected].item))
+	controls.add_child(sell)
+
+	var footer := HBoxContainer.new()
+	add_child(footer)
+	hint.text = DEFAULT_HINT
+	hint.clip_text = true
+	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hint.size_flags_horizontal = SIZE_EXPAND_FILL
+	hint.add_theme_font_size_override("font_size",13)
+	hint.add_theme_color_override("font_color",Style.MUTED)
+	footer.add_child(hint)
+	shop.pressed.connect(trade.emit.bind(""))
+	footer.add_child(shop)
+	for command in [["Statystyki  [C]","stats",stats],["Talenty  [T]","talents",talents],["Wróć  [Esc]","back",close]]:
+		var button := Button.new()
+		button.text = command[0]
+		Style.set_action_icon(button,command[1],18)
+		button.pressed.connect(command[2].emit)
+		footer.add_child(button)
+	fit(viewport_size)
+
+func make_panel(column: VBoxContainer):
+	var outer := PanelContainer.new()
+	outer.add_theme_stylebox_override("panel",Style.surface(Style.INK,Style.BORDER,9))
+	body.add_child(outer)
+	outer.add_child(column)
+
+func heading(parent: Control, title: Label):
+	title.add_theme_color_override("font_color",Style.GOLD)
+	title.add_theme_font_override("font",Style.heading_font())
+	title.add_theme_font_size_override("font_size",18)
+	parent.add_child(title)
+
+func add_cell(parent: Control, key: String):
+	var cell := Cell.new()
+	cell.setup(key)
+	cell.embedded = true
+	cell.size_flags_horizontal = SIZE_SHRINK_CENTER
+	parent.add_child(cell)
+	cells[key] = cell
+	cell.moved.connect(func(source,target,item,displaced):
+		requested.emit("move/%s/%s/%s/%s" % [source,target,item,displaced]))
+	cell.consumed.connect(requested.emit.bind("potion"))
+	cell.bag_full.connect(notify.bind("Zwolnij pole w plecaku."))
+	cell.mouse_entered.connect(inspect.bind(key))
+	cell.focus_entered.connect(pin.bind(key))
+	cell.pressed.connect(pin.bind(key))
+	cell.mouse_exited.connect(restore_pin)
+
+func portrait_accepts(_position: Vector2, data: Variant) -> bool:
+	if not data is Dictionary or not data.get("item") is String: return false
+	var slot := Gear.slot(data.item)
+	return cells.has(slot) and cells[slot]._can_drop_data(Vector2.ZERO,data)
+
+func portrait_drop(_position: Vector2, data: Variant):
+	cells[Gear.slot(data.item)]._drop_data(Vector2.ZERO,data)
+
+func place_worn():
+	var area := stage.size
+	var step := area.y/3.0
+	var pixels := clampi(int(minf(step-20,area.x*0.2)),36,62)
+	for i in 2:
+		for j in 3:
+			var cell: Cell = cells[SIDES[i][j]]
+			cell.custom_minimum_size = Vector2.ONE*pixels
+			var slot := cell.get_parent() as Control
+			var span := maxi(pixels,53)
+			slot.size = Vector2(span,pixels+16)
+			slot.position = Vector2(4 if i == 0 else area.x-span-4,step*(j+0.5)-slot.size.y*0.5).round()
+
+func fit(viewport_size: Vector2):
+	var width := clampi(int(viewport_size.x)-104,660,1060)
+	var height := clampi(int(viewport_size.y)-126,303,538)
+	custom_minimum_size.x = width
+	body.custom_minimum_size.y = height
+	var gear_width := roundi(width*0.35)
+	var bag_width := roundi(width*0.30)
+	character.get_parent().custom_minimum_size.x = gear_width
+	storage.get_parent().custom_minimum_size.x = bag_width
+	actions.custom_minimum_size.x = width-gear_width-bag_width-18
+	card_width = int(actions.custom_minimum_size.x)-12
+	var pixels := floori(minf((bag_width-30)/4.0,(height-115)/4.0))
+	for cell in grid.get_children(): cell.custom_minimum_size = Vector2.ONE*pixels
+	if not selected.is_empty(): show_details()
+
+func notify(message: String):
+	hint_until = Time.get_ticks_msec()+3000
+	hint.text = message
+	hint.tooltip_text = message
+	hint.add_theme_color_override("font_color",Style.EMBER)
+
+func pin(key: String):
+	if cells[key].item.is_empty() and key != "melee_weapon": return
+	pinned = key
+	inspect(key)
+
+func restore_pin():
+	if not pinned.is_empty(): inspect(pinned)
+
+func inspect(key: String):
+	if key == selected or hero.is_empty(): return
+	if cells[key].item.is_empty() and key != "melee_weapon": return
+	if cells.has(selected): cells[selected].selected = false
+	selected = key
+	cells[key].selected = true
+	show_details()
+
+func show_details():
+	for child in detail.get_children():
+		detail.remove_child(child)
+		child.queue_free()
+	var cell: Cell = cells[selected]
+	var warning := cell.equip_warning()
+	if not Bag.is_bag(selected) and not cell.item.is_empty() and Bag.first_free(hero.bag).is_empty():
+		warning = "Zwolnij pole w plecaku na zdejmowany przedmiot."
+	var card := Inspector.Details.new(cell.item,hero,warning,card_width,true)
+	card.size_flags_horizontal = SIZE_EXPAND_FILL
+	card.size_flags_vertical = SIZE_SHRINK_BEGIN
+	detail.add_child(card)
+	detail.scroll_vertical = 0
+	var packed := Bag.is_bag(selected)
+	var potion := cell.item == "potion"
+	var full: bool = potion and hero.hp >= hero.get("max_hp",hero.hp)
+	use.text = "Zdejmij" if not packed else "Załóż"
+	if cell.item.is_empty(): use.text = "Broń podstawowa"
+	elif potion: use.text = "Pełne zdrowie" if full else "Wypij"
+	elif Gear.slot(cell.item).is_empty(): use.text = "Materiał"
+	use.disabled = full or hero.hp <= 0 or not warning.is_empty() or (not potion and Gear.slot(cell.item).is_empty())
+	use.tooltip_text = warning
+	sell.visible = shop.visible and not training and packed and Economy.sell_price(cell.item) > 0
+	sell.disabled = hero.hp <= 0
+
+func activate_selected():
+	if not selected.is_empty() and not use.disabled: cells[selected].activate()
+
+func refresh(p: Dictionary):
+	hero = p
+	if hint_until and Time.get_ticks_msec() >= hint_until:
+		hint_until = 0
+		hint.text = DEFAULT_HINT
+		hint.tooltip_text = ""
+		hint.add_theme_color_override("font_color",Style.MUTED)
+	var near: bool = p.has("p") and p.p.distance_to(Economy.CHEST if training else Economy.SHOP) <= Economy.REACH
+	var state := [p.bag,p.potions,p.strength,p.spell_power,p.oath,p.get("name",""),p.xp,near,p.hp > 0,p.hp >= p.get("max_hp",p.hp)]
+	for key in Bag.NAMES: state.append(p.get(key,""))
+	var model := [p.get("model",0),p.get("melee_weapon",""),p.get("offhand","")]
+	if model != model_state:
+		model_state = model
+		preview_model.callv(model)
+	if state == last_state: return
+	last_state = state.duplicate(true)
+	shop.visible = near
+	shop.text = "Skrzynia" if training else "Kram"
+	identity.text = p.get("name","Postać")
+	level.text = "Poziom %d" % Journey.level(p.xp)
+	level.tooltip_text = Journey.progress(p.xp)
+	capacity.text = "%d / %d" % [p.bag.size(),Bag.SIZE]
+	capacity.add_theme_color_override("font_color",Style.EMBER if p.bag.size() >= Bag.SIZE else Style.GOLD)
+	numbers[0].text = str(Economy.main_damage(p))
+	numbers[1].text = str(Economy.defense(p))
+	numbers[2].text = str(Economy.spell_damage(p))
+	sort_type.disabled = p.bag.is_empty() or p.hp <= 0
+	sort_rarity.disabled = sort_type.disabled
+	# Keep the inspected object through a server sort, drag or change of equipment.
+	var tracked: String = cells[pinned].item if cells.has(pinned) else ""
+	for key in cells:
+		var cell: Cell = cells[key]
+		var item := Bag.item_at(p,key)
+		cell.wearer = p
+		cell.show_item(item,p.potions if item == "potion" else 1)
+		cell.selected = false
+		if not tracked.is_empty() and item == tracked: pinned = key
+	if cells.has(pinned) and cells[pinned].item != tracked: pinned = ""
+	if not pinned.is_empty(): selected = pinned
+	if selected.is_empty() or cells[selected].item.is_empty(): selected = "melee_weapon"
+	cells[selected].selected = true
+	show_details()
