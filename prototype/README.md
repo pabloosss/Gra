@@ -71,10 +71,15 @@ Aby zdobyć serce dzwonu, najpierw przyjmij *Milczący dzwon* u Warty. Pokonaj D
 
 Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przerywają pościg, a postać chowa broń do czasu wyjścia w teren. Pod **M → Plan osady** znajdziesz położenie usług. Podejdź do wybranego miejsca i naciśnij **E**.
 
-- Dobromir pod wiatą kupuje i sprzedaje sprzęt. Ruta przy ogniu bezpłatnie odnawia życie i manę.
+- Dobromira poznasz po czerwonym berecie, siwej brodzie i złotej zapince. Kiedy podejdziesz do lady pod wiatą, kupiec skinie głową i uniesie dłoń. Naciśnij **E** i wybierz **Pokaż towary**, żeby kupić lub sprzedać sprzęt.
+- Ruta przy ogniu bezpłatnie odnawia życie i manę.
 - Warta przy bramie opowiada o drodze i reaguje na postęp zadania *Milczący dzwon*.
 - Kufer przy zachodniej chacie przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
 - Kamień na rynku jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Na mapie **M** turkusowe kamienie są odkryte, a puste znaczniki wskazują uśpione. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
+
+![Dobromir wita gracza przy swoim stoisku](../reference/screenshots/dobromir.webp)
+
+Model Dobromira powstał na bazie Łotrzyka z zestawu KayKit Adventurers 2.0 (Kay Lousberg, CC0). Strój i gest powitania należą wyłącznie do kupca. Łotrzyk w kreatorze zachował swój wygląd.
 
 ### Zlecenia mieszkańców
 
@@ -197,6 +202,8 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 - **Gra** — czułość myszy, pole widzenia, skala interfejsu, licznik FPS, celownik, liczby obrażeń, drgania kamery i kręgi wykrycia.
 
 ## Testy gry
+
+Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza model Dobromira, gest powitania, zasięg rozmowy i znaczniki zlecenia. Sprawdza też, czy kupiec zachowuje osobny wygląd po utworzeniu Łotrzyka.
 
 Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. Tą samą komendą uruchom `talent_combat.gd` dla efektów wszystkich 12 talentów i `talent_menu.gd` dla obsługi myszy, klawiatury i skalowania drzewka.
 

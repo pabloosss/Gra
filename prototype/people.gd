@@ -8,11 +8,14 @@ const FIRST_HERO := 18
 const HERO_NAMES := ["Barbarzyńca", "Rycerz", "Mag", "Tropiciel", "Łotrzyk", "Zakapturzony łotrzyk"]
 const HERO_FILES := ["Barbarian","Knight","Mage","Ranger","Rogue","Rogue_Hooded"]
 const COUNT := FIRST_HERO + 6
+# Town-only models share the adventurer rig but stay outside the playable range.
+const DOBROMIR := COUNT
 
 static func index(entry: Dictionary) -> int:
 	return clampi(int(entry.get("appearance", entry.get("model", entry.get("cloak", 0)))), 0, COUNT - 1)
 
 static func caption(i: int) -> String:
+	if i == DOBROMIR: return "Dobromir"
 	if i >= FIRST_HERO: return HERO_NAMES[i - FIRST_HERO]
 	return "%s · %s · %s" % [LABELS[i / 6], "M" if i % 6 < 3 else "K", ["A","B","C"][i % 3]]
 
@@ -21,6 +24,7 @@ static var pending := {}
 static var motions: AnimationLibrary
 
 static func path_for(i: int) -> String:
+	if i == DOBROMIR: return "res://art/characters/adventurers/Dobromir.glb"
 	if i >= FIRST_HERO: return "res://art/characters/adventurers/%s.glb" % HERO_FILES[i - FIRST_HERO]
 	var file := "%s-%s-%s" % [BUILDS[i / 6], "man" if i % 6 < 3 else "woman", ["a","b","c"][i % 3]]
 	return "res://art/characters/people/gltf/%s.glb" % file
@@ -66,6 +70,12 @@ static func spawn(i: int) -> Node3D:
 static func library_for(i: int) -> AnimationLibrary:
 	if i < FIRST_HERO:
 		return load("res://art/animations/ual/%s.res" % BUILDS[i / 6])
+	if i == DOBROMIR:
+		var greeting := AnimationLibrary.new()
+		var adventurer: AnimationLibrary = load("res://art/characters/adventurers/motion.res")
+		greeting.add_animation(&"idle",adventurer.get_animation(&"idle"))
+		greeting.add_animation(&"talk",load("res://art/characters/adventurers/dobromir_talk.tres"))
+		return greeting
 	if motions == null:
 		var base: AnimationLibrary = load("res://art/characters/adventurers/motion.res")
 		motions = base.duplicate(false)

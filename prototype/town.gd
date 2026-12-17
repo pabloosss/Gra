@@ -15,7 +15,7 @@ const WAYSTONES := {
 	"KamienRozstajow":"Rozstaje przy wyrobisku",
 	"KamienKaplicy":"Kaplica Popiołu",
 }
-const FOLK := {"Kupiec":8,"Zielarka":4,"Strazniczka":10}
+const FOLK := {"Kupiec":People.DOBROMIR,"Zielarka":4,"Strazniczka":10}
 const PROMPTS := {
 	"Kupiec":"[E] Porozmawiaj z Dobromirem",
 	"Zielarka":"[E] Porozmawiaj z Rutą",
@@ -44,7 +44,9 @@ func _process(_delta):
 	for key in waiting.duplicate():
 		if People.ready_to_show(FOLK[key]):
 			var actor := People.spawn(FOLK[key])
-			if key == "Kupiec": actor.position.z = -0.75
+			if key == "Kupiec":
+				actor.position.z = -0.75
+				actor.scale = Vector3.ONE * 1.12
 			get_node(NodePath(key)).add_child(actor)
 			inhabitants[key] = actor
 			highlight(key)

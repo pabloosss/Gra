@@ -162,6 +162,15 @@ quest_glow = SubResource("quest_light")
 position = Vector3(9, 0, 15)
 rotation = Vector3(0, 0, 0)
 
+[node name="SwiatloLady" type="OmniLight3D" parent="Kupiec"]
+position = Vector3(0.39, 1.76, 0.21)
+light_color = Color(1, 0.865, 0.704, 1)
+light_energy = 0.75
+omni_range = 1.7
+distance_fade_enabled = true
+distance_fade_begin = 9.0
+distance_fade_length = 4.0
+
 [node name="Nazwa" type="Label3D" parent="Kupiec"]
 text = "Dobromir · kupiec"
 position = Vector3(0, 1.91, 0)
