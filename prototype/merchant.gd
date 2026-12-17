@@ -28,7 +28,12 @@ var rows := GridContainer.new()
 var empty := Label.new()
 var detail := ScrollContainer.new()
 var selected := ""
-var pinned := ""
+var pinned := "":
+	set(value):
+		if pinned == value: return
+		if entries.has(pinned): entries[pinned].icon_frame.pinned = false
+		pinned = value
+		if entries.has(pinned): entries[pinned].icon_frame.pinned = true
 var summary := Label.new()
 var count_label := Label.new()
 var entries := {}
@@ -69,7 +74,7 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 			if mode == i:
 				button.mouse_filter = MOUSE_FILTER_IGNORE
 				button.focus_mode = FOCUS_NONE
-				var tab_skin := Style.surface(Color("#50312a"),Style.GOLD,10)
+				var tab_skin := Style.surface(Color("#552c28"),Style.GOLD,10)
 				tab_skin.border_width_bottom = 2
 				button.add_theme_stylebox_override("pressed",tab_skin)
 				button.add_theme_color_override("font_pressed_color",Color("#ffe0a6"))
@@ -224,6 +229,7 @@ func add_item(item: String, source := ""):
 	var price: int = Economy.sell_price(item) if mode == Mode.SELL else Economy.PRICES.get(item,0)
 	var row := Row.new(item,price,mode == Mode.CHEST)
 	row.source = source
+	row.icon_frame.pinned = pinned == item
 	entries[item] = row
 	offers[item] = row.button
 	rows.add_child(row)
@@ -270,7 +276,7 @@ func filter_rows(preserve := false):
 			result_count += 1
 	empty.visible = result_count == 0
 	empty.text = "Plecak jest pusty." if entries.is_empty() else "Brak pasujących przedmiotów. Wyczyść filtry lub zmień nazwę."
-	count_label.text = "%d / %d" % [result_count,entries.size()]
+	count_label.text = "Wyniki  %d / %d" % [result_count,entries.size()]
 	arrange_rows()
 	if not preserve: listing.scroll_vertical = 0
 	if not entries.has(pinned) or not entries[pinned].visible: pinned = ""
@@ -384,7 +390,7 @@ func notify(message: String):
 
 func update_hint():
 	if not notice_timer.is_stopped(): return
-	summary.add_theme_color_override("font_color",Style.MUTED)
+	summary.add_theme_color_override("font_color",Style.MUTED if pending.is_empty() else Color("#ffbf91"))
 	if not pending.is_empty(): summary.text = "Sprzedać przedmiot „%s”?" % Gear.title(Gear.base(pending))
 	elif mode == Mode.MASTER: summary.text = "Rozliczone głębie  ·  %d" % Economy.veteran_clears(hero)
 	elif not pinned.is_empty(): summary.text = "Przypięto  ·  "+entries[pinned].title

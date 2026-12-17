@@ -13,6 +13,7 @@ func _initialize():
 	run.call_deferred()
 
 func run():
+	root.size = Vector2i(1920,1080)
 	var menu := TestMenu.new()
 	root.add_child(menu)
 	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
@@ -74,6 +75,24 @@ func run():
 		printerr("Reset naruszył dane gracza.")
 		quit(1)
 		return
+	for session in [false,true]:
+		menu.in_session = session
+		menu.home()
+		for tab in 3:
+			menu.settings(tab)
+			for scale in [0.8,1.0,1.2]:
+				root.content_scale_factor = scale
+				for frame in 6: await process_frame
+				var bounds := menu.card.get_global_rect()
+				if not root.get_visible_rect().grow(-7).encloses(bounds):
+					printerr("Panel ustawień poza ekranem ",session," / ",tab," / ",scale," ",bounds)
+					quit(1)
+					return
+				for button: BaseButton in menu.page.find_children("*","BaseButton",true,false):
+					if not bounds.encloses(button.get_global_rect()):
+						printerr("Przycisk poza panelem ",button.text)
+						quit(1)
+						return
 	menu.queue_free()
 	await process_frame
 	print("Sprawdzono suwaki: ",index)

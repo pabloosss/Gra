@@ -22,8 +22,10 @@ var waypoint_source := ""
 var vault_open := false
 var vault_lists: Array[VBoxContainer] = []
 var vault_snapshot := {}
+var vault_counts: Array[Label] = []
 var inventory_open := false
-var character_stats: Label
+const CharacterStats := preload("res://character_stats.gd")
+var stats_panel: CharacterStats
 var inventory_text: Label
 signal logout_requested
 signal resume_requested
@@ -52,7 +54,6 @@ var confirming_id := ""
 var deleting_id := ""
 var creating := false
 var stats_open := false
-var stat_values := {}
 var signed_in := false
 var roster: Array = []
 var feedback: Label
@@ -74,6 +75,7 @@ var card := PanelContainer.new()
 var frame := MarginContainer.new()
 var front_columns: BoxContainer
 var session_actions: GridContainer
+var profiles: HBoxContainer
 var sign_in := VBoxContainer.new()
 var connection := VBoxContainer.new()
 var entry_button: Button
@@ -107,7 +109,9 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	card.draw.connect(func():
 		if in_session:
 			var end := header.size.y + card.get_theme_stylebox("panel").get_content_margin(SIDE_TOP) + 2.0
-			CryptTheme.draw_session_header(card,end))
+			CryptTheme.draw_session_header(card,end)
+		elif not sign_in.is_visible_in_tree() or not lobby.visible:
+			CryptTheme.draw_inlay(card))
 	var stack := VBoxContainer.new()
 	card.add_child(stack)
 	stack.custom_minimum_size.x = 295
@@ -117,7 +121,8 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	header.add_child(heading)
 	header.item_rect_changed.connect(card.queue_redraw)
 	heading.add_theme_font_override("font",CryptTheme.heading_font())
-	heading.modulate = CryptTheme.GOLD
+	heading.add_theme_color_override("font_color",CryptTheme.GOLD)
+	heading.add_theme_constant_override("outline_size",3)
 	stack.add_child(title_rule)
 	title_rule.texture = preload("res://art/menu/rule.svg")
 	title_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -127,21 +132,22 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	title_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(lobby)
 	lobby.add_child(sign_in)
-	sign_in.add_theme_constant_override("separation",10)
+	sign_in.add_theme_constant_override("separation",8)
 	var chapter := Label.new()
 	chapter.text = "Milczący dzwon"
 	chapter.add_theme_font_override("font",CryptTheme.heading_font())
 	chapter.add_theme_font_size_override("font_size",21)
-	chapter.modulate = CryptTheme.GOLD
+	chapter.add_theme_color_override("font_color",CryptTheme.GOLD)
 	sign_in.add_child(chapter)
 	caption(sign_in,"Za młynem milczy dzwonnica.\nObie drogi z osady prowadzą do kaplicy.")
-	server_caption.modulate = CryptTheme.MUTED
+	server_caption.add_theme_color_override("font_color",CryptTheme.MUTED)
 	server_caption.add_theme_font_size_override("font_size",13)
 	server_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sign_in.add_child(server_caption)
 	entry_button = action(sign_in,"Zaloguj się","play",join)
 	CryptTheme.primary(entry_button)
 	entry_button.custom_minimum_size.y = 48
+	entry_button.add_theme_font_size_override("font_size",17)
 	arena_button(sign_in)
 	action(sign_in,"Serwer i klucz konta","settings",show_connection)
 	lobby.add_child(connection)
@@ -189,12 +195,13 @@ func fit_front():
 	if merchant: merchant.fit(size)
 	if loadout: loadout.fit(size)
 	if tree_panel: tree_panel.fit(size)
+	if stats_panel: stats_panel.fit(size)
 	var narrow := size.x < 620
 	for side in ["margin_left","margin_right"]:
 		frame.add_theme_constant_override(side,10 if narrow else 34)
 	for side in ["margin_top","margin_bottom"]:
 		frame.add_theme_constant_override(side,8)
-	if is_instance_valid(session_actions): session_actions.columns = 1 if size.x < 480 else 2
+	if is_instance_valid(session_actions): session_actions.columns = 1 if size.x < 590 else 2
 	if is_instance_valid(front_columns):
 		front_columns.vertical = narrow
 		front_columns.add_theme_constant_override("separation",10 if narrow else 20)
@@ -234,6 +241,24 @@ func action(parent: Control, caption: String, icon_name: String, callback: Calla
 	parent.add_child(button)
 	return button
 
+func shortcut(title: String, key: String, glyph: String, callback: Callable):
+	var button := action(session_actions,title,glyph,callback)
+	button.custom_minimum_size.x = 234
+	var cap := Label.new()
+	cap.text = key
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cap.mouse_filter = MOUSE_FILTER_IGNORE
+	cap.add_theme_font_size_override("font_size",13)
+	cap.add_theme_color_override("font_color",CryptTheme.GOLD)
+	cap.add_theme_stylebox_override("normal",CryptTheme.surface(Color("#19171c"),CryptTheme.BORDER,3))
+	button.add_child(cap)
+	cap.set_anchors_preset(PRESET_CENTER_RIGHT)
+	cap.offset_left = -37
+	cap.offset_right = -11
+	cap.offset_top = -11
+	cap.offset_bottom = 11
+
 func arena_button(parent: Control):
 	var button := action(parent,"Arena testowa","join",func(): arena_requested.emit())
 	button.tooltip_text = "Otwórz lokalną arenę z osobnymi postaciami treningowymi."
@@ -241,8 +266,12 @@ func arena_button(parent: Control):
 func clear_page():
 	close_camp()
 	if merchant: shop_views[merchant.mode] = merchant.filters()
+	profiles = null
+	session_actions = null
 	merchant = null
 	loadout = null
+	stats_panel = null
+	stats_open = false
 	tree_panel = null
 	for control in header.get_children():
 		if control != heading:
@@ -256,6 +285,7 @@ func clear_page():
 	journal_open = false
 	vault_open = false
 	vault_lists.clear()
+	vault_counts.clear()
 	vault_snapshot.clear()
 	map_open = false
 	chart = null
@@ -296,27 +326,37 @@ func home():
 		var resume := action(page,"Wróć do gry","play",func(): resume_requested.emit())
 		CryptTheme.primary(resume)
 		focus_when_shown.call_deferred(resume)
+		if wearer.has_all(["name","xp"]):
+			var player := Label.new()
+			player.text = "%s  ·  Poziom %d" % [wearer.name,Journey.level(wearer.xp)]
+			player.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			player.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			player.size_flags_horizontal = SIZE_EXPAND_FILL
+			header.add_child(player)
 		session_actions = GridContainer.new()
-		session_actions.columns = 1 if size.x < 480 else 2
-		session_actions.add_theme_constant_override("h_separation",6)
-		session_actions.add_theme_constant_override("v_separation",6)
+		session_actions.columns = 1 if size.x < 590 else 2
+		session_actions.add_theme_constant_override("h_separation",8)
+		session_actions.add_theme_constant_override("v_separation",7)
 		page.add_child(session_actions)
-		if not training: arena_button(session_actions)
-		action(session_actions,"Mapa Traktu  [M]","map",open_map)
-		action(session_actions,"Dziennik zadań  [J]","journal",open_journal)
-		action(session_actions,"Ekwipunek  [I]","bag",inventory)
-		action(session_actions,"Statystyki i rozwój  [C]","stats",inventory.bind(false,true))
-		action(session_actions,"Talenty  [T]","talents",open_talents)
+		shortcut("Ekwipunek","I","bag",inventory)
+		shortcut("Statystyki i rozwój","C","stats",inventory.bind(false,true))
+		shortcut("Dziennik zadań","J","journal",open_journal)
+		shortcut("Mapa Traktu","M","map",open_map)
+		shortcut("Talenty","T","talents",open_talents)
+		action(session_actions,"Ustawienia","settings",settings)
 		for control: Button in session_actions.get_children():
-			control.custom_minimum_size.y = 42
+			control.custom_minimum_size.y = 48
 		page.add_child(HSeparator.new())
-		action(page,"Zmień postać","back",func(): switch_requested.emit())
+		var session := HBoxContainer.new()
+		page.add_child(session)
+		action(session,"Zmień postać","appearance",func(): switch_requested.emit())
+		if not training: arena_button(session)
 	elif signed_in:
 		character_selection()
 		return
 	var footer := HFlowContainer.new()
 	page.add_child(footer)
-	action(footer, "Ustawienia", "settings", settings)
+	if not in_session: action(footer, "Ustawienia", "settings", settings)
 	if signed_in: action(footer,"Wyloguj","back",func(): logout_requested.emit())
 	action(footer,"Wyjdź z gry","exit",func(): get_tree().quit())
 	if in_session or not signed_in:
@@ -484,7 +524,7 @@ func choice(parent: Control, title: String, options: Array) -> OptionButton:
 	parent.add_child(picker)
 	return picker
 
-func preview(parent: Control = page, width := 280, height := 145, dressed := false) -> Callable:
+func preview(parent: Control = page, width := 280, height := 145, dressed := false, angle := 0.0) -> Callable:
 	var display := preload("res://crisp_view.gd").new()
 	display.custom_minimum_size = Vector2(width,height)
 	parent.add_child(display)
@@ -524,6 +564,7 @@ func preview(parent: Control = page, width := 280, height := 145, dressed := fal
 	view.add_child(rim)
 	var pivot := Node3D.new()
 	view.add_child(pivot)
+	pivot.rotation.y = angle
 	display.gui_input.connect(func(event):
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			pivot.rotate_y(event.relative.x * 0.018))
@@ -604,16 +645,15 @@ func add_balance(show_capacity: bool):
 
 func inventory(shop := false, stats := false, chest := false, sell := false, masters := false):
 	chest_open = chest and shop
-	stats_open = stats and not shop
-	stat_values.clear()
 	shop_open = shop
 	cells = {}
 	offers = {}
 	clear_page()
+	stats_open = stats and not shop
 	inventory_open = true
 	settings_open = false
 	lobby.hide()
-	if not stats_open: add_balance(shop)
+	add_balance(shop)
 	if shop:
 		heading.text = "Skrzynia treningowa" if chest_open else "Kram Dobromira"
 		merchant = Merchant.new()
@@ -644,69 +684,28 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 		if wearer.has("bag"): update_inventory(wearer)
 		return
 	heading.text = "Statystyki i rozwój"
-	character_stats = Label.new()
-	character_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page.add_child(character_stats)
-	page.add_child(HSeparator.new())
-	inventory_text = Label.new()
-	inventory_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page.add_child(inventory_text)
-	var tabs := HBoxContainer.new()
-	page.add_child(tabs)
-	var bag_tab := action(tabs,"Ekwipunek  [I]","join",inventory.bind(false,false))
-	var stats_tab := action(tabs,"Statystyki  [C]","settings",inventory.bind(false,true))
-	action(tabs,"Talenty  [T]","talents",open_talents)
-	bag_tab.disabled = not stats_open
-	stats_tab.disabled = stats_open
-	var table := GridContainer.new()
-	table.columns = 3
-	table.add_theme_constant_override("h_separation",15)
-	table.add_theme_constant_override("v_separation",7)
-	page.add_child(table)
-	for key in Economy.ATTRIBUTES + ["stamina"]:
-		var value := Label.new()
-		table.add_child(value)
-		stat_values[key] = value
-		var description := Label.new()
-		description.text = Economy.DETAILS[key]
-		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.custom_minimum_size.x = clampf(size.x - 450,195,350)
-		table.add_child(description)
-		if key == "stamina": caption(table,"—")
-		else: add_offer(key,table)
-	action(page, "Wróć do gry", "back", func(): resume_requested.emit())
-
-func add_offer(key: String, container: Control = null):
-	var button := Button.new()
-	button.disabled = true
-	button.tooltip_text = Economy.DETAILS[key] + "\nCena rośnie po każdym zakupie tej statystyki."
-	button.pressed.connect(func(): item_requested.emit("train/%s/%d" % [key,button.get_meta("price")]))
-	(container if container else page).add_child(button)
-	offers[key] = button
+	stats_panel = CharacterStats.new()
+	page.add_child(stats_panel)
+	stats_panel.setup(size,preview)
+	stats_panel.equipment.connect(inventory)
+	stats_panel.talents.connect(open_talents)
+	stats_panel.close.connect(resume_requested.emit)
+	stats_panel.requested.connect(item_requested.emit)
+	offers = stats_panel.offers
+	if wearer.has("training_ranks"): update_inventory(wearer)
 
 func update_inventory(p: Dictionary):
 	wearer = p
 	if tree_panel: tree_panel.refresh(p)
 	if not inventory_open: return
+	purse.text = "%d złota" % p.gold
+	if stats_panel:
+		stats_panel.refresh(p)
+		return
 	if shop_open or loadout:
-		purse.text = "%d złota" % p.gold
 		bag_count.text = "Plecak  %d / %d     ·" % [p.bag.size(),Bag.SIZE]
 		if merchant: merchant.refresh(p)
 		if loadout: loadout.refresh(p)
-		return
-	if not stats_open: return
-	character_stats.text = "%s   ·   %s   ·   %d złota" % [p.name,Journey.progress(p.xp),p.gold]
-	for key in offers:
-		var price := Economy.training_price(p,key)
-		var button: Button = offers[key]
-		var gain := 2 if key in ["max_hp","max_mana"] else 1
-		button.set_meta("price",price)
-		button.text = "+%d   ·   %d złota" % [gain,price]
-		button.disabled = p.hp <= 0 or p.gold < price
-	for key in stat_values:
-		var amount: int = 20 if key=="stamina" else p[key]
-		stat_values[key].text = "%s   %d" % [Economy.NAMES[key],amount]
-	inventory_text.text = "Przysięga: %s   ·   %s: %d   ·   Obrona %d\nKula ognia %d   ·   Mikstura +%d HP" % [Journey.OATHS[p.oath][0],Gear.WeaponData.stats(p.get("melee_weapon","")).name,Economy.main_damage(p),Economy.defense(p),Economy.spell_damage(p),Economy.potion_heal(p)]
 
 func open_waypoints(source: String, destinations: Array):
 	if not in_session or not Town.WAYSTONES.has(source): return
@@ -758,7 +757,7 @@ func open_map():
 	plan.toggled.connect(func(on):
 		chart.town_plan = on
 		heading.text = "Plan osady" if on else "Mapa Traktu")
-	action(buttons,"Dziennik  [J]","join",open_journal)
+	action(buttons,"Dziennik  [J]","journal",open_journal)
 	action(buttons,"Wróć do gry  [M]","back",func(): resume_requested.emit())
 	fit_map()
 	refresh_map_quest()
@@ -783,11 +782,39 @@ func update_map(p: Dictionary, angle: float):
 	chart.locate(p.p,angle,p.chapel,p.get("waystones",[]))
 	if not chart.town_plan: heading.text = "Plan wyrobiska" if Chart.Cave.inside(p.p) else "Mapa Traktu"
 
+func options_group(container: Control, title: String) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel",CryptTheme.surface(Color("#121116ce"),CryptTheme.BORDER,11))
+	container.add_child(panel)
+	var group := VBoxContainer.new()
+	group.add_theme_constant_override("separation",7)
+	panel.add_child(group)
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_override("font",CryptTheme.heading_font())
+	label.add_theme_font_size_override("font_size",18)
+	label.add_theme_color_override("font_color",CryptTheme.GOLD)
+	group.add_child(label)
+	group.add_child(HSeparator.new())
+	return group
+
+func mark_profile():
+	if not is_instance_valid(profiles): return
+	for profile: Button in profiles.get_children():
+		var changes: Dictionary = GameSettings.PROFILES[profile.text]
+		var current := true
+		for key in changes:
+			if prefs.option(key) != changes[key]: current = false
+		profile.set_pressed_no_signal(current)
+
 func settings(tab := 0):
 	front_card()
 	clear_page()
 	lobby.hide()
+	feedback.hide()
 	settings_open = true
+	placement.alignment = BoxContainer.ALIGNMENT_CENTER
 	heading.text = "Ustawienia"
 	var tabs := HBoxContainer.new()
 	page.add_child(tabs)
@@ -800,39 +827,54 @@ func settings(tab := 0):
 		button.pressed.connect(settings.bind(i))
 		tabs.add_child(button)
 		if tab == i: focus_when_shown.call_deferred(button)
+	var columns := BoxContainer.new()
+	columns.custom_minimum_size = Vector2(634,202 if tab == 0 else 241)
+	front_columns = columns
+	fit_front()
+	if tab == 0:
+		profiles = HBoxContainer.new()
+		page.add_child(profiles)
+		for preset in GameSettings.PROFILES:
+			var profile := Button.new()
+			profile.text = preset
+			profile.tooltip_text = "Profil grafiki · %s" % preset
+			profile.toggle_mode = true
+			profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			profile.pressed.connect(apply_profile.bind(preset))
+			profiles.add_child(profile)
+		mark_profile()
+	page.add_child(columns)
 	match tab:
 		0:
-			var profiles := HBoxContainer.new()
-			page.add_child(profiles)
-			for preset in GameSettings.PROFILES:
-				var profile := Button.new()
-				profile.text = preset
-				profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				profile.pressed.connect(apply_profile.bind(preset))
-				profiles.add_child(profile)
-			var fullscreen := toggle("Pełny ekran","fullscreen")
-			var resolution := option_row("Rozmiar okna","resolution",[0,960,1280,1600,1920,2560],["Dopasuj","960 × 540","1280 × 720","1600 × 900","1920 × 1080","2560 × 1440"])
+			var mode := options_group(columns,"Wyświetlanie")
+			var fullscreen := toggle(mode,"Pełny ekran","fullscreen")
+			var resolution := option_row(mode,"Rozmiar okna","resolution",[0,960,1280,1600,1920,2560],["Dopasuj","960 × 540","1280 × 720","1600 × 900","1920 × 1080","2560 × 1440"])
 			resolution.disabled = fullscreen.button_pressed
 			fullscreen.toggled.connect(func(enabled): resolution.disabled = enabled)
-			option_row("Limit FPS","limit",[30,60,90,100,120,144,165,240,0],["30","60","90","100","120","144","165","240","Bez limitu"])
-			toggle("Synchronizacja pionowa","vsync")
-			option_row("Cienie","shadows",[0,25,60,100],["Wyłączone","Bliskie","Dalekie","Bardzo dalekie"])
-			option_row("Wygładzanie","msaa",[0,1,2],["Wyłączone","MSAA ×2","MSAA ×4"])
-			slider("Zasięg widzenia","distance",45,180," m")
+			option_row(mode,"Limit FPS","limit",[30,60,90,100,120,144,165,240,0],["30","60","90","100","120","144","165","240","Bez limitu"])
+			toggle(mode,"Synchronizacja pionowa","vsync")
+			var world := options_group(columns,"Szczegóły świata")
+			option_row(world,"Cienie","shadows",[0,25,60,100],["Wyłączone","Bliskie","Dalekie","Bardzo dalekie"])
+			option_row(world,"Wygładzanie","msaa",[0,1,2],["Wyłączone","MSAA ×2","MSAA ×4"])
+			slider(world,"Zasięg widzenia","distance",45,180," m")
 		1:
-			slider("Głośność główna","volume",0,100)
-			slider("Efekty walki i interakcji","effects",0,100)
-			toggle("Wycisz grę w tle","mute_background")
+			var sound := options_group(columns,"Głośność")
+			sound.add_theme_constant_override("separation",12)
+			slider(sound,"Głośność główna","volume",0,100)
+			slider(sound,"Efekty walki i interakcji","effects",0,100)
+			toggle(sound,"Wycisz grę w tle","mute_background")
 		2:
-			slider("Czułość myszy","sensitivity",25,200)
-			slider("Pole widzenia","fov",55,100,"°")
-			option_row("Skala interfejsu","ui_scale",[80,90,100,110,120],["80%","90%","100%","110%","120%"])
-			toggle("Kursor gry w menu","game_cursor")
-			toggle("Pokaż licznik FPS","fps")
-			toggle("Pokaż celownik","crosshair")
-			toggle("Pokaż obrażenia","numbers")
-			toggle("Drgania kamery przy trafieniu","shake")
-			toggle("Kręgi wykrycia i pościgu","ranges")
+			var input := options_group(columns,"Sterowanie i widok")
+			slider(input,"Czułość myszy","sensitivity",25,200)
+			slider(input,"Pole widzenia","fov",55,100,"°")
+			option_row(input,"Skala interfejsu","ui_scale",[80,90,100,110,120],["80%","90%","100%","110%","120%"])
+			toggle(input,"Kursor gry w menu","game_cursor")
+			var combat := options_group(columns,"Podczas gry")
+			toggle(combat,"Pokaż licznik FPS","fps")
+			toggle(combat,"Pokaż celownik","crosshair")
+			toggle(combat,"Pokaż obrażenia","numbers")
+			toggle(combat,"Drgania kamery przy trafieniu","shake")
+			toggle(combat,"Kręgi wykrycia i pościgu","ranges")
 	var footer := HBoxContainer.new()
 	page.add_child(footer)
 	action(footer,"Wstecz","back",home)
@@ -853,14 +895,15 @@ func confirm_reset(tab: int):
 		if not dialog.visible: dialog.queue_free())
 	dialog.popup_centered()
 
-func option_row(title: String, key: String, values: Array, labels: Array) -> OptionButton:
+func option_row(parent: Control, title: String, key: String, values: Array, labels: Array) -> OptionButton:
 	var row := HBoxContainer.new()
-	page.add_child(row)
+	parent.add_child(row)
 	var label := Label.new()
 	label.text = title
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	var picker := OptionButton.new()
+	picker.custom_minimum_size.x = 143
 	for item in labels: picker.add_item(item)
 	picker.select(maxi(0,values.find(int(prefs.option(key)))))
 	row.add_child(picker)
@@ -874,24 +917,32 @@ func apply_profile(preset: String):
 
 func commit_preferences():
 	if prefs.save(PATH) != OK: push_warning("Nie udało się zapisać ustawień.")
+	mark_profile()
 	preferences_changed.emit()
 
 func save_value(key: String, value: Variant):
 	prefs.set_value("game",key,value)
 	commit_preferences()
 
-func slider(caption: String, key: String, low: int, high: int, unit := "%") -> HSlider:
+func slider(parent: Control, caption: String, key: String, low: int, high: int, unit := "%") -> HSlider:
+	var line := HBoxContainer.new()
+	parent.add_child(line)
 	var label := Label.new()
+	label.text = caption
+	label.size_flags_horizontal = SIZE_EXPAND_FILL
+	line.add_child(label)
+	var number := Label.new()
+	number.add_theme_color_override("font_color",CryptTheme.GOLD)
+	line.add_child(number)
 	var bar := HSlider.new()
 	bar.min_value = low
 	bar.max_value = high
 	bar.value = prefs.option(key)
-	label.text = "%s   %d%s" % [caption, bar.value, unit]
-	page.add_child(label)
-	page.add_child(bar)
+	number.text = "%d%s" % [bar.value, unit]
+	parent.add_child(bar)
 	bar.drag_started.connect(func(): bar.set_meta("dragging",true))
 	bar.value_changed.connect(func(value):
-		label.text = "%s   %d%s" % [caption, value, unit]
+		number.text = "%d%s" % [value,unit]
 		prefs.set_value("game",key,value)
 		if bar.get_meta("dragging",false): preferences_changed.emit()
 		else: commit_preferences())
@@ -900,14 +951,14 @@ func slider(caption: String, key: String, low: int, high: int, unit := "%") -> H
 		if changed: commit_preferences())
 	return bar
 
-func toggle(caption: String, key: String) -> CheckButton:
+func toggle(parent: Control, caption: String, key: String) -> CheckButton:
 	var box := CheckButton.new()
 	box.text = caption
 	if key == "fullscreen":
 		box.button_pressed = prefs.fullscreen_for(DisplayServer.screen_get_usable_rect(get_window().current_screen).size)
 	else:
 		box.button_pressed = prefs.option(key)
-	page.add_child(box)
+	parent.add_child(box)
 	box.toggled.connect(func(value): save_value(key, value))
 	return box
 
@@ -1110,22 +1161,40 @@ func open_vault():
 	inventory_open = false
 	vault_open = true
 	heading.text = "Schowek osobisty"
-	caption(page,"Wybierz sprzęt, aby przenieść go między plecakiem a schowkiem.")
 	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation",16)
+	columns.add_theme_constant_override("separation",14)
 	page.add_child(columns)
 	for title in ["Plecak","Schowek"]:
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel",CryptTheme.surface(Color("#141317"),CryptTheme.BORDER,10))
+		columns.add_child(panel)
 		var column := VBoxContainer.new()
-		columns.add_child(column)
-		caption(column,title)
+		panel.add_child(column)
+		var line := HBoxContainer.new()
+		column.add_child(line)
+		var caption := Label.new()
+		caption.text = title
+		caption.add_theme_font_override("font",CryptTheme.heading_font())
+		caption.add_theme_font_size_override("font_size",19)
+		caption.add_theme_color_override("font_color",CryptTheme.GOLD)
+		caption.size_flags_horizontal = SIZE_EXPAND_FILL
+		line.add_child(caption)
+		var count := Label.new()
+		line.add_child(count)
+		vault_counts.append(count)
+		column.add_child(HSeparator.new())
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(260,175)
+		scroll.custom_minimum_size = Vector2(303,220)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.follow_focus = true
 		column.add_child(scroll)
 		var rows := VBoxContainer.new()
+		rows.size_flags_horizontal = SIZE_EXPAND_FILL
 		scroll.add_child(rows)
 		vault_lists.append(rows)
-	action(page,"Zamknij","back",func(): resume_requested.emit())
+	caption(page,"Kliknij przedmiot, aby przenieść go na drugą stronę. Mikstury zostają w plecaku.")
+	action(page,"Wróć do gry  [Esc]","back",func(): resume_requested.emit())
+	if wearer.has_all(["vault","bag"]): refresh_vault(wearer)
 
 func refresh_vault(p: Dictionary):
 	if vault_snapshot.get("bag") == p.bag and vault_snapshot.get("vault") == p.vault: return
@@ -1140,13 +1209,19 @@ func refresh_vault(p: Dictionary):
 		vault_row(vault_lists[1],"take",item,Bag.first_free(p.bag).is_empty(),p)
 	for rows in vault_lists:
 		if rows.get_child_count() == 0: caption(rows,"Brak sprzętu")
-	heading.text = "Schowek osobisty   %d / %d" % [p.vault.size(),Bag.SIZE]
+	vault_counts[0].text = "%d / %d" % [p.bag.size(),Bag.SIZE]
+	vault_counts[1].text = "%d / %d" % [p.vault.size(),Bag.SIZE]
 
 func vault_row(rows: VBoxContainer, source: String, item: String, full: bool, p: Dictionary):
 	var button := Inspector.Offer.new(item)
-	button.text = Gear.title(item)
-	button.custom_minimum_size.x = 238
-	button.clip_text = true
+	button.text = Gear.title(Gear.base(item))
+	if Gear.rune_count(item):
+		button.text += "\n" + Gear.rune_names(item)
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.icon = Gear.ui_texture(item)
+	button.add_theme_constant_override("icon_max_width",28)
+	button.custom_minimum_size.y = 40
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.tooltip_text = Economy.compare_tip(p,item) + ("\nBrak miejsca." if full else "")
 	button.disabled = full
 	button.wearer = p

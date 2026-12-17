@@ -6,6 +6,7 @@ const GAME := "res://crypt.tscn"
 const CAMP_PROPS := preload("res://camp_outpost.gd")
 const GameSettings := preload("res://game_settings.gd")
 const Gear := preload("res://gear.gd")
+const Style := preload("res://crypt_theme.gd")
 const Weapons := preload("res://weapon_data.gd")
 const Audio := preload("res://battle_audio.gd")
 const Orc := preload("res://orc_visual.gd")
@@ -36,6 +37,7 @@ func _ready():
 	prefs.load(GameSettings.PATH)
 	prefs.apply_window(get_window())
 	stage = Label.new()
+	stage.add_theme_color_override("font_color",Style.PAPER)
 	progress = ProgressBar.new()
 	var background := preload("res://login_backdrop.gd").new()
 	add_child(background)
@@ -43,19 +45,35 @@ func _ready():
 	var column := VBoxContainer.new()
 	add_child(column)
 	column.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
-	column.position += Vector2(48,-76)
+	column.position += Vector2(50,-92)
 	column.custom_minimum_size.x = 340
 	column.add_theme_constant_override("separation",14)
 	var title := Label.new()
 	title.text = "Popielny Trakt"
-	title.add_theme_font_size_override("font_size",36)
+	title.add_theme_font_override("font",Style.heading_font())
+	title.add_theme_font_size_override("font_size",40)
+	title.add_theme_constant_override("outline_size",3)
 	title.modulate = Color("#e7bd77")
 	column.add_child(title)
-	column.add_child(stage)
+	var rule := TextureRect.new()
+	rule.texture = preload("res://art/menu/rule.svg")
+	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rule.custom_minimum_size.y = 11
+	column.add_child(rule)
+	var caption := HBoxContainer.new()
+	column.add_child(caption)
+	stage.size_flags_horizontal = SIZE_EXPAND_FILL
+	caption.add_child(stage)
+	var percent := Label.new()
+	percent.add_theme_color_override("font_color",Style.GOLD)
+	percent.text = "0%"
+	caption.add_child(percent)
+	progress.value_changed.connect(func(value): percent.text = "%d%%" % int(value))
 	progress.show_percentage = false
 	progress.custom_minimum_size.y = 7
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#dba95b")
+	var fill := Style.surface(Color("#be7f38"),Color("#e9bb70"),0)
+	progress.add_theme_stylebox_override("background",Style.surface(Style.INK,Style.BORDER,0))
 	progress.add_theme_stylebox_override("fill",fill)
 	column.add_child(progress)
 	var tip := Label.new()
@@ -71,6 +89,13 @@ func _ready():
 		if await fetch_combat():
 			stage.text = "Przygotowywanie menu…"
 			await get_tree().process_frame
+			# Generate the shared menu and HUD emblems once, outside gameplay.
+			var until := Time.get_ticks_usec() + 2500
+			for key in Style.Emblems.PAINT.keys() + ["coin","stats","map","journal","talents","bag"]:
+				Style.Emblems.icon(key)
+				if Time.get_ticks_usec() >= until:
+					await get_tree().process_frame
+					until = Time.get_ticks_usec() + 2500
 			scene = load(GAME)
 	if not scene:
 		stage.text = "Błąd wczytywania zasobów gry."

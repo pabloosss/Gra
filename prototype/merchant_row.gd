@@ -20,11 +20,9 @@ var normal: StyleBoxFlat
 var highlight: StyleBoxFlat
 
 static func coin(pixels: int) -> TextureRect:
-	var frame := AtlasTexture.new()
-	frame.atlas = preload("res://art/arena/coin.png")
-	frame.region = Rect2(0,0,48,48)
 	var icon := TextureRect.new()
-	icon.texture = frame
+	icon.texture = Style.Emblems.icon("coin")
+	icon.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.custom_minimum_size = Vector2(pixels,pixels)
 	icon.size_flags_vertical = SIZE_SHRINK_CENTER
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -35,7 +33,7 @@ static func coin(pixels: int) -> TextureRect:
 var layout := BoxContainer.new()
 var trade := HBoxContainer.new()
 var name_label := Label.new()
-var icon_frame := PanelContainer.new()
+var icon_frame: Inspector.Socket
 var source := ""
 var actionable := false
 var keyword: String
@@ -50,9 +48,12 @@ func _init(id: String, value: int, chest: bool):
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	var tint: Color = Gear.COLORS[tier]
-	normal = Style.surface(Color("#201b20").lerp(tint,0.028),Color("#584641"),6)
-	highlight = Style.surface(Color("#372a26").lerp(tint,0.045),Style.GOLD,6)
-	highlight.set_border_width_all(2)
+	normal = Style.surface(Color("#19171a").lerp(tint,0.021),Style.BORDER,6)
+	highlight = Style.surface(Color("#392a24").lerp(tint,0.035),Style.GOLD,6)
+	for skin in [normal,highlight]:
+		skin.set_content_margin(SIDE_TOP,5)
+		skin.set_content_margin(SIDE_BOTTOM,5)
+	highlight.border_width_left = 3
 	select(false)
 	layout.add_theme_constant_override("separation",4)
 	layout.mouse_filter = MOUSE_FILTER_PASS
@@ -61,21 +62,11 @@ func _init(id: String, value: int, chest: bool):
 	product.pinned = true
 	product.mouse_filter = MOUSE_FILTER_PASS
 	product.size_flags_horizontal = SIZE_EXPAND_FILL
+	product.size_flags_vertical = SIZE_EXPAND_FILL
 	product.add_theme_constant_override("separation",6)
 	layout.add_child(product)
-	icon_frame.mouse_filter = MOUSE_FILTER_IGNORE
-	icon_frame.size_flags_vertical = SIZE_SHRINK_CENTER
-	var frame := Style.surface(Color("#100f14").lerp(tint,0.07),tint.darkened(0.28),3)
-	frame.set_content_margin(SIDE_TOP,3)
-	frame.set_content_margin(SIDE_BOTTOM,3)
-	icon_frame.add_theme_stylebox_override("panel",frame)
+	icon_frame = Inspector.Socket.new(item)
 	product.add_child(icon_frame)
-	var icon := TextureRect.new()
-	icon.mouse_filter = MOUSE_FILTER_IGNORE
-	icon.texture = Gear.ui_texture(item)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon_frame.add_child(icon)
 	var words := VBoxContainer.new()
 	words.mouse_filter = MOUSE_FILTER_IGNORE
 	words.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -106,8 +97,11 @@ func _init(id: String, value: int, chest: bool):
 	button.add_theme_color_override("font_color",Color("#ffdc99"))
 	button.add_theme_color_override("font_disabled_color",Style.MUTED)
 	for kind in ["normal","disabled","hover","pressed"]:
-		var ink := Color("#4b342b") if kind == "normal" else Color("#211b1e") if kind == "disabled" else Color("#785339")
-		button.add_theme_stylebox_override(kind,Style.surface(ink,Style.BORDER if kind == "disabled" else Color("#92704c"),4))
+		var ink: Color = {"normal":Color("#522e2a"),"hover":Color("#773e30"),
+			"pressed":Color("#381f20"),"disabled":Color("#100e1199")}[kind]
+		var edge := Style.GOLD if kind in ["hover","pressed"] else Color("#997046")
+		if kind == "disabled": edge = Color("#473b33")
+		button.add_theme_stylebox_override(kind,Style.surface(ink,edge,4))
 	if not chest:
 		cost = Inspector.Product.new(item)
 		cost.pinned = true
@@ -135,7 +129,7 @@ func fit(tiles: bool, width: int):
 	var compact := tiles and width < 179
 	var extent := 42 if compact else 50 if tiles else 39
 	icon_frame.custom_minimum_size = Vector2.ONE*extent
-	product.custom_minimum_size.y = 56 if tiles else 41
+	product.custom_minimum_size.y = 52 if tiles else 39
 	name_label.clip_text = not tiles
 	name_label.custom_minimum_size.y = 18
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if tiles else TextServer.AUTOWRAP_OFF
@@ -160,5 +154,8 @@ func update_action(action: String, reason: String, affordable: bool):
 	actionable = reason.is_empty()
 	button.text = action if actionable else reason
 	button.add_theme_font_size_override("font_size",12 if reason.length() > 12 else 13)
-	button.disabled = not reason.is_empty()
+	button.disabled = not actionable
+	if not actionable:
+		var owned := reason in ["W plecaku","Na postaci","W schowku","Odebrano"]
+		button.add_theme_color_override("font_disabled_color",Color("#aecbb5") if owned else Style.MUTED)
 	if cost: amount.add_theme_color_override("font_color",GOLD if affordable else Color("#ff9885"))

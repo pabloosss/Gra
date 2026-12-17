@@ -8,16 +8,13 @@ const Vitals := preload("res://vitals.gd")
 const Talents := preload("res://talents.gd")
 const TalentIcon := preload("res://talent_icon.gd")
 const TICKS_PER_SECOND := float(preload("res://talent_combat.gd").SECOND)
-const Quill := preload("res://art/ui/gothic/24px/24px_inkwell_and_quill.png")
-const Scrollwork := preload("res://art/ui/gothic/frames and bars/light_boundary_large.png")
-const ITEMS := [
-	preload("res://art/shop/starter_weapon.png"),
-	preload("res://art/fire_icon.png"),
-	preload("res://art/shop/potion.png")
-]
-const MUTED := Color("#c2b9a7")
-const PANEL_COLOR := Color("#19171bf0")
-const EDGE := Color("#715c43")
+const Emblems := preload("res://stat_emblems.gd")
+const Journey := preload("res://journey.gd")
+const MUTED := Color("#cebfab")
+const PANEL_COLOR := Color("#19171af2")
+const EDGE := Color("#896b49")
+const BRASS := Color("#dcb878")
+const AMBER := Color("#ffda8f")
 
 class Effect extends PanelContainer:
 	var symbol: TalentIcon
@@ -60,6 +57,8 @@ var objective := Label.new()
 var quest_title := Label.new()
 var area := Label.new()
 var region_status := Label.new()
+var experience := ProgressBar.new()
+var last_xp := -1
 var fps := Label.new()
 var online := Label.new()
 var reward_notice := Label.new()
@@ -77,8 +76,8 @@ var supplies := Label.new()
 var chosen_weapon := -1
 var melee_icon: TextureRect
 var melee_item := ""
-var amber_frame: StyleBoxTexture
-var plain_frame: StyleBoxTexture
+var amber_frame: StyleBoxFlat
+var plain_frame: StyleBoxFlat
 var panel_font := CryptTheme.heading_font()
 
 func _ready():
@@ -120,6 +119,19 @@ func card(node: PanelContainer, pad := 11):
 	skin.shadow_color = Color("#07050968")
 	skin.shadow_size = 2
 	node.add_theme_stylebox_override("panel",skin)
+	node.draw.connect(draw_trim.bind(node))
+	node.resized.connect(node.queue_redraw)
+
+func draw_trim(node: Control):
+	# A double bevel runs into a brass lozenge on either side of the header.
+	var width := node.size.x
+	var tint := Color("#dcb87877")
+	node.draw_line(Vector2(5,2),Vector2(width-5,2),tint,0.8,true)
+	for x in [5.0,width-5.0]:
+		var origin := Vector2(x,5)
+		node.draw_set_transform(origin,PI/4)
+		node.draw_rect(Rect2(-1.5,-1.5,3,3),BRASS)
+	node.draw_set_transform(Vector2.ZERO)
 
 func keycap(node: Label, key: String):
 	label(node,12,CryptTheme.GOLD)
@@ -128,7 +140,7 @@ func keycap(node: Label, key: String):
 	node.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	node.custom_minimum_size = Vector2(22,18)
 	node.text = key
-	var frame := CryptTheme.surface(Color("#343032"),Color("#8e765a"),0)
+	var frame := CryptTheme.surface(Color("#302526"),Color("#987648"),0)
 	node.add_theme_stylebox_override("normal",frame)
 
 func icon(parent: Control, texture: Texture2D, pixels: int) -> TextureRect:
@@ -136,32 +148,42 @@ func icon(parent: Control, texture: Texture2D, pixels: int) -> TextureRect:
 	rect.texture = texture
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	rect.custom_minimum_size = Vector2.ONE*pixels
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(rect)
 	return rect
 
 func build_location():
-	card(location_card)
+	card(location_card,12)
+	location_card.minimum_size_changed.connect(func(): location_card.size.y = 0)
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation",1)
+	stack.add_theme_constant_override("separation",3)
 	location_card.add_child(stack)
 	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation",6)
 	stack.add_child(name_row)
-	label(area,18,CryptTheme.PAPER)
+	icon(name_row,Emblems.icon("map"),22)
+	label(area,17,CryptTheme.PAPER)
 	area.add_theme_font_override("font",panel_font)
 	area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	area.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	area.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_row.add_child(area)
 	var map_key := Label.new()
 	keycap(map_key,"M")
 	name_row.add_child(map_key)
-	label(region_status,12,CryptTheme.GOLD)
+	label(region_status,12,BRASS)
+	region_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(region_status)
+	experience.show_percentage = false
+	experience.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	experience.custom_minimum_size.y = 4
+	experience.add_theme_stylebox_override("background",CryptTheme.surface(Color("#09090c"),Color("#534330"),0))
+	experience.add_theme_stylebox_override("fill",CryptTheme.surface(Color("#d19249"),Color("#f8c578"),0))
+	stack.add_child(experience)
 	var telemetry := HBoxContainer.new()
 	telemetry.custom_minimum_size.y = 18
-	telemetry.add_theme_constant_override("separation",10)
+	telemetry.add_theme_constant_override("separation",8)
 	stack.add_child(telemetry)
 	label(online,11,MUTED)
 	telemetry.add_child(online)
@@ -174,7 +196,7 @@ func build_location():
 	var talent_key := Label.new()
 	keycap(talent_key,"T")
 	talent_prompt.add_child(talent_key)
-	label(talent_points,12,CryptTheme.GOLD)
+	label(talent_points,12,AMBER)
 	talent_prompt.add_child(talent_points)
 	talent_prompt.hide()
 
@@ -185,9 +207,10 @@ func build_quest():
 	stack.add_theme_constant_override("separation",4)
 	quest_card.add_child(stack)
 	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation",6)
 	stack.add_child(title_row)
-	icon(title_row,Quill,23)
-	label(quest_title,17,CryptTheme.GOLD)
+	icon(title_row,Emblems.icon("journal"),22)
+	label(quest_title,17,AMBER)
 	quest_title.add_theme_font_override("font",panel_font)
 	quest_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quest_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -195,10 +218,15 @@ func build_quest():
 	var journal_key := Label.new()
 	keycap(journal_key,"J")
 	title_row.add_child(journal_key)
-	var trim := icon(stack,Scrollwork,0)
+	var trim := TextureRect.new()
+	trim.texture = preload("res://art/menu/rule.svg")
+	trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	trim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	trim.stretch_mode = TextureRect.STRETCH_SCALE
 	trim.custom_minimum_size.y = 7
-	trim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	trim.modulate = Color("#c8ad83cf")
+	trim.modulate = Color("#e6cca7d3")
+	stack.add_child(trim)
 	label(objective,14,CryptTheme.PAPER)
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(objective)
@@ -219,38 +247,51 @@ func build_prompt():
 
 func build_belt():
 	add_child(belt)
+	belt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	belt.add_theme_constant_override("separation",3)
-	label(supplies,13,CryptTheme.GOLD)
-	supplies.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	supplies.add_theme_constant_override("outline_size",4)
-	belt.add_child(supplies)
+	belt.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	belt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var purse := HBoxContainer.new()
+	purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	purse.alignment = BoxContainer.ALIGNMENT_END
+	purse.add_theme_constant_override("separation",5)
+	belt.add_child(purse)
+	icon(purse,Emblems.icon("coin"),16)
+	label(supplies,13,AMBER)
+	supplies.add_theme_constant_override("outline_size",5)
+	purse.add_child(supplies)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override("separation",4)
+	row.add_theme_constant_override("separation",5)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	belt.add_child(row)
-	plain_frame = CryptTheme.item_socket(false)
-	amber_frame = CryptTheme.item_socket(true)
-	for i in ITEMS.size():
+	plain_frame = CryptTheme.surface(Color("#161317f5"),Color("#a38355"),3)
+	amber_frame = CryptTheme.surface(Color("#4b3022f7"),AMBER,3)
+	amber_frame.set_border_width_all(2)
+	amber_frame.shadow_color = Color("#ffac3a8a")
+	amber_frame.shadow_size = 3
+	var items := [Emblems.icon("strength"),Emblems.icon("fireball"),Emblems.icon("potion")]
+	for i in items.size():
 		var slot := PanelContainer.new()
-		slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		slot.custom_minimum_size = Vector2(50,46)
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.custom_minimum_size = Vector2(56,53)
 		slot.add_theme_stylebox_override("panel",plain_frame)
 		slots.append(slot)
 		row.add_child(slot)
 		var overlay := Control.new()
 		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(overlay)
-		var item := icon(overlay,ITEMS[i],25)
+		var item := icon(overlay,items[i],28)
 		if i == 0: melee_icon = item
 		item.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		item.offset_left = 6
-		item.offset_top = 3
-		item.offset_right = -3
+		item.offset_left = 4
+		item.offset_top = 4
+		item.offset_right = -2
 		item.offset_bottom = -3
 		var shortcut := Label.new()
-		label(shortcut,11,CryptTheme.PAPER)
-		shortcut.add_theme_constant_override("outline_size",3)
-		shortcut.text = ["1","2","Q"][i]
+		keycap(shortcut,["1","2","Q"][i])
+		shortcut.custom_minimum_size = Vector2(16,15)
+		shortcut.position = Vector2(-4,-2)
 		overlay.add_child(shortcut)
 		if i < 2:
 			var countdown := Label.new()
@@ -262,17 +303,17 @@ func build_belt():
 			countdown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			countdown.hide()
 			recovery_labels.append(countdown)
-		if i == 2:
-			label(quantity,11,CryptTheme.PAPER)
+		else:
+			label(quantity,13,CryptTheme.PAPER)
 			quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			quantity.add_theme_constant_override("outline_size",3)
+			quantity.add_theme_constant_override("outline_size",5)
 			overlay.add_child(quantity)
 			quantity.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			quantity.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			quantity.offset_right = -1
-	label(belt_title,12,CryptTheme.PAPER)
+	label(belt_title,13,CryptTheme.PAPER)
 	belt_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	belt_title.add_theme_constant_override("outline_size",4)
+	belt_title.add_theme_constant_override("outline_size",5)
 	belt.add_child(belt_title)
 
 func set_recovery(ticks: int, step: float):
@@ -285,14 +326,14 @@ func set_recovery(ticks: int, step: float):
 func place_panels():
 	var compact := size.x < 660
 	var inset := 8 if compact else 16
-	var quest_width := clampf(size.x*0.32,240,350)
+	var quest_width := clampf(size.x*0.32,280,350)
 	if compact: quest_width = minf(size.x-inset*2,310.0)
 	location_card.position = Vector2(inset,inset)
-	location_card.size = Vector2(minf(size.x-inset*2,244.0 if compact else 280.0),0)
+	location_card.size = Vector2(minf(size.x-inset*2,292.0 if compact else 308.0),0)
 	var quest_y := inset+location_card.size.y+6.0 if compact else float(inset)
 	quest_card.position = Vector2(inset if compact else size.x-inset-quest_width,quest_y)
 	quest_card.size = Vector2(quest_width,0)
-	vitals.size = Vector2(clampf(size.x*0.235,174,265),Vitals.HEIGHT)
+	vitals.size = Vector2(clampf(size.x*0.235,200,265),Vitals.HEIGHT)
 	vitals.position = Vector2(inset,size.y-inset-vitals.size.y)
 	belt.size = belt.get_combined_minimum_size()
 	belt.position = Vector2(size.x-inset-belt.size.x,size.y-inset-belt.size.y)
@@ -312,8 +353,15 @@ func refresh(p: Dictionary, region: String, zone: String, title: String, task: S
 	vitals.refresh(p)
 	refresh_talents(p)
 	quest_card.visible = not title.is_empty()
-	if area.text != region: area.text = region
+	if area.text != region:
+		area.text = region
+		experience.visible = region != Journey.Cave.TITLE
 	if region_status.text != zone: region_status.text = zone
+	var xp: int = p.get("xp",0)
+	if last_xp != xp:
+		last_xp = xp
+		var score := Journey.level_xp(xp)
+		experience.value = 100.0 if score.y == 0 else 100.0 * score.x / score.y
 	var player_count := ("Azyl   ·   " if safe else "") + "Online %d" % peers
 	if online.text != player_count: online.text = player_count
 	var resources := "%d złota" % p.gold
@@ -365,7 +413,7 @@ func set_action(key: String, action: String):
 func set_weapon(code: int, safe: bool, alive: bool, item_id := "", stamina := INF, mana := INF):
 	if item_id != melee_item:
 		melee_item = item_id
-		melee_icon.texture = ITEMS[0] if item_id.is_empty() else Gear.texture(item_id)
+		melee_icon.texture = Emblems.icon("strength") if item_id.is_empty() else Gear.texture(item_id)
 	if chosen_weapon != code and not slots.is_empty():
 		for i in 2:
 			slots[i].add_theme_stylebox_override("panel",amber_frame if i == code else plain_frame)
@@ -381,5 +429,6 @@ func make_plate(actor:Node3D, tint:Color):
 	var plate := preload("res://health_plate.gd").new()
 	plate.z_index = -1
 	add_child(plate)
+	plate.top_cards.assign([location_card,quest_card])
 	plate.setup(actor,tint)
 	actor.set_meta("plate",plate)

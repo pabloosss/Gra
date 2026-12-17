@@ -1531,7 +1531,7 @@ func _input(event):
 	if event is InputEventKey and event.keycode in [KEY_I,KEY_C] and event.pressed and not event.echo and alive:
 		var want_stats: bool = event.keycode == KEY_C
 		if panel.inventory_open and not panel.shop_open and panel.stats_open == want_stats: resume_game()
-		elif panel.inventory_open or panel.map_open or panel.tree_panel or not panel.visible:
+		elif not panel.visible or panel.session_actions or panel.inventory_open or panel.map_open or panel.tree_panel:
 			panel.inventory(false,want_stats)
 			panel.show()
 		get_viewport().set_input_as_handled()
@@ -1926,7 +1926,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		title = job.title
 		var stage := Quests.progress(p.quests,panel.tracked_npc)
 		objective = Quests.objective(panel.tracked_npc,stage)
-	var zone := Journey.progress(p.xp)
+	var zone := Journey.level_progress(p.xp)
 	if below:
 		var stratum := "Głębia %d" % p.cave_tier if p.cave_tier > 0 else "Pierwsze wyrobisko"
 		zone = "%s   ·   Pozostali wrogowie %d/%d" % [stratum,p.cave_remaining,p.cave_size]

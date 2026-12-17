@@ -1,0 +1,335 @@
+extends VBoxContainer
+
+signal requested(command: String)
+signal equipment
+signal talents
+signal close
+
+const Style := preload("res://crypt_theme.gd")
+const Emblems := preload("res://stat_emblems.gd")
+const Economy := preload("res://economy.gd")
+const Journey := preload("res://journey.gd")
+const Talents := preload("res://talents.gd")
+const People := preload("res://people.gd")
+const Gear := preload("res://gear.gd")
+const Row := preload("res://merchant_row.gd")
+const INKS := {"strength":"#ffc586","spell_power":"#d7adff","max_hp":"#ff9290","max_mana":"#89caff"}
+const LESSONS := {
+	"strength":"Broń biała i łuki",
+	"spell_power":"Kula ognia i broń magiczna",
+	"max_hp":"Obecne i maksymalne zdrowie",
+	"max_mana":"Obecna i maksymalna mana",
+}
+
+class Meter extends Control:
+	var tint: Color
+	var fraction := 0.0
+	var amount := Label.new()
+
+	func set_amount(value: float, limit: float):
+		var ratio := clampf(value/maxf(1,limit),0,1)
+		if ratio != fraction:
+			fraction = ratio
+			queue_redraw()
+		amount.text = "%d / %d" % [floori(value),int(limit)]
+
+	func _draw():
+		var bar := Rect2(Vector2.ONE,size-Vector2.ONE*2)
+		if not bar.has_area(): return
+		draw_rect(bar,Color("#0d0d12"))
+		draw_rect(bar.grow(0.5),Color("#635344"),false,1)
+		bar.size.x *= fraction
+		if bar.has_area():
+			draw_rect(bar,tint.darkened(0.40))
+			draw_rect(Rect2(bar.position,Vector2(bar.size.x,bar.size.y*0.53)),tint.darkened(0.18))
+			draw_line(bar.position,bar.position+Vector2.RIGHT*bar.size.x,tint.lightened(0.25),1.0)
+			draw_line(Vector2(bar.end.x,bar.position.y),bar.end,tint.lightened(0.25),1.0)
+
+var offers := {}
+var meters := {}
+var values := {}
+var future := {}
+var totals := {}
+var identity := Label.new()
+var oath := Label.new()
+var level := Label.new()
+var xp := Meter.new()
+var stage := Style.Portrait.new()
+var hero_column := VBoxContainer.new()
+var body := HBoxContainer.new()
+var report := VBoxContainer.new()
+var weapon := Label.new()
+var preview_model: Callable
+var talent_button: Button
+var rows: Array[Control] = []
+var last_model := []
+var last_state := []
+
+func setup(screen: Vector2, preview: Callable):
+	add_theme_constant_override("separation",10)
+	add_child(body)
+	body.add_theme_constant_override("separation",16)
+	body.add_child(hero_column)
+	hero_column.add_theme_constant_override("separation",4)
+	stage.named = true
+	hero_column.add_child(stage)
+	stage.size_flags_vertical = SIZE_EXPAND_FILL
+	var column := VBoxContainer.new()
+	stage.add_child(column)
+	column.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	column.offset_top = 6
+	column.offset_left = 9
+	column.offset_right = -9
+	column.add_theme_constant_override("separation",0)
+	for label in [identity,oath]:
+		column.add_child(label)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.add_theme_constant_override("outline_size",3)
+	identity.add_theme_font_override("font",Style.heading_font())
+	identity.add_theme_font_size_override("font_size",22)
+	oath.add_theme_color_override("font_color",Style.GOLD)
+	oath.add_theme_font_size_override("font_size",14)
+	preview_model = preview.call(column,0,0,true,-0.43)
+	column.get_child(-1).size_flags_vertical = SIZE_EXPAND_FILL
+	var progress := HBoxContainer.new()
+	hero_column.add_child(progress)
+	progress.add_child(level)
+	level.size_flags_horizontal = SIZE_EXPAND_FILL
+	level.add_theme_color_override("font_color",Style.GOLD)
+	progress.add_child(xp.amount)
+	xp.amount.add_theme_color_override("font_color",Style.MUTED)
+	xp.amount.add_theme_font_size_override("font_size",13)
+	xp.tint = Color("#d19947")
+	xp.custom_minimum_size.y = 6
+	hero_column.add_child(xp)
+	for data in [["max_hp","#c63f46"],["max_mana","#346ec9"],["stamina","#339273"]]:
+		add_meter(data[0],Color(data[1]))
+	body.add_child(report)
+	report.size_flags_horizontal = SIZE_EXPAND_FILL
+	report.add_theme_constant_override("separation",4)
+	section("Trening")
+	for key in Economy.ATTRIBUTES: add_lesson(key)
+	section("W walce",weapon)
+	var results := HBoxContainer.new()
+	results.add_theme_constant_override("separation",0)
+	report.add_child(results)
+	for data in [["strength","Atak"],["fireball","Kula ognia"],["defense","Obrona"],["potion","Mikstura"]]:
+		if results.get_child_count(): results.add_child(VSeparator.new())
+		add_total(results,data[0],data[1])
+	var footer := HBoxContainer.new()
+	add_child(footer)
+	for item in [["bag","Ekwipunek  [I]",equipment],["talents","Talenty  [T]",talents],["back","Wróć do gry  [Esc]",close]]:
+		var button := Button.new()
+		button.text = item[1]
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		Style.set_action_icon(button,item[0],21)
+		button.pressed.connect(item[2].emit)
+		footer.add_child(button)
+		if item[0] == "talents": talent_button = button
+	fit(screen)
+
+func fit(screen: Vector2):
+	var compact := screen.y < 500
+	var width := clampf(screen.x-112,660,834)
+	body.custom_minimum_size.x = width
+	hero_column.custom_minimum_size.x = roundf(width*0.32)
+	stage.custom_minimum_size.y = clampf(screen.y-304,148,274)
+	fit_name()
+	for row in rows: row.custom_minimum_size.y = 43 if compact else 53
+	for bar in meters.values(): bar.custom_minimum_size.y = 20 if compact else 23
+
+func fit_name():
+	var font := identity.get_theme_font("font")
+	var available := hero_column.custom_minimum_size.x - 20
+	var pixels := 23
+	while pixels > 14 and font.get_string_size(identity.text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x > available:
+		pixels -= 1
+	identity.add_theme_font_size_override("font_size",pixels)
+
+func symbol(key: String, extent: int) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2.ONE*extent
+	icon.size_flags_vertical = SIZE_SHRINK_CENTER
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.texture = Emblems.icon(key)
+	icon.mouse_filter = MOUSE_FILTER_IGNORE
+	return icon
+
+func add_meter(key: String, tint: Color):
+	var line := HBoxContainer.new()
+	hero_column.add_child(line)
+	line.add_child(symbol(key,20))
+	var meter := Meter.new()
+	meters[key] = meter
+	meter.tint = tint
+	meter.size_flags_horizontal = SIZE_EXPAND_FILL
+	line.add_child(meter)
+	var text := HBoxContainer.new()
+	meter.add_child(text)
+	text.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	text.offset_left = 8
+	text.offset_right = -8
+	text.mouse_filter = MOUSE_FILTER_IGNORE
+	var caption := Label.new()
+	caption.text = Economy.NAMES[key]
+	caption.size_flags_horizontal = SIZE_EXPAND_FILL
+	for label in [caption,meter.amount]:
+		label.add_theme_constant_override("outline_size",3)
+		label.add_theme_font_size_override("font_size",13)
+		text.add_child(label)
+	meter.tooltip_text = Economy.DETAILS[key]
+
+func section(title: String, extra: Label = null):
+	var line := HBoxContainer.new()
+	report.add_child(line)
+	var heading := Label.new()
+	heading.text = title
+	heading.add_theme_font_override("font",Style.heading_font())
+	heading.add_theme_font_size_override("font_size",18)
+	heading.add_theme_color_override("font_color",Style.GOLD)
+	line.add_child(heading)
+	var rule := HSeparator.new()
+	rule.size_flags_horizontal = SIZE_EXPAND_FILL
+	line.add_child(rule)
+	if extra:
+		extra.add_theme_color_override("font_color",Style.MUTED)
+		extra.add_theme_font_size_override("font_size",14)
+		line.add_child(extra)
+
+func add_lesson(key: String):
+	var row := PanelContainer.new()
+	var tint := Color(INKS[key])
+	var box := Style.surface(Color("#19171a").lerp(tint,0.055),Style.BORDER,7)
+	box.border_width_left = 2
+	box.border_color = tint.darkened(0.52)
+	box.set_content_margin(SIDE_TOP,1)
+	box.set_content_margin(SIDE_BOTTOM,1)
+	row.add_theme_stylebox_override("panel",box)
+	row.size_flags_vertical = SIZE_EXPAND_FILL
+	rows.append(row)
+	report.add_child(row)
+	var line := HBoxContainer.new()
+	row.add_child(line)
+	line.add_child(symbol(key,32))
+	var labels := VBoxContainer.new()
+	labels.size_flags_horizontal = SIZE_EXPAND_FILL
+	labels.alignment = BoxContainer.ALIGNMENT_CENTER
+	labels.add_theme_constant_override("separation",0)
+	line.add_child(labels)
+	var title := Label.new()
+	title.text = Economy.NAMES[key]
+	title.add_theme_color_override("font_color",tint)
+	title.add_theme_font_size_override("font_size",16)
+	labels.add_child(title)
+	var detail := Label.new()
+	detail.text = LESSONS[key]
+	detail.add_theme_color_override("font_color",Style.MUTED)
+	detail.add_theme_font_size_override("font_size",13)
+	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	labels.add_child(detail)
+	var current := Label.new()
+	values[key] = current
+	var arrow := Label.new()
+	arrow.text = "→"
+	arrow.add_theme_color_override("font_color",Style.MUTED)
+	var next := Label.new()
+	next.add_theme_color_override("font_color",Color("#a1dfac"))
+	future[key] = next
+	for label in [current,arrow,next]:
+		label.add_theme_font_size_override("font_size",17)
+		line.add_child(label)
+	var train := Button.new()
+	train.disabled = true
+	train.icon = Emblems.icon("coin")
+	train.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	train.add_theme_constant_override("icon_max_width",18)
+	train.add_theme_constant_override("h_separation",4)
+	train.add_theme_color_override("font_color",Row.GOLD)
+	train.add_theme_color_override("font_disabled_color",Color("#ed9c88"))
+	train.custom_minimum_size.x = 113
+	train.size_flags_vertical = SIZE_SHRINK_CENTER
+	train.pressed.connect(func(): requested.emit("train/%s/%d" % [key,train.get_meta("price")]))
+	line.add_child(train)
+	offers[key] = train
+
+func add_total(parent: Control, key: String, title: String):
+	var pair := VBoxContainer.new()
+	pair.size_flags_horizontal = SIZE_EXPAND_FILL
+	pair.add_theme_constant_override("separation",0)
+	parent.add_child(pair)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation",5)
+	pair.add_child(top)
+	top.add_child(symbol(key,23))
+	var value := Label.new()
+	value.add_theme_font_size_override("font_size",19)
+	top.add_child(value)
+	totals[key] = value
+	var caption := Label.new()
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_font_size_override("font_size",14)
+	caption.add_theme_color_override("font_color",Style.MUTED)
+	caption.text = title
+	pair.add_child(caption)
+
+func refresh(p: Dictionary):
+	var model := [People.index(p),p.get("melee_weapon",""),p.get("offhand","")]
+	if model != last_model:
+		last_model = model
+		preview_model.callv(model)
+	meters.max_hp.set_amount(p.hp,p.max_hp)
+	meters.max_mana.set_amount(p.mana,p.max_mana)
+	meters.stamina.set_amount(p.stamina,20)
+	var state := [p.name,p.oath,p.xp,p.gold,p.hp <= 0,p.strength,p.spell_power,p.max_hp,p.max_mana,
+		p.charm,p.head,p.legs,p.ring,model,Talents.available(p)]
+	for key in Economy.ATTRIBUTES: state.append(Economy.training_price(p,key))
+	if state == last_state: return
+	last_state = state
+	identity.text = p.name
+	fit_name()
+	identity.tooltip_text = p.name
+	oath.text = "Przysięga · " + Journey.OATHS[p.oath][0]
+	oath.tooltip_text = Journey.OATHS[p.oath][1]
+	identity.mouse_filter = MOUSE_FILTER_STOP
+	oath.mouse_filter = MOUSE_FILTER_STOP
+	var rank := Journey.level(p.xp)
+	level.text = "Poziom %d" % rank
+	var score := Journey.level_xp(p.xp)
+	if score.y == 0:
+		xp.set_amount(1,1)
+		xp.amount.text = "Maksymalny"
+	else:
+		xp.set_amount(score.x,score.y)
+		xp.amount.text = "%d / %d PD" % [score.x,score.y]
+	xp.tooltip_text = "Łącznie %d PD" % p.xp
+	if score.y > 0: xp.tooltip_text += "\nDo kolejnego poziomu brakuje %d PD." % (score.y-score.x)
+	xp.amount.mouse_filter = MOUSE_FILTER_STOP
+	xp.amount.tooltip_text = xp.tooltip_text
+	var points := Talents.available(p)
+	talent_button.text = "Talenty  [T]" + ("   ·   %d pkt" % points if points > 0 else "")
+	weapon.text = Gear.WeaponData.stats(model[1]).name
+	totals.strength.text = str(Economy.main_damage(p))
+	totals.fireball.text = str(Economy.spell_damage(p))
+	totals.defense.text = str(Economy.defense(p))
+	totals.potion.text = "+%d" % Economy.potion_heal(p)
+	meters.max_mana.tooltip_text = "Kula ognia kosztuje %d many. Odnowa wynosi %d co 3 s." % [Economy.CAST_COST,Economy.mana_regen(p)]
+	for key in offers:
+		var price := Economy.training_price(p,key)
+		var train: Button = offers[key]
+		var gain := 2 if key in ["max_hp","max_mana"] else 1
+		values[key].text = str(p[key])
+		future[key].text = str(p[key]+gain)
+		train.set_meta("price",price)
+		train.text = "Trenuj  %d" % price
+		train.disabled = p.hp <= 0 or p.gold < price
+		var why := ""
+		if p.hp <= 0: why = "Wróć do życia, aby trenować."
+		elif p.gold < price: why = "Brakuje %d szt. złota." % (price-p.gold)
+		else: why = "Po treningu zostanie %d szt. złota." % (p.gold-price)
+		var effect: String = Economy.DETAILS[key] if key != "max_mana" else "Otrzymasz 2 many i zwiększysz jej limit o 2."
+		train.tooltip_text = effect + "\n" + why + "\nCena rośnie po każdym treningu."
+		rows[Economy.ATTRIBUTES.find(key)].tooltip_text = effect

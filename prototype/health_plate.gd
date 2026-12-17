@@ -1,12 +1,15 @@
 extends VBoxContainer
 
+const Style := preload("res://crypt_theme.gd")
+
 var actor_name := "":
 	set(value):
 		actor_name = value
 		if not caption.text.is_empty(): refresh_caption()
 var target: Node3D
+var top_cards: Array[Control] = []
 var caption := Label.new()
-var statuses := VBoxContainer.new()
+var statuses := HBoxContainer.new()
 var bleeding := Label.new()
 var chilled := Label.new()
 var frozen := Label.new()
@@ -21,8 +24,14 @@ func setup(actor: Node3D, tint: Color):
 	add_theme_constant_override("separation", 0)
 	custom_minimum_size.x = 80
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption.add_theme_font_size_override("font_size", 14)
-	caption.add_theme_constant_override("outline_size", 4)
+	caption.add_theme_font_size_override("font_size",13)
+	caption.add_theme_color_override("font_color",Color("#fff2db"))
+	caption.add_theme_constant_override("outline_size",2)
+	var backdrop := Style.surface(Color("#130f13df"),Color("#826549bc"),6)
+	backdrop.set_content_margin(SIDE_BOTTOM,1)
+	backdrop.set_content_margin(SIDE_TOP,1)
+	backdrop.border_width_bottom = 0
+	caption.add_theme_stylebox_override("normal",backdrop)
 	add_child(caption)
 	# Keep the gauge at the same height when a timed effect starts or ends.
 	caption.add_child(statuses)
@@ -30,7 +39,7 @@ func setup(actor: Node3D, tint: Color):
 	statuses.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	statuses.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	statuses.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	statuses.add_theme_constant_override("separation",0)
+	statuses.add_theme_constant_override("separation",2)
 	statuses.minimum_size_changed.connect(statuses.reset_size)
 	add_status(interrupted,"Przerwano!",Color("#ffcd68"))
 	add_status(frozen,"Zamrożenie",Color("#bcf7ff"))
@@ -38,13 +47,16 @@ func setup(actor: Node3D, tint: Color):
 	add_status(bleeding,"Krwawienie",Color("#ff847a"))
 	gauge.max_value = 5
 	gauge.show_percentage = false
-	gauge.custom_minimum_size.y = 6
+	gauge.custom_minimum_size.y = 7
 	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part in ["background", "fill"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#251d21") if part == "background" else tint
-		style.set_corner_radius_all(2)
-		gauge.add_theme_stylebox_override(part, style)
+	var trough := Style.surface(Color("#27191d"),Color("#100c0d"),0)
+	var fill := Style.surface(tint.darkened(0.08),Color("#1a1212"),0)
+	fill.border_width_right = 0
+	gauge.add_theme_stylebox_override("background",trough)
+	gauge.add_theme_stylebox_override("fill",fill)
+	gauge.draw.connect(func():
+		if gauge.ratio > 0.0:
+			gauge.draw_line(Vector2(1,1.5),Vector2(gauge.size.x*gauge.ratio,1.5),tint.lightened(0.48),1.0))
 	add_child(gauge)
 
 func add_status(label: Label, words: String, tint: Color):
@@ -53,7 +65,8 @@ func add_status(label: Label, words: String, tint: Color):
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.text = words
 	label.add_theme_font_size_override("font_size",12)
-	label.add_theme_constant_override("outline_size",4)
+	label.add_theme_stylebox_override("normal",Style.surface(Color("#171319f2"),tint.darkened(0.55),4))
+	label.add_theme_constant_override("outline_size",2)
 	label.add_theme_color_override("font_color",tint)
 	label.hide()
 
@@ -87,4 +100,14 @@ func _process(_delta):
 	var head := target.global_position + Vector3.UP * float(target.get_meta("plate_offset", 1.18))
 	visible = target.is_visible_in_tree() and camera != null and camera.global_position.distance_squared_to(head) <= 16.0 * 16.0 and camera.is_position_in_frustum(head)
 	if visible:
-		position = camera.unproject_position(head) - Vector2(size.x * 0.5, size.y)
+		var at := camera.unproject_position(head) - Vector2(size.x * 0.5, size.y)
+		# A nearby foe can project into the quest or map panel. Keep its
+		# active debuffs readable together with the health bar.
+		var top := statuses.size.y + 2.0
+		var width := maxf(size.x,statuses.size.x)
+		var left := at.x - (width-size.x)*0.5
+		for card in top_cards:
+			if card.visible and left < card.position.x+card.size.x and left+width > card.position.x:
+				top = maxf(top,card.position.y+card.size.y+statuses.size.y+4)
+		at.y = maxf(top,at.y)
+		position = at.round()

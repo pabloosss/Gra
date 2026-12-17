@@ -43,6 +43,32 @@ func choose_journal_entry(title: String):
 				return
 	failures.append("Brak zadania w dzienniku: " + title)
 
+func check_layout():
+	var contract := Expedition.restore({})
+	contract.state = "active"
+	menu.home()
+	menu.sync_quests({"Kupiec":2,"Zielarka":0,"Strazniczka":1},0,"layout",contract,7,true)
+	menu.journal_owner = ""
+	menu.select_track(Quests.STORY)
+	menu.open_journal()
+	root.size = Vector2i(1920,1080)
+	var book := menu.page.get_child(0) as Menu.QuestFolio
+	check(book.buttons.size() == 5,"Dziennik mieści pięć równoczesnych zadań.")
+	for scale in [0.8,1.0,1.2]:
+		root.content_scale_factor = scale
+		for i in 6: await process_frame
+		check(root.get_visible_rect().encloses(menu.card.get_global_rect()),
+			"Dziennik przy skali %.0f%% nie mieści się na ekranie." % (100*scale))
+		for row: Button in book.buttons.values():
+			var portrait := row.get_child(0) as TextureRect
+			check(portrait and portrait.texture and portrait.mouse_filter == Control.MOUSE_FILTER_IGNORE
+				and row.get_global_rect().encloses(portrait.get_global_rect()),
+				"Portret wychodzi poza przycisk lub przechwytuje mysz · " + row.text)
+	menu.open_briefing()
+	root.content_scale_factor = 1.0 # Previous folio has left the tree but is pending deletion.
+	for i in 5: await process_frame
+	check(root.get_visible_rect().encloses(menu.card.get_global_rect()),"Rozmowa z Wartą wychodzi poza ekran.")
+
 func run():
 	root.add_child(menu)
 	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
@@ -104,6 +130,7 @@ func run():
 	menu.sync_quests({},2,"after-bell",cave,7)
 	expect_action("Przyjmij wyprawę","cave/accept/1")
 
+	await check_layout()
 	for detail in failures: printerr(detail)
 	if failures.is_empty(): print("OK · Rozmowa, akcje zleceń i warunki prób w interfejsie")
 	quit(0 if failures.is_empty() else 1)

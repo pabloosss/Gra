@@ -16,6 +16,11 @@ var item := ""
 var count := -1
 var occupied_by_weapon := false
 var embedded := false
+var pinned := false:
+	set(value):
+		if pinned == value: return
+		pinned = value
+		queue_redraw()
 var selected := false:
 	set(value):
 		if selected == value: return
@@ -58,29 +63,13 @@ func _draw():
 	var rect := Rect2(Vector2.ZERO,size)
 	var side := minf(size.x,size.y)
 	var center := rect.get_center()
-	var rare := Gear.tier(item) > Gear.Rarity.COMMON
 	var marked := is_hovered() or selected or has_focus()
 	var valid := drop_target and (is_hovered() or not Bag.is_bag(key))
-	var accent: Color = Gear.COLORS[Gear.tier(item)] if rare else Color("#bc9a71")
-	var rim := Color("#77edbb") if valid else GOLD if marked else accent if rare else Color("#80624a") if art else Color("#56453c")
-	var shade := Color("#100e12")
-	var shine := shade.lerp(accent,0.22 if rare else 0.1)
-	if marked or valid: shine = shine.lerp(rim,0.16)
-	draw_rect(rect,Color("#09080b"))
-	var fill := rect.grow(-2.5)
-	draw_polygon(PackedVector2Array([fill.position,Vector2(fill.end.x,fill.position.y),fill.end,
-		Vector2(fill.position.x,fill.end.y)]),PackedColorArray([shade,shade,shine,shine]))
-	draw_rect(rect.grow(-1),rim,false,1.8 if marked or valid else 1)
-	draw_rect(rect.grow(-3),Color(accent,0.42 if rare else 0.18),false,1)
-	if art:
-		var extent := floorf(side-9)
-		var origin := (center-Vector2.ONE*extent*0.5).round()
-		draw_texture_rect(art,Rect2(origin+Vector2.DOWN*1.5,Vector2.ONE*extent),false,Color("#000000b0"))
-		draw_texture_rect(art,Rect2(origin,Vector2.ONE*extent),false)
-	elif not item.is_empty():
-		stamp("?",center,16)
-	elif not Bag.is_bag(key):
-		draw_emblem(center,side)
+	var accent := Color("#77edbb") if valid else GOLD if marked else Color.TRANSPARENT
+	Inspector.Socket.paint(self,art,Gear.tier(item),accent)
+	if not art:
+		if not item.is_empty(): stamp("?",center,16)
+		elif not Bag.is_bag(key): draw_emblem(center,side)
 	if occupied_by_weapon:
 		stamp("2R",center,13)
 	if item == "potion":
@@ -96,11 +85,7 @@ func _draw():
 			draw_colored_polygon(gem.slice(0,4),RUNES.get(mark,GOLD))
 			draw_polyline(gem,Color("#0c0a0a"),1.2,true)
 			point.x += 8
-	if rare or valid or marked:
-		var edge := rim.lightened(0.27)
-		for signum in [Vector2(-1,-1),Vector2(-1,1),Vector2(1,-1),Vector2(1,1)]:
-			var corner: Vector2 = center+signum*(center-Vector2.ONE*1.2)
-			draw_polyline(PackedVector2Array([corner-Vector2(signum.x*6,0),corner,corner-Vector2(0,signum.y*6)]),edge,2,true)
+	if pinned: Inspector.Socket.paint_pin(self)
 
 func stamp(label: String, center: Vector2, pixels: int):
 	var font := get_theme_font("font")

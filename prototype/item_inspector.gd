@@ -4,6 +4,66 @@ const Economy := preload("res://economy.gd")
 const Gear := preload("res://gear.gd")
 const Style := preload("res://crypt_theme.gd")
 
+# Draw the same engraved socket in the bag, at the merchant and in tooltips.
+# Ignoring pointer events leaves all interactions to the original owner.
+class Socket extends Control:
+	var art: Texture2D
+	var pinned := false:
+		set(value):
+			if pinned == value: return
+			pinned = value
+			queue_redraw()
+	var quality: int
+
+	func _init(item: String):
+		art = Gear.ui_texture(item)
+		quality = Gear.tier(item)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+	func _draw():
+		paint(self,art,quality)
+		if pinned: paint_pin(self)
+
+	# The bookmark persists when the player hovers over a different item.
+	static func paint_pin(canvas: Control):
+		var origin := Vector2(canvas.size.x-14,0)
+		var ribbon := PackedVector2Array([origin,origin+Vector2(10,0),origin+Vector2(10,14),
+			origin+Vector2(5,11),origin+Vector2(0,14),origin])
+		canvas.draw_colored_polygon(ribbon,Color("#852e2b"))
+		canvas.draw_polyline(ribbon,Color("#edc47e"),1,true)
+		var point := origin+Vector2(5,5)
+		canvas.draw_colored_polygon(PackedVector2Array([point+Vector2.UP*3,point+Vector2.LEFT*2,
+			point+Vector2.DOWN*3,point+Vector2.RIGHT*2]),Color("#ffe6a4"))
+
+	static func paint(canvas: Control, texture: Texture2D, tier: int, emphasis := Color.TRANSPARENT):
+		var rect := Rect2(Vector2.ZERO,canvas.size)
+		var center := rect.get_center()
+		var rare := tier > Gear.Rarity.COMMON
+		var tint: Color = Gear.COLORS[tier] if rare else Color("#bc9a71")
+		var active := emphasis.a > 0
+		var rim := emphasis if active else tint.darkened(0.13) if rare else Color("#856847") if texture else Color("#54443a")
+		var fill := rect.grow(-2.0)
+		var shade := Color("#0c0b10")
+		var shine := shade.lerp(tint,0.27 if rare else 0.13 if texture else 0.04)
+		if active: shine = shine.lerp(rim,0.12)
+		canvas.draw_rect(rect,Color("#09080b"))
+		canvas.draw_polygon(PackedVector2Array([fill.position,Vector2(fill.end.x,fill.position.y),
+			fill.end,Vector2(fill.position.x,fill.end.y)]),PackedColorArray([shade,shade,shine,shine]))
+		canvas.draw_rect(rect.grow(-1),rim,false,1.8 if active else 1)
+		canvas.draw_rect(rect.grow(-3),Color(tint,0.36 if rare else 0.15),false,1)
+		if texture:
+			var extent := floorf(minf(rect.size.x,rect.size.y)-8)
+			var origin := (center-Vector2.ONE*extent*0.5).round()
+			canvas.draw_texture_rect(texture,Rect2(origin+Vector2.DOWN*1.5,Vector2.ONE*extent),false,Color("#000000b0"))
+			canvas.draw_texture_rect(texture,Rect2(origin,Vector2.ONE*extent),false)
+		if rare or active:
+			var edge := rim.lightened(0.25)
+			for signum in [Vector2(-1,-1),Vector2(-1,1),Vector2(1,-1),Vector2(1,1)]:
+				var pos: Vector2 = center+signum*(center-Vector2.ONE*1.2)
+				canvas.draw_polyline(PackedVector2Array([pos-Vector2(signum.x*6,0),pos,pos-Vector2(0,signum.y*6)]),edge,1.5,true)
+
 # The same card is used in the shop, in Godot popups and at the crosshair.
 class Details extends PanelContainer:
 	const COLORS := {
@@ -25,7 +85,7 @@ class Details extends PanelContainer:
 		text_width = width - 2*pad
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tint = Gear.COLORS[Gear.tier(item)]
-		var skin := Style.surface(Color("#151216fc"),tint.lerp(Style.BORDER,0.48),pad)
+		var skin := Style.surface(Color("#141317fc"),tint.lerp(Style.BORDER,0.55),pad)
 		skin.border_width_top = 2
 		skin.set_content_margin(SIDE_TOP,pad)
 		skin.set_content_margin(SIDE_BOTTOM,pad-2)
@@ -78,20 +138,10 @@ class Details extends PanelContainer:
 		heading.add_theme_constant_override("separation",GAP)
 		heading.resized.connect(queue_redraw)
 		body.add_child(heading)
-		var frame := PanelContainer.new()
-		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var frame := Socket.new(item)
 		var extent := 42 if compact else 48
 		frame.custom_minimum_size = Vector2(extent,extent)
-		frame.add_theme_stylebox_override("panel",Style.surface(Color("#100f14").lerp(tint,0.055),tint.darkened(0.23),3))
 		heading.add_child(frame)
-		var icon := TextureRect.new()
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.texture = Gear.ui_texture(item)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		frame.add_child(icon)
 		var words := VBoxContainer.new()
 		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -134,9 +184,21 @@ class Details extends PanelContainer:
 		table.add_child(arrow)
 		arrow.draw.connect(func():
 			var y := arrow.size.y*0.5
-			arrow.draw_line(Vector2(0,y),Vector2(10,y),Style.MUTED,1.0,true)
-			arrow.draw_polyline(PackedVector2Array([Vector2(6,y-3),Vector2(10,y),Vector2(6,y+3)]),Style.MUTED,1.2,true))
-		line(table,row.after,COLORS[row.kind],pixels)
+			var incline := -3 if row.kind == "gain" else 3 if row.kind == "loss" else 0
+			var end := Vector2(10,y+incline)
+			var angle := Vector2(9,2*incline).angle()
+			var ink: Color = COLORS[row.kind]
+			arrow.draw_line(Vector2(1,y-incline),end,ink,1.1,true)
+			arrow.draw_polyline(PackedVector2Array([end+Vector2(-4,-3).rotated(angle),end,
+				end+Vector2(-4,3).rotated(angle)]),ink,1.3,true))
+		var next := line(table,row.after,COLORS[row.kind],pixels)
+		next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		next.draw.connect(func():
+			var fill := Color(COLORS[row.kind],0.085)
+			var clear := Color(fill,0)
+			var bounds := Rect2(-3,0,next.size.x+6,next.size.y)
+			next.draw_polygon(PackedVector2Array([bounds.position,Vector2(bounds.end.x,0),
+				bounds.end,Vector2(bounds.position.x,bounds.end.y)]),PackedColorArray([clear,fill,fill,clear])))
 
 	func line(parent: Control, words: String, ink: Color, pixels: int, width := 0) -> Label:
 		var label := Label.new()

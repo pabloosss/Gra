@@ -6,6 +6,7 @@ const Economy := preload("res://economy.gd")
 const Journey := preload("res://journey.gd")
 const Style := preload("res://crypt_theme.gd")
 const Cell := preload("res://item_cell.gd")
+const Emblems := preload("res://stat_emblems.gd")
 const Inspector := preload("res://item_inspector.gd")
 const DEFAULT_HINT := "Klik przypina · PPM używa"
 const SIDES := [["head","melee_weapon","legs"],["charm","offhand","ring"]]
@@ -16,39 +17,22 @@ signal stats
 signal talents
 signal close
 
-# The model turns independently of the engraved arch and the six equipment slots.
-class Alcove extends Control:
-	func _draw():
-		var w := size.x
-		var h := size.y
-		var center := Vector2(w*0.5,h*0.45)
-		draw_rect(Rect2(Vector2.ZERO,size),Color("#151217"))
-		for i in range(24,0,-1):
-			draw_circle(center,h*0.023*i,Color("#de925807"))
-		for side in [-1,1]:
-			for radius in [0.29,0.31,0.36]:
-				var arch := PackedVector2Array()
-				for i in 25:
-					var f := i/24.0
-					arch.append(Vector2(center.x+side*radius*w*(2*f-f*f),h*(0.39-radius+0.39*f)))
-				arch.append(Vector2(center.x+side*radius*w,h*0.89))
-				draw_polyline(arch,Color("#ad80545c"),1.0,true)
-			for i in 6:
-				var pos := Vector2(center.x+side*w*0.335,h*(0.48+i*0.069))
-				draw_colored_polygon(PackedVector2Array([pos+Vector2.UP*5,pos+Vector2.RIGHT*2,pos+Vector2.DOWN*5,pos+Vector2.LEFT*2]),Color("#ae854c8a"))
-		draw_rect(Rect2(Vector2.ZERO,size),Style.BORDER,false)
-
 var cells := {}
 var hero := {}
 var selected := ""
-var pinned := ""
+var pinned := "":
+	set(value):
+		if pinned == value: return
+		if cells.has(pinned): cells[pinned].pinned = false
+		pinned = value
+		if cells.has(pinned): cells[pinned].pinned = true
 var last_state := []
 var model_state := []
 var preview_model: Callable
 var body := HBoxContainer.new()
 var character := VBoxContainer.new()
 var storage := VBoxContainer.new()
-var stage := Alcove.new()
+var stage := Style.Portrait.new()
 var identity := Label.new()
 var level := Label.new()
 var numbers := []
@@ -84,6 +68,12 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	level.add_theme_font_size_override("font_size",13)
 	level.add_theme_color_override("font_color",Style.MUTED)
 	top.add_child(level)
+	top.draw.connect(func():
+		if hero.is_empty(): return
+		var xp := Journey.level_xp(hero.xp)
+		var progress := 1.0 if xp.y == 0 else float(xp.x)/xp.y
+		top.draw_rect(Rect2(0,top.size.y+1,top.size.x,2),Style.BORDER)
+		top.draw_rect(Rect2(0,top.size.y+1,top.size.x*progress,2),Color("#82c7bd")))
 	stage.clip_contents = true
 	stage.size_flags_vertical = SIZE_EXPAND_FILL
 	character.add_child(stage)
@@ -109,6 +99,10 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	stage.resized.connect(place_worn)
 	var values := HBoxContainer.new()
 	character.add_child(values)
+	values.draw.connect(func():
+		for i in range(1,3):
+			var x := roundf(values.size.x*i/3.0)
+			values.draw_line(Vector2(x,5),Vector2(x,values.size.y-4),Style.BORDER))
 	for text in ["Broń","Obrona","Kula ognia"]:
 		var meter := VBoxContainer.new()
 		meter.add_theme_constant_override("separation",0)
@@ -120,11 +114,22 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 		title.add_theme_color_override("font_color",Style.MUTED)
 		title.add_theme_font_size_override("font_size",12)
 		meter.add_child(title)
+		var readout := HBoxContainer.new()
+		readout.alignment = BoxContainer.ALIGNMENT_CENTER
+		readout.add_theme_constant_override("separation",4)
+		meter.add_child(readout)
+		var emblem := TextureRect.new()
+		emblem.texture = Emblems.icon(["strength","defense","fireball"][numbers.size()])
+		emblem.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		emblem.custom_minimum_size = Vector2(17,17)
+		emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		readout.add_child(emblem)
 		var value := Label.new()
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		value.add_theme_color_override("font_color",Style.GOLD)
+		value.add_theme_color_override("font_color",[Style.GOLD,Color("#8ecdb6"),Color("#ffac82")][numbers.size()])
 		value.add_theme_font_size_override("font_size",17)
-		meter.add_child(value)
+		readout.add_child(value)
 		numbers.append(value)
 
 	var bag_header := HBoxContainer.new()
@@ -136,6 +141,14 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	capacity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	capacity.add_theme_font_size_override("font_size",14)
 	bag_header.add_child(capacity)
+	bag_header.draw.connect(func():
+		if hero.is_empty(): return
+		var ink := Style.EMBER if hero.bag.size() >= Bag.SIZE else Style.GOLD
+		for i in Bag.SIZE:
+			var start := roundf((bag_header.size.x+2)*i/Bag.SIZE)
+			var end := roundf((bag_header.size.x+2)*(i+1)/Bag.SIZE)-2
+			bag_header.draw_rect(Rect2(start,bag_header.size.y+1,end-start,2),
+				ink if i < hero.bag.size() else Style.BORDER))
 	var center := CenterContainer.new()
 	center.size_flags_vertical = SIZE_EXPAND_FILL
 	storage.add_child(center)
@@ -324,7 +337,9 @@ func refresh(p: Dictionary):
 	shop.text = "Skrzynia" if training else "Kram"
 	identity.text = p.get("name","Postać")
 	level.text = "Poziom %d" % Journey.level(p.xp)
-	level.tooltip_text = Journey.progress(p.xp)
+	level.tooltip_text = Journey.level_progress(p.xp)
+	level.get_parent().queue_redraw()
+	capacity.get_parent().queue_redraw()
 	capacity.text = "%d / %d" % [p.bag.size(),Bag.SIZE]
 	capacity.add_theme_color_override("font_color",Style.EMBER if p.bag.size() >= Bag.SIZE else Style.GOLD)
 	numbers[0].text = str(Economy.main_damage(p))

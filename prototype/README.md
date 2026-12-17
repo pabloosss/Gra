@@ -104,7 +104,9 @@ Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. U Warty
 
 Pod **J** znajdziesz przyjęte zadania, kolejne cele i zapłatę. Ostatnie przyjęte zadanie jest automatycznie śledzone. Wybierz wpis i **Śledź na mapie** lub **Przestań śledzić**. Złoty romb na mapie wskazuje cel, a po jego wykonaniu miejsce odbioru nagrody. Bieżące polecenie widzisz też w rogu ekranu. Po odebraniu zapłaty wpis znika.
 
-![Rozmowa z Dobromirem i dziennik po pokonaniu pierwszego szczura](../reference/screenshots/dziennik-i-rozmowa.webp)
+Portret przy wpisie wskazuje zleceniodawcę. Złoty znacznik wyróżnia bieżący etap. Przycisk **Mapa Traktu** otwiera [mapę z zaznaczonym celem](../reference/screenshots/mapa_traktu.webp).
+
+![Dziennik zadań i kolejne etapy Milczącego dzwonu](../reference/screenshots/dziennik_zadan.webp)
 
 | Mieszkaniec | Zadanie | Nagroda po powrocie |
 | --- | --- | --- |
@@ -157,7 +159,19 @@ Plecak ma 16 pól. Przyciski **Typu** i **Rzadkości** porządkują zawartość 
 
 ![Założony sprzęt, plecak i porównanie pierścieni](../reference/screenshots/ekwipunek.webp)
 
-Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety. W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety.
+
+### Karta postaci i walka
+
+Naciśnij **C**, żeby zobaczyć bohatera, jego przysięgę i wartości bojowe z założonym sprzętem. Przeciągnij postać, aby ją obrócić. Przy każdym treningu widać obecną wartość, wynik po zakupie i cenę. Najedź na **Trenuj**, żeby sprawdzić, ile złota zostanie lub ile brakuje.
+
+W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+
+![Karta postaci z podglądem treningu i statystykami walki](../reference/screenshots/statystyki.webp)
+
+Pasek i licznik PD pokazują postęp na bieżącym poziomie. Łączną liczbę PD sprawdzisz po najechaniu na licznik na karcie postaci. W trakcie walki obok pasków zasobów widać aktywne efekty bohatera. Nad przeciwnikiem znajdziesz jego zdrowie i nałożone efekty, np. krwawienie.
+
+![Paski życia, aktywne efekty i skróty podczas walki](../reference/screenshots/interfejs_walki.webp)
 
 ### Zbrojownia Dobromira
 
@@ -258,6 +272,8 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 Opcja **Gra → Kursor gry w menu** jest domyślnie włączona. Grot złotej strzałki pokazuje punkt kliknięcia. Wyłącz tę opcję, jeśli wolisz kursor systemowy.
 
 ## Testy gry
+
+Test `godot --headless --script res://tests/character_stats.gd` sprawdza przeliczanie PD, wartości bojowe, podgląd i koszt treningu oraz przełączanie paneli. Test `godot --headless --script res://tests/field_hud.gd` kontroluje układ interfejsu walki. W `tests/settings_sliders.gd` sprawdzisz suwaki i układ zakładek przed wejściem do świata oraz w trakcie gry.
 
 Test `godot --headless --script res://tests/pointer_alignment.gd` sprawdza krawędzie przycisków logowania i pauzy w trzech rozdzielczościach przy skalach 80%, 100% i 120%.
 

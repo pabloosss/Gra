@@ -26,6 +26,18 @@ static func progress(xp: int) -> String:
 	if rank == THRESHOLDS.size(): return "Poziom %d" % rank
 	return "Poziom %d   ·   %d / %d PD" % [rank,xp,THRESHOLDS[rank]]
 
+# Bars reset when a level is earned. Keep lifetime XP in progress() for the roster.
+static func level_xp(xp: int) -> Vector2i:
+	var rank := level(xp)
+	if rank == THRESHOLDS.size(): return Vector2i.ZERO
+	var floor_xp: int = THRESHOLDS[rank-1]
+	return Vector2i(xp-floor_xp,THRESHOLDS[rank]-floor_xp)
+
+static func level_progress(xp: int) -> String:
+	var score := level_xp(xp)
+	if score.y == 0: return progress(xp)
+	return "Poziom %d   ·   %d / %d PD" % [level(xp),score.x,score.y]
+
 static func gain_xp(p: Dictionary, amount: int):
 	var before := level(p.xp)
 	p.xp = mini(p.xp + amount,THRESHOLDS.back())
