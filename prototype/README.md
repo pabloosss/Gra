@@ -180,6 +180,14 @@ Wybierz **Arena testowa** na ekranie startowym, w ustawieniach połączenia, na 
 
 W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik wyznacza miejsce jednego przeciwnika na płaszczyźnie XZ. Aby dodać kolejnego, zduplikuj znacznik, przesuń go na otwarty teren i wybierz gatunek w polu **Species** w Inspektorze. Zapisz scenę i uruchom ponownie serwer. Znacznik **Gracz** wskazuje podłoże w osadzie, a **Trening** polanę dla przywołań. Pozycje podziemnych przeciwników są w scenie `hollow_cave.tscn`, pod węzłem **Potwory**. Nazwa każdego znacznika identyfikuje tego przeciwnika w zapisie wyprawy.
 
+### Podgląd modelu orka
+
+Otwórz [Ork.glb](art/enemies/orc/Ork.glb) w Godocie i wybierz animację w `AnimationPlayer`. Model ma własne tekstury i korzysta ze szkieletu Popielnika, opartego na Barbarzyńcy z KayKit Adventurers 2.0 (Kay Lousberg, CC0). W pliku są postój (`idle`), chód (`walk`), bieg (`run`), zamach (`windup`), atak (`attack`), reakcja na trafienie (`hurt`) i śmierć (`death`).
+
+Topór to osobna siatka `Topor` przy prawej dłoni (`handslot.r`). Możesz ją ukryć lub podmienić bez zmiany animacji. Ork nie ma jeszcze punktów odrodzenia na mapie.
+
+![Ork z toporem i kolczastym naramiennikiem](../reference/screenshots/ork.webp)
+
 ## Sterowanie
 
 | Klawisz | Działanie |
@@ -202,6 +210,8 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 - **Gra** — czułość myszy, pole widzenia, skala interfejsu, licznik FPS, celownik, liczby obrażeń, drgania kamery i kręgi wykrycia.
 
 ## Testy gry
+
+Test `godot --headless --script res://tests/orc_model.gd` sprawdza kolory orka i topora, mocowanie broni, ruch dłoni i zgodność siedmiu animacji z Popielnikiem.
 
 Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza model Dobromira, gest powitania, zasięg rozmowy i znaczniki zlecenia. Sprawdza też, czy kupiec zachowuje osobny wygląd po utworzeniu Łotrzyka.
 
