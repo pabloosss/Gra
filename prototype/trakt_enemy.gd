@@ -42,6 +42,10 @@ var motion := "idle"
 var facing := 0.0
 var contributors := {}
 var bleeds := {}
+var chill_until := 0
+var freeze_until := 0
+var freeze_ready := 0
+var interrupted_until := 0
 var training: bool
 var expedition_tier := 0
 
@@ -50,6 +54,13 @@ func _init(species: String, origin: Vector2, practice := false):
 	home = origin
 	training = practice
 	respawn()
+
+func clear_effects():
+	bleeds.clear()
+	chill_until = 0
+	freeze_until = 0
+	freeze_ready = 0
+	interrupted_until = 0
 
 func respawn():
 	pos = home
@@ -62,7 +73,7 @@ func respawn():
 	swing_target = 0
 	hurt_until = 0
 	contributors.clear()
-	bleeds.clear()
+	clear_effects()
 	motion = "idle"
 	facing = 0.0
 
@@ -91,9 +102,12 @@ func is_overseer() -> bool:
 func attack_reach() -> float:
 	return OVERSEER_REACH if is_overseer() else float(REACH[kind])
 
-func snapshot() -> Dictionary:
+func snapshot(tick := 0) -> Dictionary:
 	var state := {"kind":kind,"p":pos,"hp":hp,"max_hp":max_health(),"tier":expedition_tier,"motion":motion}
 	if not bleeds.is_empty(): state.bleeding = true
+	if tick < freeze_until: state.frozen = true
+	elif tick < chill_until: state.chilled = true
+	if tick < interrupted_until: state.interrupted = true
 	if kind != "rat": state.facing = facing
 	if is_overseer(): state.overseer = true
 	return state
@@ -104,7 +118,7 @@ func hit(amount: int, tick: int) -> int:
 	hurt_until = tick + 4
 	if strike_at == 0: motion = "hurt"
 	if hp == 0:
-		bleeds.clear()
+		clear_effects()
 		respawn_at = tick + int(RESPAWN_TICKS[kind])
 		target = 0
 		strike_at = 0

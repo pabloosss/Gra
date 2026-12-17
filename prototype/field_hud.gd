@@ -27,7 +27,7 @@ class Effect extends PanelContainer:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		custom_minimum_size.x = 125 if id == "leech" else 109
+		custom_minimum_size.x = {"leech":125,"interrupt":142}.get(id,109)
 		add_theme_stylebox_override("panel",CryptTheme.surface(PANEL_COLOR,EDGE,5))
 		var line := HBoxContainer.new()
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -49,10 +49,11 @@ class Effect extends PanelContainer:
 
 var talent_prompt := HBoxContainer.new()
 var talent_points := Label.new()
-var effects := BoxContainer.new()
+var effects := HFlowContainer.new()
 var dodge := Effect.new("dodge")
 var leech := Effect.new("leech")
 var frenzy := Effect.new("frenzy")
+var interrupt := Effect.new("interrupt")
 var location_card := PanelContainer.new()
 var quest_card := PanelContainer.new()
 var objective := Label.new()
@@ -90,9 +91,12 @@ func _ready():
 	add_child(vitals)
 	add_child(effects)
 	effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	effects.alignment = BoxContainer.ALIGNMENT_CENTER
-	effects.add_theme_constant_override("separation",4)
-	for badge in [dodge,leech,frenzy]: effects.add_child(badge)
+	effects.alignment = FlowContainer.ALIGNMENT_CENTER
+	effects.add_theme_constant_override("h_separation",4)
+	effects.add_theme_constant_override("v_separation",4)
+	effects.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	effects.minimum_size_changed.connect(func(): effects.size.y = 0)
+	for badge in [dodge,leech,frenzy,interrupt]: effects.add_child(badge)
 	add_child(reward_notice)
 	label(reward_notice,14,CryptTheme.GOLD)
 	reward_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -292,16 +296,17 @@ func place_panels():
 	vitals.position = Vector2(inset,size.y-inset-vitals.size.y)
 	belt.size = belt.get_combined_minimum_size()
 	belt.position = Vector2(size.x-inset-belt.size.x,size.y-inset-belt.size.y)
-	effects.vertical = size.x < 760
-	effects.size = Vector2(size.x,Vitals.HEIGHT if effects.vertical else 30)
-	effects.position = Vector2(0,size.y-inset-effects.size.y)
+	# Wrap above the bottom edge when the HUD scale leaves less room between panels.
+	var left := vitals.position.x + vitals.size.x + 8
+	effects.size = Vector2(belt.position.x-left-8,0)
+	effects.position = Vector2(left,size.y-inset-effects.size.y)
 	align_prompt()
 	reward_notice.position = Vector2(inset,size.y-198)
 	reward_notice.size = Vector2(size.x-inset*2,47)
 
 func align_prompt():
 	prompt.size = prompt.get_combined_minimum_size()
-	prompt.position = Vector2((size.x-prompt.size.x)*0.5,size.y-(144 if effects.vertical else 132))
+	prompt.position = Vector2((size.x-prompt.size.x)*0.5,size.y-(144 if size.x < 760 else 132))
 
 func refresh(p: Dictionary, region: String, zone: String, title: String, task: String, peers: int, safe: bool):
 	vitals.refresh(p)
@@ -329,6 +334,7 @@ func refresh_talents(p: Dictionary):
 	dodge.visible = p.hp > 0 and "dodge" in learned
 	leech.visible = p.hp > 0 and "leech" in learned
 	frenzy.visible = p.hp > 0 and "frenzy" in learned
+	interrupt.visible = p.hp > 0 and "interrupt" in learned
 	if dodge.visible:
 		var veil := ceili(p.get("veil_ticks",0) / TICKS_PER_SECOND)
 		var wait := ceili(p.get("dodge_ticks",0) / TICKS_PER_SECOND)
@@ -344,6 +350,10 @@ func refresh_talents(p: Dictionary):
 		var combo: int = p.get("combo",0)
 		if combo == 2: frenzy.display("Seria 2/3 · ×2",CryptTheme.GOLD)
 		else: frenzy.display("Seria %d/3" % combo,CryptTheme.PAPER)
+	if interrupt.visible:
+		var wait := ceili(p.get("interrupt_ticks",0) / TICKS_PER_SECOND)
+		if wait > 0: interrupt.display("Przełamanie %d s" % wait,MUTED)
+		else: interrupt.display("Przełamanie",Color("#9ceac4"))
 
 func set_action(key: String, action: String):
 	if prompt_text.text == action and prompt_key.text == key: return

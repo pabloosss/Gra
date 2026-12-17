@@ -60,6 +60,7 @@ const GameSettings := preload("res://game_settings.gd")
 var prefs := GameSettings.new()
 var page := VBoxContainer.new()
 var lobby := VBoxContainer.new()
+var header := HBoxContainer.new()
 var heading := Label.new()
 var backdrop := preload("res://login_backdrop.gd").new()
 var placement := HBoxContainer.new()
@@ -110,7 +111,9 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	card.add_child(stack)
 	stack.custom_minimum_size.x = 295
 	stack.add_theme_constant_override("separation",7)
-	stack.add_child(heading)
+	stack.add_child(header)
+	header.add_theme_constant_override("separation",22)
+	header.add_child(heading)
 	heading.item_rect_changed.connect(card.queue_redraw)
 	heading.add_theme_font_override("font",CryptTheme.heading_font())
 	heading.modulate = CryptTheme.GOLD
@@ -233,7 +236,10 @@ func arena_button(parent: Control):
 func clear_page():
 	close_camp()
 	merchant = null
-	tree_panel = null
+	if tree_panel:
+		header.remove_child(tree_panel.bar)
+		tree_panel.bar.queue_free()
+		tree_panel = null
 	if in_session: feedback.hide()
 	waypoint_source = ""
 	confirming_id = ""
@@ -576,6 +582,7 @@ func open_talents():
 	heading.text = "Talenty"
 	tree_panel = TalentTree.new()
 	page.add_child(tree_panel)
+	header.add_child(tree_panel.bar)
 	tree_panel.setup(size)
 	tree_panel.requested.connect(item_requested.emit)
 	tree_panel.close.connect(resume_requested.emit)

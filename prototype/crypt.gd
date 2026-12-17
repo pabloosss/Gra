@@ -654,6 +654,7 @@ func add_player(id:int,entry:Dictionary):
 	p.dodge_ready = 0
 	p.veil_until = 0
 	p.leech_ready = 0
+	p.interrupt_ready = 0
 	p.chapel = lives.get_value(entry.id,"chapel",0)
 	# Old saves at stage 1 own the bell heart. Stage 2 already received the reward.
 	p.story_accepted = lives.get_value(entry.id,"story_accepted",p.chapel == 1)
@@ -1267,16 +1268,16 @@ func enemy_shot_hit(shot: Dictionary, start: Vector3, end: Vector3) -> bool:
 	receive_enemy_hit(victim,enemy)
 	return true
 
-func emit_blast(point: Vector2):
+func emit_blast(point: Vector2, kind: String):
 	var peers := multiplayer.get_peers()
 	for id in players:
 		if point.distance_squared_to(players[id].p) > 30.0*30.0: continue
-		if id == 1: show_blast(point)
-		elif id in peers: show_blast.rpc_id(id,point)
+		if id == 1: show_blast(point,kind)
+		elif id in peers: show_blast.rpc_id(id,point,kind)
 
 @rpc("authority","unreliable")
-func show_blast(point: Vector2):
-	if panel.in_session: ProjectileVisual.blast(self,point,TalentCombat.RADIUS)
+func show_blast(point: Vector2, kind: String):
+	if panel.in_session: ProjectileVisual.blast(self,point,TalentCombat.RADIUS,kind)
 
 func projectile_target(start: Vector3, end: Vector3) -> Enemy:
 	const HIT_RADIUS := 0.85
@@ -1653,7 +1654,7 @@ func send_view(id: int, public: Dictionary, encounters: Array):
 
 func enemy_snapshot() -> Array:
 	var result := []
-	for enemy in enemies: result.append(enemy.snapshot())
+	for enemy in enemies: result.append(enemy.snapshot(tick))
 	return result
 
 # Unseen camps repopulate; a party sorting drops won't have enemies appear at its feet.
@@ -1721,9 +1722,10 @@ func advance_enemy(enemy: Enemy):
 			enemy.strike_at = tick + (Enemy.OVERSEER_WINDUP if enemy.is_overseer() else int(Enemy.WINDUP[enemy.kind]))
 			enemy.motion = "windup"
 			return
-	elif distance > 0.01:
+	elif distance > 0.01 and tick >= enemy.freeze_until:
 		var running := target != 0 and distance > 2.5
 		var step := STEP * float(Enemy.SPEED[enemy.kind]) * (1.8 if running else 1.15)
+		if tick < enemy.chill_until: step *= 0.5
 		var dest: Vector2
 		if Cave.inside(enemy.home):
 			var waypoint := goal if clear_path(enemy.pos,goal) else cave.route_point(enemy.pos,goal)

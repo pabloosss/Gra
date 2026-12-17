@@ -10,7 +10,30 @@ func _initialize(): run.call_deferred()
 func check(ok: bool, message: String):
 	if not ok: failures.append(message)
 
+func check_paths():
+	# Every branch has a legal purchase order under the normal nine-point cap.
+	var seen := {}
+	var hero := {"xp":Journey.THRESHOLDS[-1],"talent_training":false,"talents":[]}
+	for route in [
+		["bleed","cleave","frenzy","interrupt","shockwave","execute"],
+		["bleed","leech","interrupt","execute","frost","frostbite","shatter"],
+		["dodge","breath","veil","interrupt","shockwave"],
+		["dodge","counter","interrupt","execute"],
+		["fan","scatter","chain"],
+		["twin","blast","siphon","echo","chain"]
+	]:
+		check(Talents.restore(hero,route) == route,"Dozwolony zestaw talentów · "+str(route))
+		for id in route: seen[id] = true
+	for id in Talents.NODES:
+		check(seen.has(id),"Dostępny talent · "+id)
+		if not Talents.NODES[id].requires.is_empty():
+			check(not Talents.blocked(hero,id).is_empty(),"Brak drogi na skróty · "+id)
+	hero.xp = Journey.THRESHOLDS[4]
+	check(Talents.restore(hero,["fan","scatter","chain"]) == ["fan","scatter"],
+		"Spopielenie wymaga poziomu 6 nawet przy wystarczającej liczbie punktów.")
+
 func run():
+	check_paths()
 	var game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
@@ -85,6 +108,14 @@ func run():
 	p.p = Economy.CHEST
 	game.apply_item(1,"talent/reset")
 	check(p.talents.is_empty() and Talents.available(p) == 9,"Skrzynia treningowa pozwala rozdać punkty ponownie.")
+	var build := ["bleed","leech","interrupt","execute","frost","frostbite","shatter"]
+	for key in build: game.apply_item(1,"talent/learn/"+key)
+	game.leave_world(1)
+	game.lives.clear()
+	check(game.lives.load(game.save_path) == OK,"Ponowne wczytanie obu ścieżek z dysku.")
+	game.add_player(1,{"id":"training","name":"Próba","model":21})
+	check(game.players[1].talents == build and Talents.available(game.players[1]) == 0,
+		"Serwer zachowuje wszystkie punkty rozdane pomiędzy Stal i unik oraz Żar i lód.")
 	game.leave_world(1)
 	DirAccess.remove_absolute(game.save_path)
 	for message in failures: printerr(message)

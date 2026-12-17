@@ -171,17 +171,30 @@ Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słych
 
 Naciśnij **T**. Najedź na ikonę, żeby sprawdzić efekt i wymagania. Wybierz talent i kliknij **Naucz się**. Możesz też wybrać ikonę strzałkami i dwukrotnie nacisnąć **Enter**.
 
-Od poziomu 2 każdy awans daje jeden punkt. Na poziomie 10 masz ich łącznie 9. Starsze postacie od razu dostają punkty za zdobyte poziomy. Możesz łączyć gałęzie i wybrać oba środkowe talenty w każdej z nich. Do odblokowania ostatniego wystarczy jeden z dwóch środkowych.
+Od poziomu 2 każdy awans daje jeden punkt. Na poziomie 10 masz ich łącznie 9. Obie gałęzie mają razem 21 talentów. Możesz je łączyć. Jeśli kilka linii prowadzi do talentu, wystarczy poznać **jeden** z połączonych z nim talentów powyżej. Podwójna ramka oznacza koszt 2 pkt. Znaczek „+” oznacza, że możesz wydać punkty. Starsze postacie zachowują poprzednie wybory.
 
-| Gałąź | Od poziomu 2 · 1 pkt | Od poziomu 3 · po 1 pkt | Od poziomu 5 · 2 pkt |
-|---|---|---|---|
-| Ogień | **Dwie kule** wysyłają drugą kulę za połowę obrażeń bez dodatkowego kosztu many. | **Wybuch** razi pozostałych wrogów w promieniu 2,5 m. **Żniwo many** zwraca 1 punkt many za każdego wroga zabitego kulą lub wybuchem. | **Pełna moc** zwiększa obrażenia drugiej kuli do 100%. |
-| Oręż | **Krwawienie** po trafieniu bronią białą lub łukiem zadaje 1 obrażenie co sekundę przez 3 s. | **Szeroki cios** trafia drugiego wroga za połowę obrażeń. **Wampiryzm** przywraca 1 punkt życia za trafienie krwawiącego celu raz na 4 s. | **Trzeci cios** podwaja obrażenia co trzeciego trafienia bronią białą lub łukiem. |
-| Przetrwanie | **Unik** chroni przed pierwszym trafieniem i odnawia się co 12 s. | Po uniku **Odwet** zadaje napastnikowi 2 obrażenia, a **Drugi oddech** przywraca 2 punkty many i 5 punktów kondycji. | **Zasłona** chroni przed kolejnymi atakami przez 2 s po uniku. |
+#### Stal i unik
+
+| Ścieżka | Jak działa w walce |
+|---|---|
+| Krwawienie → Szeroki cios lub Wampiryzm → Trzeci cios | Miecz i łuk wywołują krwawienie na 3 s. Trafiaj też sąsiada albo lecz się, uderzając krwawiący cel. Co trzecie trafienie zadaje podwójne obrażenia. |
+| Unik → Odwet lub Drugi oddech → Zasłona | Automatyczny unik wraca co 12 s. Odbij obrażenia lub odzyskaj manę i kondycję. Zasłona chroni przez 2 s po uniku. |
+| Przełamanie → Fala uderzeniowa lub Egzekucja | Od poziomu 5 po Wampiryzmie, Odwecie, Trzecim ciosie lub Zasłonie możesz przerywać zamachy, strzały i czary raz na 6 s. Od poziomu 6 przerwanie może trafić wszystkich pobliskich wrogów. Egzekucja dobija wroga, któremu po zwykłym trafieniu zostaje do 25% życia, i zwraca 5 pkt kondycji. Bossowie są odporni na przerwanie i dobicie. |
+
+#### Żar i lód
+
+| Ścieżka | Jak działa w walce |
+|---|---|
+| Wachlarz → Rykoszet | Wypuszczasz dwie boczne kule za połowę obrażeń. Każda może przeskoczyć raz do innego wroga w promieniu 2,5 m. |
+| Dwie kule → Wybuch lub Żniwo many → Pełna moc | Po 0,2 s leci druga kula. Dołóż obrażenia obszarowe lub odzyskuj manę za zabójstwa. Pełna moc przywraca drugiej kuli siłę pierwszej. |
+| Rykoszet lub Pełna moc → Spopielenie | Od poziomu 6 śmiertelne trafienie główną lub drugą kulą wywołuje wybuch za pełne obrażenia tej kuli. |
+| Szron → Okowy lodu → Roztrzaskanie | Pierwsze trafienie spowalnia o połowę na 3 s. Drugie unieruchamia na 1 s, raz na 5 s na cel. Kolejne trafienie w czasie zamrożenia rozbija lód i rani również sąsiednich wrogów. |
+
+**Przykład za 5 punktów**. Połącz Dwie kule z trzema talentami lodu. Jeśli obie kule trafią, pierwszy czar zatrzyma wroga. Rzuć kolejny, zanim lód stopnieje. Efekty mrozu dotyczą głównej i drugiej kuli. Boczne kule Wachlarza mogą odzyskiwać manę i odbijać się. Jedno trafienie może wywołać tylko jeden wybuch.
 
 W azylu w osadzie wybierz **Zwróć punkty** i potwierdź, żeby bezpłatnie rozdać je ponownie. Na arenie treningowej od początku masz 9 punktów i możesz je zwrócić przy skrzyni. Serwer zapisuje wybory osobno dla każdej postaci.
 
-![Drzewko talentów postaci na poziomie 8](../reference/screenshots/talenty.webp)
+![Drzewko talentów postaci na poziomie 10](../reference/screenshots/talenty.webp)
 
 ### Mistrzowskie zamówienia
 
@@ -236,7 +249,7 @@ Test `godot --headless --script res://tests/orc_encounter.gd` sprawdza trzy mode
 
 Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza modele, kolory, gesty i poświatę zadań Warty, Ruty i Dobromira. Sprawdza też zasięg handlu oraz wygląd Łotrzyka po wizycie w obozie.
 
-Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. Tą samą komendą uruchom `talent_combat.gd` dla efektów wszystkich 12 talentów i `talent_menu.gd` dla obsługi myszy, klawiatury i skalowania drzewka.
+Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. W tym samym katalogu są też testy walki i efektów 21 talentów (`talent_combat.gd`, `talent_paths.gd`) oraz testy obsługi myszy, klawiatury i skalowania drzewka (`talent_menu.gd`).
 
 Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
 

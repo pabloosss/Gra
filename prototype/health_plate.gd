@@ -6,7 +6,11 @@ var actor_name := "":
 		if not caption.text.is_empty(): refresh_caption()
 var target: Node3D
 var caption := Label.new()
+var statuses := VBoxContainer.new()
 var bleeding := Label.new()
+var chilled := Label.new()
+var frozen := Label.new()
+var interrupted := Label.new()
 var gauge := ProgressBar.new()
 
 func setup(actor: Node3D, tint: Color):
@@ -21,16 +25,17 @@ func setup(actor: Node3D, tint: Color):
 	caption.add_theme_constant_override("outline_size", 4)
 	add_child(caption)
 	# Keep the gauge at the same height when a timed effect starts or ends.
-	caption.add_child(bleeding)
-	bleeding.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	bleeding.offset_top = -18
-	bleeding.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bleeding.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bleeding.text = "Krwawienie"
-	bleeding.add_theme_font_size_override("font_size",12)
-	bleeding.add_theme_constant_override("outline_size",4)
-	bleeding.add_theme_color_override("font_color",Color("#ff847a"))
-	bleeding.hide()
+	caption.add_child(statuses)
+	statuses.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	statuses.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	statuses.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	statuses.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	statuses.add_theme_constant_override("separation",0)
+	statuses.minimum_size_changed.connect(statuses.reset_size)
+	add_status(interrupted,"Przerwano!",Color("#ffcd68"))
+	add_status(frozen,"Zamrożenie",Color("#bcf7ff"))
+	add_status(chilled,"Spowolnienie",Color("#82baff"))
+	add_status(bleeding,"Krwawienie",Color("#ff847a"))
 	gauge.max_value = 5
 	gauge.show_percentage = false
 	gauge.custom_minimum_size.y = 6
@@ -42,8 +47,24 @@ func setup(actor: Node3D, tint: Color):
 		gauge.add_theme_stylebox_override(part, style)
 	add_child(gauge)
 
-func update_health(hp: int, maximum := 5, is_bleeding := false):
-	bleeding.visible = hp > 0 and is_bleeding
+func add_status(label: Label, words: String, tint: Color):
+	statuses.add_child(label)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.text = words
+	label.add_theme_font_size_override("font_size",12)
+	label.add_theme_constant_override("outline_size",4)
+	label.add_theme_color_override("font_color",tint)
+	label.hide()
+
+func update_statuses(state: Dictionary):
+	bleeding.visible = state.get("bleeding",false)
+	frozen.visible = state.get("frozen",false)
+	chilled.visible = not frozen.visible and state.get("chilled",false)
+	interrupted.visible = state.get("interrupted",false)
+
+func update_health(hp: int, maximum := 5, state := {}):
+	update_statuses(state if hp > 0 else {})
 	if caption.text.is_empty() or gauge.value != hp or gauge.max_value != maximum:
 		gauge.max_value = maximum
 		gauge.value = hp
@@ -55,7 +76,7 @@ func refresh_caption():
 func update_visibility():
 	set_process(target.is_visible_in_tree())
 	if not is_processing():
-		bleeding.hide()
+		update_statuses({})
 		hide()
 
 func _process(_delta):

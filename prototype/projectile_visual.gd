@@ -6,6 +6,11 @@ const LIGHT := {
 	"orc_bolt":[Color.WHITE,Color("#f7cdff"),Color("#cf58ff"),Color("#7a27dbba"),Color("#5a13db00")],
 	"orc_arrow":[Color.WHITE,Color("#fff6ac"),Color("#ffac40"),Color("#e1512090"),Color("#f84e0800")]
 }
+const WAVES := {
+	"blast":[Color("#ffb243"),Color("#ff7c28")],
+	"shatter":[Color("#c5f7ff"),Color("#51afff")],
+	"shockwave":[Color("#ffe6d2"),Color("#ee6453")],
+}
 static var sparks := {}
 
 # Reuse the projectile's color while the archer draws or the mage channels.
@@ -61,7 +66,7 @@ static func create(shot: Dictionary) -> Node3D:
 	return node
 
 # Brief impact wave. Damage and line of sight are decided by the server.
-static func blast(parent: Node3D, point: Vector2, radius: float):
+static func blast(parent: Node3D, point: Vector2, radius: float, kind: String):
 	var wave := MeshInstance3D.new()
 	var ring := TorusMesh.new()
 	ring.inner_radius = radius - 0.18
@@ -72,7 +77,7 @@ static func blast(parent: Node3D, point: Vector2, radius: float):
 	heat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	heat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	heat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	heat.albedo_color = Color("#ffb243")
+	heat.albedo_color = WAVES[kind][0]
 	ring.material = heat
 	wave.mesh = ring
 	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -81,12 +86,12 @@ static func blast(parent: Node3D, point: Vector2, radius: float):
 	wave.scale = Vector3.ONE*0.15
 	var flare := OmniLight3D.new()
 	flare.position.y = 0.8
-	flare.light_color = Color("#ff7c28")
+	flare.light_color = WAVES[kind][1]
 	flare.light_energy = 4
 	flare.omni_range = radius*1.6
 	wave.add_child(flare)
 	var motion := wave.create_tween().set_parallel(true)
 	motion.tween_property(wave,"scale",Vector3.ONE,0.29).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	motion.tween_property(heat,"albedo_color",Color(1.0,0.18,0.02,0.0),0.34)
+	motion.tween_property(heat,"albedo_color",Color(flare.light_color,0.0),0.34)
 	motion.tween_property(flare,"light_energy",0.0,0.33)
 	motion.chain().tween_callback(wave.queue_free)

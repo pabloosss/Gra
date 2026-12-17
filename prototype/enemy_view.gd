@@ -139,7 +139,7 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool):
 		foe.get_node("Poscig").visible = show_ranges
 		if foe.has_node("Uderzenie"):
 			foe.get_node("Uderzenie").visible = (entry.kind == "warden" or overseer) and entry.motion == "windup"
-		foe.get_meta("plate").update_health(entry.hp,entry.get("max_hp",Enemy.HEALTH[entry.kind]),entry.get("bleeding",false))
+		foe.get_meta("plate").update_health(entry.hp,entry.get("max_hp",Enemy.HEALTH[entry.kind]),entry)
 
 func update_identity(foe: Node3D, entry: Dictionary, height: float) -> void:
 	var boss: bool = entry.kind == "warden"

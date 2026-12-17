@@ -64,6 +64,101 @@ func check_fire():
 	check(p.mana == p.max_mana and p.kills == 4 and game.drops.size() == 4,
 		"Każdy pokonany wróg daje jedną nagrodę, a mana nie przekracza maksimum.")
 
+func check_fan():
+	game.shots.clear()
+	var left := Enemy.new("zombie",ORIGIN + Vector2(-2.14,-8),true)
+	var right := Enemy.new("zombie",ORIGIN + Vector2(2.14,-8),true)
+	var hidden := Enemy.new("zombie",left.pos + Vector2.LEFT*1.3,true)
+	var nearest := Enemy.new("zombie",left.pos + Vector2.UP*1.7,true)
+	var farther := Enemy.new("zombie",left.pos + Vector2.UP*2.4,true)
+	var outside := Enemy.new("zombie",right.pos + Vector2.RIGHT*2.6,true)
+	game.enemies.assign([left,right,hidden,farther,nearest,outside])
+	var wall := StaticBody3D.new()
+	var collider := CollisionShape3D.new()
+	collider.shape = BoxShape3D.new()
+	collider.shape.size = Vector3(0.25,4,1)
+	wall.add_child(collider)
+	wall.position = Vector3(left.pos.x-0.7,1.5,left.pos.y)
+	game.add_child(wall)
+	await physics_frame
+	left.hp = 3
+	nearest.hp = 3
+	var kills: int = p.kills
+	p.talents = ["fan","scatter","siphon","twin","echo","blast","chain","frost"]
+	p.spell_power = 5
+	p.mana = 3
+	game.launch(1,Vector3.FORWARD)
+	check(game.shots.size() == 3 and p.mana == 1,"Wachlarz natychmiast wypuszcza trzy kule za 2 many.")
+	advance_shots(16)
+	check(right.hp == 7 and right.chill_until == 0 and outside.hp == 10 and game.shots.size() == 2,
+		"Boczne kule lecą na obie strony, zadają 3 z 5 obrażeń bez chłodu i nie powielają się z drugą kulą.")
+	check(left.hp == 0 and nearest.hp == 0 and hidden.hp == 10 and farther.hp == 10,
+		"Boczna kula przeskakuje raz na najbliższy widoczny cel w promieniu 2,5 m bez kolejnego wybuchu.")
+	check(p.mana == 3 and p.kills == kills+2,"Boczna kula i przeskok dają po jednym zabójstwie i punkcie many.")
+	game.shots.clear()
+	wall.free()
+
+func check_chain():
+	var target := Enemy.new("zombie",ORIGIN + Vector2.UP*5,true)
+	var nearby := Enemy.new("zombie",target.pos + Vector2.RIGHT*2,true)
+	var far := Enemy.new("zombie",nearby.pos + Vector2.RIGHT*2,true)
+	game.enemies.assign([target,nearby,far])
+	game.add_player(2,{"id":"mage","name":"Mag","model":19})
+	var guest: Dictionary = game.players[2]
+	guest.p = ORIGIN
+	guest.talents = ["blast","chain","siphon","twin"]
+	guest.spell_power = 5
+	guest.mana = 4
+	var kills: int = p.kills
+	target.hp = 5
+	game.launch(2,Vector3.FORWARD)
+	advance_shots(16)
+	check(nearby.hp == 5 and far.hp == 10,"Zabójstwo główną kulą zastępuje zwykły wybuch jednym pełnym wybuchem.")
+	target.respawn()
+	target.hp = 8
+	nearby.hp = 6
+	game.launch(2,Vector3.FORWARD)
+	advance_shots(16)
+	check(nearby.hp == 0 and far.hp == 10,"Druga kula zabija i wybucha za 3. Ofiara wybuchu nie wybucha ponownie.")
+	check(guest.kills == 3 and guest.mana == 3 and p.kills == kills,"Zabójstwa i mana wracają do rzucającego czar.")
+	game.leave_world(2)
+
+func check_frost():
+	var target := Enemy.new("warden",ORIGIN + Vector2.UP*5,true)
+	var nearby := Enemy.new("warden",target.pos + Vector2.RIGHT*2,true)
+	game.enemies.assign([target,nearby])
+	p.talents = ["frost","frostbite","shatter","twin","blast"]
+	p.mana = 4
+	p.spell_power = 3
+	game.launch(1,Vector3.FORWARD)
+	advance_shots(7)
+	check(target.chill_until == game.tick+60 and target.freeze_until == 0 and nearby.chill_until == 0,
+		"Pierwsze trafienie chłodzi wyłącznie główny cel przez 3 s.")
+	advance_shots(3)
+	var start: int = game.tick
+	check(target.freeze_until == start+20 and target.freeze_ready == start+100,
+		"Druga kula zamraża schłodzony cel na sekundę z odnowieniem 5 s.")
+	var shot := {"owner":1,"damage":3}
+	game.effects.cast_fireball(shot,["frost","frostbite","shatter","blast","chain"])
+	game.effects.fire_impact(shot,target)
+	check(target.hp == 18 and nearby.hp == 24 and target.freeze_until == 0 and target.chill_until == 0,
+		"Rozbicie lodu zużywa oba efekty, zadaje 2 dodatkowe obrażenia celowi i jeden raz rani sąsiada.")
+	game.tick = start+98
+	game.effects.fire_impact(shot,target)
+	game.tick += 1
+	game.effects.fire_impact(shot,target)
+	check(target.freeze_until == 0,"Rozbicie lodu nie kasuje odnowienia zamrożenia.")
+	game.tick += 1
+	game.effects.fire_impact(shot,target)
+	check(target.freeze_until == game.tick+20,"Po 5 s znów można zamrozić wroga.")
+	target.hp = 4
+	var before := nearby.hp
+	game.effects.fire_impact(shot,target)
+	check(target.hp == 0 and nearby.hp == before-2,"Śmierć od odłamków nie wywołuje kolejnej eksplozji.")
+	target.respawn()
+	check(target.freeze_ready == 0 and target.chill_until == 0 and target.freeze_until == 0,
+		"Po odrodzeniu nie zostają efekty zimna ani ich odnowienie.")
+
 func check_physical():
 	var target := Enemy.new("warden",ORIGIN + Vector2.UP*1.8,true)
 	var left := Enemy.new("zombie",target.pos + Vector2(-1.7,0),true)
@@ -180,6 +275,9 @@ func run():
 	check_physical()
 	check_dodge()
 	check_party()
+	await check_fan()
+	check_chain()
+	check_frost()
 	game.leave_world(1)
 	game.free()
 	DirAccess.remove_absolute(save)

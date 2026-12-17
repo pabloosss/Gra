@@ -41,11 +41,18 @@ func run():
 	menu.update_inventory(p)
 	var panel := menu.tree_panel
 	var initial_points := panel.points.text
-	check(panel.buttons.size() == 12 and panel.reset.disabled,"Trzy gałęzie po cztery talenty, pustego drzewka nie można zresetować.")
+	check(panel.buttons.size() == 21 and Talents.TREES.size() == 2 and panel.reset.disabled,"Dwie gałęzie z 21 talentami, pustego drzewka nie można zresetować.")
 	for scale in [0.8,1.0,1.2]:
 		root.content_scale_factor = scale
 		for i in 4: await process_frame
 		var before := menu.card.get_global_rect()
+		var occupied: Array[Rect2] = []
+		for button: Button in panel.buttons.values():
+			var rect := button.get_global_rect()
+			check(panel.branches.get_global_rect().encloses(rect),"Ikona leży wewnątrz drzewka · "+button.caption.text)
+			for other in occupied:
+				check(not rect.intersects(other),"Przyciski nie mogą na siebie zachodzić · "+button.caption.text)
+			occupied.append(rect)
 		panel.notice.text = "Nie udało się zapisać talentów. Spróbuj ponownie."
 		for i in 3: await process_frame
 		check(menu.card.get_global_rect() == before,"Komunikat z serwera nie przesuwa drzewka.")
@@ -56,12 +63,22 @@ func run():
 			menu.update_inventory(p)
 			for i in 3: await process_frame
 			var context := "%s, %.0f%%" % [id,scale*100]
-			check(panel.selected == id and panel.description.text == Talents.NODES[id].text,"Podgląd po najechaniu · "+context)
+			check(menu.card.get_global_rect() == before and panel.description.get_line_count() <= 2,
+				"Podgląd nie przesuwa drzewka · "+context)
+			check(panel.portrait.talent == id and panel.selected == id and panel.description.text == Talents.NODES[id].text,"Podgląd po najechaniu · "+context)
 			var reason := Talents.blocked(p,id)
 			check(panel.learn.disabled == (not reason.is_empty()),"Dostępność talentu · "+context)
 			if not reason.is_empty(): check(panel.requirement.text == reason,"Wymagania talentu · "+context)
 			check(root.get_visible_rect().encloses(menu.card.get_global_rect()),"Drzewko z opisem mieści się na ekranie · "+context)
 			check(node.get_global_rect().encloses(node.caption.get_global_rect()),"Podpis mieści się w przycisku · "+context)
+	panel.buttons.execute.grab_focus()
+	var arrow := InputEventKey.new()
+	arrow.keycode = KEY_RIGHT
+	for down in [true,false]:
+		arrow.pressed = down
+		root.push_input(arrow,true)
+	await process_frame
+	check(panel.buttons.chain.has_focus(),"Strzałka w prawo przechodzi między drzewkami w ostatnim rzędzie.")
 	panel.buttons.breath.grab_focus()
 	check(panel.description.text == Talents.NODES.breath.text,"Klawiatura pozwala podejrzeć też zablokowany talent.")
 	panel.buttons.dodge.grab_focus()
@@ -96,6 +113,9 @@ func run():
 	check(panel.reset.disabled and not panel.learn.disabled and panel.points.text == initial_points,"Po resecie można ponownie wybrać pierwszy talent.")
 	click(panel.back)
 	check(requests.back() == "resume","Powrót do gry.")
+	menu.home()
+	await process_frame
+	check(menu.header.get_child_count() == 1,"Po wyjściu z drzewka pasek talentów znika z nagłówka.")
 	menu.queue_free()
 	await process_frame
 	for message in failures: printerr(message)

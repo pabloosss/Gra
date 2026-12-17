@@ -16,48 +16,64 @@ class Sigil extends Button:
 	var chosen := false
 	var color: Color
 	var radius: float
+	var major: bool
 
 	func _init(id: String, tint: Color):
 		color = tint
+		major = Talents.NODES[id].cost == 2
 		var blank := StyleBoxEmpty.new()
 		for state in ["normal","hover","focus","pressed","hover_pressed"]:
 			add_theme_stylebox_override(state,blank)
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		glyph = Icon.new(id)
-		glyph.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(glyph)
 		caption.text = Talents.NODES[id].title
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		caption.mouse_filter = MOUSE_FILTER_IGNORE
+		caption.add_theme_constant_override("outline_size",3)
+		caption.add_theme_color_override("font_outline_color",Color("#120f13"))
 		add_child(caption)
 
-	func place(center: Vector2, width: float, diameter: int):
-		radius = diameter * 0.5
-		size = Vector2(width,diameter+22)
-		position = (center-Vector2(width*0.5,radius)).round()
-		glyph.size = Vector2.ONE*(diameter-6)
-		glyph.position = Vector2(size.x*0.5-radius+3,3).round()
-		caption.add_theme_font_size_override("font_size",13 if width < 122 else 14)
-		caption.size = Vector2(width,20)
-		caption.position = Vector2(0,diameter + 2)
+	func place(center: Vector2, width: float, diameter: int, font_size: int):
+		radius = diameter*0.5
+		caption.add_theme_font_size_override("font_size",font_size)
+		var label_size := caption.get_minimum_size()
+		size = Vector2(maxf(width,label_size.x),diameter+label_size.y+1)
+		position = (center-Vector2(size.x*0.5,radius)).round()
+		glyph.size = Vector2.ONE*(diameter-5)
+		glyph.position = Vector2(size.x*0.5-radius+2.5,2.5)
+		caption.size = Vector2(size.x,label_size.y)
+		caption.position = Vector2(0,diameter+1)
 
 	func update_style():
-		glyph.modulate = Color.WHITE if owned or available or chosen else Color(0.65,0.65,0.65,0.76)
+		glyph.modulate = Color.WHITE if owned or available or chosen else Color(0.7,0.68,0.68,0.83)
 		var ink := color if owned else Style.PAPER if available else Style.MUTED
-		caption.add_theme_color_override("font_color",Style.GOLD if chosen else ink)
+		caption.add_theme_color_override("font_color",Color("#ffe6a9") if chosen else ink)
 		queue_redraw()
 
 	func _draw():
 		var c := Vector2(size.x*0.5,radius)
-		var rim := color if owned else Style.GOLD if available else Color("#675952")
-		draw_circle(c,radius+4,Color(color,0.24 if owned else 0.08),true,-1,true)
-		draw_circle(c,radius,Color("#100f14").lerp(color,0.15 if owned else 0.03),true,-1,true)
-		draw_circle(c,radius,rim,false,2 if owned else 1.3,true)
-		if chosen:
-			draw_circle(c,radius+3,Style.GOLD,false,1.3,true)
-		var badge := c + Vector2(radius*0.77,radius*0.64)
-		draw_circle(badge,7.5,Color("#171317"),true,-1,true)
-		draw_circle(badge,7.5,rim,false,1,true)
+		var rim := color if owned else Style.GOLD if available else Color("#77655a")
+		var box := Rect2(c-Vector2.ONE*radius,Vector2.ONE*radius*2.0)
+		var gold := Color("#ffe4a0")
+		if chosen or owned:
+			for i in range(1,6):
+				draw_rect(box.grow(i*1.6),Color(gold if chosen else color,0.055))
+		draw_rect(box.grow(2),Color("#100d0e"))
+		draw_rect(box,Color("#120f14").lerp(color,0.19 if owned else 0.06))
+		draw_rect(box,rim,false,1.8 if owned else 1.2)
+		draw_rect(box.grow(-2),Color(rim,0.36),false,0.8)
+		if chosen: draw_rect(box.grow(3.0),gold,false,1.4)
+		# Two-point talents have a double frame with extended corners.
+		if major or chosen:
+			for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]:
+				var tip: Vector2 = c + corner*(radius+2.0)
+				var line := PackedVector2Array([tip-Vector2(corner.x*7,0),tip,tip-Vector2(0,corner.y*7)])
+				draw_polyline(line,gold if chosen else rim,2,true)
+		var badge := c + Vector2(radius,radius-3)
+		draw_circle(badge,7.2,Color("#171317"),true,-1,true)
+		draw_circle(badge,7.2,rim,false,1,true)
 		if owned:
 			draw_polyline(PackedVector2Array([badge+Vector2(-4,0),badge+Vector2(-1,3),badge+Vector2(4,-3)]),color,2,true)
 		elif available:
@@ -70,58 +86,87 @@ class Sigil extends Button:
 class Branch extends Control:
 	var heading := Label.new()
 	var color: Color
-	var nodes: Array[Sigil] = []
-	var centers := PackedVector2Array()
+	var slots: Dictionary
+	var nodes := {}
+	var centers := {}
 
 	func _init(data: Dictionary, face: Font):
 		color = data.color
+		slots = data.slots
 		size_flags_horizontal = SIZE_EXPAND_FILL
 		heading.text = data.title
-		heading.add_theme_color_override("font_color",color)
+		heading.add_theme_color_override("font_color",Style.GOLD)
 		heading.add_theme_font_override("font",face)
 		heading.add_theme_font_size_override("font_size",18)
 		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(heading)
-		for id in data.ids:
-			var button := Sigil.new(id,color)
-			nodes.append(button)
+		for id in slots:
+			var tint := color
+			if id in ["frost","frostbite","shatter"]: tint = Color("#84ceff")
+			elif id in ["dodge","counter","breath","veil"]: tint = Color("#70dabb")
+			var button := Sigil.new(id,tint)
+			nodes[id] = button
 			add_child(button)
 		resized.connect(arrange)
 
 	func arrange():
-		var mid := floorf(size.x*0.5)
-		heading.position = Vector2(0,4)
-		heading.size = Vector2(size.x,24)
-		var diameter := clampi(int((size.y-33)/3.0)-30,36,52)
-		var y := 37 + diameter*0.5
-		var step := floorf((size.y-y-27-diameter*0.5)/2)
-		centers = PackedVector2Array([Vector2(mid,y),Vector2(mid*0.5,y+step),
-			Vector2(mid*1.5,y+step),Vector2(mid,y+2*step)])
-		for i in nodes.size(): nodes[i].place(centers[i],mid-2,diameter)
+		heading.position = Vector2(0,1)
+		heading.size = Vector2(size.x,25)
+		var step := (size.y-30)/5.0
+		var font_size := 12 if size.x < 390 else 13 if size.x < 485 else 14
+		var diameter := clampi(floori(step)-font_size-14,22,54)
+		for id in slots:
+			var spot: Vector2 = slots[id]
+			var node: Sigil = nodes[id]
+			var width := floorf(size.x*0.237)
+			var center := Vector2(size.x*spot.x,30+spot.y*step+(step-font_size-5)*0.5).round()
+			centers[id] = center
+			node.place(center,width,diameter+(4 if node.major else 0),font_size)
+		queue_redraw()
 
 	func _draw():
 		if centers.is_empty(): return
-		var bg := Color("#161316").lerp(color,0.045)
-		draw_rect(Rect2(Vector2.ZERO,size),bg)
-		draw_rect(Rect2(Vector2.ONE*0.5,size-Vector2.ONE),color.darkened(0.64),false)
-		var half := heading.get_minimum_size().x*0.5 + 9
+		var bg := Color("#141116")
+		var corners := PackedVector2Array([Vector2.ZERO,Vector2(size.x,0),size,Vector2(0,size.y)])
+		var top := bg.lerp(color,0.075)
+		draw_polygon(corners,PackedColorArray([top,top,bg,bg]))
+		draw_rect(Rect2(Vector2.ONE*0.5,size-Vector2.ONE),Style.BORDER,false)
+		var half := heading.get_minimum_size().x*0.5 + 12
+		var x := size.x*0.5
 		for side in [-1,1]:
-			var x: float = size.x*0.5
-			draw_line(Vector2(x+side*half,16),Vector2(x+side*(x-13),16),color.darkened(0.54),1,true)
-		# Join the two alternate paths before the final node.
-		for i in [1,2]:
-			var elbow := Vector2(centers[i].x,centers[0].y)
-			var join := Vector2(centers[0].x,centers[i].y)
-			var tone := color if nodes[0].owned else color.darkened(0.61)
-			draw_polyline(PackedVector2Array([centers[0],elbow,centers[i]]),tone,1.5,true)
-			tone = color if nodes[i].owned else color.darkened(0.61)
-			draw_line(centers[i],join,tone,1.5,true)
-		var center := Vector2(centers[0].x,centers[1].y)
-		var end := color if nodes[1].owned or nodes[2].owned else color.darkened(0.61)
-		draw_line(center,centers[3],end,1.5,true)
-		draw_colored_polygon(PackedVector2Array([center+Vector2.UP*4,center+Vector2.RIGHT*4,
-			center+Vector2.DOWN*4,center+Vector2.LEFT*4]),end)
+			var edge := Vector2(x+side*half,14)
+			draw_line(edge,Vector2(x+side*(x-12),14),Style.BORDER,1,true)
+			draw_colored_polygon(PackedVector2Array([edge+Vector2.UP*3,edge+Vector2.RIGHT*3,
+				edge+Vector2.DOWN*3,edge+Vector2.LEFT*3]),Style.GOLD)
+		for id in slots:
+			var node: Sigil = nodes[id]
+			for key in Talents.NODES[id].requires:
+				var parent: Sigil = nodes[key]
+				var tone := Color("#786152")
+				if parent.owned: tone = parent.color.darkened(0.22) if node.owned else Style.GOLD
+				if node.chosen: tone = Color("#ffe5a0")
+				var start: Vector2 = centers[key]
+				var end: Vector2 = centers[id]
+				draw_line(start,end,Color("#0c090c"),4.4,true)
+				draw_line(start,end,tone,2.0 if parent.owned or node.chosen else 1.25,true)
+		# Break the links underneath the captions instead of crossing the letters.
+		for node: Sigil in nodes.values():
+			var span := node.caption.get_minimum_size().x + 5
+			var rect := Rect2(node.position+node.caption.position+Vector2((node.size.x-span)*0.5,0),
+				Vector2(span,node.caption.size.y))
+			draw_rect(rect,top.lerp(bg,rect.position.y/size.y))
 
+class Divider extends Control:
+	func _draw():
+		var mid := Vector2(size.x*0.5,size.y*0.5)
+		draw_line(Vector2(mid.x,0),Vector2(mid.x,size.y),Color("#a34539"),2)
+		for point in [Vector2(mid.x,9),mid,Vector2(mid.x,size.y-9)]:
+			var gem := PackedVector2Array([point+Vector2.UP*8,point+Vector2.RIGHT*4,
+				point+Vector2.DOWN*8,point+Vector2.LEFT*4,point+Vector2.UP*8])
+			draw_colored_polygon(gem.slice(0,4),Color("#9c322d"))
+			draw_polyline(gem,Style.GOLD,1,true)
+
+var bar := HBoxContainer.new()
 var buttons := {}
 var selected := ""
 var points := Label.new()
@@ -130,6 +175,7 @@ var reset := Button.new()
 var confirm := Button.new()
 var cancel := Button.new()
 var back := Button.new()
+var portrait := Icon.new("bleed")
 var description := Label.new()
 var requirement := Label.new()
 var branches := HBoxContainer.new()
@@ -141,20 +187,20 @@ var snapshot := []
 var pinned := ""
 
 func setup(viewport_size: Vector2):
-	add_theme_constant_override("separation",7)
-	var bar := HBoxContainer.new()
-	add_child(bar)
+	add_theme_constant_override("separation",6)
+	bar.size_flags_horizontal = SIZE_EXPAND_FILL
+	bar.size_flags_vertical = SIZE_SHRINK_CENTER
 	var face := Style.heading_font()
 	points.add_theme_color_override("font_color",Style.GOLD)
 	points.size_flags_horizontal = SIZE_EXPAND_FILL
 	bar.add_child(points)
-	question.text = "Zwrócić wszystkie punkty talentów?"
+	question.text = "Zwrócić wszystkie punkty?"
 	question.size_flags_horizontal = SIZE_EXPAND_FILL
 	bar.add_child(question)
 	reset.text = "Zwróć punkty"
 	confirm.text = "Zwróć wszystkie"
 	cancel.text = "Anuluj"
-	back.text = "Wróć do gry  [Esc]"
+	back.text = "Wróć  [Esc]"
 	Style.set_action_icon(back,"back",18)
 	for button in [reset,confirm,cancel,back]: bar.add_child(button)
 	reset.pressed.connect(ask_reset.bind(true))
@@ -163,16 +209,18 @@ func setup(viewport_size: Vector2):
 	back.pressed.connect(close.emit)
 	ask_reset(false)
 	add_child(branches)
-	var rows := [[],[],[]]
+	branches.add_theme_constant_override("separation",0)
+	var rows := [[],[],[],[],[]]
 	for data in Talents.TREES:
+		if branches.get_child_count() > 0:
+			var spine := Divider.new()
+			spine.custom_minimum_size.x = 12
+			branches.add_child(spine)
 		var branch := Branch.new(data,face)
 		branches.add_child(branch)
-		rows[0].append(branch.nodes[0])
-		rows[1].append_array(branch.nodes.slice(1,3))
-		rows[2].append(branch.nodes[3])
-		for i in data.ids.size():
-			var id: String = data.ids[i]
-			var button := branch.nodes[i]
+		for id in data.slots:
+			var button: Sigil = branch.nodes[id]
+			rows[roundi(data.slots[id].y)].append(button)
 			buttons[id] = button
 			button.mouse_entered.connect(preview.bind(id))
 			button.mouse_exited.connect(restore_pin)
@@ -191,6 +239,9 @@ func setup(viewport_size: Vector2):
 	add_child(info)
 	var row := HBoxContainer.new()
 	info.add_child(row)
+	portrait.custom_minimum_size = Vector2(59,59)
+	portrait.size_flags_vertical = SIZE_SHRINK_CENTER
+	row.add_child(portrait)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation",2)
@@ -226,11 +277,11 @@ func setup(viewport_size: Vector2):
 
 func focus_first():
 	if is_visible_in_tree() and pinned.is_empty():
-		buttons[Talents.TREES[0].ids[0]].grab_focus()
+		buttons[Talents.TREES[0].slots.keys()[0]].grab_focus()
 
 func fit(viewport_size: Vector2):
 	custom_minimum_size.x = clampf(viewport_size.x-104,660,1000)
-	branches.custom_minimum_size.y = clampf(viewport_size.y-235,218,410)
+	branches.custom_minimum_size.y = clampf(viewport_size.y-194,255,480)
 
 func refresh(p: Dictionary):
 	if not p.has("talents"): return
@@ -249,8 +300,7 @@ func refresh(p: Dictionary):
 		node.owned = id in p.talents
 		node.available = Talents.blocked(p,id).is_empty()
 		node.update_style()
-	for branch in branches.get_children(): branch.queue_redraw()
-	if selected.is_empty(): selected = Talents.TREES[0].ids[0]
+	if selected.is_empty(): selected = Talents.TREES[0].slots.keys()[0]
 	var was_learning := learn.has_focus()
 	preview(selected)
 	if was_learning and learn.disabled: buttons[selected].grab_focus()
@@ -264,8 +314,10 @@ func preview(id: String):
 	var button: Sigil = buttons[id]
 	button.chosen = true
 	button.update_style()
+	for branch in branches.get_children(): branch.queue_redraw()
 	var data: Dictionary = Talents.NODES[id]
 	var reason := Talents.blocked(hero,id)
+	portrait.talent = id
 	title.text = data.title
 	title.add_theme_color_override("font_color",button.color)
 	description.text = data.text
