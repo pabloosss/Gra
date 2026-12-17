@@ -1,36 +1,61 @@
 extends RefCounted
 
 const Weapons := preload("res://weapon_data.gd")
-static var spark: GradientTexture2D
+const LIGHT := {
+	"arcane":[Color.WHITE,Color("#d3f6ff"),Color("#7ab9ff"),Color("#735fe494"),Color("#5748ac00")],
+	"orc_bolt":[Color.WHITE,Color("#f7cdff"),Color("#cf58ff"),Color("#7a27dbba"),Color("#5a13db00")],
+	"orc_arrow":[Color.WHITE,Color("#fff6ac"),Color("#ffac40"),Color("#e1512090"),Color("#f84e0800")]
+}
+static var sparks := {}
+
+# Reuse the projectile's color while the archer draws or the mage channels.
+static func glow(kind: String) -> Sprite3D:
+	if not sparks.has(kind):
+		var spark := GradientTexture2D.new()
+		spark.gradient = Gradient.new()
+		spark.gradient.offsets = PackedFloat32Array([0.0,0.22,0.46,0.72,1.0])
+		spark.gradient.colors = PackedColorArray(LIGHT[kind])
+		spark.fill = GradientTexture2D.FILL_RADIAL
+		spark.fill_from = Vector2(0.5,0.5)
+		spark.fill_to = Vector2(1.0,0.5)
+		sparks[kind] = spark
+	var orb := Sprite3D.new()
+	orb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	orb.texture = sparks[kind]
+	orb.pixel_size = 0.0045 if kind == "orc_arrow" else 0.008
+	return orb
 
 static func create(shot: Dictionary) -> Node3D:
 	var kind: String = shot.get("kind","fireball")
 	var node: Node3D
-	if kind == "arrow":
-		node = Weapons.arrow_model(shot.weapon)
+	if kind == "arrow" or kind == "orc_arrow":
+		node = Weapons.arrow_model("war_bow" if kind == "orc_arrow" else shot.weapon)
+		if kind == "orc_arrow":
+			var tip := glow(kind)
+			tip.position.z = -0.58
+			node.add_child(tip)
 		var heading: Vector3 = shot.v.normalized()
 		var up := Vector3.RIGHT if absf(heading.y) > 0.99 else Vector3.UP
 		node.basis = Basis.looking_at(heading,up)
+	elif kind == "orc_bolt":
+		node = glow(kind)
+		var behind: Vector3 = -shot.v.normalized()
+		for i in [1,2,3]:
+			var tail := glow(kind)
+			tail.position = behind * (0.17 * i)
+			tail.scale = Vector3.ONE * (1.0 - 0.23 * i)
+			tail.modulate.a = 1.0 - 0.22 * i
+			node.add_child(tail)
+	elif kind == "arcane":
+		node = glow(kind)
 	else:
 		var orb := Sprite3D.new()
 		orb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		if kind == "arcane":
-			if not spark:
-				spark = GradientTexture2D.new()
-				spark.gradient = Gradient.new()
-				spark.gradient.offsets = PackedFloat32Array([0.0,0.22,0.46,0.72,1.0])
-				spark.gradient.colors = PackedColorArray([Color.WHITE,Color("#d3f6ff"),Color("#7ab9ff"),Color("#735fe494"),Color("#5748ac00")])
-				spark.fill = GradientTexture2D.FILL_RADIAL
-				spark.fill_from = Vector2(0.5,0.5)
-				spark.fill_to = Vector2(1.0,0.5)
-			orb.texture = spark
-			orb.pixel_size = 0.008
-		else:
-			orb.texture = load("res://art/fire_projectile.png")
-			orb.hframes = 2
-			orb.vframes = 2
-			orb.pixel_size = 0.0075
-			orb.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		orb.texture = load("res://art/fire_projectile.png")
+		orb.hframes = 2
+		orb.vframes = 2
+		orb.pixel_size = 0.0075
+		orb.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		node = orb
 	node.set_meta("kind",kind)
 	return node

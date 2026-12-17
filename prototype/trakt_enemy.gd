@@ -1,21 +1,31 @@
 extends RefCounted
 
-const HEALTH := {"rat":3, "skeleton":7, "zombie":10, "warden":28}
-const SPEED := {"rat":1.85, "skeleton":1.25, "zombie":0.83, "warden":1.55}
-const NAMES := {"rat":"Szczur młynarza","skeleton":"Kościany wartownik","zombie":"Popielnik","warden":"Dzwonnik z Pogorzeliska"}
-const XP := {"rat":4,"skeleton":7,"zombie":8,"warden":18}
-const DROP_CHANCE := {"rat":0.12,"skeleton":0.25,"zombie":0.30,"warden":1.0}
-const COINS := {"rat":[1,1,1,1,5],"skeleton":[1,1,5,5,5],"zombie":[1,5,5,5,10],"warden":[10]}
+const HEALTH := {"rat":3, "skeleton":7, "zombie":10, "warden":28, "orc":14, "orc_archer":9, "orc_mage":8}
+const SPEED := {"rat":1.85, "skeleton":1.25, "zombie":0.83, "warden":1.55, "orc":1.4, "orc_archer":1.15, "orc_mage":1.0}
+const NAMES := {
+	"rat":"Szczur młynarza","skeleton":"Kościany wartownik","zombie":"Popielnik","warden":"Dzwonnik z Pogorzeliska",
+	"orc":"Ork wojownik","orc_archer":"Ork łucznik","orc_mage":"Ork mag"
+}
+const XP := {"rat":4,"skeleton":7,"zombie":8,"warden":18,"orc":11,"orc_archer":9,"orc_mage":10}
+const DROP_CHANCE := {"rat":0.12,"skeleton":0.25,"zombie":0.30,"warden":1.0,"orc":0.38,"orc_archer":0.32,"orc_mage":0.36}
+const COINS := {
+	"rat":[1,1,1,1,5],"skeleton":[1,1,5,5,5],"zombie":[1,5,5,5,10],"warden":[10],
+	"orc":[5,5,5,10],"orc_archer":[1,5,5,10],"orc_mage":[5,5,10]
+}
 # Distances in metres, timings in 20 Hz server ticks.
 const NOTICE_RADIUS := 5.0
 const CHASE_RADIUS := NOTICE_RADIUS * 2.0
-const REACH := {"rat":0.95,"skeleton":1.5,"zombie":1.6,"warden":2.8}
-const WINDUP := {"rat":4,"skeleton":9,"zombie":16,"warden":20}
+const REACH := {"rat":0.95,"skeleton":1.5,"zombie":1.6,"warden":2.8,"orc":1.85,"orc_archer":8.5,"orc_mage":7.5}
+const WINDUP := {"rat":4,"skeleton":9,"zombie":16,"warden":20,"orc":14,"orc_archer":20,"orc_mage":24}
 const OVERSEER_REACH := 2.6
 const OVERSEER_WINDUP := 24
-const COOLDOWN := {"rat":24,"skeleton":29,"zombie":40,"warden":42}
-const DAMAGE := {"rat":1,"skeleton":2,"zombie":3,"warden":4}
-const RESPAWN_TICKS := {"rat":480,"skeleton":640,"zombie":800,"warden":1800}
+const COOLDOWN := {"rat":24,"skeleton":29,"zombie":40,"warden":42,"orc":34,"orc_archer":31,"orc_mage":42}
+const DAMAGE := {"rat":1,"skeleton":2,"zombie":3,"warden":4,"orc":3,"orc_archer":2,"orc_mage":3}
+const RESPAWN_TICKS := {"rat":480,"skeleton":640,"zombie":800,"warden":1800,"orc":900,"orc_archer":900,"orc_mage":900}
+const PROJECTILES := {
+	"orc_archer":{"kind":"orc_arrow","speed":10.5,"height":0.95,"radius":0.07,"sound":"bow"},
+	"orc_mage":{"kind":"orc_bolt","speed":6.5,"height":1.32,"radius":0.2,"sound":"spell"}
+}
 var cave_id := ""
 var kind: String
 var home: Vector2
@@ -58,6 +68,15 @@ func respawn():
 
 static func uses_skeleton_model(species: String) -> bool:
 	return species == "skeleton" or species == "warden"
+
+static func is_orc(species: String) -> bool:
+	return species in ["orc","orc_archer","orc_mage"]
+
+static func notice_radius(species: String) -> float:
+	return 7.0 if PROJECTILES.has(species) else NOTICE_RADIUS
+
+func locks_aim() -> bool:
+	return kind == "skeleton" or is_orc(kind)
 
 func face(direction: Vector2):
 	if kind != "rat" and direction.length_squared() > 0.000001:

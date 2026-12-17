@@ -8,6 +8,9 @@ const STATIONS := [
 	{"p":Vector2(-23,14), "prompt":"Przywołaj stado szczurów", "foes":["rat","rat","rat"], "color":Color("#e49b63")},
 	{"p":Vector2(-23,10), "prompt":"Przywołaj patrol nieumarłych", "foes":["skeleton","zombie"], "color":Color("#99bfd1")},
 	{"p":Vector2(-23,6), "prompt":"Przywołaj Dzwonnika", "foes":["warden"], "color":Color("#e98262")},
+	{"p":Vector2(-29,14), "prompt":"Przywołaj orka wojownika", "foes":["orc"], "color":Color("#ef6452")},
+	{"p":Vector2(-29,10), "prompt":"Przywołaj orka łucznika", "foes":["orc_archer"], "color":Color("#4de6bc")},
+	{"p":Vector2(-29,6), "prompt":"Przywołaj orka maga", "foes":["orc_mage"], "color":Color("#c787ff")},
 ]
 const FORMATIONS := {
 	1:[Vector2.ZERO],

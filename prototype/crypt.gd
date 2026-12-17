@@ -33,6 +33,7 @@ var training_ground: Node3D
 var local_port := 0
 const EYE_HEIGHT := 1.65
 const BODY_CENTER := 0.91
+const BODY_RADIUS := 0.35
 var start_marker: Marker3D
 var training_entry: Marker3D
 var training_marker: Marker3D
@@ -46,6 +47,7 @@ var lives := ConfigFile.new()
 const Enemy := preload("res://trakt_enemy.gd")
 const SkeletonFoe := preload("res://skeleton_visual.gd")
 const ZombieFoe := preload("res://zombie_visual.gd")
+const OrcFoe := preload("res://orc_visual.gd")
 const EnemySpawn := preload("res://enemy_spawn.gd")
 var enemies: Array[Enemy] = []
 const EnemyView := preload("res://enemy_view.gd")
@@ -630,7 +632,7 @@ func add_player(id:int,entry:Dictionary):
 	walker.collision_layer = 0
 	var collider := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.35
+	shape.radius = BODY_RADIUS
 	shape.height = 1.8
 	collider.shape = shape
 	walker.add_child(collider)
@@ -1009,6 +1011,8 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", seconda
 		point.y = SkeletonFoe.body_height(enemy.kind == "warden") + 0.28
 	elif enemy.kind == "zombie":
 		point.y = ZombieFoe.HEIGHT + 0.28
+	elif Enemy.is_orc(enemy.kind):
+		point.y = OrcFoe.body_height(enemy.kind) + 0.28
 	var peers := multiplayer.get_peers()
 	for viewer in players:
 		if viewer == 1: show_damage(point, dealt)
@@ -1224,6 +1228,45 @@ func add_shot(id: int, direction: Vector3, damage: int, kind: String, reach: flo
 		"p":Vector3(origin.x,1.55,origin.y),"v":direction * speed,"remaining":reach}
 	return shots[shot_number]
 
+func fire_enemy_projectile(enemy: Enemy):
+	var id := enemy.swing_target
+	if not players.has(id) or players[id].hp <= 0 or Town.safe(players[id].p): return
+	# Snapshot data only. Training slots are cleared together with their shots.
+	var source := enemies.find(enemy)
+	if source < 0: return
+	var spec: Dictionary = Enemy.PROJECTILES[enemy.kind]
+	var forward := Vector3(sin(enemy.facing),0,cos(enemy.facing))
+	shot_number += 1
+	shots[shot_number] = {"owner":0,"source":source,"kind":spec.kind,
+		"p":Vector3(enemy.pos.x,spec.height,enemy.pos.y),"v":forward * float(spec.speed),
+		"remaining":enemy.attack_reach(),"release":tick}
+	emit_battle_sound(spec.sound,enemy.pos)
+
+# Enemy shots fly horizontally at chest height. Test the swept segment up to
+# the first wall, so even a fast arrow can hit only the first player in its path.
+func enemy_shot_hit(shot: Dictionary, start: Vector3, end: Vector3) -> bool:
+	var enemy := enemies[shot.source]
+	var radius := BODY_RADIUS + float(Enemy.PROJECTILES[enemy.kind].radius)
+	var a := Vector2(start.x,start.z)
+	var b := Vector2(end.x,end.z)
+	var victim := 0
+	var closest := INF
+	for id in players:
+		var player: Dictionary = players[id]
+		if player.hp <= 0 or Town.safe(player.p): continue
+		var point: Vector2 = player.p
+		var t := 0.0
+		if a.distance_squared_to(point) > radius*radius:
+			if a.is_equal_approx(b): continue
+			t = Geometry2D.segment_intersects_circle(a,b,point,radius)
+		if t < 0.0 or t > 1.0 or t >= closest: continue
+		if not clear_path(a.lerp(b,t),point): continue
+		victim = id
+		closest = t
+	if victim == 0: return false
+	receive_enemy_hit(victim,enemy)
+	return true
+
 func emit_blast(point: Vector2):
 	var peers := multiplayer.get_peers()
 	for id in players:
@@ -1235,44 +1278,52 @@ func emit_blast(point: Vector2):
 func show_blast(point: Vector2):
 	if panel.in_session: ProjectileVisual.blast(self,point,TalentCombat.RADIUS)
 
-func advance_shots():
+func projectile_target(start: Vector3, end: Vector3) -> Enemy:
 	const HIT_RADIUS := 0.85
+	var victim: Enemy
+	var closest := INF
+	for enemy in enemies:
+		if enemy.hp <= 0: continue
+		var center := Vector3(enemy.pos.x,0.42 if enemy.kind == "rat" else 1.25,enemy.pos.y)
+		var nearest: Vector3
+		if Enemy.uses_skeleton_model(enemy.kind) or Enemy.is_orc(enemy.kind):
+			var height := OrcFoe.body_height(enemy.kind) if Enemy.is_orc(enemy.kind) else SkeletonFoe.body_height(enemy.kind == "warden")
+			var feet := Vector3(enemy.pos.x,0.0,enemy.pos.y)
+			var points := Geometry3D.get_closest_points_between_segments(start,end,feet + Vector3.UP * HIT_RADIUS,feet + Vector3.UP * (height - HIT_RADIUS))
+			nearest = points[0]
+			center = points[1]
+		else:
+			nearest = Geometry3D.get_closest_point_to_segment(center,start,end)
+		var distance := start.distance_squared_to(nearest)
+		if nearest.distance_squared_to(center) <= HIT_RADIUS*HIT_RADIUS and distance < closest:
+			if not clear_path(Vector2(nearest.x,nearest.z),enemy.pos): continue
+			victim = enemy
+			closest = distance
+	return victim
+
+func advance_shots():
 	effects.release_echoes()
 	for key in shots.keys():
 		var shot:Dictionary = shots[key]
 		var start:Vector3 = shot.p
 		var remaining: float = shot.get("remaining",INF)
-		var step: Vector3 = (shot.v * STEP).limit_length(remaining)
+		var step: Vector3 = shot.v * STEP
+		# Sweep out to the weapon tip on release, including players at point-blank range.
+		if shot.get("release",-1) == tick: step = step.normalized() * 1.05
+		step = step.limit_length(remaining)
 		var end := start + step
 		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end))
 		if not wall.is_empty(): end = wall.position
-		var victim: Enemy
-		var closest := INF
-		for enemy in enemies:
-			if enemy.hp <= 0: continue
-			var center := Vector3(enemy.pos.x,0.42 if enemy.kind == "rat" else 1.25,enemy.pos.y)
-			var nearest: Vector3
-			if Enemy.uses_skeleton_model(enemy.kind):
-				var height := SkeletonFoe.body_height(enemy.kind == "warden")
-				var feet := Vector3(enemy.pos.x,0.0,enemy.pos.y)
-				var points := Geometry3D.get_closest_points_between_segments(start,end,feet + Vector3.UP * HIT_RADIUS,feet + Vector3.UP * (height - HIT_RADIUS))
-				nearest = points[0]
-				center = points[1]
-			else:
-				nearest = Geometry3D.get_closest_point_to_segment(center,start,end)
-			var distance := start.distance_squared_to(nearest)
-			if nearest.distance_squared_to(center) <= HIT_RADIUS*HIT_RADIUS and distance < closest:
-				if not clear_path(Vector2(nearest.x,nearest.z),enemy.pos): continue
-				victim = enemy
-				closest = distance
-		var contact_sound := "arrow_hit" if shot.get("kind","fireball") == "arrow" else "magic_hit"
+		var hostile := shot.has("source")
+		var contact_sound := "arrow_hit" if shot.get("kind","fireball") in ["arrow","orc_arrow"] else "magic_hit"
+		var victim: Enemy = null if hostile else projectile_target(start,end)
 		if victim:
 			match shot.get("kind","fireball"):
 				"fireball": effects.fire_impact(shot,victim)
 				"arrow": effects.physical_hit(shot.owner,victim,shot.damage,contact_sound)
 				_: deal_damage(shot.owner,victim,shot.damage,contact_sound)
 			shots.erase(key)
-		elif not wall.is_empty():
+		elif (hostile and enemy_shot_hit(shot,start,end)) or not wall.is_empty():
 			emit_battle_sound(contact_sound,Vector2(end.x,end.z))
 			shots.erase(key)
 		elif remaining <= step.length() + 0.0001 or not projectile_in_world(end):
@@ -1346,6 +1397,8 @@ func activate_station(id: int):
 	var origin := Vector2(training_marker.global_position.x,training_marker.global_position.z)
 	var group: Array = site_data.foes
 	var offsets: Array = Training.FORMATIONS[group.size()]
+	for key in shots.keys():
+		if shots[key].get("source",-1) >= training_index: shots.erase(key)
 	enemies.resize(training_index)
 	for i in group.size():
 		enemies.append(Enemy.new(group[i],origin + Vector2(offsets[i]),true))
@@ -1605,8 +1658,9 @@ func enemy_snapshot() -> Array:
 
 # Unseen camps repopulate; a party sorting drops won't have enemies appear at its feet.
 func surface_spawn_clear(enemy: Enemy) -> bool:
+	var radius := Enemy.notice_radius(enemy.kind)
 	for p in players.values():
-		if p.hp > 0 and enemy.home.distance_squared_to(p.p) <= NOTICE_RADIUS * NOTICE_RADIUS:
+		if p.hp > 0 and enemy.home.distance_squared_to(p.p) <= radius * radius:
 			return false
 	return true
 
@@ -1638,7 +1692,7 @@ func advance_enemy(enemy: Enemy):
 			enemy.respawn()
 		return
 	if enemy.strike_at > 0:
-		if enemy.kind != "skeleton" and players.has(enemy.swing_target): enemy.face(players[enemy.swing_target].p - enemy.pos)
+		if not enemy.locks_aim() and players.has(enemy.swing_target): enemy.face(players[enemy.swing_target].p - enemy.pos)
 		if tick < enemy.strike_at:
 			enemy.motion = "windup"
 			return
@@ -1647,7 +1701,8 @@ func advance_enemy(enemy: Enemy):
 	var target := enemy.target
 	if not players.has(target) or players[target].hp <= 0 or Town.safe(players[target].p) or enemy.pos.distance_to(players[target].p) > CHASE_RADIUS:
 		target = 0
-	var nearest_squared := NOTICE_RADIUS * NOTICE_RADIUS
+	var radius := Enemy.notice_radius(enemy.kind)
+	var nearest_squared := radius * radius
 	if target == 0:
 		for id in players:
 			var distance_squared := enemy.pos.distance_squared_to(players[id].p)
@@ -1688,6 +1743,9 @@ func resolve_enemy_strike(enemy: Enemy):
 	enemy.motion = "attack"
 	enemy.attack_until = tick + 6
 	enemy.next_attack = tick + Enemy.COOLDOWN[enemy.kind]
+	if Enemy.PROJECTILES.has(enemy.kind):
+		fire_enemy_projectile(enemy)
+		return
 	if enemy.kind == "warden" and enemy.hp <= Enemy.HEALTH.warden / 2:
 		enemy.next_attack -= 12
 	var victims := players.keys() if enemy.kind == "warden" or enemy.is_overseer() else [enemy.swing_target]
@@ -1695,18 +1753,22 @@ func resolve_enemy_strike(enemy: Enemy):
 		if not players.has(id): continue
 		var p: Dictionary = players[id]
 		if p.hp <= 0 or Town.safe(p.p) or enemy.pos.distance_to(p.p) > enemy.attack_reach(): continue
-		if enemy.kind == "skeleton" and not enemy.is_overseer():
+		if enemy.locks_aim() and not enemy.is_overseer():
 			var forward := Vector2(sin(enemy.facing),cos(enemy.facing))
 			if forward.dot(p.p - enemy.pos) < 0: continue
 		if not clear_path(enemy.pos,p.p): continue
-		if effects.evaded(id,enemy): continue
-		var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
-		var damage := maxi(1,raw - Economy.defense(p))
-		if damage < maxi(1,raw - int(Gear.base(p.head) == "helm")):
-			emit_battle_sound("block",p.p)
-		p.hp = maxi(0,p.hp-damage)
-		if p.hp == 0: effects.clear_actor(id)
-		save_gear(id)
+		receive_enemy_hit(id,enemy)
+
+func receive_enemy_hit(id: int, enemy: Enemy):
+	if effects.evaded(id,enemy): return
+	var p: Dictionary = players[id]
+	var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
+	var damage := maxi(1,raw - Economy.defense(p))
+	if damage < maxi(1,raw - int(Gear.base(p.head) == "helm")):
+		emit_battle_sound("block",p.p)
+	p.hp = maxi(0,p.hp-damage)
+	if p.hp == 0: effects.clear_actor(id)
+	save_gear(id)
 
 @rpc("authority","unreliable_ordered")
 func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible_drops:Dictionary):

@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://quest_relics.tscn" id="quest_sites"]
 [ext_resource type="Script" path="res://trakt_walk.gd" id="walk"]
 
+[ext_resource type="Script" path="res://orc_camp.gd" id="orc_camp"]
 [ext_resource type="Script" path="res://enemy_spawn.gd" id="enemy_spawn"]
 
 [ext_resource type="Shader" path="res://art/trakt/weathered.gdshader" id="weathered"]
@@ -811,6 +812,26 @@ species = "zombie"
 position = Vector3(0,0,-95.0)
 script = ExtResource("enemy_spawn")
 species = "warden"
+
+[node name="OrkNaCzatach" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(28,0,-75.3)
+script = ExtResource("enemy_spawn")
+species = "orc"
+
+[node name="OrczyLucznik" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(28.8,0,-84.7)
+script = ExtResource("enemy_spawn")
+species = "orc_archer"
+
+[node name="OrczyMag" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(40.4,0,-82.2)
+script = ExtResource("enemy_spawn")
+species = "orc_mage"
+
+[node name="ObozOrkow" type="Node3D" parent="."]
+position = Vector3(35,0,-82.5)
+rotation = Vector3(0,-0.16,0)
+script = ExtResource("orc_camp")
 
 [node name="Rynek" parent="." instance=ExtResource("town_square")]
 

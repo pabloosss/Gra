@@ -12,7 +12,8 @@ const CHARCOAL := Color("#322d31")
 const PAPER := Color("#ebdec4")
 const PLACES := {
 	"Chata":"Osada pod Dzwonnicą", "Mlyn":"Spalony Młyn",
-	"Jaskinia/Wejscie":"Wyrobisko", "Nagrobek1":"Cmentarz", "Ruina":"Wypalona wieś", "Kaplica":"Kaplica Popiołu"
+	"Jaskinia/Wejscie":"Wyrobisko", "Nagrobek1":"Cmentarz", "Ruina":"Wypalona wieś", "Kaplica":"Kaplica Popiołu",
+	"ObozOrkow":"Obóz orków"
 }
 const SERVICES := {"Kupiec":"Dobromir · handel","Zielarka":"Ruta · leczenie","Strazniczka":"Warta · brama","Schowek":"Kufer","KamienOsady":"Kamień podróży"}
 
@@ -80,7 +81,8 @@ func to_page(point: Vector2) -> Vector2:
 	return Vector2(size.x*0.49 + point.x*(size.x/195.0),24 + (point.y+110.0)*(size.y-46.0)/138.0)
 
 func town_page(point: Vector2) -> Vector2:
-	return Vector2(size.x*0.5 + point.x*(size.x/50.0),12 + point.y*(size.y-44)/30.0)
+	var x := (point.x+32.0)/57.0 if training_ground else (point.x+25.0)/50.0
+	return Vector2(size.x*x,12 + point.y*(size.y-44)/30.0)
 
 func cave_scale() -> float:
 	return minf((size.y-59)/50.0,(size.x-88)/48.0)
@@ -143,10 +145,10 @@ func draw_route(font: Font):
 	draw_waystone(legend+Vector2(60,0),false)
 	draw_string(font,legend+Vector2(67,4),"Uśpiony",HORIZONTAL_ALIGNMENT_LEFT,-1,12,INK)
 	if training_ground:
-		var glade := to_page(Vector2(-20,8))
+		var glade := to_page(Vector2(-22,10))
 		draw_circle(glade,4,INK)
 		draw_circle(glade,2,Color("#a46b45"))
-		label_place(glade,"Polana treningowa",true,font)
+		label_place(glade + Vector2(0,-22),"Polana treningowa",true,font)
 	draw_target(false)
 	draw_player(to_page(pos))
 
@@ -161,6 +163,11 @@ func mark_place(at: Vector2, id: String):
 	if id == "Jaskinia/Wejscie":
 		draw_colored_polygon(PackedVector2Array([at+Vector2(-8,4),at+Vector2(-2,-6),at+Vector2(3,-7),at+Vector2(8,4)]),INK)
 		draw_arc(at+Vector2(0,4),3,PI,TAU,8,VELLUM,3,true)
+	elif id == "ObozOrkow":
+		draw_colored_polygon(PackedVector2Array([at+Vector2(-8,5),at+Vector2(0,-6),at+Vector2(8,5)]),Color("#873825"))
+		draw_colored_polygon(PackedVector2Array([at+Vector2(-3,5),at+Vector2(0,-1),at+Vector2(3,5)]),VELLUM)
+		for side in [-1,1]:
+			draw_line(at+Vector2(-2*side,-8),at+Vector2(8*side,5),INK,1.5,true)
 	elif id == "Nagrobek1":
 		draw_line(at+Vector2(0,-7),at+Vector2(0,6),INK,2,true)
 		draw_line(at+Vector2(-4,-3),at+Vector2(4,-3),INK,2,true)
@@ -215,7 +222,7 @@ func draw_town(font: Font):
 			draw_circle(stone,2.4,site.color)
 		label_place(town_page(Vector2(-23,2)),"Polana",false,font)
 	draw_target(true)
-	if Town.safe(pos) or (training_ground and Rect2(-25,0,50,27).has_point(pos)): draw_player(town_page(pos))
+	if Town.safe(pos) or (training_ground and Rect2(-32,0,57,27).has_point(pos)): draw_player(town_page(pos))
 
 func draw_job(at: Vector2, status: String, font: Font):
 	var tint := Town.IN_PROGRESS if status == "active" else GOLD

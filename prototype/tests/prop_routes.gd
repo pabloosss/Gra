@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Enemy := preload("res://trakt_enemy.gd")
 const Journey := preload("res://journey.gd")
 const STEP := 0.75
 
@@ -72,6 +73,10 @@ func run():
 		var relic_name: String = game.quest_sites.SITES[npc][0]
 		var point: Vector3 = game.quest_sites.get_node(NodePath(relic_name)).global_position
 		approach(relic_name,as_2d(point),func(p: Vector2): return game.quest_sites.nearby(quest_stages,p) == npc)
+	for marker in game.get_node("PopielnyTrakt/PunktyStartowe/Potwory").get_children():
+		if not Enemy.is_orc(marker.species): continue
+		var home := as_2d(marker.global_position)
+		approach(Enemy.NAMES[marker.species],home,func(p: Vector2): return p.distance_to(home) < 1.0)
 	approach("Lina dzwonu",game.bell_site,func(p: Vector2): return p.distance_to(game.bell_site) <= Journey.BELL_REACH)
 	approach("Kamień kaplicy",game.town.point("KamienKaplicy"),func(p: Vector2): return game.town.nearby(p) == "KamienKaplicy")
 	for key in game.town.WAYSTONES:
@@ -82,7 +87,7 @@ func run():
 		if not game.get_world_3d().direct_space_state.intersect_shape(shape).is_empty():
 			failures.append("Zablokowany punkt przybycia: " + key)
 		for enemy in game.get_node("PopielnyTrakt/PunktyStartowe/Potwory").get_children():
-			if landing.distance_to(as_2d(enemy.global_position)) <= game.NOTICE_RADIUS: failures.append("Potwór w miejscu przybycia: " + key)
+			if landing.distance_to(as_2d(enemy.global_position)) <= Enemy.notice_radius(enemy.species): failures.append("Potwór w miejscu przybycia: " + key)
 	for message in failures: printerr(message)
-	if failures.is_empty(): print("OK · Droga od odrodzenia do usług, kamieni, wyrobiska, przedmiotów zadań i dzwonnicy")
+	if failures.is_empty(): print("OK · Droga od odrodzenia do usług, kamieni, wyrobiska, przedmiotów zadań, obozu orków i dzwonnicy")
 	quit(0 if failures.is_empty() else 1)

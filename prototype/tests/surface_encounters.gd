@@ -21,8 +21,10 @@ func run():
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	var space: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
-	var regions := {"rat":"Spalony Młyn","skeleton":"Cmentarz przy rozstajach","zombie":"Wypalona wieś","warden":"Kaplica Popiołu"}
+	var regions := {"rat":"Spalony Młyn","skeleton":"Cmentarz przy rozstajach","zombie":"Wypalona wieś",
+		"warden":"Kaplica Popiołu","orc":"Wypalona wieś","orc_archer":"Wypalona wieś","orc_mage":"Wypalona wieś"}
 	var homes: Array[Vector2] = []
+	var outpost := []
 	for marker in g.get_node("PopielnyTrakt/PunktyStartowe/Potwory").get_children():
 		var origin: Vector3 = marker.global_position
 		var point := Vector2(origin.x,origin.z)
@@ -31,6 +33,13 @@ func run():
 		check(space.intersect_shape(query,1).is_empty(),"Nieprzechodnie miejsce odrodzenia: "+str(marker.name))
 		for p in homes: check(point.distance_to(p) >= 3.0,"Nachodzące na siebie miejsca odrodzenia.")
 		homes.append(point)
+		if Enemy.is_orc(marker.species):
+			outpost.append(marker.species)
+			for site in g.quest_sites.SITES.values():
+				var relic: Vector3 = g.quest_sites.get_node(NodePath(site[0])).global_position
+				check(point.distance_to(Vector2(relic.x,relic.z)) > Enemy.notice_radius(marker.species) + 2.1,"Zasadzka orków przy przedmiocie zadania.")
+	for species in ["orc","orc_archer","orc_mage"]:
+		check(species in outpost, "Brak przeciwnika w obozie orków — " + species)
 	var foe := Enemy.new("rat",homes.front())
 	g.enemies.append(foe)
 	foe.hit(99,0)

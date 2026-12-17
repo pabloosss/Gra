@@ -42,9 +42,14 @@ func run():
 				if not found: failures.append("Brak kolizji modelu w " + str(center))
 	if tree_count == 0 or tree_count != chart.trees.size():
 		failures.append("Liczba drzew na mapie różni się od liczby pni na Trakcie.")
+	var camp := world.get_node("ObozOrkow") as Node3D
+	if dedicated and not camp.find_children("*","MeshInstance3D",true,false).is_empty():
+		failures.append("Serwer tworzy geometrię obozu orków.")
 	world.set_surface_visible(false)
+	if camp.is_visible_in_tree(): failures.append("Obóz orków pozostaje widoczny pod ziemią.")
 	if woodland.is_visible_in_tree(): failures.append("Las pozostaje widoczny pod ziemią.")
 	world.set_surface_visible(true)
+	if not camp.is_visible_in_tree(): failures.append("Obóz orków pozostaje ukryty po powrocie na Trakt.")
 	if not woodland.is_visible_in_tree(): failures.append("Las pozostaje ukryty po powrocie na Trakt.")
 	for failure in failures: printerr(failure)
 	if failures.is_empty(): print("OK · Modele lasu, fizyczne pnie i skały, mapa i powrót z wyrobiska")

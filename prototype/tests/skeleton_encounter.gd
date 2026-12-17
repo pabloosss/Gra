@@ -194,8 +194,9 @@ func check_summoning_stones(index: int, p: Dictionary):
 	var permanent := host.enemies.slice(0,index)
 	var arrival := host.player_spawn(1)
 	check(Vector2(arrival.x,arrival.z).distance_to(host.Economy.CHEST) < 5,"Postać treningowa zaczyna przy skrzyni polany.")
-	var expected := [["skeleton"],["zombie"],["rat"],["rat","rat","rat"],["skeleton","zombie"],["warden"]]
-	check(host.Training.STATIONS.size() == expected.size(),"Na polanie stoi sześć kamieni.")
+	var expected := [["skeleton"],["zombie"],["rat"],["rat","rat","rat"],["skeleton","zombie"],["warden"],
+		["orc"],["orc_archer"],["orc_mage"]]
+	check(host.Training.STATIONS.size() == expected.size(),"Na polanie stoi dziewięć kamieni.")
 	for i in expected.size():
 		var site: Dictionary = host.Training.STATIONS[i]
 		p.p = site.p
@@ -225,10 +226,10 @@ func check_summoning_stones(index: int, p: Dictionary):
 			for j in kinds.size():
 				check(client.enemy_nodes[index+j].get_meta("species") == kinds[j],"Obserwator otrzymuje właściwy skład polany.")
 			check(not client.enemy_nodes.has(index + kinds.size()),"Poprzedni oddział znika u obserwatora.")
-	var old_chapel: int = p.chapel
-	var old_xp: int = p.xp
-	host.deal_damage(1,host.enemies[index],host.enemies[index].hp)
-	check(p.chapel == old_chapel and p.xp == old_xp,"Dzwonnik treningowy nie nagradza postępem fabularnym ani doświadczeniem.")
+		var old_chapel: int = p.chapel
+		var old_xp: int = p.xp
+		host.deal_damage(1,host.enemies[index],host.enemies[index].hp)
+		check(p.chapel == old_chapel and p.xp == old_xp,"Trening nie przyznaje postępu fabularnego ani doświadczenia dla " + kinds[0])
 	var last: Enemy = host.enemies[index]
 	host.training_server = false
 	p.p = host.Training.STATIONS[0].p

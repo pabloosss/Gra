@@ -4,6 +4,7 @@ const Cave := preload("res://cave.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 const SkeletonFoe := preload("res://skeleton_visual.gd")
 const ZombieFoe := preload("res://zombie_visual.gd")
+const OrcFoe := preload("res://orc_visual.gd")
 
 var enemy_nodes := {}
 var encounter_slots := 0
@@ -61,13 +62,11 @@ func start_enemy_death(foe: Node3D, entry: Dictionary):
 func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
 	var foe: Node3D
 	if Enemy.uses_skeleton_model(entry.kind):
-		var skeleton := SkeletonFoe.new()
-		skeleton.death_finished.connect(finish_enemy_death.bind(skeleton))
-		foe = skeleton
+		foe = SkeletonFoe.new()
 	elif entry.kind == "zombie":
-		var zombie := ZombieFoe.new()
-		zombie.death_finished.connect(finish_enemy_death.bind(zombie))
-		foe = zombie
+		foe = ZombieFoe.new()
+	elif Enemy.is_orc(entry.kind):
+		foe = OrcFoe.new(entry.kind)
 	else:
 		var sprite := AnimatedSprite3D.new()
 		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -75,6 +74,8 @@ func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
 		sprite.sprite_frames = rat_frames
 		sprite.pixel_size = 0.035
 		foe = sprite
+	if not foe is AnimatedSprite3D:
+		foe.death_finished.connect(finish_enemy_death.bind(foe))
 	foe.set_meta("species",entry.kind)
 	var label_height := 0.16 if entry.kind == "rat" else 1.65
 	# Unlike a centered sprite, the model's origin is at its feet.
@@ -82,9 +83,11 @@ func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
 		label_height = SkeletonFoe.body_height(entry.kind == "warden") * 1.19
 	elif foe is ZombieFoe:
 		label_height = ZombieFoe.HEIGHT + 0.20
+	elif foe is OrcFoe:
+		label_height = OrcFoe.body_height(entry.kind) + 0.20
 	foe.set_meta("plate_offset",label_height)
 	add_child(foe)
-	var notice_ring := add_range_ring(foe,Enemy.NOTICE_RADIUS,Color("#e3aa5b88"))
+	var notice_ring := add_range_ring(foe,Enemy.notice_radius(entry.kind),Color("#e3aa5b88"))
 	notice_ring.name = "Wykrycie"
 	notice_ring.position.y = 0.035 - height
 	var chase_ring := add_range_ring(foe,Enemy.CHASE_RADIUS,Color("#69b9dd77"))
@@ -110,8 +113,8 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool):
 			continue
 		if entry.hp <= 0:
 			if foe and foe.visible:
-				if foe is SkeletonFoe or foe is ZombieFoe: start_enemy_death(foe,entry)
-				else: suspend_enemy(foe)
+				if foe is AnimatedSprite3D: suspend_enemy(foe)
+				else: start_enemy_death(foe,entry)
 			continue
 		var overseer: bool = entry.get("overseer",false)
 		var height := 0.0
@@ -160,7 +163,7 @@ func update_identity(foe: Node3D, entry: Dictionary, height: float) -> void:
 
 func update_motion(foe: Node3D, entry: Dictionary, reappeared: bool, overseer: bool):
 	var windup: bool = entry.motion == "windup"
-	if foe is SkeletonFoe or foe is ZombieFoe:
+	if not foe is AnimatedSprite3D:
 		var heading: float = entry.get("facing",foe.rotation.y)
 		foe.set_meta("facing",heading)
 		if reappeared: foe.rotation.y = heading
@@ -189,7 +192,7 @@ func create_rat_frames() -> SpriteFrames:
 
 func add_range_ring(foe: Node3D, radius: float, color: Color) -> MeshInstance3D:
 	var ring := MeshInstance3D.new()
-	# All enemies use the same three unlit ground markings.
+	# Share unlit ground markings by radius and color.
 	var key := "%s@%s" % [radius,color.to_html()]
 	if not range_meshes.has(key):
 		var vertices := PackedVector3Array()

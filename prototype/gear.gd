@@ -92,6 +92,9 @@ const LOOT_POOLS := {
 	"rat":["pants","helm"],
 	"skeleton":["helm","iron_ring","power"],
 	"zombie":["seer_mask","magic","well_ring"],
+	"orc":["helm","iron_ring","power"],
+	"orc_archer":["runner_legs","power","iron_ring"],
+	"orc_mage":["seer_mask","well_ring","magic"],
 	"warden":["ember_ring","iron_ring","runner_legs"]
 }
 

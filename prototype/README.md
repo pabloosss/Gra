@@ -53,6 +53,9 @@ Zaczynasz na rynku z jedną miksturą i pustym dziennikiem **J**. Złoty **!** n
 | Szczur młynarza | 3 | 4 | Szybko doskakuje i gryzie z bliska. |
 | Kościany wartownik | 7 | 7 | Sygnalizuje zamach mieczem. |
 | Popielnik | 10 | 8 | Porusza się powoli i uderza mocniej po długim zamachu. |
+| Ork wojownik | 14 | 11 | Unosi topór na 0,7 s. Odsuń się lub wejdź mu za plecy. |
+| Ork łucznik | 9 | 9 | Naciąga cięciwę przez 1 s. Gdy grot rozbłyśnie na bursztynowo, zrób krok w bok. |
+| Ork mag | 8 | 10 | Przez 1,2 s ładuje kryształ kostura, po czym wypuszcza wolniejszą fioletową kulę. |
 | Dzwonnik z Pogorzeliska | 28 | 18 | Pomarańczowy krąg zapowiada uderzenie obszarowe. Poniżej połowy życia częściej ponawia atak. |
 
 Od bramy prowadzi droga przez sad do młyna. Za rozstajami rozpoznasz drogę na cmentarz po sosnach, obumarłych pniach i zwalonych kłodach. Na mapie pod **M** drzewa zaznaczono tam, gdzie rosną na Trakcie.
@@ -66,6 +69,14 @@ Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę
 Na powierzchni szczur odradza się po 24 sekundach, szkielet po 32, zombie po 40, a Dzwonnik po 90. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD.
 
 Aby zdobyć serce dzwonu, najpierw przyjmij *Milczący dzwon* u Warty. Pokonaj Dzwonnika, podejdź pod dzwon przy kaplicy i naciśnij **E**. Wróć do Warty po amulet **Głos Popiołu** i 15 złota. Zostaw wolne miejsce w plecaku. Każda postać może odebrać tę nagrodę raz.
+
+### Obóz orków
+
+Na mapie **M** poszukaj czerwonego namiotu na północny wschód od Wypalonej wsi. Za ruiną i wrakiem wozu widać sztandar z dwoma kłami. Wojownik pilnuje podejścia. Łucznik stoi na zachód od ogniska, a mag na wschód. Wywab wojownika w stronę wsi, żeby pokonać go poza zasięgiem pozostałych orków.
+
+Łucznik i mag wykrywają gracza z 7 m. Od chwili rozpoczęcia ataku celują w to samo miejsce. Możesz zejść z linii strzału lub schować się za namiotem. W drużynie pocisk trafia pierwszą postać na swojej drodze.
+
+![Wojownik na podejściu do obozu orków od strony Wypalonej wsi](../reference/screenshots/oboz-orkow.webp)
 
 ### Rynek i powrót z wyprawy
 
@@ -172,7 +183,9 @@ U Dobromira otwórz **Pokaż towary → Mistrzowskie**. Po odebraniu od Warty za
 
 ### Polana treningowa
 
-Wybierz **Arena testowa** na ekranie startowym, w ustawieniach połączenia, na liście zwykłych postaci lub w menu **Esc** podczas gry na Trakcie. Ta sama mapa uruchamia się na porcie 9081 z osobną listą postaci i zapisem. Utwórz lub wybierz postać treningową i kliknij **Wejdź na arenę**. Zaczynasz przy skrzyni na polanie. Po śmierci odradzasz się w tym samym miejscu. Po obu stronach skrzyni stoją dwa rzędy kamieni. Wschodnie przywołują pojedynczego wartownika, popielnika lub szczura. Zachodnie pozwalają zmierzyć się z trzema szczurami, patrolem złożonym z wartownika i popielnika albo samym Dzwonnikiem. Podejdź do wybranego kamienia i naciśnij **E**. Każde udane przywołanie odnawia życie, manę i kondycję przywołującego. Nowe przywołanie zastępuje poprzednie starcie na polanie dla wszystkich uczestników treningu. Skrzynia zawiera też relikwię i wszystkie warianty sprzętu spotykane w łupie. Serwer treningowy dla kilku osób można uruchomić poleceniem `godot --headless -- --server --training`.
+Wybierz **Arena testowa** na ekranie startowym, w ustawieniach połączenia, na liście zwykłych postaci lub w menu **Esc** podczas gry na Trakcie. Ta sama mapa uruchamia się na porcie 9081 z osobną listą postaci i zapisem. Utwórz lub wybierz postać treningową i kliknij **Wejdź na arenę**. Zaczynasz przy skrzyni na polanie. Po śmierci odradzasz się w tym samym miejscu. Na polanie stoją trzy rzędy kamieni. Wschodni rząd przywołuje pojedynczego wartownika, popielnika lub szczura. W środkowym wybierzesz trzy szczury, patrol nieumarłych lub Dzwonnika.
+
+**Kamienie orków** stoją w najdalszym rzędzie na zachód od skrzyni. Czerwony przywołuje wojownika, turkusowy łucznika, a fioletowy maga. Podejdź do wybranego kamienia i naciśnij **E**. Każde udane przywołanie odnawia życie, manę i kondycję przywołującego. Nowe przywołanie zastępuje poprzednie starcie na polanie dla wszystkich uczestników treningu. Skrzynia zawiera też relikwię i wszystkie warianty sprzętu spotykane w łupie. Serwer treningowy dla kilku osób można uruchomić poleceniem `godot --headless -- --server --training`.
 
 ![Uzbrojenie gracza, Dzwonnik na polanie, odkryte kamienie i rynek osady](../reference/screenshots/trakt-bron-kamienie.webp)
 
@@ -180,13 +193,13 @@ Wybierz **Arena testowa** na ekranie startowym, w ustawieniach połączenia, na 
 
 W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik wyznacza miejsce jednego przeciwnika na płaszczyźnie XZ. Aby dodać kolejnego, zduplikuj znacznik, przesuń go na otwarty teren i wybierz gatunek w polu **Species** w Inspektorze. Zapisz scenę i uruchom ponownie serwer. Znacznik **Gracz** wskazuje podłoże w osadzie, a **Trening** polanę dla przywołań. Pozycje podziemnych przeciwników są w scenie `hollow_cave.tscn`, pod węzłem **Potwory**. Nazwa każdego znacznika identyfikuje tego przeciwnika w zapisie wyprawy.
 
-### Podgląd modelu orka
+### Modele orków
 
-Otwórz [Ork.glb](art/enemies/orc/Ork.glb) w Godocie i wybierz animację w `AnimationPlayer`. Model ma własne tekstury i korzysta ze szkieletu Popielnika, opartego na Barbarzyńcy z KayKit Adventurers 2.0 (Kay Lousberg, CC0). W pliku są postój (`idle`), chód (`walk`), bieg (`run`), zamach (`windup`), atak (`attack`), reakcja na trafienie (`hurt`) i śmierć (`death`).
+W Godocie otwórz [Ork.glb](art/enemies/orc/Ork.glb), [OrkLucznik.glb](art/enemies/orc/OrkLucznik.glb) lub [OrkMag.glb](art/enemies/orc/OrkMag.glb). Każdy model zawiera tekstury i siedem animacji na szkielecie Popielnika, opartym na Barbarzyńcy z KayKit Adventurers 2.0 (Kay Lousberg, CC0). W `AnimationPlayer` wybierz `windup`, aby obejrzeć przygotowanie do ataku, i `attack`, aby zobaczyć cios, strzał lub rzucenie zaklęcia.
 
-Topór to osobna siatka `Topor` przy prawej dłoni (`handslot.r`). Możesz ją ukryć lub podmienić bez zmiany animacji. Ork nie ma jeszcze punktów odrodzenia na mapie.
+W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i `Krysztal` wskazują miejsca, w których pojawia się poświata podczas celowania. Czas przygotowania ataku określa `WINDUP` w [trakt_enemy.gd](trakt_enemy.gd).
 
-![Ork z toporem i kolczastym naramiennikiem](../reference/screenshots/ork.webp)
+![Ork mag, wojownik z toporem i łucznik](../reference/screenshots/orkowie.webp)
 
 ## Sterowanie
 
@@ -211,7 +224,7 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 
 ## Testy gry
 
-Test `godot --headless --script res://tests/orc_model.gd` sprawdza kolory orka i topora, mocowanie broni, ruch dłoni i zgodność siedmiu animacji z Popielnikiem.
+Test `godot --headless --script res://tests/orc_encounter.gd` sprawdza trzy modele orków w walce, uniki, pociski, osłony i odrodzenia. Test `godot --headless --script res://tests/orc_model.gd` sprawdza kolory orka i topora, mocowanie broni, ruch dłoni i zgodność siedmiu animacji z Popielnikiem.
 
 Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza model Dobromira, gest powitania, zasięg rozmowy i znaczniki zlecenia. Sprawdza też, czy kupiec zachowuje osobny wygląd po utworzeniu Łotrzyka.
 
