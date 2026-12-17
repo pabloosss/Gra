@@ -1,6 +1,9 @@
 extends Control
 
 const GAME := "res://crypt.tscn"
+# Resolve the shared camp props on the main thread. Loading these embedded
+# resources first in the world loader leaks references on Godot 4.8.
+const CAMP_PROPS := preload("res://camp_outpost.gd")
 const GameSettings := preload("res://game_settings.gd")
 const FOES := [
 	"res://art/enemies/kaykit_skeleton/warrior.glb",

@@ -2036,8 +2036,7 @@ func load_world():
 	quest_sites = world.get_node("Slady")
 	var bell: Vector3 = world.get_node("ZabudowaniaTraktu/Dzwon").global_position
 	bell_site = Vector2(bell.x,bell.z)
-	var hearth: Vector3 = world.get_node("ZabudowaniaTraktu/PaleniskoOsady").global_position
-	hearth_site = Vector2(hearth.x,hearth.z)
+	hearth_site = town.point("Ognisko")
 	start_marker = world.get_node("PunktyStartowe/Gracz")
 	training_entry = world.get_node("PunktyStartowe/WejscieNaPolane")
 	training_marker = world.get_node("PunktyStartowe/Trening")

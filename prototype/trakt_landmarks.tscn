@@ -1,16 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://campfire.gd" id="campfire"]
-
-[ext_resource type="PackedScene" path="res://art/props/stall_empty.glb" id="stall_empty"]
-[ext_resource type="PackedScene" path="res://art/props/farmcrate_apple.glb" id="farmcrate_apple"]
 [ext_resource type="PackedScene" path="res://art/props/barrel.glb" id="barrel"]
-[ext_resource type="PackedScene" path="res://art/props/bag.glb" id="bag"]
 
 [ext_resource type="ArrayMesh" path="res://art/trakt/ridgeline.obj" id="ridge"]
 [ext_resource type="Shader" path="res://art/trakt/fire.gdshader" id="fire"]
-
-[ext_resource type="PackedScene" path="res://art/village/Palenisko.glb" id="Palenisko"]
 
 [sub_resource type="StandardMaterial3D" id="res1"]
 albedo_color = Color(0.3059,0.2118,0.1647,1)
@@ -230,9 +223,6 @@ rings = 1
 albedo_color = Color(0.285,0.307,0.33,1)
 roughness = 0.89
 
-[sub_resource type="BoxShape3D" id="corpus0"]
-size = Vector3(0.9, 1.22, 0.9)
-
 [sub_resource type="BoxShape3D" id="corpus1"]
 size = Vector3(0.9, 1.22, 0.9)
 
@@ -250,9 +240,6 @@ size = Vector3(0.24, 4.35, 0.3)
 
 [sub_resource type="BoxShape3D" id="corpus7"]
 size = Vector3(0.24, 4.35, 0.3)
-
-[sub_resource type="BoxShape3D" id="counter_shape"]
-size = Vector3(2.14, 0.85, 0.78)
 
 [sub_resource type="CylinderShape3D" id="grain_barrel_shape"]
 radius = 0.36
@@ -366,14 +353,6 @@ mesh = SubResource("res14")
 position = Vector3(0, 5.77, 5.5)
 mesh = SubResource("res15")
 
-[node name="PaleniskoOsady" parent="." instance=ExtResource("Palenisko")]
-position = Vector3(-3, 0, 17)
-
-[node name="Plomienie" type="Node3D" parent="PaleniskoOsady"]
-position = Vector3(0, 1.21, 0)
-scale = Vector3(0.88, 1.02, 0.88)
-script = ExtResource("campfire")
-
 [node name="OgnikNaRozstajach" type="Node3D" parent="."]
 position = Vector3(-7, 0, -48)
 
@@ -473,9 +452,6 @@ mesh = SubResource("res31")
 position = Vector3(0.145, 2.8, 0.115)
 rotation = Vector3(0, 0, 0.46)
 mesh = SubResource("res31")
-
-[node name="WiataKupca" type="Node3D" parent="."]
-position = Vector3(9, 0, 14.9)
 
 [node name="PlotMlynski" type="Node3D" parent="."]
 position = Vector3(-8, 0, -22)
@@ -592,12 +568,6 @@ mesh = ExtResource("ridge")
 material_override = SubResource("res53")
 cast_shadow = 0
 
-[node name="Body" type="StaticBody3D" parent="PaleniskoOsady"]
-position = Vector3(0, 0.61, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="PaleniskoOsady/Body"]
-shape = SubResource("corpus0")
-
 [node name="Body" type="StaticBody3D" parent="OgnikNaRozstajach"]
 position = Vector3(0, 0.61, 0)
 
@@ -633,27 +603,6 @@ position = Vector3(0, 0, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="Dzwon/Slup1/Body"]
 shape = SubResource("corpus7")
-
-[node name="Kram" parent="WiataKupca" instance=ExtResource("stall_empty")]
-position = Vector3(0, 0, 0.33)
-scale = Vector3(1.28, 1.04, 1.16)
-
-[node name="Lada" type="StaticBody3D" parent="WiataKupca"]
-position = Vector3(0, 0.43, 0.33)
-rotation = Vector3(0, 0, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="WiataKupca/Lada"]
-shape = SubResource("counter_shape")
-
-[node name="Jablka" parent="WiataKupca" instance=ExtResource("farmcrate_apple")]
-position = Vector3(-0.48, 0.89, 0.28)
-rotation = Vector3(0, 0.06, 0)
-scale = Vector3(0.9, 0.9, 0.9)
-
-[node name="Woreczek" parent="WiataKupca" instance=ExtResource("bag")]
-position = Vector3(0.53, 0.89, 0.32)
-rotation = Vector3(0, -0.7, 0)
-scale = Vector3(0.46, 0.46, 0.46)
 
 [node name="Beczka0" parent="Ziarno" instance=ExtResource("barrel")]
 position = Vector3(0, 0, 0)

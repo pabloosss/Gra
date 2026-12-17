@@ -48,7 +48,7 @@ func approach(label: String, goal: Vector2, usable: Callable):
 			frontier.append(next)
 	failures.append("Brak przechodniej trasy do punktu: " + label)
 
-func check_market_paths():
+func check_camp_paths():
 	var pose := body.global_transform
 	# All nine multiplayer start positions must lead straight through the arch.
 	for x in [-1.4,0.0,1.4]:
@@ -60,7 +60,7 @@ func check_market_paths():
 	for side in [-1,1]:
 		pose.origin = Vector3(12.0*side,body.global_position.y,18.55)
 		if body.test_move(pose,Vector3(3.0*side,0,0)):
-			failures.append("Zablokowane boczne wyjście z rynku " + str(side))
+			failures.append("Zablokowane boczne wyjście z obozu " + str(side))
 
 func run():
 	game = load("res://crypt.tscn").instantiate()
@@ -73,9 +73,10 @@ func run():
 	await physics_frame
 	await physics_frame
 
-	check_market_paths()
+	check_camp_paths()
 	for site in ["KamienOsady","Schowek","Zielarka","Kupiec","Strazniczka"]:
 		approach(site,game.town.point(site),func(p: Vector2): return game.town.nearby(p) == site)
+	approach("Ognisko",game.hearth_site,func(p: Vector2): return p.distance_to(game.hearth_site) <= game.Economy.REACH)
 	for stone in game.Training.STATIONS:
 		approach(stone.prompt,stone.p,func(p: Vector2): return game.Training.nearby(p) == stone)
 	var gate := as_2d(game.get_node("PopielnyTrakt/Brama").global_position)

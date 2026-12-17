@@ -1,6 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://art/village/bruk.webp" id="bruk"]
 [ext_resource type="PackedScene" path="res://hollow_cave.tscn" id="cave"]
 [ext_resource type="PackedScene" path="res://woodland.tscn" id="forest"]
 [ext_resource type="Script" path="res://trakt_visuals.gd" id="world_visuals"]
@@ -16,9 +15,12 @@
 [ext_resource type="PackedScene" path="res://town_square.tscn" id="town_square"]
 [ext_resource type="PackedScene" path="res://trakt_landmarks.tscn" id="landmarks"]
 
-[ext_resource type="PackedScene" path="res://art/village/Brama.glb" id="Brama"]
-[ext_resource type="PackedScene" path="res://art/village/Apteka.glb" id="Apteka"]
-[ext_resource type="PackedScene" path="res://art/village/Sukiennice.glb" id="Sukiennice"]
+[ext_resource type="PackedScene" path="res://art/village/Przesiek.glb" id="Przesiek"]
+[ext_resource type="Script" path="res://campfire.gd" id="campfire"]
+[ext_resource type="Texture2D" path="res://art/village/rozlewisko.webp" id="mud"]
+[ext_resource type="Shader" path="res://art/village/mire.gdshader" id="trail"]
+[ext_resource type="Texture2D" path="res://art/village/popiol.webp" id="clouds"]
+[ext_resource type="Shader" path="res://art/village/storm.gdshader" id="storm"]
 
 [sub_resource type="ShaderMaterial" id="r0"]
 shader = ExtResource("weathered")
@@ -41,15 +43,13 @@ shader_parameter/low_tone = Color(0.3333,0.2902,0.2667,1)
 shader_parameter/high_tone = Color(0.6196,0.5569,0.4392,1)
 shader_parameter/pattern = 1
 
-[sub_resource type="StandardMaterial3D" id="cobbles"]
-albedo_texture = ExtResource("bruk")
-texture_filter = 5
-albedo_color = Color(0.82, 0.83, 0.85, 1)
-roughness = 0.96
-metallic_specular = 0.12
+[sub_resource type="ShaderMaterial" id="muddy_road"]
+shader = ExtResource("trail")
+shader_parameter/trail = ExtResource("mud")
+shader_parameter/grain = ExtResource("grain")
 
 [sub_resource type="PlaneMesh" id="r4"]
-material = SubResource("cobbles")
+material = SubResource("muddy_road")
 size = Vector2(28, 28.5)
 
 [sub_resource type="BoxMesh" id="r5"]
@@ -98,9 +98,6 @@ shader_parameter/low_tone = Color(0.5098,0.4471,0.3725,1)
 shader_parameter/high_tone = Color(0.7333,0.6667,0.5294,1)
 shader_parameter/pattern = 2
 
-[sub_resource type="BoxShape3D" id="r16"]
-size = Vector3(6,3,7)
-
 [sub_resource type="ShaderMaterial" id="r17"]
 shader = ExtResource("weathered")
 shader_parameter/grain = ExtResource("grain")
@@ -118,9 +115,6 @@ albedo_color = Color(0.2196078431372549,0.1843137254901961,0.16470588235294117,1
 [sub_resource type="BoxMesh" id="r20"]
 material = SubResource("r19")
 size = Vector3(1.4,2.4,0.15)
-
-[sub_resource type="BoxShape3D" id="r22"]
-size = Vector3(7,3,6)
 
 [sub_resource type="BoxMesh" id="r24"]
 material = SubResource("r14")
@@ -170,7 +164,7 @@ material = SubResource("r35")
 size = Vector3(0.68,9,0.32)
 
 [sub_resource type="BoxShape3D" id="r39"]
-size = Vector3(1.28,5,1.68)
+size = Vector3(1.38,5,1.68)
 
 [sub_resource type="ShaderMaterial" id="r42"]
 shader = ExtResource("weathered")
@@ -207,13 +201,9 @@ size = Vector3(110,5,1)
 [sub_resource type="BoxShape3D" id="r54"]
 size = Vector3(110,5,1)
 
-[sub_resource type="ProceduralSkyMaterial" id="dusk"]
-sky_top_color = Color(0.06,0.136,0.294,1)
-sky_horizon_color = Color(0.89,0.535,0.368,1)
-sky_curve = 0.113
-ground_horizon_color = Color(0.44,0.39,0.38,1)
-ground_bottom_color = Color(0.23,0.20,0.20,1)
-sun_angle_max = 8.0
+[sub_resource type="ShaderMaterial" id="dusk"]
+shader = ExtResource("storm")
+shader_parameter/clouds = ExtResource("clouds")
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("dusk")
@@ -223,12 +213,12 @@ background_mode = 2
 sky = SubResource("sky")
 background_color = Color(0.39,0.36,0.40,1)
 ambient_light_source = 2
-ambient_light_color = Color(0.72,0.71,0.78,1)
+ambient_light_color = Color(0.59,0.687,0.843,1)
 ambient_light_sky_contribution = 0.15
-ambient_light_energy = 0.63
+ambient_light_energy = 0.335
 fog_enabled = true
-fog_density = 0.008
-fog_light_color = Color(0.42,0.40,0.43,1)
+fog_density = 0.016
+fog_light_color = Color(0.18,0.229,0.32,1)
 fog_sky_affect = 0.13
 
 [sub_resource type="CapsuleShape3D" id="r56"]
@@ -294,24 +284,6 @@ rotation = Vector3(0,2.5309,0)
 mesh = SubResource("r13")
 position = Vector3(8.0,0,-87.5)
 rotation = Vector3(0,-2.6374,0)
-
-[node name="Chata" parent="." groups=["town_house"] instance=ExtResource("Apteka")]
-position = Vector3(-10, 0, 13)
-
-[node name="Body" type="StaticBody3D" parent="Chata"]
-position = Vector3(0, 1.5, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Chata/Body"]
-shape = SubResource("r16")
-
-[node name="Kupiectwo" parent="." groups=["town_house"] instance=ExtResource("Sukiennice")]
-position = Vector3(10, 0, 10)
-
-[node name="Body" type="StaticBody3D" parent="Kupiectwo"]
-position = Vector3(0, 1.5, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Kupiectwo/Body"]
-shape = SubResource("r22")
 
 [node name="Mlyn" type="Node3D" parent="."]
 position = Vector3(-12,0,-31)
@@ -445,40 +417,50 @@ mesh = SubResource("r36")
 position = Vector3(0,5,3.8)
 rotation = Vector3(0,0,2.3562)
 
-[node name="Brama" parent="." instance=ExtResource("Brama")]
+[node name="Brama" parent="." instance=ExtResource("Przesiek")]
 position = Vector3(0, 0, 2)
 
 [node name="FilarZachod" type="StaticBody3D" parent="Brama"]
-position = Vector3(-3, 2.5, 0)
+position = Vector3(-3.05, 2.5, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="Brama/FilarZachod"]
 shape = SubResource("r39")
 
-[node name="PochodniaZachod" type="OmniLight3D" parent="Brama"]
-position = Vector3(-3, 2.4, 1.55)
-light_color = Color(1, 0.55, 0.24, 1)
-light_energy = 1.5
-light_specular = 0.1
-omni_range = 4.6
+[node name="PochodniaZachod" parent="Brama" type="Node3D"]
+position = Vector3(-3.05, 2.55, 1.25)
+scale = Vector3(0.56, 0.92, 0.56)
+script = ExtResource("campfire")
+
+[node name="BlaskZachod" type="OmniLight3D" parent="Brama"]
+position = Vector3(-3.1, 2.77, -1.34)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 1.58
+light_specular = 0.21
+omni_range = 6.37
 distance_fade_enabled = true
 distance_fade_begin = 20.0
-distance_fade_length = 7.0
+distance_fade_length = 9.0
 
 [node name="FilarWschod" type="StaticBody3D" parent="Brama"]
-position = Vector3(3, 2.5, 0)
+position = Vector3(3.05, 2.5, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="Brama/FilarWschod"]
 shape = SubResource("r39")
 
-[node name="PochodniaWschod" type="OmniLight3D" parent="Brama"]
-position = Vector3(3, 2.4, 1.55)
-light_color = Color(1, 0.55, 0.24, 1)
-light_energy = 1.5
-light_specular = 0.1
-omni_range = 4.6
+[node name="PochodniaWschod" parent="Brama" type="Node3D"]
+position = Vector3(3.05, 2.55, 1.25)
+scale = Vector3(0.56, 0.92, 0.56)
+script = ExtResource("campfire")
+
+[node name="BlaskWschod" type="OmniLight3D" parent="Brama"]
+position = Vector3(3.1, 2.77, -1.34)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 1.58
+light_specular = 0.21
+omni_range = 6.37
 distance_fade_enabled = true
 distance_fade_begin = 20.0
-distance_fade_length = 7.0
+distance_fade_length = 9.0
 
 [node name="Nagrobek0" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
@@ -667,8 +649,8 @@ environment = SubResource("r55")
 
 [node name="Slonce" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.9,-0.6,0)
-light_color = Color(0.96,0.78,0.67,1)
-light_energy = 0.62
+light_color = Color(0.735,0.814,1.0,1)
+light_energy = 0.325
 shadow_enabled = true
 
 [node name="Wedrowiec" type="CharacterBody3D" parent="."]

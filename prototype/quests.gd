@@ -24,25 +24,25 @@ static func marker(npc: String, states: Dictionary, contract: Dictionary, chapel
 # The step after the last objective records a paid reward.
 const JOBS := {
 	"Kupiec":{
-		"name":"Dobromir", "title":"Ziarno na zimę", "location":"Wiata kupca na rynku",
-		"meet":"Porozmawiaj z Dobromirem pod wiatą na rynku [E].",
+		"name":"Dobromir", "title":"Ziarno na zimę", "location":"Skład broni w obozie",
+		"meet":"Porozmawiaj z Dobromirem przy stojaku z bronią [E].",
 		"offer":"Woźnica boi się ruszyć po ostatnie worki. Na drodze pod młynem siedzi szczur, a przy rozsypanym ziarnie widziałem następne. Ubij dwa i wróć do mnie. Wtedy puszczę wóz.",
 		"steps":["Spalony Młyn · pokonaj dwa szczury (0/2).","Spalony Młyn · pokonaj jeszcze jednego szczura (1/2)."],
 		"hints":["Wyjdź przez bramę przy Warcie i idź traktem do młyna. Pierwszego szczura wypatruj na skraju drogi.","Obejdź młyn. Kolejne szczury żerują przy rozsypanym ziarnie za budynkiem."],
 		"reminder":"Dwa szczury wystarczą. Poznasz miejsce po ziarnie rozsypanym za młynem.",
-		"return":"Wróć do Dobromira pod wiatę na rynku.",
+		"return":"Wróć do Dobromira do składu broni w obozie.",
 		"ready":"Woźnica wrócił z oboma wozami. Rozwiązałem pierwszy worek. Ziarno całe, ani jednego zęba w płótnie. Oto twoja zapłata.",
 		"thanks":"Słyszysz żarna? Jutro w osadzie będzie świeży chleb.",
 		"gold":8, "xp":4
 	},
 	"Zielarka":{
-		"name":"Ruta", "title":"Ziele z pogorzeliska", "location":"Palenisko na rynku",
-		"meet":"Porozmawiaj z Rutą przy palenisku na rynku [E].",
+		"name":"Ruta", "title":"Ziele z pogorzeliska", "location":"Szałas zielarki",
+		"meet":"Porozmawiaj z Rutą przy szałasie zielarki [E].",
 		"offer":"Na progu spalonego domu zakwitł srebrnik. Jasne kwiaty widać nawet na popiele. Za młynem weź prawą odnogę do wypalonej wsi. Przynieś mi gałązkę, a odłożę dla ciebie łyk naparu.",
 		"steps":["Wypalona wieś · zerwij srebrnik przy ruinie [E]."],
 		"hints":["Za młynem skręć na rozstajach w prawo. Podejdź do jasnych kwiatów przed drzwiami spalonego domu i naciśnij E. Gałązka zapisze się w dzienniku."],
 		"reminder":"Szukaj jasnych kwiatów tuż przed drzwiami spalonego domu. Wystarczy jedna gałązka.",
-		"return":"Zanieś gałązkę Rucie przy palenisku na rynku.",
+		"return":"Zanieś gałązkę Rucie przy szałasie zielarki.",
 		"ready":"Tak, to srebrnik. Patrz, jak niebieszczeje po zanurzeniu. Pij powoli. Nawet kiedy napar wystygnie, pomieścisz w sobie więcej magii.",
 		"thanks":"Odłamałam sadzonkę dla siebie. Może za rok srebrnik zakwitnie i tutaj.",
 		"gold":5, "xp":5, "mana":2

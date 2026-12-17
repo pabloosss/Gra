@@ -46,7 +46,7 @@ Aby zwolnić miejsce na koncie, zaznacz bohatera w obozie i wybierz **Usuń post
 
 ## Pierwsza wyprawa
 
-Zaczynasz na rynku z jedną miksturą i pustym dziennikiem **J**. Złoty **!** nad mieszkańcem oznacza dostępne zadanie. Podejdź do niego i naciśnij **E**. Warta przy bramie zleca między innymi *Milczący dzwon*. Przy palenisku możesz odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Dalej droga przez cmentarz i droga przez wypaloną wieś prowadzą do Kaplicy Popiołu.
+Zaczynasz w obozie pod Dzwonnicą z jedną miksturą i pustym dziennikiem **J**. Złoty **!** nad mieszkańcem oznacza dostępne zadanie. Podejdź do niego i naciśnij **E**. Warta przy bramie zleca między innymi *Milczący dzwon*. Przy ognisku możesz odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Dalej droga przez cmentarz i droga przez wypaloną wieś prowadzą do Kaplicy Popiołu.
 
 | Przeciwnik | Życie | PD | Jak walczy |
 | --- | ---: | ---: | --- |
@@ -78,19 +78,19 @@ Na mapie **M** poszukaj czerwonego namiotu na północny wschód od Wypalonej ws
 
 ![Wojownik na podejściu do obozu orków od strony Wypalonej wsi](../reference/screenshots/oboz-orkow.webp)
 
-### Rynek i powrót z wyprawy
+### Obóz pod Dzwonnicą i powrót z wyprawy
 
-Od kamiennej rozety biegnie droga pod [bramę z dzwonem](../reference/screenshots/brama-osady.webp). Po lewej stronie rynku znajdziesz zielony stragan Ruty, po prawej studnię i ladę Dobromira. Zachodnie wyjście za zielarnią prowadzi na polanę treningową.
+Trzymaj się kolein na błotnistym trakcie. Po lewej stronie znajdziesz szałas Ruty, kufer i ognisko z kotłem pod ruinami kaplicy. Po prawej Dobromir handluje bronią przed czerwonym namiotem. Zachodnie wyjście prowadzi na polanę treningową, a [brama z proporcami](../reference/screenshots/brama-osady.webp) na szlak do młyna.
 
-![Rynek osady widziany od strony miejsca startu](../reference/screenshots/rynek.webp)
+![Obóz widziany z miejsca startu](../reference/screenshots/rynek.webp)
 
 Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przerywają pościg, a postać chowa broń do czasu wyjścia w teren. Pod **M → Plan osady** znajdziesz położenie usług. Podejdź do wybranego miejsca i naciśnij **E**.
 
-- Dobromira poznasz po czerwonym berecie, siwej brodzie i złotej zapince. Kiedy podejdziesz do lady pod wiatą, kupiec skinie głową i uniesie dłoń. Naciśnij **E** i wybierz **Pokaż towary**, żeby kupić lub sprzedać sprzęt.
-- [Ruta przy ogniu](../reference/screenshots/powitanie-ruty.webp) nosi zielony kaptur z rumiankiem i fiolkę przy pasie. Na powitanie kłania się i wyciąga dłonie. Wybierz **Poproś o leczenie**, żeby bezpłatnie odnowić życie i manę.
+- Dobromira poznasz po czerwonym berecie, siwej brodzie i złotej zapince. Kiedy podejdziesz do lady z tarczami, kupiec skinie głową i uniesie dłoń. Naciśnij **E** i wybierz **Pokaż towary**, żeby kupić lub sprzedać sprzęt.
+- [Ruta przy szałasie](../reference/screenshots/powitanie-ruty.webp) nosi zielony kaptur z rumiankiem i fiolkę przy pasie. Na powitanie kłania się i wyciąga dłonie. Wybierz **Poproś o leczenie**, żeby bezpłatnie odnowić życie i manę.
 - [Warta przy bramie](../reference/screenshots/powitanie-warty.webp) ma stalowy hełm, jasny warkocz i granatowy płaszcz z dzwonem. Czuwa ze skrzyżowanymi rękami, a na powitanie przykłada pięść do serca. Opowiada o drodze i reaguje na postęp zadania *Milczący dzwon*.
-- Kufer przy zachodniej chacie przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
-- Kamień na rynku jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Na mapie **M** turkusowe kamienie są odkryte, a puste znaczniki wskazują uśpione. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
+- Kufer obok szałasu Ruty przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
+- Kamień w obozie jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Na mapie **M** turkusowe kamienie są odkryte, a puste znaczniki wskazują uśpione. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
 
 ![Dobromir wita gracza przy swoim stoisku](../reference/screenshots/dobromir.webp)
 
@@ -230,9 +230,11 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 
 ## Testy gry
 
+Test `godot --headless --script res://tests/camp_scenery.gd` sprawdza tekstury i kolory 14 modeli po imporcie oraz obecność pięciu namiotów na planie osady.
+
 Test `godot --headless --script res://tests/orc_encounter.gd` sprawdza trzy modele orków w walce, uniki, pociski, osłony i odrodzenia. Test `godot --headless --script res://tests/orc_model.gd` sprawdza kolory orka i topora, mocowanie broni, ruch dłoni i zgodność siedmiu animacji z Popielnikiem.
 
-Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza modele, kolory, gesty i poświatę zadań Warty, Ruty i Dobromira. Sprawdza też zasięg handlu oraz wygląd Łotrzyka po wizycie na rynku.
+Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza modele, kolory, gesty i poświatę zadań Warty, Ruty i Dobromira. Sprawdza też zasięg handlu oraz wygląd Łotrzyka po wizycie w obozie.
 
 Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. Tą samą komendą uruchom `talent_combat.gd` dla efektów wszystkich 12 talentów i `talent_menu.gd` dla obsługi myszy, klawiatury i skalowania drzewka.
 

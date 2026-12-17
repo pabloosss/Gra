@@ -1,8 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://art/props/chest_wood.glb" id="chest_wood"]
-[ext_resource type="PackedScene" path="res://art/props/smallbottles_1.glb" id="smallbottles_1"]
-[ext_resource type="PackedScene" path="res://art/props/cauldron.glb" id="cauldron"]
 [ext_resource type="PackedScene" path="res://art/props/bench.glb" id="bench"]
 [ext_resource type="PackedScene" path="res://art/props/barrel.glb" id="barrel"]
 
@@ -11,33 +9,62 @@
 
 [ext_resource type="PackedScene" path="res://waystone.tscn" id="waystone"]
 
-[ext_resource type="PackedScene" path="res://art/village/Palisada.glb" id="Palisada"]
-[ext_resource type="PackedScene" path="res://art/village/Studnia.glb" id="Studnia"]
-[ext_resource type="PackedScene" path="res://art/village/Apteka.glb" id="Apteka"]
-[ext_resource type="PackedScene" path="res://art/village/Sukiennice.glb" id="Sukiennice"]
-[ext_resource type="PackedScene" path="res://art/village/Zielarnia.glb" id="Zielarnia"]
-[ext_resource type="PackedScene" path="res://art/village/Drogowskaz.glb" id="Drogowskaz"]
 [ext_resource type="PackedScene" path="res://art/village/Obelisk.glb" id="Obelisk"]
-[ext_resource type="PackedScene" path="res://art/village/Klon.glb" id="Klon"]
-[ext_resource type="PackedScene" path="res://art/village/Jarzebina.glb" id="Jarzebina"]
-[ext_resource type="PackedScene" path="res://art/village/Kwietnik.glb" id="Kwietnik"]
-[ext_resource type="PackedScene" path="res://art/village/Girlandy.glb" id="Girlandy"]
-[ext_resource type="PackedScene" path="res://art/village/Ogrod.glb" id="Ogrod"]
 
-[sub_resource type="BoxShape3D" id="Gospoda"]
-size = Vector3(7.07, 3, 4.92)
+[ext_resource type="PackedScene" path="res://art/village/Kladka.glb" id="Kladka"]
+[ext_resource type="PackedScene" path="res://art/village/Kociol.glb" id="Kociol"]
+[ext_resource type="PackedScene" path="res://art/village/Ostrokol.glb" id="Ostrokol"]
+[ext_resource type="PackedScene" path="res://art/village/SpalonaKaplica.glb" id="SpalonaKaplica"]
+[ext_resource type="PackedScene" path="res://art/village/Sztab.glb" id="Sztab"]
+[ext_resource type="PackedScene" path="res://art/village/Schronienie.glb" id="Schronienie"]
+[ext_resource type="PackedScene" path="res://art/village/MartwyDab.glb" id="MartwyDab"]
+[ext_resource type="PackedScene" path="res://art/village/Sosna.glb" id="Sosna"]
+[ext_resource type="PackedScene" path="res://art/village/Sitowie.glb" id="Sitowie"]
+[ext_resource type="PackedScene" path="res://art/village/Rumowisko.glb" id="Rumowisko"]
+[ext_resource type="PackedScene" path="res://art/village/Handlarz.glb" id="Handlarz"]
+[ext_resource type="PackedScene" path="res://art/village/Znachorka.glb" id="Znachorka"]
+[ext_resource type="Script" path="res://campfire.gd" id="campfire"]
+[ext_resource type="Script" path="res://woodland_patch.gd" id="patch"]
 
-[sub_resource type="BoxShape3D" id="Warsztat"]
-size = Vector3(6.84, 3, 5.04)
+[ext_resource type="Shader" path="res://art/village/smoke.gdshader" id="smoke"]
+[ext_resource type="Texture2D" path="res://art/village/popiol.webp" id="clouds"]
 
-[sub_resource type="BoxShape3D" id="Ratusz"]
-size = Vector3(7.08, 3, 4.69)
+[sub_resource type="ShaderMaterial" id="smoulder"]
+shader = ExtResource("smoke")
+shader_parameter/clouds = ExtResource("clouds")
 
-[sub_resource type="BoxShape3D" id="Straznica"]
-size = Vector3(5.81, 3, 5.34)
+[sub_resource type="QuadMesh" id="plume"]
+material = SubResource("smoulder")
+size = Vector2(3.2, 5.4)
 
-[sub_resource type="BoxShape3D" id="Piekarnia"]
-size = Vector3(4.34, 3, 4.14)
+[sub_resource type="BoxShape3D" id="namiot"]
+size = Vector3(4.55, 2.45, 5.1)
+
+[sub_resource type="BoxShape3D" id="oboz"]
+size = Vector3(5.66, 3.8, 4.62)
+
+[sub_resource type="BoxShape3D" id="ruiny"]
+size = Vector3(6.12, 4, 5.35)
+
+[sub_resource type="BoxShape3D" id="kram"]
+size = Vector3(2.45, 0.84, 0.85)
+
+[sub_resource type="BoxShape3D" id="stojak"]
+size = Vector3(0.78, 1.75, 0.71)
+
+[sub_resource type="BoxShape3D" id="odlam"]
+size = Vector3(4.44, 1, 0.62)
+
+[sub_resource type="CylinderShape3D" id="ognisko"]
+height = 0.56
+radius = 0.98
+
+[sub_resource type="CylinderShape3D" id="sosna"]
+height = 3
+radius = 0.27
+
+[sub_resource type="BoxShape3D" id="lazaret"]
+size = Vector3(4.55, 2.45, 4.08)
 
 [sub_resource type="BoxShape3D" id="stela"]
 size = Vector3(0.81, 1.8, 0.51)
@@ -61,9 +88,6 @@ radius = 0.55
 [sub_resource type="BoxShape3D" id="scoffer"]
 size = Vector3(1.42, 0.78, 0.85)
 
-[sub_resource type="BoxShape3D" id="stable"]
-size = Vector3(1.7, 0.9, 1.0)
-
 [sub_resource type="BoxShape3D" id="sbench"]
 size = Vector3(2.65, 0.16, 0.6)
 
@@ -73,10 +97,6 @@ size = Vector3(1.55, 1.16, 1.97)
 [sub_resource type="CylinderShape3D" id="sbeczka"]
 height = 0.8
 radius = 0.35
-
-[sub_resource type="CylinderShape3D" id="sstudnia"]
-height = 0.76
-radius = 1.0
 
 [sub_resource type="Shader" id="quest_rim"]
 code = "shader_type spatial;
@@ -92,9 +112,6 @@ void fragment() {
 
 [sub_resource type="ShaderMaterial" id="quest_light"]
 shader = SubResource("quest_rim")
-
-[sub_resource type="BoxShape3D" id="signpost"]
-size = Vector3(0.18, 2.55, 0.18)
 
 [node name="Rynek" type="Node3D"]
 script = ExtResource("town")
@@ -219,7 +236,7 @@ shape = SubResource("stela")
 [node name="Blask" type="OmniLight3D" parent="KamienOsady"]
 position = Vector3(0.05, 0.86, 0.54)
 light_color = Color(0.29, 0.89, 1, 1)
-light_energy = 1.25
+light_energy = 1.06
 light_specular = 0.1
 omni_range = 3.8
 distance_fade_enabled = true
@@ -235,7 +252,7 @@ position = Vector3(-1.6, 0, -52.5)
 [node name="KamienKaplicy" parent="." instance=ExtResource("waystone")]
 position = Vector3(-8.5, 0, -99.5)
 
-[node name="Palisada0" parent="." instance=ExtResource("Palisada")]
+[node name="Palisada0" parent="." instance=ExtResource("Ostrokol")]
 position = Vector3(-11.3, 0, 2)
 
 [node name="Body" type="StaticBody3D" parent="Palisada0"]
@@ -244,7 +261,7 @@ position = Vector3(0, 1.24, 0)
 [node name="Shape" type="CollisionShape3D" parent="Palisada0/Body"]
 shape = SubResource("mur")
 
-[node name="Palisada1" parent="." instance=ExtResource("Palisada")]
+[node name="Palisada1" parent="." instance=ExtResource("Ostrokol")]
 position = Vector3(-5.9, 0, 2)
 
 [node name="Body" type="StaticBody3D" parent="Palisada1"]
@@ -253,7 +270,7 @@ position = Vector3(0, 1.24, 0)
 [node name="Shape" type="CollisionShape3D" parent="Palisada1/Body"]
 shape = SubResource("mur")
 
-[node name="Palisada2" parent="." instance=ExtResource("Palisada")]
+[node name="Palisada2" parent="." instance=ExtResource("Ostrokol")]
 position = Vector3(5.9, 0, 2)
 
 [node name="Body" type="StaticBody3D" parent="Palisada2"]
@@ -262,7 +279,7 @@ position = Vector3(0, 1.24, 0)
 [node name="Shape" type="CollisionShape3D" parent="Palisada2/Body"]
 shape = SubResource("mur")
 
-[node name="Palisada3" parent="." instance=ExtResource("Palisada")]
+[node name="Palisada3" parent="." instance=ExtResource("Ostrokol")]
 position = Vector3(11.3, 0, 2)
 
 [node name="Body" type="StaticBody3D" parent="Palisada3"]
@@ -271,7 +288,7 @@ position = Vector3(0, 1.24, 0)
 [node name="Shape" type="CollisionShape3D" parent="Palisada3/Body"]
 shape = SubResource("mur")
 
-[node name="Zachod0" parent="." instance=ExtResource("Palisada")]
+[node name="Zachod0" parent="." instance=ExtResource("Ostrokol")]
 position = Vector3(-14, 0, 4.7)
 rotation = Vector3(0, 1.5708, 0)
 
@@ -281,7 +298,7 @@ position = Vector3(0, 1.24, 0)
 [node name="Shape" type="CollisionShape3D" parent="Zachod0/Body"]
 shape = SubResource("mur")
 
-[node name="Zachod1" parent="." instance=ExtResource("Palisada")]
+[node name="Zachod1" parent="." instance=ExtResource("Ostrokol")]
 position = Vector3(-14, 0, 10.1)
 rotation = Vector3(0, 1.5708, 0)
 
@@ -295,7 +312,7 @@ shape = SubResource("mur")
 position = Vector3(-14, 0, 14.6)
 rotation = Vector3(0, 1.5708, 0)
 
-[node name="Bale" parent="Zachod2" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Zachod2" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(0.666667, 1, 1)
 
@@ -309,7 +326,7 @@ shape = SubResource("murKrotki")
 position = Vector3(-14, 0, 23.16)
 rotation = Vector3(0, 1.5708, 0)
 
-[node name="Bale" parent="Zachod3" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Zachod3" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(0.91, 1, 1)
 
@@ -323,7 +340,7 @@ shape = SubResource("murSredni")
 position = Vector3(-14, 0, 28.05)
 rotation = Vector3(0, 1.5708, 0)
 
-[node name="Bale" parent="Zachod4" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Zachod4" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(0.91, 1, 1)
 
@@ -333,7 +350,7 @@ position = Vector3(0, 1.24, 0)
 [node name="Shape" type="CollisionShape3D" parent="Zachod4/Body"]
 shape = SubResource("murSredni")
 
-[node name="Wschod0" parent="." instance=ExtResource("Palisada")]
+[node name="Wschod0" parent="." instance=ExtResource("Ostrokol")]
 position = Vector3(14, 0, 4.7)
 rotation = Vector3(0, -1.5708, 0)
 
@@ -343,7 +360,7 @@ position = Vector3(0, 1.24, 0)
 [node name="Shape" type="CollisionShape3D" parent="Wschod0/Body"]
 shape = SubResource("mur")
 
-[node name="Wschod1" parent="." instance=ExtResource("Palisada")]
+[node name="Wschod1" parent="." instance=ExtResource("Ostrokol")]
 position = Vector3(14, 0, 10.1)
 rotation = Vector3(0, -1.5708, 0)
 
@@ -357,7 +374,7 @@ shape = SubResource("mur")
 position = Vector3(14, 0, 14.6)
 rotation = Vector3(0, -1.5708, 0)
 
-[node name="Bale" parent="Wschod2" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Wschod2" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(0.666667, 1, 1)
 
@@ -371,7 +388,7 @@ shape = SubResource("murKrotki")
 position = Vector3(14, 0, 23.16)
 rotation = Vector3(0, -1.5708, 0)
 
-[node name="Bale" parent="Wschod3" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Wschod3" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(0.91, 1, 1)
 
@@ -385,7 +402,7 @@ shape = SubResource("murSredni")
 position = Vector3(14, 0, 28.05)
 rotation = Vector3(0, -1.5708, 0)
 
-[node name="Bale" parent="Wschod4" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Wschod4" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(0.91, 1, 1)
 
@@ -399,7 +416,7 @@ shape = SubResource("murSredni")
 position = Vector3(-11.2, 0, 30.5)
 rotation = Vector3(0, 3.14159, 0)
 
-[node name="Bale" parent="Poludnie0" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Poludnie0" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(1.03704, 1, 1)
 
@@ -413,7 +430,7 @@ shape = SubResource("murDlugi")
 position = Vector3(-5.6, 0, 30.5)
 rotation = Vector3(0, 3.14159, 0)
 
-[node name="Bale" parent="Poludnie1" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Poludnie1" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(1.03704, 1, 1)
 
@@ -427,7 +444,7 @@ shape = SubResource("murDlugi")
 position = Vector3(0, 0, 30.5)
 rotation = Vector3(0, 3.14159, 0)
 
-[node name="Bale" parent="Poludnie2" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Poludnie2" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(1.03704, 1, 1)
 
@@ -441,7 +458,7 @@ shape = SubResource("murDlugi")
 position = Vector3(5.6, 0, 30.5)
 rotation = Vector3(0, 3.14159, 0)
 
-[node name="Bale" parent="Poludnie3" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Poludnie3" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(1.03704, 1, 1)
 
@@ -455,7 +472,7 @@ shape = SubResource("murDlugi")
 position = Vector3(11.2, 0, 30.5)
 rotation = Vector3(0, 3.14159, 0)
 
-[node name="Bale" parent="Poludnie4" instance=ExtResource("Palisada")]
+[node name="Bale" parent="Poludnie4" instance=ExtResource("Ostrokol")]
 position = Vector3(0, 0, 0)
 scale = Vector3(1.03704, 1, 1)
 
@@ -465,87 +482,8 @@ position = Vector3(0, 1.24, 0)
 [node name="Shape" type="CollisionShape3D" parent="Poludnie4/Body"]
 shape = SubResource("murDlugi")
 
-[node name="Zielarnia" parent="." instance=ExtResource("Zielarnia")]
-position = Vector3(-5.8, 0, 19)
-
-[node name="Body" type="StaticBody3D" parent="Zielarnia"]
-position = Vector3(0, 0.46, -0.15)
-
-[node name="Shape" type="CollisionShape3D" parent="Zielarnia/Body"]
-shape = SubResource("stable")
-
-[node name="Gospoda" parent="." type="Node3D"]
-position = Vector3(-7.5, 0, 27.23)
-rotation = Vector3(0, 3.14159, 0)
-
-[node name="Budynek" parent="Gospoda" groups=["town_house"] instance=ExtResource("Sukiennice")]
-position = Vector3(0, 0, 0)
-scale = Vector3(1.01, 1.2, 0.82)
-
-[node name="Body" type="StaticBody3D" parent="Gospoda"]
-position = Vector3(0, 1.5, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Gospoda/Body"]
-shape = SubResource("Gospoda")
-
-[node name="Warsztat" parent="." type="Node3D"]
-position = Vector3(9.4, 0, 27.3)
-rotation = Vector3(0, 3.14159, 0)
-
-[node name="Budynek" parent="Warsztat" groups=["town_house"] instance=ExtResource("Apteka")]
-position = Vector3(0, 0, 0)
-scale = Vector3(1.14, 0.86, 0.72)
-
-[node name="Body" type="StaticBody3D" parent="Warsztat"]
-position = Vector3(0, 1.5, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Warsztat/Body"]
-shape = SubResource("Warsztat")
-
-[node name="Ratusz" parent="." type="Node3D"]
-position = Vector3(0.75, 0, 27.85)
-rotation = Vector3(0, 3.14159, 0)
-
-[node name="Budynek" parent="Ratusz" groups=["town_house"] instance=ExtResource("Apteka")]
-position = Vector3(0, 0, 0)
-scale = Vector3(1.18, 1.25, 0.67)
-
-[node name="Body" type="StaticBody3D" parent="Ratusz"]
-position = Vector3(0, 1.5, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Ratusz/Body"]
-shape = SubResource("Ratusz")
-
-[node name="Straznica" parent="." type="Node3D"]
-position = Vector3(-10.95, 0, 5.83)
-rotation = Vector3(0, 1.5708, 0)
-
-[node name="Budynek" parent="Straznica" groups=["town_house"] instance=ExtResource("Sukiennice")]
-position = Vector3(0, 0, 0)
-scale = Vector3(0.83, 0.8, 0.89)
-
-[node name="Body" type="StaticBody3D" parent="Straznica"]
-position = Vector3(0, 1.5, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Straznica/Body"]
-shape = SubResource("Straznica")
-
-[node name="Piekarnia" parent="." type="Node3D"]
-position = Vector3(11.4, 0, 22.26)
-rotation = Vector3(0, -1.5708, 0)
-
-[node name="Budynek" parent="Piekarnia" groups=["town_house"] instance=ExtResource("Sukiennice")]
-position = Vector3(0, 0, 0)
-scale = Vector3(0.62, 0.79, 0.69)
-
-[node name="Body" type="StaticBody3D" parent="Piekarnia"]
-position = Vector3(0, 1.5, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Piekarnia/Body"]
-shape = SubResource("Piekarnia")
-
 [node name="WozKupca" type="Node3D" parent="."]
-position = Vector3(4.98, 0, 7.88)
+position = Vector3(4.8, 0, 10.1)
 rotation = Vector3(0, -0.24, 0)
 
 [node name="Wagon" parent="WozKupca" instance=ExtResource("wagon")]
@@ -567,17 +505,8 @@ position = Vector3(6.9, 0, 14.45)
 rotation = Vector3(0, 0, 0)
 
 [node name="Beczka2" type="Node3D" parent="."]
-position = Vector3(10.8, 0, 14.4)
+position = Vector3(11.55, 0, 14.4)
 rotation = Vector3(0, 0, 0)
-
-[node name="StudniaRynkowa" parent="." instance=ExtResource("Studnia")]
-position = Vector3(4.5, 0, 11)
-
-[node name="Body" type="StaticBody3D" parent="StudniaRynkowa"]
-position = Vector3(0, 0.38, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="StudniaRynkowa/Body"]
-shape = SubResource("sstudnia")
 
 [node name="Kufer" parent="Schowek" instance=ExtResource("chest_wood")]
 position = Vector3(0, 0.025, 0)
@@ -600,20 +529,6 @@ rotation = Vector3(0, 0, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="Siedzisko"]
 shape = SubResource("sbench")
-
-[node name="Napar" parent="." instance=ExtResource("smallbottles_1")]
-position = Vector3(-6.12, 0.91, 19)
-rotation = Vector3(0, -0.25, 0)
-scale = Vector3(2.3, 2.3, 2.3)
-
-[node name="Nalewki" parent="." instance=ExtResource("smallbottles_1")]
-position = Vector3(-5.65, 0.91, 19.04)
-rotation = Vector3(0, 0.32, 0)
-scale = Vector3(1.6, 1.6, 1.6)
-
-[node name="KociolekRuty" parent="." instance=ExtResource("cauldron")]
-position = Vector3(-5.32, 0.91, 18.99)
-scale = Vector3(0.57, 0.57, 0.57)
 
 [node name="Beczka" parent="Beczka0" instance=ExtResource("barrel")]
 position = Vector3(0, 0, 0)
@@ -647,348 +562,537 @@ rotation = Vector3(0, 0, 0)
 [node name="Shape" type="CollisionShape3D" parent="Beczka2/Obrys"]
 shape = SubResource("sbeczka")
 
-[node name="Drogowskaz" type="StaticBody3D" parent="."]
-position = Vector3(-2.36, 0, 14.82)
-rotation = Vector3(0, 0.22, 0)
+[node name="Lada" parent="." instance=ExtResource("Handlarz")]
+position = Vector3(9, 0.04, 15.1)
 
-[node name="Szyld" parent="Drogowskaz" instance=ExtResource("Drogowskaz")]
-position = Vector3(0, 0, 0)
+[node name="Body" type="StaticBody3D" parent="Lada"]
+position = Vector3(0, 0.42, 0)
 
-[node name="Obrys" type="CollisionShape3D" parent="Drogowskaz"]
-position = Vector3(0, 1.275, 0)
-shape = SubResource("signpost")
+[node name="Shape" type="CollisionShape3D" parent="Lada/Body"]
+shape = SubResource("kram")
 
-[node name="Lampion" type="OmniLight3D" parent="Drogowskaz"]
-position = Vector3(0, 2.66, 0.26)
-light_color = Color(1, 0.55, 0.24, 1)
-light_energy = 1.1
-light_specular = 0.1
-omni_range = 3.8
+[node name="Bron" type="StaticBody3D" parent="Lada"]
+position = Vector3(1.64, 0.875, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Lada/Bron"]
+shape = SubResource("stojak")
+
+[node name="Szalas" parent="." instance=ExtResource("Znachorka")]
+position = Vector3(-6.12, 0.025, 19.05)
+rotation = Vector3(0, 0.34, 0)
+
+[node name="Body" type="StaticBody3D" parent="Szalas"]
+position = Vector3(0, 0.42, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Szalas/Body"]
+shape = SubResource("kram")
+
+[node name="Swiece" type="OmniLight3D" parent="Szalas"]
+position = Vector3(0.95, 1.46, 0.36)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 1.56
+light_specular = 0.21
+omni_range = 3.84
 distance_fade_enabled = true
 distance_fade_begin = 20.0
-distance_fade_length = 7.0
+distance_fade_length = 9.0
 
-[node name="Brama" type="Node3D" parent="Drogowskaz"]
-position = Vector3(0, 2.2, 0.13)
-rotation = Vector3(0, 0, 0)
+[node name="Wywar" type="OmniLight3D" parent="Szalas"]
+position = Vector3(-0.67, 1.38, 0.22)
+light_color = Color(0.18, 0.92, 0.72, 1)
+light_energy = 0.99
+light_specular = 0.21
+omni_range = 1.85
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
 
-[node name="Napis" type="Label3D" parent="Drogowskaz/Brama"]
-text = "↑   Warta · Młyn"
-position = Vector3(0, 0, 0.057)
-font_size = 42
-pixel_size = 0.0052
-outline_size = 4
-double_sided = false
-modulate = Color(1, 0.85, 0.55, 1)
-visibility_range_end = 16.0
+[node name="Ognisko" parent="." type="Node3D"]
+position = Vector3(-3.23, 0, 12.88)
 
-[node name="Ziola" type="Node3D" parent="Drogowskaz"]
-position = Vector3(-0.23, 1.8, 0.13)
-rotation = Vector3(0, 0, 0.035)
+[node name="Body" type="StaticBody3D" parent="Ognisko"]
+position = Vector3(0, 0.28, 0)
 
-[node name="Napis" type="Label3D" parent="Drogowskaz/Ziola"]
-text = "←   Ruta"
-position = Vector3(0, 0, 0.057)
-font_size = 42
-pixel_size = 0.0052
-outline_size = 4
-double_sided = false
-modulate = Color(1, 0.85, 0.55, 1)
-visibility_range_end = 16.0
+[node name="Shape" type="CollisionShape3D" parent="Ognisko/Body"]
+shape = SubResource("ognisko")
 
-[node name="Handel" type="Node3D" parent="Drogowskaz"]
-position = Vector3(0.23, 1.4, 0.13)
-rotation = Vector3(0, 0, -0.032)
+[node name="Stos" parent="Ognisko" type="Node3D"]
+position = Vector3(0, 0.14, 0)
+scale = Vector3(2.28, 1.77, 2.28)
+script = ExtResource("campfire")
 
-[node name="Napis" type="Label3D" parent="Drogowskaz/Handel"]
-text = "Dobromir   →"
-position = Vector3(0, 0, 0.057)
-font_size = 42
-pixel_size = 0.0052
-outline_size = 4
-double_sided = false
-modulate = Color(1, 0.85, 0.55, 1)
-visibility_range_end = 16.0
+[node name="Zar" type="OmniLight3D" parent="Ognisko"]
+position = Vector3(0, 0.72, 0)
+light_color = Color(1, 0.355, 0.11, 1)
+light_energy = 2.32
+light_specular = 0.21
+omni_range = 8.35
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
 
-[node name="Girlandy" parent="." instance=ExtResource("Girlandy")]
+[node name="Pogorzelisko" parent="." instance=ExtResource("SpalonaKaplica")]
+position = Vector3(-9.14, 0, 6.93)
+rotation = Vector3(0, 0.56, 0)
+
+[node name="Body" type="StaticBody3D" parent="Pogorzelisko"]
+position = Vector3(0, 2, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Pogorzelisko/Body"]
+shape = SubResource("ruiny")
+
+[node name="Witraz" type="OmniLight3D" parent="Pogorzelisko"]
+position = Vector3(0, 5.57, 3.48)
+light_color = Color(1, 0.43, 0.134, 1)
+light_energy = 3.78
+light_specular = 0.21
+omni_range = 3.52
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="Wejscie" type="OmniLight3D" parent="Pogorzelisko"]
+position = Vector3(0, 1.15, 3.64)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 1.47
+light_specular = 0.21
+omni_range = 4
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="Dowodztwo" parent="." groups=["camp_shelter"] instance=ExtResource("Sztab")]
+position = Vector3(9.46, 0, 8.36)
+rotation = Vector3(0, -0.66, 0)
+
+[node name="Body" type="StaticBody3D" parent="Dowodztwo"]
+position = Vector3(0, 1.9, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Dowodztwo/Body"]
+shape = SubResource("oboz")
+
+[node name="Lampa1" type="OmniLight3D" parent="Dowodztwo"]
+position = Vector3(2, 1.81, 2.96)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 1.64
+light_specular = 0.21
+omni_range = 4.56
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="Lampa2" type="OmniLight3D" parent="Dowodztwo"]
+position = Vector3(-2, 1.81, 2.96)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 1.64
+light_specular = 0.21
+omni_range = 4.56
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="Przytulek" parent="." groups=["camp_shelter"] instance=ExtResource("Schronienie")]
+position = Vector3(-10.23, 0, 13.63)
+rotation = Vector3(0, 1.18, 0)
+
+[node name="Body" type="StaticBody3D" parent="Przytulek"]
+position = Vector3(0, 1.225, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Przytulek/Body"]
+shape = SubResource("namiot")
+
+[node name="Lampa" type="OmniLight3D" parent="Przytulek"]
+position = Vector3(-1.77, 1.59, 3.21)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 2.17
+light_specular = 0.21
+omni_range = 4.25
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="Tabor" parent="." groups=["camp_shelter"] instance=ExtResource("Schronienie")]
+position = Vector3(-8.55, 0, 26.06)
+rotation = Vector3(0, 2.35, 0)
+
+[node name="Body" type="StaticBody3D" parent="Tabor"]
+position = Vector3(0, 1.225, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Tabor/Body"]
+shape = SubResource("namiot")
+
+[node name="Lampa" type="OmniLight3D" parent="Tabor"]
+position = Vector3(-1.77, 1.59, 3.21)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 2.17
+light_specular = 0.21
+omni_range = 4.25
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="Lazaret" parent="." groups=["camp_shelter"] type="Node3D"]
+position = Vector3(0.35, 0, 27.87)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="Plotno" parent="Lazaret" instance=ExtResource("Schronienie")]
 position = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 0.801)
 
-[node name="Klon0" parent="." type="Node3D"]
-position = Vector3(-5.92, 0, 5.67)
+[node name="Body" type="StaticBody3D" parent="Lazaret"]
+position = Vector3(0, 1.225, 0)
 
-[node name="Korona" parent="Klon0" instance=ExtResource("Klon")]
-position = Vector3(0, 0.03, 0)
-scale = Vector3(1.08, 1.08, 1.08)
+[node name="Shape" type="CollisionShape3D" parent="Lazaret/Body"]
+shape = SubResource("lazaret")
 
-[node name="Body" type="StaticBody3D" parent="Klon0"]
-position = Vector3(0, 1.39, 0)
+[node name="Lampa" type="OmniLight3D" parent="Lazaret"]
+position = Vector3(-1.77, 1.59, 2.52)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 2.17
+light_specular = 0.21
+omni_range = 4.25
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
 
-[node name="Shape" type="CollisionShape3D" parent="Klon0/Body"]
+[node name="Najemnicy" parent="." groups=["camp_shelter"] instance=ExtResource("Schronienie")]
+position = Vector3(10.27, 0, 26.25)
+rotation = Vector3(0, -2.36, 0)
+
+[node name="Body" type="StaticBody3D" parent="Najemnicy"]
+position = Vector3(0, 1.225, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Najemnicy/Body"]
+shape = SubResource("namiot")
+
+[node name="Lampa" type="OmniLight3D" parent="Najemnicy"]
+position = Vector3(-1.77, 1.59, 3.21)
+light_color = Color(1, 0.484, 0.194, 1)
+light_energy = 2.17
+light_specular = 0.21
+omni_range = 4.25
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="Mur0" parent="." instance=ExtResource("Rumowisko")]
+position = Vector3(10.89, 0, 20.78)
+rotation = Vector3(0, 0.18, 0)
+
+[node name="Body" type="StaticBody3D" parent="Mur0"]
+position = Vector3(0, 0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Mur0/Body"]
+shape = SubResource("odlam")
+
+[node name="Mur1" parent="." instance=ExtResource("Rumowisko")]
+position = Vector3(-11.56, 0, 22.07)
+rotation = Vector3(0, -0.36, 0)
+
+[node name="Body" type="StaticBody3D" parent="Mur1"]
+position = Vector3(0, 0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Mur1/Body"]
+shape = SubResource("odlam")
+
+[node name="Mur2" parent="." instance=ExtResource("Rumowisko")]
+position = Vector3(4.75, 0, 26)
+rotation = Vector3(0, 1.25, 0)
+
+[node name="Body" type="StaticBody3D" parent="Mur2"]
+position = Vector3(0, 0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Mur2/Body"]
+shape = SubResource("odlam")
+
+[node name="MartwyDab0" parent="." type="Node3D"]
+position = Vector3(-8.04, 0, 11.02)
+
+[node name="Drzewo" parent="MartwyDab0" instance=ExtResource("MartwyDab")]
+position = Vector3(0, 0.02, 0)
+scale = Vector3(0.76, 0.76, 0.76)
+
+[node name="Body" type="StaticBody3D" parent="MartwyDab0"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="MartwyDab0/Body"]
 shape = SubResource("trunk")
 
-[node name="Jarzebina1" parent="." type="Node3D"]
-position = Vector3(10.82, 0, 4.52)
+[node name="MartwyDab1" parent="." type="Node3D"]
+position = Vector3(6.48, 0, 21.64)
 
-[node name="Korona" parent="Jarzebina1" instance=ExtResource("Jarzebina")]
-position = Vector3(0, 0.03, 0)
-rotation = Vector3(0, 1.52, 0)
-scale = Vector3(0.83, 0.83, 0.83)
+[node name="Drzewo" parent="MartwyDab1" instance=ExtResource("MartwyDab")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 1.6, 0)
+scale = Vector3(1.02, 1.02, 1.02)
 
-[node name="Body" type="StaticBody3D" parent="Jarzebina1"]
-position = Vector3(0, 1.39, 0)
+[node name="Body" type="StaticBody3D" parent="MartwyDab1"]
+position = Vector3(0, 1.4, 0)
 
-[node name="Shape" type="CollisionShape3D" parent="Jarzebina1/Body"]
+[node name="Shape" type="CollisionShape3D" parent="MartwyDab1/Body"]
 shape = SubResource("trunk")
 
-[node name="Klon2" parent="." type="Node3D"]
-position = Vector3(6.37, 0, 22.39)
+[node name="MartwyDab2" parent="." type="Node3D"]
+position = Vector3(-11.3, 0, 20.92)
 
-[node name="Korona" parent="Klon2" instance=ExtResource("Klon")]
-position = Vector3(0, 0.03, 0)
-rotation = Vector3(0, 3.04, 0)
-scale = Vector3(0.86, 0.86, 0.86)
-
-[node name="Body" type="StaticBody3D" parent="Klon2"]
-position = Vector3(0, 1.39, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Klon2/Body"]
-shape = SubResource("trunk")
-
-[node name="Jarzebina3" parent="." type="Node3D"]
-position = Vector3(-3.59, 0, 22.66)
-
-[node name="Korona" parent="Jarzebina3" instance=ExtResource("Jarzebina")]
-position = Vector3(0, 0.03, 0)
-rotation = Vector3(0, 4.56, 0)
-scale = Vector3(0.84, 0.84, 0.84)
-
-[node name="Body" type="StaticBody3D" parent="Jarzebina3"]
-position = Vector3(0, 1.39, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Jarzebina3/Body"]
-shape = SubResource("trunk")
-
-[node name="Klon4" parent="." type="Node3D"]
-position = Vector3(-11.38, 0, 21.8)
-
-[node name="Korona" parent="Klon4" instance=ExtResource("Klon")]
-position = Vector3(0, 0.03, 0)
-rotation = Vector3(0, 6.08, 0)
-scale = Vector3(1.1, 1.1, 1.1)
-
-[node name="Body" type="StaticBody3D" parent="Klon4"]
-position = Vector3(0, 1.39, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Klon4/Body"]
-shape = SubResource("trunk")
-
-[node name="Klon5" parent="." type="Node3D"]
-position = Vector3(12.48, 0, 15.92)
-
-[node name="Korona" parent="Klon5" instance=ExtResource("Klon")]
-position = Vector3(0, 0.03, 0)
-rotation = Vector3(0, 7.6, 0)
+[node name="Drzewo" parent="MartwyDab2" instance=ExtResource("MartwyDab")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 3.2, 0)
 scale = Vector3(0.93, 0.93, 0.93)
 
-[node name="Body" type="StaticBody3D" parent="Klon5"]
-position = Vector3(0, 1.39, 0)
+[node name="Body" type="StaticBody3D" parent="MartwyDab2"]
+position = Vector3(0, 1.4, 0)
 
-[node name="Shape" type="CollisionShape3D" parent="Klon5/Body"]
+[node name="Shape" type="CollisionShape3D" parent="MartwyDab2/Body"]
 shape = SubResource("trunk")
 
-[node name="Jarzebina6" parent="." type="Node3D"]
-position = Vector3(-5.09, 0, 12.57)
+[node name="MartwyDab3" parent="." type="Node3D"]
+position = Vector3(-4.27, 0, 25.79)
 
-[node name="Korona" parent="Jarzebina6" instance=ExtResource("Jarzebina")]
-position = Vector3(0, 0.03, 0)
-rotation = Vector3(0, 9.12, 0)
-scale = Vector3(0.79, 0.79, 0.79)
-
-[node name="Body" type="StaticBody3D" parent="Jarzebina6"]
-position = Vector3(0, 1.39, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="Jarzebina6/Body"]
-shape = SubResource("trunk")
-
-[node name="Rabata0" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-6.18, 0.04, 7.86)
-rotation = Vector3(0, 1.55, 0)
-
-[node name="Rabata1" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-5.1, 0.04, 3.04)
-scale = Vector3(1.15, 1.15, 1.15)
-
-[node name="Rabata2" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-6.45, 0.04, 11.38)
-rotation = Vector3(0, 1.55, 0)
-scale = Vector3(1.14, 1.14, 1.14)
-
-[node name="Rabata3" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-6.48, 0.04, 14.6)
-rotation = Vector3(0, 1.54, 0)
-scale = Vector3(1.21, 1.21, 1.21)
-
-[node name="Rabata4" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(5.22, 0.04, 2.83)
-scale = Vector3(1.06, 1.06, 1.06)
-
-[node name="Rabata5" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(8.33, 0.04, 2.97)
-scale = Vector3(1.43, 1.43, 1.43)
-
-[node name="Rabata6" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(12.24, 0.04, 6.38)
-scale = Vector3(1.06, 1.06, 1.06)
-
-[node name="Rabata7" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(12.45, 0.04, 13.69)
-scale = Vector3(1.15, 1.15, 1.15)
-
-[node name="Rabata8" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(11.3, 0.04, 16.09)
-scale = Vector3(1.08, 1.08, 1.08)
-
-[node name="Rabata9" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-11.66, 0.04, 16.9)
-rotation = Vector3(0, 0.05, 0)
-scale = Vector3(0.97, 0.97, 0.97)
-
-[node name="Rabata10" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(8.18, 0.04, 24.35)
-scale = Vector3(0.63, 0.63, 0.63)
-
-[node name="Rabata11" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(5.5, 0.04, 23.66)
-rotation = Vector3(0, 0.19, 0)
-scale = Vector3(1.28, 1.28, 1.28)
-
-[node name="Rabata12" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-1.56, 0.04, 24.9)
-scale = Vector3(0.93, 0.93, 0.93)
-
-[node name="Rabata13" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(3.1, 0.04, 24.93)
-rotation = Vector3(0, 0.035, 0)
-
-[node name="Rabata14" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-5.16, 0.04, 24.14)
-scale = Vector3(0.86, 0.86, 0.86)
-
-[node name="Rabata15" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-10, 0.04, 24.2)
-rotation = Vector3(0, 0.17, 0)
-scale = Vector3(0.93, 0.93, 0.93)
-
-[node name="Rabata16" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-13.27, 0.04, 23.83)
-rotation = Vector3(0, 1.45, 0)
-scale = Vector3(1.13, 1.13, 1.13)
-
-[node name="Rabata17" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(-10.14, 0.04, 21.9)
-rotation = Vector3(0, 0.38, 0)
-scale = Vector3(0.77, 0.77, 0.77)
-
-[node name="Rabata18" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(6.21, 0.04, 21.84)
-rotation = Vector3(0, 0.37, 0)
-scale = Vector3(0.98, 0.98, 0.98)
-
-[node name="Rabata19" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(6.13, 0.04, 11.77)
-rotation = Vector3(0, 1.38, 0)
-scale = Vector3(0.79, 0.79, 0.79)
-
-[node name="Rabata20" parent="." instance=ExtResource("Ogrod")]
-position = Vector3(9.56, 0.04, 21.86)
-rotation = Vector3(0, 1.57, 0)
-scale = Vector3(1.18, 1.18, 1.18)
-
-[node name="Donica0" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(-6.84, 0.04, 19.22)
-scale = Vector3(0.91, 0.91, 0.91)
-
-[node name="Donica1" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(-5.21, 0.04, 19.93)
-rotation = Vector3(0, 2, 0)
-scale = Vector3(0.7, 0.7, 0.7)
-
-[node name="Donica2" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(-7.12, 0.04, 19.71)
-rotation = Vector3(0, 4, 0)
-scale = Vector3(0.56, 0.56, 0.56)
-
-[node name="Donica3" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(-7.77, 0.04, 17.04)
-rotation = Vector3(0, 6, 0)
-scale = Vector3(0.87, 0.87, 0.87)
-
-[node name="Donica4" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(-9.24, 0.04, 19.18)
-rotation = Vector3(0, 8, 0)
-scale = Vector3(0.89, 0.89, 0.89)
-
-[node name="Donica5" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(11.14, 0.04, 15.31)
-rotation = Vector3(0, 10, 0)
-scale = Vector3(0.91, 0.91, 0.91)
-
-[node name="Donica6" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(7.9, 0.04, 13.77)
-rotation = Vector3(0, 12, 0)
-scale = Vector3(0.67, 0.67, 0.67)
-
-[node name="Donica7" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(-3.13, 0.04, 17.69)
-rotation = Vector3(0, 14, 0)
-scale = Vector3(0.55, 0.55, 0.55)
-
-[node name="Donica8" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(3.55, 0.04, 11.35)
-rotation = Vector3(0, 16, 0)
-scale = Vector3(0.72, 0.72, 0.72)
-
-[node name="Donica9" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(-1, 0.04, 25.08)
-rotation = Vector3(0, 18, 0)
-scale = Vector3(0.87, 0.87, 0.87)
-
-[node name="Donica10" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(2.62, 0.04, 24.95)
-rotation = Vector3(0, 20, 0)
-scale = Vector3(0.77, 0.77, 0.77)
-
-[node name="Donica11" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(-8.63, 0.04, 24.31)
-rotation = Vector3(0, 22, 0)
-scale = Vector3(0.91, 0.91, 0.91)
-
-[node name="Donica12" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(4.13, 0.04, 3.61)
-rotation = Vector3(0, 24, 0)
-scale = Vector3(0.78, 0.78, 0.78)
-
-[node name="Donica13" parent="." instance=ExtResource("Kwietnik")]
-position = Vector3(-4.3, 0.04, 3.48)
-rotation = Vector3(0, 26, 0)
+[node name="Drzewo" parent="MartwyDab3" instance=ExtResource("MartwyDab")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 4.8, 0)
 scale = Vector3(0.96, 0.96, 0.96)
 
-[node name="LampaRuty" type="OmniLight3D" parent="."]
-position = Vector3(-5.8, 1.68, 19.72)
-light_color = Color(1, 0.55, 0.24, 1)
-light_energy = 1.18
-light_specular = 0.1
-omni_range = 3.9
-distance_fade_enabled = true
-distance_fade_begin = 20.0
-distance_fade_length = 7.0
+[node name="Body" type="StaticBody3D" parent="MartwyDab3"]
+position = Vector3(0, 1.4, 0)
 
-[node name="LampaPrzyDrzwiach" type="OmniLight3D" parent="."]
-position = Vector3(0.81, 2.34, 24.8)
-light_color = Color(1, 0.55, 0.24, 1)
-light_energy = 1.46
-light_specular = 0.1
-omni_range = 5.28
+[node name="Shape" type="CollisionShape3D" parent="MartwyDab3/Body"]
+shape = SubResource("trunk")
+
+[node name="MartwyDab4" parent="." type="Node3D"]
+position = Vector3(12.44, 0, 15.83)
+
+[node name="Drzewo" parent="MartwyDab4" instance=ExtResource("MartwyDab")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 6.4, 0)
+scale = Vector3(1.22, 1.22, 1.22)
+
+[node name="Body" type="StaticBody3D" parent="MartwyDab4"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="MartwyDab4/Body"]
+shape = SubResource("trunk")
+
+[node name="Sosna5" parent="." type="Node3D"]
+position = Vector3(6.55, 0, 3.19)
+
+[node name="Drzewo" parent="Sosna5" instance=ExtResource("Sosna")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 8, 0)
+scale = Vector3(0.88, 0.88, 0.88)
+
+[node name="Body" type="StaticBody3D" parent="Sosna5"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Sosna5/Body"]
+shape = SubResource("sosna")
+
+[node name="Sosna6" parent="." type="Node3D"]
+position = Vector3(-6.14, 0, 3.28)
+
+[node name="Drzewo" parent="Sosna6" instance=ExtResource("Sosna")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 9.6, 0)
+scale = Vector3(0.94, 0.94, 0.94)
+
+[node name="Body" type="StaticBody3D" parent="Sosna6"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Sosna6/Body"]
+shape = SubResource("sosna")
+
+[node name="Sosna7" parent="." type="Node3D"]
+position = Vector3(12.48, 0, 4.36)
+
+[node name="Drzewo" parent="Sosna7" instance=ExtResource("Sosna")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 11.2, 0)
+scale = Vector3(1.21, 1.21, 1.21)
+
+[node name="Body" type="StaticBody3D" parent="Sosna7"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Sosna7/Body"]
+shape = SubResource("sosna")
+
+[node name="Sosna8" parent="." type="Node3D"]
+position = Vector3(-12.29, 0, 11.02)
+
+[node name="Drzewo" parent="Sosna8" instance=ExtResource("Sosna")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 12.8, 0)
+scale = Vector3(1.03, 1.03, 1.03)
+
+[node name="Body" type="StaticBody3D" parent="Sosna8"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Sosna8/Body"]
+shape = SubResource("sosna")
+
+[node name="Sosna9" parent="." type="Node3D"]
+position = Vector3(12.77, 0, 12.73)
+
+[node name="Drzewo" parent="Sosna9" instance=ExtResource("Sosna")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 14.4, 0)
+scale = Vector3(0.92, 0.92, 0.92)
+
+[node name="Body" type="StaticBody3D" parent="Sosna9"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Sosna9/Body"]
+shape = SubResource("sosna")
+
+[node name="Sosna10" parent="." type="Node3D"]
+position = Vector3(6.32, 0, 28.76)
+
+[node name="Drzewo" parent="Sosna10" instance=ExtResource("Sosna")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 16, 0)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="Body" type="StaticBody3D" parent="Sosna10"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Sosna10/Body"]
+shape = SubResource("sosna")
+
+[node name="Sosna11" parent="." type="Node3D"]
+position = Vector3(-5.36, 0, 29.24)
+
+[node name="Drzewo" parent="Sosna11" instance=ExtResource("Sosna")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 17.6, 0)
+scale = Vector3(1.26, 1.26, 1.26)
+
+[node name="Body" type="StaticBody3D" parent="Sosna11"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Sosna11/Body"]
+shape = SubResource("sosna")
+
+[node name="Sosna12" parent="." type="Node3D"]
+position = Vector3(-12.85, 0, 27.73)
+
+[node name="Drzewo" parent="Sosna12" instance=ExtResource("Sosna")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 19.2, 0)
+scale = Vector3(0.92, 0.92, 0.92)
+
+[node name="Body" type="StaticBody3D" parent="Sosna12"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Sosna12/Body"]
+shape = SubResource("sosna")
+
+[node name="Sosna13" parent="." type="Node3D"]
+position = Vector3(12.88, 0, 22.66)
+
+[node name="Drzewo" parent="Sosna13" instance=ExtResource("Sosna")]
+position = Vector3(0, 0.02, 0)
+rotation = Vector3(0, 20.8, 0)
+scale = Vector3(0.97, 0.97, 0.97)
+
+[node name="Body" type="StaticBody3D" parent="Sosna13"]
+position = Vector3(0, 1.4, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Sosna13/Body"]
+shape = SubResource("sosna")
+
+[node name="Trawy" type="MultiMeshInstance3D" parent="."]
+position = Vector3(0, 0.028, 0)
+cast_shadow = 0
+visibility_range_end = 48.0
+script = ExtResource("patch")
+model_scene = ExtResource("Sitowie")
+placements = PackedVector4Array(-12.07, 10.24, 206, 0.99, -11.48, 9.46, 137, 1.13, -11.16, 10.55, 103, 1.12, -11.23, 10.86, 40, 1.25, -12.17, 10.40, 42, 0.89, -10.86, 10.78, 89, 0.65, -13.25, 10.16, 112, 1.00, -13.13, 9.14, 234, 0.88, -12.79, 10.44, 281, 0.91, -5.39, 11.25, 352, 0.95, -6.31, 9.89, 238, 0.70, -6.19, 11.06, 111, 1.10, -4.51, 9.94, 155, 1.26, -6.49, 10.17, 114, 1.08, -5.23, 10.32, 335, 0.76, -4.16, 11.01, 217, 1.30, -5.97, 10.57, 140, 0.69, -6.30, 9.97, 27, 0.66, -4.26, 9.99, 86, 1.27, -4.15, 10.35, 216, 1.34, -5.51, 13.32, 162, 1.12, -4.87, 12.19, 352, 0.99, -4.97, 13.62, 55, 0.97, -5.97, 13.01, 200, 1.21, -5.79, 12.68, 4, 1.11, -4.25, 13.29, 314, 1.18, -5.77, 12.43, 270, 1.12, -6.06, 16.42, 42, 0.82, -6.67, 16.16, 185, 1.16, -7.09, 15.62, 329, 1.34, -4.67, 16.28, 23, 0.99, -5.55, 15.55, 309, 1.16, -6.00, 15.62, 193, 0.66, -4.16, 12.10, 150, 0.85, -3.05, 11.14, 0, 0.83, -3.54, 12.52, 271, 0.90, -3.06, 4.36, 159, 0.90, -5.20, 3.89, 160, 0.98, -4.82, 5.47, 313, 1.17, -2.85, 5.55, 70, 0.73, -5.01, 4.31, 285, 0.71, -9.43, 2.43, 4, 0.83, -7.64, 3.81, 334, 0.70, -7.71, 3.46, 148, 1.00, -8.42, 3.77, 158, 1.35, -7.02, 2.86, 224, 1.31, -8.53, 3.48, 179, 0.91, -8.47, 2.13, 86, 1.17, -10.63, 16.16, 19, 1.01, -9.40, 15.67, 225, 0.94, -9.60, 15.45, 199, 1.29, -10.07, 16.35, 67, 0.73, -10.26, 15.44, 197, 1.04, -8.26, 15.52, 14, 1.34, -9.31, 15.66, 283, 1.30, -5.00, 19.59, 268, 0.80, -5.31, 19.66, 256, 1.12, -5.73, 20.45, 85, 1.30, -4.58, 19.73, 291, 0.62, -5.95, 19.68, 93, 0.95, -5.96, 20.51, 217, 0.82, -6.16, 20.31, 294, 0.93, -8.61, 20.33, 311, 1.05, -9.32, 20.23, 55, 1.09, -11.07, 20.18, 246, 1.32, -9.96, 21.49, 8, 1.12, -10.98, 21.49, 232, 0.67, -9.44, 21.85, 331, 0.64, -3.92, 24.26, 116, 1.27, -2.87, 23.78, 111, 1.11, -4.14, 24.91, 195, 0.92, -4.51, 24.73, 19, 0.95, -3.68, 23.95, 255, 0.90, -4.59, 22.29, 278, 0.74, -2.88, 21.84, 166, 0.78, -4.86, 21.91, 79, 1.08, -5.07, 21.80, 328, 0.76, -3.70, 21.84, 63, 1.34, 6.15, 21.52, 212, 0.76, 5.53, 21.04, 334, 1.05, 4.56, 21.80, 193, 0.76, 6.31, 21.12, 75, 0.88, 5.72, 21.49, 189, 0.98, 6.91, 21.23, 179, 1.31, 6.58, 22.23, 24, 0.58, 5.96, 22.08, 269, 1.21, 4.55, 21.72, 76, 1.20, 6.36, 21.60, 9, 0.84, 5.95, 21.00, 304, 1.27, 5.49, 22.12, 249, 1.22, 9.53, 20.98, 282, 0.74, 10.42, 19.67, 226, 1.22, 9.37, 21.11, 8, 1.09, 11.33, 20.43, 284, 0.61, 11.75, 20.43, 141, 0.76, 11.07, 19.89, 325, 1.26, 11.52, 21.29, 224, 1.00, 10.32, 20.25, 168, 0.83, 11.40, 20.95, 221, 1.36, 11.93, 20.82, 94, 1.23, 9.55, 20.79, 331, 0.92, 10.75, 20.57, 208, 1.26, 11.35, 20.80, 100, 0.62, 10.14, 20.46, 151, 1.32, 12.48, 14.09, 293, 1.12, 13.56, 15.08, 3, 1.01, 11.48, 14.12, 29, 0.64, 11.58, 13.51, 73, 0.61, 12.90, 15.25, 284, 1.09, 12.32, 14.18, 142, 0.64, 12.83, 14.20, 296, 1.13, 11.86, 15.25, 36, 0.64, 12.88, 14.17, 45, 0.70, 12.54, 13.56, 256, 0.69, 5.64, 13.49, 141, 1.02, 5.90, 13.10, 1, 0.62, 7.25, 13.88, 358, 0.82, 5.85, 13.80, 191, 0.94, 5.98, 13.20, 169, 0.79, 7.37, 13.97, 115, 1.18, 3.30, 9.04, 21, 1.18, 3.25, 9.63, 65, 1.29, 4.64, 9.67, 102, 1.32, 4.00, 8.44, 200, 1.07, 4.04, 9.76, 344, 0.69, 4.21, 3.37, 50, 1.06, 5.59, 4.79, 190, 1.13, 3.38, 4.21, 229, 0.81, 4.96, 3.82, 300, 1.28, 4.63, 4.43, 14, 1.10, 5.43, 3.63, 173, 0.87, 3.96, 3.80, 12, 0.81, 5.08, 3.91, 246, 0.71, 10.06, 3.13, 121, 0.61, 8.53, 3.38, 17, 1.13, 8.77, 2.50, 314, 0.88, 9.45, 2.23, 177, 0.66, 8.00, 2.93, 327, 0.67, 10.42, 3.73, 56, 1.04, 8.92, 2.30, 2, 0.95, 8.06, 3.38, 26, 1.01, 8.58, 2.15, 251, 0.95, 3.53, 24.29, 45, 1.20, 4.17, 24.93, 355, 0.91, 2.69, 24.98, 344, 1.21, 3.23, 25.44, 319, 0.93, 4.67, 23.94, 330, 1.18, 3.65, 24.82, 88, 1.04, 4.14, 24.40, 175, 1.16, 8.31, 25.21, 5, 0.66, 6.68, 24.69, 91, 0.98, 6.46, 25.75, 15, 1.35, 7.02, 24.84, 50, 0.74, 7.04, 25.43, 194, 0.97, 7.22, 25.49, 97, 0.89, 7.27, 25.47, 101, 1.35, 3.03, 17.87, 159, 1.04, 4.55, 18.57, 155, 0.98, 3.41, 17.56, 232, 0.65, 4.69, 17.91, 357, 0.93, 4.98, 17.34, 298, 0.98, -7.46, 23.51, 20, 0.85, -8.49, 22.41, 84, 1.08, -8.64, 23.81, 44, 0.95, -7.24, 24.17, 338, 0.66, -6.87, 24.02, 230, 1.03, -5.98, 23.01, 236, 0.74, -6.34, 23.36, 8, 1.29, -6.43, 23.74, 21, 0.66, -6.16, 23.80, 247, 0.83, -7.23, 23.94, 159, 0.91, -6.45, 22.82, 273, 1.11)
+
+[node name="Kociolek" parent="Ognisko" instance=ExtResource("Kociol")]
+position = Vector3(0, 0.03, 0)
+rotation = Vector3(0, 0.15, 0)
+
+[node name="Kladka0" parent="." instance=ExtResource("Kladka")]
+position = Vector3(0, 0.031, 19.92)
+rotation = Vector3(0, -0.132, 0)
+scale = Vector3(0.96, 1, 0.96)
+
+[node name="Kladka1" parent="." instance=ExtResource("Kladka")]
+position = Vector3(-0.26, 0.031, 18.16)
+rotation = Vector3(0, -0.19, 0)
+scale = Vector3(0.97, 1, 0.97)
+
+[node name="Kladka2" parent="." instance=ExtResource("Kladka")]
+position = Vector3(-3.76, 0.031, 18.95)
+rotation = Vector3(0, 1.28, 0)
+scale = Vector3(0.83, 1, 0.83)
+
+[node name="Kladka3" parent="." instance=ExtResource("Kladka")]
+position = Vector3(8.15, 0.031, 16.33)
+rotation = Vector3(0, 0.02, 0)
+scale = Vector3(0.62, 1, 0.62)
+
+[node name="Kladka4" parent="." instance=ExtResource("Kladka")]
+position = Vector3(9.87, 0.031, 16.3)
+rotation = Vector3(0, -0.08, 0)
+scale = Vector3(0.62, 1, 0.62)
+
+[node name="Kladka5" parent="." instance=ExtResource("Kladka")]
+position = Vector3(0.21, 0.031, 1.93)
+rotation = Vector3(0, 0.038, 0)
+scale = Vector3(1.18, 1, 1.18)
+
+[node name="PrzyWarcie" type="OmniLight3D" parent="."]
+position = Vector3(1.67, 1.97, 5.75)
+light_color = Color(1, 0.56, 0.27, 1)
+light_energy = 1.07
+light_specular = 0.21
+omni_range = 3.98
 distance_fade_enabled = true
 distance_fade_begin = 20.0
-distance_fade_length = 7.0
+distance_fade_length = 9.0
+
+[node name="PrzyBroni" type="OmniLight3D" parent="."]
+position = Vector3(8.37, 1.73, 16.26)
+light_color = Color(1, 0.525, 0.26, 1)
+light_energy = 0.91
+light_specular = 0.21
+omni_range = 4.55
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="PrzySzlaku" type="OmniLight3D" parent="."]
+position = Vector3(3.3, 1.9, 19.52)
+light_color = Color(0.08, 0.65, 1, 1)
+light_energy = 0.43
+light_specular = 0.21
+omni_range = 4.14
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="LampaDowodcy" type="OmniLight3D" parent="Dowodztwo"]
+position = Vector3(-0.35, 1.17, 1.67)
+light_color = Color(1, 0.47, 0.12, 1)
+light_energy = 2.55
+light_specular = 0.21
+omni_range = 2.44
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 9.0
+
+[node name="Zapasy" parent="Dowodztwo" instance=ExtResource("barrel")]
+position = Vector3(0.75, 0.026, 1.19)
+rotation = Vector3(0, 0.67, 0)
+
+[node name="Prowiant" parent="Dowodztwo" instance=ExtResource("barrel")]
+position = Vector3(0.16, 0.025, 0.94)
+rotation = Vector3(0, 0.06, 0)
+scale = Vector3(0.68, 0.74, 0.68)
+
+[node name="Dym" type="MeshInstance3D" parent="Ognisko"]
+position = Vector3(0, 3.28, 0)
+cast_shadow = 0
+visibility_range_end = 48.0
+mesh = SubResource("plume")
