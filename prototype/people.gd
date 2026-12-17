@@ -10,12 +10,20 @@ const HERO_FILES := ["Barbarian","Knight","Mage","Ranger","Rogue","Rogue_Hooded"
 const COUNT := FIRST_HERO + 6
 # Town-only models share the adventurer rig but stay outside the playable range.
 const DOBROMIR := COUNT
+const RUTA := COUNT + 1
+const WARTA := COUNT + 2
+const ADVENTURERS := "res://art/characters/adventurers/"
+const VILLAGERS := {
+	DOBROMIR: {"name":"Dobromir", "height":1.65, "rest":&"idle"},
+	RUTA: {"name":"Ruta", "height":1.56, "rest":&"idle"},
+	WARTA: {"name":"Warta", "height":1.76, "rest":&"watch"},
+}
 
 static func index(entry: Dictionary) -> int:
 	return clampi(int(entry.get("appearance", entry.get("model", entry.get("cloak", 0)))), 0, COUNT - 1)
 
 static func caption(i: int) -> String:
-	if i == DOBROMIR: return "Dobromir"
+	if VILLAGERS.has(i): return VILLAGERS[i].name
 	if i >= FIRST_HERO: return HERO_NAMES[i - FIRST_HERO]
 	return "%s · %s · %s" % [LABELS[i / 6], "M" if i % 6 < 3 else "K", ["A","B","C"][i % 3]]
 
@@ -24,8 +32,8 @@ static var pending := {}
 static var motions: AnimationLibrary
 
 static func path_for(i: int) -> String:
-	if i == DOBROMIR: return "res://art/characters/adventurers/Dobromir.glb"
-	if i >= FIRST_HERO: return "res://art/characters/adventurers/%s.glb" % HERO_FILES[i - FIRST_HERO]
+	if VILLAGERS.has(i): return ADVENTURERS + caption(i) + ".glb"
+	if i >= FIRST_HERO: return ADVENTURERS + HERO_FILES[i - FIRST_HERO] + ".glb"
 	var file := "%s-%s-%s" % [BUILDS[i / 6], "man" if i % 6 < 3 else "woman", ["a","b","c"][i % 3]]
 	return "res://art/characters/people/gltf/%s.glb" % file
 
@@ -59,38 +67,48 @@ static func spawn(i: int) -> Node3D:
 		bounds = box if not bounds.has_volume() else bounds.merge(box)
 	var actor := Node3D.new()
 	actor.add_child(model)
-	var factor := 1.65 / maxf(bounds.size.y, 0.01)
+	var height: float = VILLAGERS[i].height if VILLAGERS.has(i) else 1.65
+	var factor := height / maxf(bounds.size.y, 0.01)
 	model.scale *= factor
 	model.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z) * factor
 	for rig: Skeleton3D in model.find_children("*","Skeleton3D",true,false):
 		actor.set_meta("rig",rig)
-		attach_motion(actor,rig,library_for(i))
+		attach_motion(actor,rig,library_for(i),rest_for(i))
 	return actor
+
+static func rest_for(i: int) -> StringName:
+	return VILLAGERS[i].rest if VILLAGERS.has(i) else &"idle"
 
 static func library_for(i: int) -> AnimationLibrary:
 	if i < FIRST_HERO:
 		return load("res://art/animations/ual/%s.res" % BUILDS[i / 6])
-	if i == DOBROMIR:
+	if VILLAGERS.has(i):
 		var greeting := AnimationLibrary.new()
-		var adventurer: AnimationLibrary = load("res://art/characters/adventurers/motion.res")
-		greeting.add_animation(&"idle",adventurer.get_animation(&"idle"))
-		greeting.add_animation(&"talk",load("res://art/characters/adventurers/dobromir_talk.tres"))
+		var prefix := ADVENTURERS + caption(i).to_lower() + "_"
+		var rest := rest_for(i)
+		if i == DOBROMIR:
+			var adventurer: AnimationLibrary = load(ADVENTURERS + "motion.res")
+			greeting.add_animation(rest,adventurer.get_animation(rest))
+		else:
+			greeting.add_animation(rest,load(prefix + str(rest) + ".tres"))
+		greeting.add_animation(&"talk",load(prefix + "talk.tres"))
 		return greeting
 	if motions == null:
-		var base: AnimationLibrary = load("res://art/characters/adventurers/motion.res")
+		var base: AnimationLibrary = load(ADVENTURERS + "motion.res")
 		motions = base.duplicate(false)
 		for library: AnimationLibrary in [load("res://art/weapons/gestures.res"),load("res://art/animations/ual/adventurer.res")]:
 			for clip in library.get_animation_list():
 				motions.add_animation(clip,library.get_animation(clip))
 	return motions
 
-static func attach_motion(actor: Node3D, rig: Skeleton3D, library: AnimationLibrary):
+static func attach_motion(actor: Node3D, rig: Skeleton3D, library: AnimationLibrary, rest: StringName):
 	var player := AnimationPlayer.new()
 	player.name = "Motion"
 	actor.add_child(player)
 	player.root_node = player.get_path_to(rig)
 	player.add_animation_library(&"",library)
-	player.play(&"idle")
+	actor.set_meta("action",rest)
+	player.play(rest)
 	player.advance(0.0)
 
 # Draw state comes from the server. An unequipped roster preview has empty hands.

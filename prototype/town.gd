@@ -15,7 +15,7 @@ const WAYSTONES := {
 	"KamienRozstajow":"Rozstaje przy wyrobisku",
 	"KamienKaplicy":"Kaplica Popiołu",
 }
-const FOLK := {"Kupiec":People.DOBROMIR,"Zielarka":4,"Strazniczka":10}
+const FOLK := {"Kupiec":People.DOBROMIR,"Zielarka":People.RUTA,"Strazniczka":People.WARTA}
 const PROMPTS := {
 	"Kupiec":"[E] Porozmawiaj z Dobromirem",
 	"Zielarka":"[E] Porozmawiaj z Rutą",
@@ -50,14 +50,13 @@ func _process(_delta):
 			get_node(NodePath(key)).add_child(actor)
 			inhabitants[key] = actor
 			highlight(key)
-			if key == "Strazniczka": People.animate(actor,&"watch")
 			waiting.erase(key)
 	if waiting.is_empty(): set_process(false)
 
 # Every observer sees a villager greet living players within conversational range.
 func greet_players(state: Dictionary):
 	for npc in inhabitants:
-		var motion: StringName = &"watch" if npc == "Strazniczka" else &"idle"
+		var motion := People.rest_for(FOLK[npc])
 		var position_2d := point(npc)
 		for peer in state:
 			var traveler: Dictionary = state[peer]

@@ -36,7 +36,7 @@ Przed namiotami stoją twoi zapisani bohaterowie, maksymalnie czterej. Kliknij m
 
 Do wyboru są barbarzyńca, rycerz, mag, tropiciel, łotrzyk i zakapturzony łotrzyk. Każdym z nich możesz używać broni białej i kuli ognia. Model widzisz w wyborze postaci i kreatorze, a pozostali gracze widzą go na wspólnej mapie. Na wspólnej mapie bohater obraca się w kierunku, w którym patrzy gracz. Bezczynność, chód, bieg i gest rzucenia kuli korzystają z klipów KayKit. Do walki mieczem dodaliśmy osobny krótki zamach z ostrzem w prawej dłoni.
 
-Starsze sylwetki Low Poly People korzystają z animacji ruchu i walki Quaterniusa. Na rynku Warta stoi ze złożonymi rękami, a mieszkańcy reagują gestem, gdy podchodzisz porozmawiać. U innych graczy możesz też zobaczyć postawę z tarczą oraz ruch podczas rzucania zaklęcia kosturem. [Powitanie Warty w grze](../reference/screenshots/powitanie-warty.webp)
+Starsze sylwetki Low Poly People korzystają z animacji ruchu i walki Quaterniusa. U innych graczy możesz też zobaczyć postawę z tarczą oraz ruch podczas rzucania zaklęcia kosturem.
 
 W obozie wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Starsza postać zachowuje dotychczasową sylwetkę do czasu zmiany. W tym samym oknie możesz później wybrać jej pierwotny wygląd. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
 
@@ -83,14 +83,16 @@ Na mapie **M** poszukaj czerwonego namiotu na północny wschód od Wypalonej ws
 Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przerywają pościg, a postać chowa broń do czasu wyjścia w teren. Pod **M → Plan osady** znajdziesz położenie usług. Podejdź do wybranego miejsca i naciśnij **E**.
 
 - Dobromira poznasz po czerwonym berecie, siwej brodzie i złotej zapince. Kiedy podejdziesz do lady pod wiatą, kupiec skinie głową i uniesie dłoń. Naciśnij **E** i wybierz **Pokaż towary**, żeby kupić lub sprzedać sprzęt.
-- Ruta przy ogniu bezpłatnie odnawia życie i manę.
-- Warta przy bramie opowiada o drodze i reaguje na postęp zadania *Milczący dzwon*.
+- [Ruta przy ogniu](../reference/screenshots/powitanie-ruty.webp) nosi zielony kaptur z rumiankiem i fiolkę przy pasie. Na powitanie kłania się i wyciąga dłonie. Wybierz **Poproś o leczenie**, żeby bezpłatnie odnowić życie i manę.
+- [Warta przy bramie](../reference/screenshots/powitanie-warty.webp) ma stalowy hełm, jasny warkocz i granatowy płaszcz z dzwonem. Czuwa ze skrzyżowanymi rękami, a na powitanie przykłada pięść do serca. Opowiada o drodze i reaguje na postęp zadania *Milczący dzwon*.
 - Kufer przy zachodniej chacie przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
 - Kamień na rynku jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Na mapie **M** turkusowe kamienie są odkryte, a puste znaczniki wskazują uśpione. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
 
 ![Dobromir wita gracza przy swoim stoisku](../reference/screenshots/dobromir.webp)
 
-Model Dobromira powstał na bazie Łotrzyka z zestawu KayKit Adventurers 2.0 (Kay Lousberg, CC0). Strój i gest powitania należą wyłącznie do kupca. Łotrzyk w kreatorze zachował swój wygląd.
+![Warta i Ruta w scenie pokazowej](../reference/screenshots/warta-ruta.webp)
+
+Modele [Warty](art/characters/adventurers/Warta.glb), [Ruty](art/characters/adventurers/Ruta.glb) i [Dobromira](art/characters/adventurers/Dobromir.glb) powstały na bazie zestawu KayKit Adventurers 2.0 (Kay Lousberg, CC0). Warta korzysta ze szkieletu Rycerza, a Ruta i Dobromir ze szkieletu Łotrzyka. Każda z tych postaci ma własny strój i gest powitania. Wyglądy w kreatorze pozostają bez zmian.
 
 ### Zlecenia mieszkańców
 
@@ -226,7 +228,7 @@ W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się l
 
 Test `godot --headless --script res://tests/orc_encounter.gd` sprawdza trzy modele orków w walce, uniki, pociski, osłony i odrodzenia. Test `godot --headless --script res://tests/orc_model.gd` sprawdza kolory orka i topora, mocowanie broni, ruch dłoni i zgodność siedmiu animacji z Popielnikiem.
 
-Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza model Dobromira, gest powitania, zasięg rozmowy i znaczniki zlecenia. Sprawdza też, czy kupiec zachowuje osobny wygląd po utworzeniu Łotrzyka.
+Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza modele, kolory, gesty i poświatę zadań Warty, Ruty i Dobromira. Sprawdza też zasięg handlu oraz wygląd Łotrzyka po wizycie na rynku.
 
 Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. Tą samą komendą uruchom `talent_combat.gd` dla efektów wszystkich 12 talentów i `talent_menu.gd` dla obsługi myszy, klawiatury i skalowania drzewka.
 

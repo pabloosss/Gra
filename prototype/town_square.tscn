@@ -197,7 +197,7 @@ rotation = Vector3(0, 0.45, 0)
 
 [node name="Nazwa" type="Label3D" parent="Zielarka"]
 text = "Ruta · zielarka"
-position = Vector3(0, 1.91, 0)
+position = Vector3(0, 1.75, 0)
 billboard = 1
 pixel_size = 0.0038
 font_size = 36
@@ -207,7 +207,7 @@ visibility_range_end = 12.0
 
 [node name="Zadanie" type="Label3D" parent="Zielarka"]
 visible = false
-position = Vector3(0, 2.34, 0)
+position = Vector3(0, 2.18, 0)
 billboard = 1
 pixel_size = 0.0061
 font_size = 100
