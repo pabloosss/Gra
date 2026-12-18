@@ -237,12 +237,10 @@ func physical_hit(id: int, victim: Enemy, damage: int, sound: String, item := ""
 		p.hp = mini(p.max_hp,p.hp+2)
 	world.deal_damage(id,victim,victim.hp if execute else damage,sound)
 	if victim.hp > 0 and dagger and "venom" in learned:
-		if not victim.poisons.has(id): victim.poisons[id] = {"at":world.tick+SECOND}
-		victim.poisons[id].left = 4
+		victim.wound(victim.poisons,id,world.tick,4)
 	if victim.hp > 0 and "bleed" in learned:
 		# Refresh the duration, not the next tick. Different players keep their kill credit.
-		if not victim.bleeds.has(id): victim.bleeds[id] = {"at":world.tick+SECOND}
-		victim.bleeds[id].left = 3
+		victim.wound(victim.bleeds,id,world.tick,3)
 	if interrupted and "shockwave" in learned:
 		world.emit_blast(victim.pos,"shockwave")
 		for other: Enemy in world.enemies:

@@ -42,6 +42,14 @@ func run():
 	var entry := {"id":"test","name":"Próba","model":0}
 	game.add_player(1,entry)
 	var p: Dictionary = game.players[1]
+	var stone := game.town.get_node("KamienRozstajow") as Marker3D
+	var runes := stone.find_children("*","MeshInstance3D",true,false).front() as MeshInstance3D
+	check(not stone.get_node("Blask").visible and runes.get_surface_override_material(1) != null,"Nieodkryty kamień jest uśpiony.")
+	game.town.show_waystones(["KamienOsady","KamienRozstajow"])
+	check(stone.get_node("Blask").visible and runes.get_surface_override_material(1) == null
+		and not game.town.get_node("KamienMlyna/Blask").visible,"Oświetlenie dotyczy tylko odkrytego kamienia.")
+	game.town.show_waystones(p.waystones)
+	check(not stone.get_node("Blask").visible and "uśpiony" in stone.get_node("Nazwa").text,"Zmiana postaci przywraca stan kamieni.")
 	var item := "helm~cinder"
 	p.owned.append(item)
 	p.bag.bag3 = item

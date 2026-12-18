@@ -6,6 +6,7 @@ const Economy := preload("res://economy.gd")
 const WeaponData := preload("res://weapon_data.gd")
 const Vitals := preload("res://vitals.gd")
 const Classes := preload("res://hero_classes.gd")
+const Skills := preload("res://class_skills.gd")
 const Necromancy := preload("res://necromancy.gd")
 const Talents := preload("res://talents.gd")
 const TalentIcon := preload("res://talent_icon.gd")
@@ -88,11 +89,14 @@ var belt_title := Label.new()
 var slots: Array[PanelContainer] = []
 var recovery_labels: Array[Label] = []
 var recovery_ticks := 0
-var summon_status := HBoxContainer.new()
-var summon_caption := Label.new()
-var summon_cost := Label.new()
-var summon_clock := Label.new()
-var summon_icon: TextureRect
+var skill_status := HBoxContainer.new()
+var skill_caption := Label.new()
+var skill_cost := Label.new()
+var skill_clock := Label.new()
+var skill_icon: TextureRect
+var skill_resource: TextureRect
+var skill_meter := ColorRect.new()
+var skill_class := ""
 var quantity := Label.new()
 var supplies := Label.new()
 var chosen_weapon := -1
@@ -100,7 +104,7 @@ var melee_icon: TextureRect
 var melee_item := ""
 var amber_frame: StyleBoxFlat
 var plain_frame: StyleBoxFlat
-var summon_frame := CryptTheme.surface(Color("#12332ef5"),Color("#6ce5c5"),3)
+var skill_frame := CryptTheme.surface(Color.BLACK,AMBER,3)
 var panel_font := CryptTheme.heading_font()
 
 func _ready():
@@ -280,25 +284,26 @@ func build_belt():
 	purse.alignment = BoxContainer.ALIGNMENT_END
 	purse.add_theme_constant_override("separation",5)
 	belt.add_child(purse)
-	summon_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	summon_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	summon_status.add_theme_constant_override("separation",3)
-	purse.add_child(summon_status)
-	label(summon_caption,12,Color("#91f1d5"))
-	summon_caption.add_theme_constant_override("outline_size",5)
-	summon_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	summon_caption.clip_text = true
-	summon_status.add_child(summon_caption)
-	icon(summon_status,Emblems.icon("max_mana"),14)
-	label(summon_cost,13,Color.WHITE)
-	summon_cost.text = str(Necromancy.COST)
-	summon_cost.add_theme_constant_override("outline_size",5)
-	summon_status.add_child(summon_cost)
-	summon_status.hide()
 	icon(purse,Emblems.icon("coin"),16)
 	label(supplies,13,AMBER)
 	supplies.add_theme_constant_override("outline_size",5)
 	purse.add_child(supplies)
+	skill_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skill_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skill_status.add_theme_constant_override("separation",3)
+	purse.add_child(skill_status)
+	label(skill_caption,13,Color.WHITE)
+	skill_caption.add_theme_constant_override("outline_size",5)
+	skill_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skill_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	skill_caption.clip_text = true
+	skill_status.add_child(skill_caption)
+	skill_resource = icon(skill_status,null,16)
+	label(skill_cost,13,Color.WHITE)
+	skill_cost.add_theme_constant_override("outline_size",5)
+	skill_status.add_child(skill_cost)
+	skill_frame.set_border_width_all(2)
+	skill_frame.shadow_size = 3
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation",5)
@@ -309,7 +314,7 @@ func build_belt():
 	amber_frame.set_border_width_all(2)
 	amber_frame.shadow_color = Color("#ffac3a8a")
 	amber_frame.shadow_size = 3
-	var items := [Emblems.icon("strength"),Emblems.icon("fireball"),Emblems.icon("summon"),Emblems.icon("potion")]
+	var items := [Emblems.icon("strength"),Emblems.icon("fireball"),null,Emblems.icon("potion")]
 	for i in items.size():
 		var slot := PanelContainer.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -333,7 +338,7 @@ func build_belt():
 		shortcut.position = Vector2(-4,-2)
 		overlay.add_child(shortcut)
 		if i < 3:
-			var countdown := summon_clock if i == 2 else Label.new()
+			var countdown := skill_clock if i == 2 else Label.new()
 			label(countdown,16,CryptTheme.PAPER)
 			countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			countdown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -342,8 +347,13 @@ func build_belt():
 			countdown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			countdown.hide()
 			if i == 2:
-				summon_icon = item
-				slot.hide()
+				skill_icon = item
+				skill_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				overlay.add_child(skill_meter)
+				skill_meter.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+				skill_meter.offset_top = -4
+				skill_meter.offset_bottom = -1
+				skill_meter.hide()
 				overlay.move_child(shortcut,-1)
 			else:
 				recovery_labels.append(countdown)
@@ -356,7 +366,7 @@ func build_belt():
 			quantity.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			quantity.offset_right = -1
 	label(belt_title,13,CryptTheme.PAPER)
-	belt_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	belt_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	belt_title.add_theme_constant_override("outline_size",5)
 	belt.add_child(belt_title)
 
@@ -396,7 +406,7 @@ func align_prompt():
 func refresh(p: Dictionary, region: String, zone: String, title: String, task: String, peers: int, safe: bool):
 	vitals.refresh(p)
 	refresh_talents(p)
-	refresh_summons(p,safe)
+	refresh_skill(p,safe)
 	quest_card.visible = not title.is_empty()
 	if area.text != region:
 		area.text = region
@@ -409,7 +419,7 @@ func refresh(p: Dictionary, region: String, zone: String, title: String, task: S
 		experience.value = 100.0 if score.y == 0 else 100.0 * score.x / score.y
 	var player_count := ("Azyl   ·   " if safe else "") + "Online %d" % peers
 	if online.text != player_count: online.text = player_count
-	var resources := "%d złota" % p.gold
+	var resources := str(p.gold)
 	if supplies.text != resources: supplies.text = resources
 	var item_count := str(p.potions)
 	if quantity.text != item_count:
@@ -419,32 +429,49 @@ func refresh(p: Dictionary, region: String, zone: String, title: String, task: S
 		quest_title.text = title
 		objective.text = task
 
-func refresh_summons(p: Dictionary, safe: bool):
-	var shown: bool = Classes.id(p) == "necromancer" and p.hp > 0
-	var slot := slots[2]
-	if shown != slot.visible:
-		slot.visible = shown
-		summon_status.visible = shown
-		# Switching heroes changes the width available for talent badges.
-		place_panels.call_deferred()
-	if not shown: return
-	var count: int = p.get("summons",[]).size()
-	var remaining := ceili(p.get("summon_time",0)/TICKS_PER_SECOND)
-	var caption := "Straż umarłych"
-	if count > 0 and remaining > 0:
-		caption = "Straż %d/%d · %d s" % [count,Necromancy.COUNT,remaining]
-	if summon_caption.text != caption: summon_caption.text = caption
-	var wait := maxi(p.get("summon_cooldown",0),recovery_ticks)
-	var enough: bool = p.mana >= Necromancy.COST
+func refresh_skill(p: Dictionary, safe: bool):
+	skill_status.visible = p.hp > 0
+	if not skill_status.visible: return
+	var id := Classes.id(p)
+	var spec: Dictionary = Skills.SKILLS[id]
+	var mana: bool = spec.resource == "mana"
+	if skill_class != id:
+		skill_class = id
+		var art := "skill_" + id
+		var accent := Emblems.tint(art)
+		skill_icon.texture = Emblems.icon(art)
+		skill_resource.texture = Emblems.icon("max_mana" if mana else "stamina")
+		skill_cost.text = str(spec.cost)
+		skill_caption.self_modulate = accent
+		skill_meter.color = accent
+		skill_frame.bg_color = accent.darkened(0.77)
+		skill_frame.border_color = accent
+		skill_frame.shadow_color = Color(accent,0.44)
+	var caption: String = spec.name
+	var cooldown: int = p.get("skill_cooldown",p.get("summon_cooldown",0))
+	if id == "necromancer":
+		var count: int = p.get("summons",[]).size()
+		var remaining := ceili(p.get("summon_time",0)/TICKS_PER_SECOND)
+		if count > 0 and remaining > 0:
+			caption = "Straż %d/%d · %d s" % [count,Necromancy.COUNT,remaining]
+	elif id == "knight" and p.get("shield_ticks",0) > 0:
+		caption += " · %d s" % ceili(p.shield_ticks/TICKS_PER_SECOND)
+	if skill_caption.text != caption: skill_caption.text = caption
+	var wait := maxi(cooldown,recovery_ticks)
+	var enough: bool = p.get(spec.resource,0) >= spec.cost
 	var ready := not safe and enough and wait <= 0
-	var frame := summon_frame if ready else plain_frame
-	if slot.get_theme_stylebox("panel") != frame: slot.add_theme_stylebox_override("panel",frame)
-	summon_icon.self_modulate = Color.WHITE if ready else MUTED.darkened(0.35)
-	summon_cost.self_modulate = Color("#98d6ff") if enough else Color("#ff988b")
-	summon_clock.visible = wait > 0
+	var frame := skill_frame if ready else plain_frame
+	if slots[2].get_theme_stylebox("panel") != frame: slots[2].add_theme_stylebox_override("panel",frame)
+	skill_icon.self_modulate = Color.WHITE if ready else MUTED.darkened(0.35)
+	var tint := Color("#98d6ff") if mana else Color("#bcf398")
+	skill_cost.self_modulate = tint if enough else Color("#ff8676")
+	skill_clock.visible = wait > 0
 	if wait > 0:
 		var value := "%d s" % ceili(wait/TICKS_PER_SECOND) if wait >= TICKS_PER_SECOND else "%.1f" % (ceilf(wait*10/TICKS_PER_SECOND)/10.0)
-		if summon_clock.text != value: summon_clock.text = value
+		if skill_clock.text != value: skill_clock.text = value
+	# A normal weapon swing should not reset the class ability's progress meter.
+	skill_meter.visible = cooldown > 0
+	if cooldown > 0: skill_meter.anchor_right = clampf(1.0-float(cooldown)/spec.cooldown,0.0,1.0)
 
 func refresh_talents(p: Dictionary):
 	var free := Talents.available(p)

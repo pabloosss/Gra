@@ -9,8 +9,6 @@
 
 [ext_resource type="PackedScene" path="res://waystone.tscn" id="waystone"]
 
-[ext_resource type="PackedScene" path="res://art/village/Obelisk.glb" id="Obelisk"]
-
 [ext_resource type="PackedScene" path="res://art/village/Kladka.glb" id="Kladka"]
 [ext_resource type="PackedScene" path="res://art/village/Kociol.glb" id="Kociol"]
 [ext_resource type="PackedScene" path="res://art/village/Ostrokol.glb" id="Ostrokol"]
@@ -65,9 +63,6 @@ radius = 0.27
 
 [sub_resource type="BoxShape3D" id="lazaret"]
 size = Vector3(4.55, 2.45, 4.08)
-
-[sub_resource type="BoxShape3D" id="stela"]
-size = Vector3(0.81, 1.8, 0.51)
 
 [sub_resource type="BoxShape3D" id="mur"]
 size = Vector3(5.4, 2.48, 0.56)
@@ -212,36 +207,8 @@ outline_size = 8
 modulate = Color(0.9255, 0.8392, 0.6549, 1)
 visibility_range_end = 10.0
 
-[node name="KamienOsady" type="Marker3D" parent="."]
+[node name="KamienOsady" parent="." instance=ExtResource("waystone")]
 position = Vector3(4.2, 0, 20.2)
-
-[node name="Nazwa" type="Label3D" parent="KamienOsady"]
-position = Vector3(0, 2.34, 0)
-billboard = 1
-pixel_size = 0.0038
-font_size = 36
-outline_size = 8
-modulate = Color(0.9255, 0.8392, 0.6549, 1)
-visibility_range_end = 5.0
-
-[node name="Runy" parent="KamienOsady" instance=ExtResource("Obelisk")]
-position = Vector3(0, 0, 0)
-
-[node name="Body" type="StaticBody3D" parent="KamienOsady"]
-position = Vector3(0, 1.08, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="KamienOsady/Body"]
-shape = SubResource("stela")
-
-[node name="Blask" type="OmniLight3D" parent="KamienOsady"]
-position = Vector3(0.05, 0.86, 0.54)
-light_color = Color(0.29, 0.89, 1, 1)
-light_energy = 1.06
-light_specular = 0.1
-omni_range = 3.8
-distance_fade_enabled = true
-distance_fade_begin = 20.0
-distance_fade_length = 7.0
 
 [node name="KamienMlyna" parent="." instance=ExtResource("waystone")]
 position = Vector3(1, 0, -34)

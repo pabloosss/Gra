@@ -89,6 +89,11 @@ func run():
 		var relic_name: String = game.quest_sites.SITES[npc][0]
 		var point: Vector3 = game.quest_sites.get_node(NodePath(relic_name)).global_position
 		approach(relic_name,as_2d(point),func(p: Vector2): return game.quest_sites.nearby(quest_stages,p) == npc)
+	for stage in game.quest_sites.RAID_SITES:
+		var relic_name: String = game.quest_sites.RAID_SITES[stage][0]
+		var point: Vector3 = game.quest_sites.get_node(NodePath(relic_name)).global_position
+		var id: String = game.Quests.RAID
+		approach(relic_name,as_2d(point),func(p: Vector2): return game.quest_sites.nearby({id:stage},p) == id)
 	for marker in game.get_node("PopielnyTrakt/PunktyStartowe/Potwory").get_children():
 		if not Enemy.is_orc(marker.species): continue
 		var home := as_2d(marker.global_position)

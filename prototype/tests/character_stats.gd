@@ -40,6 +40,10 @@ func check_layout():
 		var bounds := menu.card.get_global_rect()
 		var context := " przy %.0f%%" % (100*scale)
 		check(root.get_visible_rect().encloses(bounds),"Karta postaci poza ekranem"+context)
+		var panel := menu.stats_panel
+		var text_width := panel.skill_name.get_theme_font("font").get_string_size(panel.skill_name.text,HORIZONTAL_ALIGNMENT_LEFT,-1,panel.skill_name.get_theme_font_size("font_size")).x
+		check(panel.skill_name.size.x >= text_width and panel.stage.get_global_rect().encloses(panel.skill_strip.get_global_rect()),
+			"Widoczna nazwa zdolności pod postacią"+context)
 		var occupied: Array[Rect2] = []
 		for key in Economy.ATTRIBUTES:
 			var button: Button = menu.offers[key]
@@ -67,6 +71,8 @@ func check_preview():
 	menu.update_inventory(state)
 	check("Tropiciel" in panel.oath.text and "Zręczność" in panel.oath.tooltip_text,
 		"Klasa widoczna na karcie nie może zależeć od kosmetycznego wyglądu.")
+	check(panel.skill_name.text == "[3] Grad strzał" and panel.skill_icon.texture != null and "Zręczność" in panel.skill_strip.tooltip_text
+		and "8 s" in panel.skill_strip.tooltip_text,"Karta klasy pokazuje aktywną umiejętność, koszt i odnowienie.")
 	state.hp = 1
 	state.mana = 0
 	state.stamina = 2.75

@@ -5,12 +5,12 @@ const IDS := ["barbarian","knight","mage","ranger","rogue","necromancer"]
 const NAMES := ["Barbarzyńca","Rycerz","Mag","Tropiciel","Łotrzyk","Nekromanta"]
 const FIRST := 18
 const INFO := {
-	"barbarian":["Topory · Siła","Rozkręca serię ciosów i dobija rannych.","wood_axe"],
-	"knight":["Miecz i tarcza · Siła","Blokuje ciosy tarczą i odpowiada kontrą.","buckler"],
-	"mage":["Kostury · Moc zaklęć","Rozdziela kule ognia i zamraża grupy wrogów.","ash_staff"],
-	"ranger":["Łuki · Zręczność","Wypuszcza salwy i unieruchamia cele.","hunting_bow"],
-	"rogue":["Sztylety · Zręczność","Atakuje z zasadzki i zatruwa ostrza.","scout_dagger"],
-	"necromancer":["Różdżki · Moc zaklęć","Przyzywa dwa szkielety [3] i przeklina wrogów.","spark_wand"],
+	"barbarian":["Topory · Siła","[3] Krwawy wir rani wrogów dookoła i wywołuje krwawienie.","wood_axe"],
+	"knight":["Miecz i tarcza · Siła","[3] Święta tarcza przerywa ataki i chroni przez 2 s.","buckler"],
+	"mage":["Kostury · Moc zaklęć","[3] Łańcuch błyskawic razi do czterech celów.","ash_staff"],
+	"ranger":["Łuki · Zręczność","[3] Grad strzał zatrzymuje wrogów pod trzema salwami.","hunting_bow"],
+	"rogue":["Sztylety · Zręczność","[3] Skok cienia skraca dystans i zatruwa ofiarę.","scout_dagger"],
+	"necromancer":["Różdżki · Moc zaklęć","[3] Straż umarłych przyzywa dwa szkielety na 30 s.","spark_wand"],
 }
 
 static func id(entry: Dictionary) -> String:

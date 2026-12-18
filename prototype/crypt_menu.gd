@@ -764,19 +764,30 @@ func open_map():
 	chart = Chart.new()
 	page.add_child(chart)
 	chart.setup(map_world,training)
+	var destination := Label.new()
+	destination.size_flags_horizontal = SIZE_EXPAND_FILL
+	destination.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	destination.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	destination.add_theme_color_override("font_color",Chart.GOLD)
+	header.add_child(destination)
+	chart.route_changed.connect(func(description): destination.text = description)
 	inventory_text = Label.new()
 	inventory_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inventory_text.add_theme_color_override("font_color",CryptTheme.PAPER)
+	inventory_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page.add_child(inventory_text)
 	var buttons := HFlowContainer.new()
 	page.add_child(buttons)
 	var plan := Button.new()
+	plan.size_flags_horizontal = SIZE_EXPAND_FILL
+	plan.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	CryptTheme.set_action_icon(plan,"map")
 	plan.toggle_mode = true
 	plan.text = "Plan osady"
 	buttons.add_child(plan)
 	plan.toggled.connect(func(on):
 		chart.town_plan = on
-		heading.text = "Plan osady" if on else "Mapa Traktu")
+		heading.text = "Plan osady" if on else "Plan wyrobiska" if Chart.Cave.inside(chart.pos) else "Mapa Traktu")
 	action(buttons,"Dziennik  [J]","journal",open_journal)
 	action(buttons,"Wróć do gry  [M]","back",func(): resume_requested.emit())
 	fit_map()
@@ -784,13 +795,13 @@ func open_map():
 
 func fit_map():
 	if not map_open or not is_instance_valid(chart): return
-	chart.custom_minimum_size = Vector2(clampf(size.x - (68 if size.x < 620 else 142),240,620),clampf(size.y-174,200,300))
+	chart.custom_minimum_size = Vector2(clampf(size.x-(68 if size.x < 620 else 128),240,960),clampf(size.y-177,200,490))
 
 func refresh_map_quest():
 	if not map_open or not is_instance_valid(chart): return
 	if not journal_entries.has(tracked_npc):
 		chart.target = null
-		inventory_text.text = "Plan osady   ·   !  Dostępne zadanie     ?  Odbiór nagrody" if journal_entries.is_empty() else "Wybierz zadanie do śledzenia w dzienniku [J]."
+		inventory_text.text = "Wykrzyknik na planie osady oznacza mieszkańca z nowym zadaniem." if journal_entries.is_empty() else "Wybierz zadanie do śledzenia w dzienniku [J]."
 		return
 	var target_path := QuestGuide.target_path(tracked_npc,quest_states,story_stage,expedition)
 	chart.target = null if target_path.is_empty() else map_world.get_node_or_null(target_path)
@@ -1015,7 +1026,7 @@ func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {},
 		match dialogue_topic:
 			Expedition.TRACK: open_expedition()
 			Quests.STORY: open_briefing()
-			"Strazniczka": open_job("Strazniczka")
+			"Strazniczka", Quests.RAID: open_job(dialogue_topic)
 			_: open_dialogue(dialog_npc)
 	elif journal_open: open_journal()
 
@@ -1049,7 +1060,8 @@ func dialogue_sheet(npc: String, data: Dictionary, words: String) -> HFlowContai
 	buttons.add_theme_constant_override("h_separation",6)
 	buttons.add_theme_constant_override("v_separation",5)
 	page.add_child(buttons)
-	focus_dialogue.call_deferred(weakref(buttons))
+	if book.first_option: focus_when_shown.call_deferred(book.first_option)
+	else: focus_dialogue.call_deferred(weakref(buttons))
 	return buttons
 
 func focus_dialogue(pending: WeakRef):
@@ -1073,13 +1085,14 @@ func open_dialogue(npc: String):
 	topics.custom_minimum_size.x = clampf(size.x - 110,240,390)
 	page.add_child(topics)
 	var choices := [Quests.STORY,npc,Expedition.TRACK]
+	if Quests.orders_unlocked(quest_states): choices.append(Quests.RAID)
 	var labels := {"ready":"?   ","offered":"!   ","active":"W toku   ·   ","locked":"Zablokowane   ·   ","done":"Ukończone   ·   "}
 	var cards := {}
 	for id in choices: cards[id] = quest_entry(id)
 	choices.sort_custom(func(a,b): return labels.keys().find(cards[a].status) < labels.keys().find(cards[b].status))
 	for id in choices:
 		var entry: Dictionary = cards[id]
-		var callback := open_job.bind(npc)
+		var callback := open_job.bind(id)
 		if id == Quests.STORY: callback = open_briefing
 		elif id == Expedition.TRACK: callback = open_expedition
 		var button := action(topics,labels[entry.status]+entry.title,"journal",callback)
@@ -1090,22 +1103,43 @@ func open_dialogue(npc: String):
 	action(page,"Zakończ rozmowę","back",func(): resume_requested.emit())
 	focus_when_shown.call_deferred(topics.get_child(0))
 
-func open_job(npc: String):
-	var job: Dictionary = Quests.JOBS[npc]
-	var data := quest_entry(npc)
-	var lines := {"offered":"offer","active":"reminder","ready":"ready","done":"thanks"}
-	# Standing beside the giver, show the way out instead of directions back to them.
-	if data.status == "offered": data.hint = job.hints[0]
-	elif data.status == "ready": data.hint = ""
-	var buttons := dialogue_sheet(npc,data,job[lines[data.status]])
-	dialogue_topic = npc
+func open_job(id: String):
+	var job := Quests.job_for(id)
+	var npc := "Strazniczka" if id == Quests.RAID else id
+	var data := quest_entry(id)
+	if data.status == "locked":
+		open_dialogue(npc)
+		return
+	var words: String = job.offer
+	match data.status:
+		"offered": data.hint = job.hints[0]
+		"active": words = job.reminders[Quests.progress(quest_states,id)]
+		"ready":
+			words = job.ready
+			data.hint = ""
+		"done": words = job.thanks
+	var buttons := dialogue_sheet(npc,data,words)
+	dialogue_topic = id
 	match data.status:
 		"offered":
-			CryptTheme.primary(action(buttons,"Przyjmij zadanie","join",func(): item_requested.emit("quest/accept/" + npc)))
+			var request := "quest/accept_orders/Strazniczka" if id == Quests.RAID else "quest/accept/" + npc
+			CryptTheme.primary(action(buttons,"Przyjmij zadanie","join",func(): item_requested.emit(request)))
 		"ready":
-			CryptTheme.primary(action(buttons,"Oddaj zadanie i odbierz nagrodę","join",func(): item_requested.emit("quest/claim/" + npc)))
+			if data.has("choices"):
+				var book := page.get_child(0) as QuestFolio
+				var claim := action(buttons,"Odbierz nagrodę","join",func():
+					if not book.selected_prize.is_empty():
+						item_requested.emit("quest/%s/%s" % [book.selected_prize,npc]))
+				CryptTheme.primary(claim)
+				claim.disabled = true
+				book.prize_selected.connect(func(_action): claim.disabled = false)
+			else:
+				CryptTheme.primary(action(buttons,"Oddaj zadanie i odbierz nagrodę","join",func(): item_requested.emit("quest/claim/" + npc)))
 		"active":
-			action(buttons,"Pokaż cel na mapie","map",map_for_quest.bind(npc))
+			action(buttons,"Pokaż cel na mapie","map",map_for_quest.bind(id))
+		"done":
+			if id == "Strazniczka" and Quests.progress(quest_states,Quests.RAID) < 0:
+				CryptTheme.primary(action(buttons,"Zapytaj o czerwony wosk","journal",open_job.bind(Quests.RAID)))
 	match npc:
 		"Kupiec": action(buttons,"Pokaż towary","play",inventory.bind(true))
 		"Zielarka": action(buttons,"Poproś o leczenie","play",func():

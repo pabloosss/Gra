@@ -69,6 +69,49 @@ func check_layout():
 	for i in 5: await process_frame
 	check(root.get_visible_rect().encloses(menu.card.get_global_rect()),"Rozmowa z Wartą wychodzi poza ekran.")
 
+func check_orders():
+	menu.home()
+	menu.sync_quests({"Strazniczka":2},0,"orders")
+	menu.journal_owner = ""
+	menu.open_dialogue("Strazniczka")
+	var title: String = "!   " + Quests.ORDERS.title
+	check(button(title) == null,"Nowe zlecenie czeka na oddanie księgi.")
+	menu.open_job("Strazniczka")
+	menu.sync_quests({"Strazniczka":3},0,"")
+	var next := button("Zapytaj o czerwony wosk")
+	check(next != null,"Po rozliczeniu księgi można zapytać o następną sprawę.")
+	if next == null: return
+	next.pressed.emit()
+	expect_action("Przyjmij zadanie","quest/accept_orders/Strazniczka")
+	var states := {"Strazniczka":3,Quests.RAID:0}
+	menu.sync_quests(states,0,"")
+	check(menu.tracked_npc == Quests.RAID and button("Pokaż cel na mapie") != null,"Śledzenie torby zaczyna się po rozmowie.")
+	states[Quests.RAID] = 3
+	menu.sync_quests(states,0,"")
+	var claim := button("Odbierz nagrodę")
+	check(claim != null and claim.disabled,"Warta wymaga jawnego wyboru pierścienia.")
+	if claim == null: return
+	var book := menu.page.get_child(0) as Menu.QuestFolio
+	var options := book.find_children("*","Button",true,false)
+	check(options.size() == 2,"Przy rozliczeniu widoczne są dwa pierścienie.")
+	if options.size() != 2: return
+	requests.clear()
+	for scale in [0.8,1.0,1.2]:
+		root.content_scale_factor = scale
+		for i in 5: await process_frame
+		check(root.get_visible_rect().encloses(menu.card.get_global_rect()),"Wybór nagrody mieści się na ekranie.")
+		for row: Button in options:
+			check(not row.tooltip_text.is_empty() and row.get_global_rect().encloses(row.get_child(0).get_global_rect()),"Przedmiot ma ikonę i opis.")
+	root.content_scale_factor = 1.0
+	for option: Button in options:
+		option.button_pressed = true
+		option.pressed.emit()
+	check(requests.is_empty(),"Zmiana decyzji nie wysyła żądania.")
+	expect_action("Odbierz nagrodę","quest/claim_ember/Strazniczka")
+	states[Quests.RAID] = 4
+	menu.sync_quests(states,0,"")
+	check(menu.journal_entries.is_empty() and button("Odbierz nagrodę") == null,"Po odebraniu pierścienia Warta nie rozdaje kolejnych.")
+
 func run():
 	root.add_child(menu)
 	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
@@ -131,6 +174,7 @@ func run():
 	expect_action("Przyjmij wyprawę","cave/accept/1")
 
 	await check_layout()
+	await check_orders()
 	for detail in failures: printerr(detail)
 	if failures.is_empty(): print("OK · Rozmowa, akcje zleceń i warunki prób w interfejsie")
 	quit(0 if failures.is_empty() else 1)

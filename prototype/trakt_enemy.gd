@@ -59,6 +59,12 @@ func _init(species: String, origin: Vector2, practice := false):
 	training = practice
 	respawn()
 
+# Talent and class attacks share one wound per source. Reapplying it must
+# neither postpone the next tick nor shorten an existing effect.
+func wound(effects: Dictionary, id: int, tick: int, duration: int):
+	if not effects.has(id): effects[id] = {"at":tick+20,"left":0}
+	effects[id].left = maxi(effects[id].left,duration)
+
 func clear_effects():
 	bleeds.clear()
 	poisons.clear()

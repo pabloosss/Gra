@@ -2,7 +2,9 @@
 
 Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osady przez Spalony Młyn do Kaplicy Popiołu. Wybierz przysięgę, zdobądź wyposażenie i przywróć głos dzwonnicy, samotnie lub z innymi graczami. Przy rozstajach można też zejść do Wyrobiska Głuchych Żył. Pierwszą wyprawę zleca Warta przy bramie osady. Po oczyszczeniu wyrobiska i uruchomieniu dzwonu otwierają się trudniejsze zejścia i mistrzowskie zamówienia u kupca.
 
-![Droga przez zagajnik na Popielnym Trakcie i wyposażenie z nowych paczek](reference/screenshots/nowe-zasoby.webp)
+![Rozstaje i przebudzony kamień podróży](reference/screenshots/rozstaje.webp)
+
+Wybierz zadanie pod **J** i wciśnij **M**, żeby zobaczyć [trasę i dystans do celu](reference/screenshots/atlas_traktu.webp). Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy. Po oddaniu księgi z cmentarza zapytaj Wartę o [Czerwony rozkaz](reference/screenshots/czerwony_rozkaz.webp).
 
 **Nowe assety wrzucaj do [moje assety/](moje%20assety/).** Możesz przesyłać całe paczki ZIP.
 
@@ -24,6 +26,8 @@ Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuj
 | Widoczność, animację lub kręgi przeciwnika | [enemy_view.gd](prototype/enemy_view.gd) tworzy modele, aktualizuje ich wygląd i usuwa je po wyjściu ze świata. [field_hud.gd](prototype/field_hud.gd) dodaje paski zdrowia. | `enemy_presentation.gd` |
 | Domyślne ustawienia i profile grafiki | [game_settings.gd](prototype/game_settings.gd) przechowuje wartości domyślne i profile. [crypt_menu.gd](prototype/crypt_menu.gd) buduje kontrolki. | `settings_sliders.gd` |
 | Ceny i zakupy | [economy.gd](prototype/economy.gd) zawiera reguły handlu. | `economy_balance.gd` |
+| Zdolności klas na klawiszu 3 | [class_skills.gd](prototype/class_skills.gd) obsługuje celowanie, koszty i obrażenia, [necromancy.gd](prototype/necromancy.gd) przywołania, a [skill_visual.gd](prototype/skill_visual.gd) efekty walki. | `class_skills.gd`, `necromancy.gd`, `skill_visual.gd` |
+| Szlaki i plan świata | [pilgrim_trail.gd](prototype/pilgrim_trail.gd) tworzy dekoracje, a [trakt_chart.gd](prototype/trakt_chart.gd) wytycza i rysuje trasę. | `atlas.gd`, `trail_scenery.gd`, `prop_routes.gd` |
 | Zlecenia mieszkańców | [quests.gd](prototype/quests.gd) opisuje zadania, a [quest_folio.gd](prototype/quest_folio.gd) odpowiada za ich prezentację. | `npc_quests.gd`, `quest_interface.gd` |
 
 ### Dwa przykłady zmian

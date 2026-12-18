@@ -8,8 +8,8 @@ const Expedition := preload("res://expedition.gd")
 static func entry(id: String, states: Dictionary, chapel: int, contract: Dictionary, total: int, story_accepted := false) -> Dictionary:
 	if id == Quests.STORY: return story_entry(chapel,story_accepted)
 	if id == Expedition.TRACK: return mine_entry(contract,total,chapel)
-	if not Quests.JOBS.has(id): return {}
-	var job: Dictionary = Quests.JOBS[id]
+	var job := Quests.job_for(id)
+	if job.is_empty(): return {}
 	var stage := Quests.progress(states,id)
 	var goal := Quests.goal(id)
 	var steps: Array[String] = [job.meet]
@@ -21,7 +21,10 @@ static func entry(id: String, states: Dictionary, chapel: int, contract: Diction
 	var index := 0
 	var status := "offered"
 	var hint := "W rozmowie wybierz „Przyjmij zadanie”, żeby zacząć."
-	if stage > goal:
+	if id == Quests.RAID and not Quests.orders_unlocked(states):
+		status = "locked"
+		hint = "Najpierw oddaj Warcie księgę w zadaniu „Ostatni meldunek”."
+	elif stage > goal:
 		index = steps.size()
 		status = "done"
 		hint = job.thanks
@@ -33,8 +36,13 @@ static func entry(id: String, states: Dictionary, chapel: int, contract: Diction
 		index = 1 if id == "Kupiec" else stage + 1
 		status = "active"
 		hint = job.hints[stage]
-	return {"title":job.title,"giver":job.name,"location":job.location,"status":status,
+	var data := {"title":job.title,"giver":job.name,"location":job.location,"status":status,
 		"steps":steps,"index":index,"reward":Quests.reward_text(id),"hint":hint}
+	if id == Quests.RAID:
+		data.reward += " · jeden pierścień do wyboru" if status != "done" else " · pierścień lub jego równowartość"
+		if status == "ready": data.hint = "Orkowie ruszą na młyn o świcie. Ostrzeż Wartę przy bramie [E] i wybierz nagrodę."
+		if status != "done": data.choices = Quests.RINGS
+	return data
 
 static func story_entry(chapel: int, accepted: bool) -> Dictionary:
 	var steps: Array[String] = ["Pokonaj Dzwonnika przed Kaplicą Popiołu.","Pociągnij za linę dzwonu [E].","Wróć do Warty przy bramie osady."]
@@ -94,7 +102,7 @@ static func mine_entry(saved: Dictionary, total: int, chapel: int) -> Dictionary
 
 static func journal(states: Dictionary, chapel: int, contract: Dictionary, total: int, story_accepted: bool) -> Dictionary:
 	var entries := {}
-	for id in [Quests.STORY,"Kupiec","Zielarka","Strazniczka",Expedition.TRACK]:
+	for id in [Quests.STORY,"Kupiec","Zielarka","Strazniczka",Quests.RAID,Expedition.TRACK]:
 		var data := entry(id,states,chapel,contract,total,story_accepted)
 		if data.status in ["active","ready"]: entries[id] = data
 	return entries

@@ -3,6 +3,12 @@ extends Node3D
 var surface_visible := true
 var hidden_surface: Array[Node3D] = []
 
+func _ready():
+	if "--server" in OS.get_cmdline_user_args(): return
+	var scenery := preload("res://pilgrim_trail.gd").new()
+	scenery.name = "TraktPielgrzymow"
+	add_child(scenery)
+
 func set_surface_visible(enabled: bool):
 	if surface_visible == enabled: return
 	surface_visible = enabled

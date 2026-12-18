@@ -13,6 +13,7 @@ const Talents := preload("res://talents.gd")
 const People := preload("res://people.gd")
 const Gear := preload("res://gear.gd")
 const Row := preload("res://merchant_row.gd")
+const Skills := preload("res://class_skills.gd")
 const Classes := preload("res://hero_classes.gd")
 const LESSONS := {
 	"strength":"Broń biała poza sztyletami",
@@ -53,6 +54,9 @@ var future := {}
 var totals := {}
 var identity := Label.new()
 var oath := Label.new()
+var skill_strip := HBoxContainer.new()
+var skill_name := Label.new()
+var skill_icon := TextureRect.new()
 var level := Label.new()
 var xp := Meter.new()
 var stage := Style.Portrait.new()
@@ -95,6 +99,16 @@ func setup(screen: Vector2, preview: Callable):
 	oath.add_theme_font_size_override("font_size",14)
 	preview_model = preview.call(column,0,0,true,-0.43)
 	column.get_child(-1).size_flags_vertical = SIZE_EXPAND_FILL
+	column.add_child(skill_strip)
+	skill_strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	skill_strip.mouse_filter = MOUSE_FILTER_STOP
+	skill_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	skill_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	skill_icon.custom_minimum_size = Vector2(22,22)
+	skill_icon.mouse_filter = MOUSE_FILTER_IGNORE
+	skill_strip.add_child(skill_icon)
+	skill_name.mouse_filter = MOUSE_FILTER_IGNORE
+	skill_strip.add_child(skill_name)
 	var progress := HBoxContainer.new()
 	hero_column.add_child(progress)
 	progress.add_child(level)
@@ -138,6 +152,7 @@ func fit(screen: Vector2):
 	var width := clampf(screen.x-112,660,834)
 	body.custom_minimum_size.x = width
 	hero_column.custom_minimum_size.x = roundf(width*0.32)
+	skill_name.add_theme_font_size_override("font_size",13 if width < 720 else 14)
 	stage.custom_minimum_size.y = clampf(screen.y-304,148,274)
 	fit_name()
 	# Reserve room for headings, combat totals, the footer and outer margins.
@@ -297,7 +312,7 @@ func refresh(p: Dictionary):
 	meters.stamina.set_amount(p.stamina,20)
 	var hero_class := Classes.title(p)
 	var state := [p.name,hero_class,p.oath,p.xp,p.gold,p.hp <= 0,p.strength,p.get("dexterity",2),p.spell_power,p.max_hp,p.max_mana,
-		p.charm,p.head,p.legs,p.ring,model,Talents.available(p)]
+		p.charm,p.head,p.legs,p.ring,model,Talents.available(p),p.get("melee_weapon",""),p.get("offhand",""),p.get("gloves",""),p.get("armor","")]
 	for key in Economy.ATTRIBUTES: state.append(Economy.training_price(p,key))
 	if state == last_state: return
 	last_state = state
@@ -307,6 +322,11 @@ func refresh(p: Dictionary):
 	oath.text = "%s  ·  %s" % [hero_class,Journey.OATHS[p.oath][0]]
 	oath.tooltip_text = "%s  ·  %s\n%s\n\nPrzysięga · %s\n%s" % [
 		hero_class,Classes.specialty(p),Classes.description(p),Journey.OATHS[p.oath][0],Journey.OATHS[p.oath][1]]
+	var kind := Classes.id(p)
+	skill_name.text = "[3] " + Skills.SKILLS[kind].name
+	skill_name.add_theme_color_override("font_color",Emblems.tint("skill_"+kind))
+	skill_icon.texture = Emblems.icon("skill_"+kind)
+	skill_strip.tooltip_text = Skills.tooltip(p)
 	identity.mouse_filter = MOUSE_FILTER_STOP
 	oath.mouse_filter = MOUSE_FILTER_STOP
 	var rank := Journey.level(p.xp)

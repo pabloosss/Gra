@@ -78,7 +78,7 @@ func check_talents(hud: HUD, hero: Dictionary):
 		check(not badge.visible,"Po śmierci bohatera znika efekt " + badge.symbol.talent)
 
 func check_layout(hud: HUD):
-	for dimensions in [Vector2i(1920,1080),Vector2i(1280,800),Vector2i(1024,768)]:
+	for dimensions in [Vector2i(1920,1080),Vector2i(1280,800),Vector2i(1024,768),Vector2i(960,540)]:
 		root.size = dimensions
 		for scale in [0.8,1.0,1.2]:
 			root.content_scale_factor = scale
@@ -94,45 +94,89 @@ func check_layout(hud: HUD):
 					check(not rect.intersects(other),"Nachodzące panele · %s i %s" % [context,other])
 				occupied.append(rect)
 
+func check_skills(hud: HUD, hero: Dictionary):
+	var p := hero.duplicate(true)
+	var icons: Array[Texture2D] = []
+	p.model = 23
+	p.gold = 1234567
+	for id in HUD.Classes.IDS:
+		var skill: Dictionary = HUD.Skills.SKILLS[id]
+		p.class_id = id
+		p.skill_cooldown = 0
+		p.mana = 0
+		p.stamina = 0
+		p[skill.resource] = skill.cost
+		hud.refresh(p,"Trakt pielgrzymów",Journey.level_progress(p.xp),"Milczący dzwon",Journey.QUEST[0],12,false)
+		for i in 3: await process_frame
+		check(hud.skill_icon.is_visible_in_tree() and hud.skill_icon.texture and hud.skill_icon.texture not in icons,
+			"Własna ikona klasy " + id)
+		icons.append(hud.skill_icon.texture)
+		var bar := hud.skill_caption
+		var text_width := bar.get_theme_font("font").get_string_size(bar.text,HORIZONTAL_ALIGNMENT_LEFT,-1,bar.get_theme_font_size("font_size")).x
+		check(bar.text == skill.name and text_width <= bar.size.x,"Pełna nazwa zdolności " + id)
+		var resource := "max_mana" if skill.resource == "mana" else "stamina"
+		check(hud.skill_resource.texture == HUD.Emblems.icon(resource) and hud.skill_cost.text == str(skill.cost),
+			"Właściwy zasób i koszt " + id)
+		check(hud.skill_icon.self_modulate == Color.WHITE and not hud.skill_meter.visible and not hud.skill_clock.visible,
+			"Zdolność gotowa przy dokładnym koszcie " + id)
+		p[skill.resource] -= 1
+		hud.refresh_skill(p,false)
+		check(hud.skill_icon.self_modulate != Color.WHITE,"Brak zasobów blokuje " + id)
+		p[skill.resource] += 1
+		hud.refresh_skill(p,true)
+		check(hud.skill_icon.self_modulate != Color.WHITE,"Azyl blokuje " + id)
+		p.skill_cooldown = skill.cooldown >> 1
+		hud.refresh_skill(p,false)
+		check(hud.skill_clock.visible and hud.skill_meter.visible and is_equal_approx(hud.skill_meter.anchor_right,0.5),
+			"Czytelny postęp odnowienia " + id)
+	p.class_id = "knight"
+	p.shield_ticks = 21
+	p.skill_cooldown = 161
+	hud.refresh_skill(p,false)
+	check("2 s" in hud.skill_caption.text and hud.skill_clock.text == "9 s","Pozostała osłona i odnowienie liczą się niezależnie.")
+	p.shield_ticks = 0
+	hud.refresh_skill(p,false)
+	check(hud.skill_caption.text == HUD.Skills.SKILLS.knight.name,"Wygasła osłona znika.")
+
 func check_summons(hud: HUD, hero: Dictionary):
-	var compact := hud.belt.size.x
+	var width := hud.belt.size.x
 	var p := hero.duplicate(true)
 	p.merge({"class_id":"necromancer","model":22,"mana":3,"talents":["bone","drain","grave","lich"],
 		"bone_shield":true,"grave_ticks":40,"summon_time":599,"summon_cooldown":299,"summons":[{},{}]},true)
 	hud.refresh(p,"Trakt pielgrzymów",Journey.level_progress(p.xp),"Milczący dzwon",Journey.QUEST[0],12,false)
 	await check_layout(hud)
-	check(hud.summon_icon.is_visible_in_tree() and hud.summon_icon.texture and hud.belt.size.x > compact,
+	check(hud.skill_icon.is_visible_in_tree() and hud.skill_icon.texture == HUD.Emblems.icon("summon") and is_equal_approx(hud.belt.size.x,width),
 		"Nekromanta zachowuje ikonę przywołania po zmianie wyglądu.")
-	check(hud.summon_caption.text == "Straż 2/2 · 30 s" and hud.summon_clock.visible and hud.summon_clock.text == "15 s",
+	check(hud.skill_caption.text == "Straż 2/2 · 30 s" and hud.skill_clock.visible and hud.skill_clock.text == "15 s",
 		"Czas życia straży i odnowienie liczą się niezależnie.")
 	p.summon_cooldown = 0
 	p.summon_time = 1
 	p.summons.pop_back()
-	hud.refresh_summons(p,false)
-	check(hud.summon_caption.text == "Straż 1/2 · 1 s" and not hud.summon_clock.visible and hud.summon_icon.self_modulate == Color.WHITE,
+	hud.refresh_skill(p,false)
+	check(hud.skill_caption.text == "Straż 1/2 · 1 s" and not hud.skill_clock.visible and hud.skill_icon.self_modulate == Color.WHITE,
 		"Ostatni szkielet nadal żyje i zaklęcie jest gotowe.")
 	p.summons.clear()
 	p.mana = 2
-	hud.refresh_summons(p,false)
-	check(hud.summon_caption.text == "Straż umarłych" and hud.summon_cost.text == "3" and hud.summon_icon.self_modulate != Color.WHITE,
+	hud.refresh_skill(p,false)
+	check(hud.skill_caption.text == "Straż umarłych" and hud.skill_cost.text == "3" and hud.skill_icon.self_modulate != Color.WHITE,
 		"Po utracie strażników ikona nadal sygnalizuje brak many.")
 	p.mana = 3
-	hud.refresh_summons(p,true)
-	check(hud.summon_icon.self_modulate != Color.WHITE,"Przywołanie jest niedostępne w azylu.")
+	hud.refresh_skill(p,true)
+	check(hud.skill_icon.self_modulate != Color.WHITE,"Przywołanie jest niedostępne w azylu.")
 	hud.set_recovery(7,0.05)
-	hud.refresh_summons(p,false)
-	check(hud.summon_clock.visible and hud.summon_clock.text == "0.4","Kończy się wspólne odnowienie broni i zaklęć.")
+	hud.refresh_skill(p,false)
+	check(hud.skill_clock.visible and hud.skill_clock.text == "0.4","Kończy się wspólne odnowienie broni i zaklęć.")
 	hud.set_recovery(0,0.05)
 	p.hp = 0
-	hud.refresh_summons(p,false)
-	check(not hud.summon_status.visible,"Śmierć chowa licznik straży.")
+	hud.refresh_skill(p,false)
+	check(not hud.skill_status.visible,"Śmierć chowa licznik straży.")
 	p.hp = 5
 	p.class_id = "mage"
 	p.model = 23
-	hud.refresh_summons(p,false)
+	hud.refresh_skill(p,false)
 	for i in 4: await process_frame
-	check(not hud.summon_icon.is_visible_in_tree() and is_equal_approx(hud.belt.size.x,compact),
-		"Postać innej klasy odzyskuje krótki pasek, nawet z wyglądem Nekromanty.")
+	check(hud.skill_icon.texture == HUD.Emblems.icon("skill_mage") and is_equal_approx(hud.belt.size.x,width),
+		"Mag z wyglądem Nekromanty ma własną ikonę na pasku o stałej szerokości.")
 
 func run():
 	var hud := HUD.new()
@@ -149,6 +193,7 @@ func run():
 	check("22 / 95 PD" in hud.region_status.text and hud.experience.visible and absf(hud.experience.value-100.0*22/95) < 0.1,"Postęp względem progów bieżącego poziomu.")
 	check(hud.melee_icon.texture == HUD.Gear.texture("watch_halberd") and hud.quantity.text == "4","Broń i zapas mikstur.")
 	await check_layout(hud)
+	await check_skills(hud,hero)
 	await check_summons(hud,hero)
 	hero.hp = 5
 	hero.xp = 600
@@ -166,5 +211,5 @@ func run():
 	check_talents(hud,hero)
 	hud.free()
 	for message in failures: printerr(message)
-	if failures.is_empty(): print("OK · HUD, postęp, pasek broni oraz skalowanie")
+	if failures.is_empty(): print("OK · HUD, postęp, broń, zdolności sześciu klas i skalowanie")
 	quit(0 if failures.is_empty() else 1)

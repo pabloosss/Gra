@@ -35,10 +35,29 @@ const BRIEFING := [
 var waiting := FOLK.keys()
 var job_markers := {}
 var inhabitants := {}
+var discovered: Array = []
+var sleeping := StandardMaterial3D.new()
 
 func _ready():
-	for stone in WAYSTONES: get_node(NodePath(stone + "/Nazwa")).text = PROMPTS[stone].trim_prefix("[E] ")
+	sleeping.albedo_color = Color("#b99863")
+	sleeping.roughness = 0.9
+	show_waystones(["KamienOsady"])
 	set_process(DisplayServer.get_name() != "headless" and "--server" not in OS.get_cmdline_user_args())
+
+func show_waystones(known: Array):
+	if known == discovered: return
+	discovered = known.duplicate()
+	for key in WAYSTONES:
+		var stone := get_node(NodePath(key))
+		var active: bool = key in known
+		var title := stone.get_node("Nazwa") as Label3D
+		title.text = PROMPTS[key].trim_prefix("[E] ") + ("" if active else " · uśpiony")
+		title.modulate = Color("#9ffff1") if active else Color("#ecd6a7")
+		stone.get_node("Blask").visible = active
+		# Override just the rune locally. All four obelisks share mesh and stone texture.
+		for mesh: MeshInstance3D in stone.find_children("*","MeshInstance3D",true,false):
+			if mesh.get_surface_override_material_count() > 1:
+				mesh.set_surface_override_material(1,null if active else sleeping)
 
 func _process(_delta):
 	for key in waiting.duplicate():

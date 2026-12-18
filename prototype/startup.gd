@@ -1,9 +1,9 @@
 extends Control
 
 const GAME := "res://crypt.tscn"
-# Resolve the shared camp props on the main thread. Loading these embedded
-# resources first in the world loader leaks references on Godot 4.8.
-const CAMP_PROPS := preload("res://camp_outpost.gd")
+# Resolve the trail and its camp_outpost base on the main thread. Loading
+# embedded props and smoke first in the world loader leaks references on 4.8.
+const TRAIL_PROPS := preload("res://pilgrim_trail.gd")
 const GameSettings := preload("res://game_settings.gd")
 const Gear := preload("res://gear.gd")
 const Style := preload("res://crypt_theme.gd")

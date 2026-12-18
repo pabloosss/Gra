@@ -12,12 +12,18 @@ const PAINT := {
 	"max_mana":["#b3efff","#4999ff","#284fc4"],
 	"stamina":["#ddffa9","#89d78c","#31906b"],
 	"defense":["#c0f5ef","#5dbfb9","#296681"],
-	"summon":["#d0fff2","#40e3bb","#118674"],
+	"skill_barbarian":["#ffe1bd","#ff7062","#cd1944"],
+	"skill_knight":["#fff4c2","#ffcd65","#b57525"],
+	"skill_mage":["#edfeff","#79dcff","#3479ff"],
+	"skill_ranger":["#f0ffd6","#b2f891","#43ad7c"],
+	"skill_rogue":["#fce5ff","#d691ff","#7b47e7"],
+	"skill_necromancer":["#d0fff2","#40e3bb","#118674"],
 	"fireball":["#ffd06b","#ff872d","#df3523"]
 }
 static var textures := {}
 
 static func tint(key: String) -> Color:
+	if key.begins_with("skill_") and PAINT.has(key): return Color(PAINT[key][1]).lightened(0.25)
 	match key:
 		"strength": return Color("#ffc586")
 		"dexterity": return Color("#86e8be")
@@ -27,6 +33,7 @@ static func tint(key: String) -> Color:
 	return Color(GOLD[0])
 
 static func icon(key: String) -> Texture2D:
+	if key == "summon": key = "skill_necromancer"
 	if key == "potion": return TrinketArt.texture(key)
 	if textures.has(key): return textures[key]
 	var drawing := emblem(key)
@@ -107,7 +114,49 @@ static func emblem(key: String) -> String:
 				fill("M24 8 L10 13 Q9 31 24 40Z","#67bfbd") +
 				fill("M24 10 L28 20 36 22 28 25 24 38 20 25 12 22 20 20Z","#e0fffc")
 			)
-		"summon":
+		"skill_barbarian":
+			return (
+				fill("M5 33 C-1 16 15 1 32 6 L27 1 Q50 8 45 30 Q44 18 32 13 C18 7 6 19 5 33Z","url(#t)","#ff8774",1) +
+				fill("M43 15 C49 32 33 47 16 42 L21 47 Q-2 40 3 18 Q4 30 16 35 C30 41 42 29 43 15Z","#eb2840","#ff8067",1) +
+				fill("M14 30 Q9 15 26 13 Q13 20 14 30Z M34 18 Q39 33 22 35 Q35 28 34 18Z","#ff6951") +
+				fill("M26 13 Q25 16 30 23 Q34 32 24 33 Q14 32 18 23Z","url(#t)","#ffdbb0",1) +
+				line("M21 25 Q20 28 23 29","#fff1d2",2)
+			)
+		"skill_knight":
+			return (
+				fill("M1 12 L14 16 V31 L6 26 12 26 3 20 11 21Z M47 12 L34 16 V31 L42 26 36 26 45 20 37 21Z","url(#t)","#ffd079",1) +
+				fill("M24 5 L39 11 37 26 Q36 35 24 44 Q12 35 11 26 L9 11Z","url(#t)","#ffefbf",1.3) +
+				fill("M24 9 L35 14 33 26 Q32 32 24 39 Q16 32 15 26 L13 14Z","#773823") +
+				fill("M24 9 L35 14 33 26 Q32 32 24 39Z","#4d2430") +
+				fill("M24 11 L27 18 33 21 27 23 24 36 21 23 15 21 21 18Z","#fff7c0") +
+				line("M13 3 L15 6 M35 3 L33 6 M24 1 V3","#ffe4a0",2.4)
+			)
+		"skill_mage":
+			return (
+				line("M12 14 L4 29 13 27 8 37 M34 6 L43 4 38 14 46 13 35 34","#368fff",2.5) +
+				fill("M25 3 L39 2 26 19 39 16 9 46 18 27 9 30Z","url(#t)","#97e7ff",1.8) +
+				fill("M33 5 L21 21 33 19 13 41 23 24 14 26Z","#f0ffff") +
+				fill("M40 25 L42 32 47 35 42 37 39 44 38 37 32 35 38 32Z","#a7faff")
+			)
+		"skill_ranger":
+			return (
+				line("M20 5 L5 32 M31 2 L10 42 M42 7 L24 42","url(#t)",3.6) +
+				fill("M2 36 L3 22 7 27 14 28Z M24 44 L25 30 29 35 36 36Z","url(#t)","#b6ffc1",1) +
+				fill("M8 46 L10 29 14 36 23 36Z","#f1ffd0","#b1ffbe",1.2) +
+				fill("M13 13 L14 5 20 2 24 4 23 11 16 15Z M35 15 L36 7 42 3 46 5 45 13 38 17Z","url(#t)") +
+				line("M28 8 L15 34","#f7ffe6",2)
+			)
+		"skill_rogue":
+			return (
+				fill("M2 20 L26 14 22 20Z M1 29 L19 24 16 29Z M12 35 L24 33 20 38Z","url(#t)") +
+				fill("M46 2 L40 19 22 34 15 27 30 9Z","url(#t)","#edcfff") +
+				fill("M46 2 L18 30 15 27 30 9Z","#fff1fb") +
+				line("M18 30 L6 42","#6b3bb4",6) +
+				line("M18 30 L6 42","#dfb8ff",2.3) +
+				fill("M7 23 L16 22 26 32 25 41 18 31Z M2 40 L7 38 11 42 7 46 2 45Z","url(#t)","#ead6ff",1.4) +
+				fill("M34 28 L36 34 43 37 36 39 34 46 32 39 26 37 32 34Z","#e4caff")
+			)
+		"skill_necromancer":
 			return (
 				fill("M15 42 Q1 35 4 20 L10 26 Q6 13 19 5 L17 13 Q25 9 26 1 Q37 7 36 21 L43 13 Q50 33 33 42Z","url(#t)","#5affd3",1) +
 				fill("M13 34 Q2 14 23 10 Q44 12 35 34 L31 36 30 42 24 45 18 42 17 36Z","#fff2cf","#183639",2) +

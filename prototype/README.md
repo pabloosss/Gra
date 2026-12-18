@@ -1,6 +1,8 @@
 # Popielny Trakt
 Prototyp gry 2.5D w Godot 4.7.2. Oddzielny serwer prowadzi wspólny świat, synchronizuje graczy i przeciwników oraz zapisuje postacie w katalogu danych użytkownika serwera.
 
+Po aktualizacji uruchom ponownie klienta i serwer z tej samej wersji gry.
+
 ## Gra na jednym komputerze
 
 Otwórz `prototype/project.godot` i naciśnij **F5**. Wybierz **Zaloguj się**. Gra połączy się z lokalnym serwerem na porcie 9080 lub uruchomi go automatycznie. Lokalny serwer kończy pracę po 20 sekundach bez klientów.
@@ -77,6 +79,8 @@ Zaczynasz w obozie pod Dzwonnicą z jedną miksturą i pustym dziennikiem **J**.
 
 Od bramy prowadzi droga przez sad do młyna. Za rozstajami rozpoznasz drogę na cmentarz po sosnach, obumarłych pniach i zwalonych kłodach. Na mapie pod **M** drzewa zaznaczono tam, gdzie rosną na Trakcie.
 
+![Od bramy do Spalonego Młyna](../reference/screenshots/spalony_mlyn.webp)
+
 Na skraju młyna spotkasz jednego szczura, a przy rozsypanym ziarnie dwa kolejne. Na lewej odnodze szkielety strzegą cmentarnego katafalku. Na prawej popielniki stoją przy ruinach i wraku wozu. Dzwonnik trzyma straż na podejściu do kaplicy.
 
 Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę gracza. Kiedy unosi broń, masz około **0,45 sekundy**, żeby wyjść z zasięgu. Większy Dzwonnik pod kaplicą przygotowuje uderzenie przez **1 sekundę**. Na polanie treningowej możesz przywołać wartownika i przećwiczyć unik.
@@ -107,7 +111,7 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 - [Ruta przy szałasie](../reference/screenshots/powitanie-ruty.webp) nosi zielony kaptur z rumiankiem i fiolkę przy pasie. Na powitanie kłania się i wyciąga dłonie. Wybierz **Poproś o leczenie**, żeby bezpłatnie odnowić życie i manę.
 - [Warta przy bramie](../reference/screenshots/powitanie-warty.webp) ma stalowy hełm, jasny warkocz i granatowy płaszcz z dzwonem. Czuwa ze skrzyżowanymi rękami, a na powitanie przykłada pięść do serca. Opowiada o drodze i reaguje na postęp zadania *Milczący dzwon*.
 - Kufer obok szałasu Ruty przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
-- Kamień w obozie jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Na mapie **M** turkusowe kamienie są odkryte, a puste znaczniki wskazują uśpione. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
+- Kamień w obozie jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Turkusowe runy i poświata oznaczają odkryty kamień. Uśpiony kamień ma miedziane runy i pusty znacznik na mapie. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
 
 ![Dobromir wita gracza przy swoim stoisku](../reference/screenshots/dobromir.webp)
 
@@ -121,7 +125,11 @@ Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. U Warty
 
 Pod **J** znajdziesz przyjęte zadania, kolejne cele i zapłatę. Ostatnie przyjęte zadanie jest automatycznie śledzone. Wybierz wpis i **Śledź na mapie** lub **Przestań śledzić**. Złoty romb na mapie wskazuje cel, a po jego wykonaniu miejsce odbioru nagrody. Bieżące polecenie widzisz też w rogu ekranu. Po odebraniu zapłaty wpis znika.
 
-Portret przy wpisie wskazuje zleceniodawcę. Złoty znacznik wyróżnia bieżący etap. Przycisk **Mapa Traktu** otwiera [mapę z zaznaczonym celem](../reference/screenshots/mapa_traktu.webp).
+Naciśnij **M** lub wybierz **Mapa Traktu**. Złota linia prowadzi do celu, a obok nazwy miejsca zobaczysz, ile metrów zostało. Na powierzchni trasa jest orientacyjna. Uwzględnia drogi, drzewa i główne mury, ale drobne przeszkody trzeba czasem obejść. Przy śledzeniu wyprawy [plan wyrobiska](../reference/screenshots/atlas_wyrobiska.webp) poprowadzi korytarzami do najbliższego wroga, a po oczyszczeniu sal do wyjścia.
+
+Rolką myszy powiększysz widok pod kursorem do 4×. Przytrzymaj lewy przycisk i przeciągnij, żeby przesunąć mapę. Prawy przycisk przywraca pełny widok.
+
+![Trasa do obozu orków w Czerwonym rozkazie](../reference/screenshots/atlas_traktu.webp)
 
 ![Dziennik zadań i kolejne etapy Milczącego dzwonu](../reference/screenshots/dziennik_zadan.webp)
 
@@ -130,8 +138,13 @@ Portret przy wpisie wskazuje zleceniodawcę. Złoty znacznik wyróżnia bieżąc
 | Dobromir | **Ziarno na zimę**. Pokonaj dwa szczury przy Spalonym Młynie. | 8 złota i 4 PD |
 | Ruta | **Ziele z pogorzeliska**. Zerwij srebrnik przed ruiną w wypalonej wsi. | 5 złota, 5 PD i na stałe +2 maksymalnej many |
 | Warta | **Ostatni meldunek**. Pokonaj wartownika na cmentarzu i zabierz księgę z pulpitu przy nagrobkach. | 12 złota i 8 PD |
+| Warta | **Czerwony rozkaz**. Po oddaniu księgi sprawdź torbę przy spalonym wozie, pokonaj orczego maga i zabierz rozkaz spod sztandaru. | 14 złota, 12 PD i jeden z dwóch epickich pierścieni |
 
-Srebrnik i księgę zbierasz klawiszem **E**. Trafiają do dziennika danej postaci. Wspólna walka zalicza cel żywym uczestnikom w pobliżu, którzy przyjęli odpowiednie zlecenie. Przywołania treningowe nie dają postępu. Po wykonaniu celu wróć do zleceniodawcy i wybierz **Oddaj zadanie i odbierz nagrodę**. Postęp i odbiór zapłaty zapisują się oddzielnie dla każdej postaci.
+Przy srebrniku, księdze, torbie lub rozkazie naciśnij **E**. Dziennik postaci odnotuje znalezisko. Wspólna walka zalicza cel żywym uczestnikom w pobliżu, którzy przyjęli odpowiednie zlecenie. Przywołania treningowe nie dają postępu. Po wykonaniu celu wróć do zleceniodawcy i wybierz **Oddaj zadanie i odbierz nagrodę**. Postęp i odbiór zapłaty zapisują się oddzielnie dla każdej postaci.
+
+Po zakończeniu **Czerwonego rozkazu** zaznacz u Warty **Sygnet zbrojmistrza** (+3 do obrażeń fizycznych) lub **Pierścień żaru** (+3 do obrażeń magicznych), a potem wybierz **Odbierz nagrodę**. Oba zwiększają leczenie miksturą o 1. Gdy brakuje miejsca, możesz wrócić po nagrodę później. Za identyczny pierścień, który już masz, otrzymasz jego wartość w złocie.
+
+![Wybór nagrody u Warty](../reference/screenshots/czerwony_rozkaz.webp)
 
 ### Wyrobisko Głuchych Żył
 
@@ -237,6 +250,23 @@ W plecaku (**I**) przeciągnij przedmiot na pole broni lub tarczy. Przy zmianie 
 
 Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słychać je też u pobliskich graczy. Nagrania z zestawu **Free Fantasy SFX Pack by TomMusic** towarzyszą również podniesieniu rudy i otwieraniu kufra.
 
+### Zdolności klasowe
+
+Od pierwszego poziomu naciśnij **3** poza azylem. Umiejętność działa od razu i zachowujesz wybraną broń lub kulę ognia. Kolorowa ikona pokazuje gotowość, obok nazwy widać koszt. Na karcie **C** najedź na nazwę zdolności pod postacią, żeby sprawdzić efekt i aktualne obrażenia. Bez wymaganego celu zachowasz zarówno zasoby, jak i gotowość zdolności.
+
+| Klasa | Zdolność | Efekt | Koszt | Odnowienie |
+| --- | --- | --- | --- | --- |
+| Barbarzyńca | Krwawy wir | Trafia wszystkich w promieniu 4 m. Krwawienie trwa 3 s. | 5 kondycji | 7 s |
+| Rycerz | Święta tarcza | Chroni przez 2 s. Fala do 4 m przerywa ataki zwykłych wrogów. Działa też bez celu. | 4 kondycji | 9 s |
+| Mag | Łańcuch błyskawic | Wskaż wroga do 14 m. Piorun przeskakuje do 3 razy na kolejne cele w promieniu 5 m. | 4 many | 7 s |
+| Tropiciel | [Grad strzał](../reference/screenshots/grad_strzal.webp) | Wskaż wroga do 16 m. Trzy salwy spadają w to samo miejsce, przyszpilając zwykłych wrogów w promieniu 3,2 m. | 4 kondycji | 8 s |
+| Łotrzyk | Skok cienia | Doskok do celu w zasięgu 8 m i cięcie zatruwające na 4 s. W zwarciu możesz ciąć bez doskoku. | 4 kondycji | 6 s |
+| Nekromanta | Straż umarłych | Przyzywa dwa szkielety na 30 s. Trafienie wroga wskazuje im cel. | 3 many | 15 s |
+
+Wir i tarcza korzystają z Siły, grad i skok ze Zręczności, a piorun i szkielety z Mocy zaklęć. W pierwszych pięciu zdolnościach broń oparta na tej samej statystyce dodaje swoją premię do obrażeń. Wszystkie zdolności działają również po zmianie broni.
+
+![Łańcuch błyskawic w walce testowej z trzema orkami](../reference/screenshots/lancuch_blyskawic.webp)
+
 ### Straż umarłych
 
 **Nekromanta** od pierwszego poziomu może przywołać dwóch kościanych strażników. Wyjdź poza azyl i naciśnij **3**. Czar kosztuje **3 many** i odnawia się przez **15 sekund**. Straż walczy przez **30 sekund** lub do śmierci. Ponowne przywołanie zastępuje poprzednią parę. Wejście do azylu, śmierć i wylogowanie odwołują straż.
@@ -291,7 +321,7 @@ W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i 
 | --- | --- |
 | WASD, mysz, Shift | Ruch, rozglądanie się i sprint |
 | 1, 2, LPM | Wybór założonej broni lub kuli ognia i atak |
-| 3 | Przywołanie dwóch szkieletów przez Nekromantę |
+| 3 | Natychmiastowe użycie zdolności klasowej |
 | E, Q | Interakcja ze światem i wypicie mikstury |
 | I, C, T, M, J | Plecak, rozwój postaci, talenty, mapa, dziennik zadań |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |

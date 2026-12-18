@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 signal entry_selected(id: String)
+signal prize_selected(action: String)
 signal track_requested(id: String)
 
 const CryptStyle := preload("res://crypt_theme.gd")
@@ -16,7 +17,9 @@ const FADED := Color("#c7baaa")
 const AMBER := Color("#f4ca83")
 const JADE := Color("#99d6b7")
 const Gear := preload("res://gear.gd")
-const Product := preload("res://item_inspector.gd").Product
+const Inspector := preload("res://item_inspector.gd")
+const Product := Inspector.Product
+const Economy := preload("res://economy.gd")
 
 # Vector marks keep completed and current objectives distinct without relying
 # on the player's font containing a particular check mark or arrow glyph.
@@ -40,6 +43,8 @@ class StepMark extends Control:
 		else:
 			draw_circle(at,3.8,Color("#948571"),false,1.3,true)
 
+var selected_prize := ""
+var first_option: Button
 var entries := {}
 var wearer := {}
 var buttons := {}
@@ -155,13 +160,72 @@ func reward(data: Dictionary):
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(icon)
 		row.wearer = wearer
-		row.tooltip_text = preload("res://economy.gd").compare_tip(wearer,item)
+		row.tooltip_text = Economy.compare_tip(wearer,item)
 	var caption := label(row,wording,14,AMBER)
 	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 	caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var text := label(row,data.reward,14,PAPER)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	if data.has("choices"):
+		prizes(data.choices,portrait != null and data.status == "ready")
+
+# A click selects the item. The separate claim button commits the choice.
+func prizes(choices: Dictionary, picking: bool):
+	var group := ButtonGroup.new()
+	for action: String in choices:
+		var item: String = choices[action]
+		var physical := Gear.base(item) == "iron_ring"
+		var summary := "+3 do obrażeń fizycznych" if physical else "+3 do obrażeń magicznych"
+		summary += "  ·  +1 do leczenia miksturą"
+		var owned: bool = item in wearer.get("owned",[])
+		if owned: summary = "Masz ten przedmiot. W zamian otrzymasz %d złota." % Economy.sell_price(item)
+		if picking:
+			var option := Inspector.Offer.new(item)
+			option.wearer = wearer
+			option.tooltip_text = Economy.compare_tip(wearer,item)
+			option.toggle_mode = true
+			option.button_group = group
+			option.text = "%s\n%s" % [Gear.title(Gear.base(item)),summary]
+			option.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			option.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			option.add_theme_font_size_override("font_size",14)
+			option.custom_minimum_size.y = 56
+			for style in ["normal","hover","pressed","hover_pressed"]:
+				var chosen: bool = style.ends_with("pressed")
+				var shade := Color("#423120") if chosen else Color("#31293b") if style == "hover" else Color("#211d27")
+				var highlight: Color = AMBER if chosen else Gear.COLORS[Gear.tier(item)]
+				var skin := CryptStyle.surface(shade,highlight if chosen else highlight.darkened(0.55),7)
+				skin.set_content_margin(SIDE_LEFT,61)
+				skin.border_width_left = 4 if chosen else 1
+				option.add_theme_stylebox_override(style,skin)
+			var icon := Inspector.Socket.new(item,false)
+			option.add_child(icon)
+			icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+			icon.offset_left = 10
+			icon.offset_top = -21
+			icon.size = Vector2(42,42)
+			option.pressed.connect(func():
+				selected_prize = action
+				prize_selected.emit(action))
+			contents.add_child(option)
+			if not first_option: first_option = option
+		else:
+			var row := Product.new(item)
+			row.wearer = wearer
+			row.tooltip_text = Economy.compare_tip(wearer,item)
+			contents.add_child(row)
+			var icon := Inspector.Socket.new(item,false)
+			icon.custom_minimum_size = Vector2(36,36)
+			row.add_child(icon)
+			var copy := VBoxContainer.new()
+			copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			copy.add_theme_constant_override("separation",0)
+			row.add_child(copy)
+			label(copy,Gear.title(Gear.base(item)),14,Gear.COLORS[Gear.tier(item)])
+			label(copy,summary,13,FADED)
 
 static func face(npc: String) -> TextureRect:
 	var image := TextureRect.new()
@@ -296,6 +360,12 @@ func dialogue(npc: String, data: Dictionary, words: String):
 	sheet()
 	sheet_title(data,STATUS[data.status])
 	label(contents,words,16,PAPER,true)
+	if data.status == "active":
+		var line := HBoxContainer.new()
+		contents.add_child(line)
+		line.add_child(StepMark.new(0))
+		var goal := label(line,data.steps[data.index],15,AMBER)
+		goal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if data.status != "done": hint(data.hint)
 	reward(data)
 	fit()

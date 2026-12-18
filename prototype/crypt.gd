@@ -21,6 +21,9 @@ const Classes := preload("res://hero_classes.gd")
 const Talents := preload("res://talents.gd")
 const TalentCombat := preload("res://talent_combat.gd")
 var effects := TalentCombat.new(self)
+const ClassSkills := preload("res://class_skills.gd")
+const SkillVisual := preload("res://skill_visual.gd")
+var skills := ClassSkills.new(self)
 const Necromancy := preload("res://necromancy.gd")
 const SummonView := preload("res://summon_view.gd")
 var necromancy := Necromancy.new(self)
@@ -112,6 +115,7 @@ var hud: FieldHUD
 var loot_inspector: ItemInspector
 var notice: Label
 var notice_until := 0
+var skill_hint := false
 var bell_audio: AudioStreamPlayer3D
 var bell_site: Vector2
 var hearth_site: Vector2
@@ -303,6 +307,7 @@ func reset_menu(message:String):
 	hud.hide()
 
 func clear_world_view():
+	skill_hint = false
 	bell_audio.stop()
 	battle_audio.stop_all()
 	notice_until = 0
@@ -316,6 +321,8 @@ func clear_world_view():
 	sword.hide()
 	enemy_view.clear()
 	summon_view.clear()
+	for child in get_children():
+		if child is SkillVisual: child.queue_free()
 	aim.hide()
 	last_hits = 0
 	for body in figures.values():
@@ -734,7 +741,14 @@ func apply_item(id: int, item: String):
 		if request.size() != 3 or town.nearby(p.p) != request[2]: return
 		var previous := p.duplicate(true)
 		var story := request[2] == "Strazniczka" and request[1] in ["accept_bell","claim_bell"]
-		var changed := bell_task(id,request[1]) if story else Quests.speak(p,request[2],request[1])
+		var prize: String = Quests.RINGS.get(request[1],"")
+		var value := 0
+		if not prize.is_empty() and request[2] == "Strazniczka" and Quests.progress(p.quests,Quests.RAID) == Quests.goal(Quests.RAID):
+			if prize in p.owned: value = Economy.sell_price(prize)
+			elif Bag.first_free(p.bag).is_empty():
+				tell_player(id,"Zwolnij miejsce na pierścień. Warta zaczeka z nagrodą.")
+				return
+		var changed := bell_task(id,request[1]) if story else Quests.speak(p,request[2],request[1],value)
 		if changed:
 			if save_gear(id) != OK:
 				players[id] = previous
@@ -744,6 +758,10 @@ func apply_item(id: int, item: String):
 			var update := "Przyjęto zadanie · " + str(Quests.JOBS[request[2]].title)
 			if story: update = "Przyjęto zadanie · " + Quests.STORY_TITLE if p.story_accepted else "Odebrano nagrodę · " + Journey.REWARD_TEXT
 			if request[1] == "claim": update = "Odebrano nagrodę · " + Quests.reward_text(request[2])
+			if request[1] == "accept_orders": update = "Przyjęto zadanie · " + Quests.ORDERS.title
+			if not prize.is_empty():
+				var bonus := "%d złota za duplikat" % value if value > 0 else Gear.title(Gear.base(prize))
+				update = "Odebrano · %s · %s" % [Quests.reward_text(Quests.RAID),bonus]
 			tell_player(id,update)
 		return
 	var operation := item.get_slice("/",0)
@@ -933,6 +951,7 @@ func leave_world(id:int):
 	if players.has(id):
 		save_gear(id)
 		necromancy.dismiss(id)
+		skills.clear_actor(id)
 		effects.clear_actor(id)
 	for enemy in enemies:
 		if enemy.target == id: enemy.target = 0
@@ -1073,12 +1092,22 @@ func reward_encounter(enemy: Enemy, killer: int):
 		if not message.is_empty(): tell_player(id,message)
 		if not job.is_empty(): tell_player(id,Quests.objective(job,p.quests[job]))
 
-func tell_player(id: int, message: String):
-	if id == 1: receive_notice(message)
-	elif id in multiplayer.get_peers(): receive_notice.rpc_id(id,message)
+func tell_player(id: int, message: String, brief := false):
+	if id == 1: receive_notice(message,brief)
+	elif id in multiplayer.get_peers(): receive_notice.rpc_id(id,message,brief)
 
 @rpc("authority","reliable")
-func receive_notice(message: String):
+func receive_notice(message: String, brief := false):
+	# A failed cast should never push a quest reward out of the notice area.
+	if brief:
+		if skill_hint or Time.get_ticks_msec() >= notice_until:
+			skill_hint = true
+			notice.text = message
+			notice_until = Time.get_ticks_msec() + 1250
+		return
+	if skill_hint:
+		skill_hint = false
+		notice_until = 0
 	# Dialogue covers the HUD, including any error when claiming a reward.
 	if panel.tree_panel: panel.tree_panel.notice.text = message
 	elif panel.loadout: panel.loadout.notify(message)
@@ -1155,7 +1184,7 @@ func recycle_damage(number: Label3D):
 
 @rpc("authority","reliable")
 func show_damage(point: Vector3, amount: int):
-	if not show_numbers: return
+	if not show_numbers or not camera: return
 	var number: Label3D
 	if idle_numbers.is_empty():
 		number = damage_label()
@@ -1164,10 +1193,23 @@ func show_damage(point: Vector3, amount: int):
 		number = idle_numbers.pop_back()
 	number.text = str(amount)
 	number.modulate = Color("#ffd48b")
+	# Keep the digits clear of the health and status rows, independent of
+	# the camera distance. When the head is high, float beside the face.
+	var depth := maxf(0.5,-camera.to_local(point).z)
+	var per_pixel := 2.0 * depth * tan(deg_to_rad(camera.fov)*0.5) / get_viewport().get_visible_rect().size.y
+	var at := camera.unproject_position(point) if not camera.is_position_behind(point) else Vector2.ZERO
+	var ceiling := 14.0
+	for card in [hud.location_card,hud.quest_card]:
+		if card.visible and at.x > card.position.x-18 and at.x < card.position.x+card.size.x+18:
+			ceiling = maxf(ceiling,card.position.y+card.size.y+14)
+	var high := at.y-ceiling < 68
+	number.pixel_size = per_pixel * 0.47
+	number.offset = Vector2(102,-110) if high else Vector2(0,136)
 	number.position = point
 	number.show()
 	var flight := number.create_tween().set_parallel(true)
-	flight.tween_property(number,"position",point + Vector3(randf_range(-0.3,0.3),0.95,0),0.8)
+	var drift := Vector2(65,55) if high else Vector2(randf_range(-26,26),minf(68,(at.y-ceiling)/0.47-136))
+	flight.tween_property(number,"offset",number.offset + drift,0.8)
 	flight.tween_property(number,"modulate:a",0.0,0.35).set_delay(0.45)
 	flight.chain().tween_callback(recycle_damage.bind(number))
 
@@ -1249,16 +1291,37 @@ func sync_drops(visible_drops: Dictionary, underground: bool):
 func summon_guard():
 	if multiplayer.is_server(): necromancy.cast(multiplayer.get_remote_sender_id())
 
-func request_guards():
+@rpc("any_peer","reliable")
+func use_class_skill(angle: float, vertical: float):
+	if multiplayer.is_server(): skills.cast(multiplayer.get_remote_sender_id(),angle,vertical)
+
+func request_skill():
 	var p := panel.wearer
-	if Classes.id(p) != "necromancer": return
-	var cooldown: int = p.get("summon_cooldown",0)
-	if in_refuge: receive_notice("Straż umarłych działa poza azylem.")
-	elif cooldown > 0: receive_notice("Straż umarłych będzie gotowa za %d s." % ceili(cooldown*STEP))
-	elif shown_mana < Necromancy.COST: receive_notice("Straż umarłych wymaga %d pkt many." % Necromancy.COST)
+	if p.is_empty(): return
+	var kind := Classes.id(p)
+	var data: Dictionary = ClassSkills.SKILLS[kind]
+	var cooldown: int = p.get("skill_cooldown",0)
+	var magic: bool = data.resource == "mana"
+	if in_refuge: receive_notice("%s działa poza azylem." % data.name,true)
+	elif cooldown > 0: receive_notice("%s  ·  Odnowienie za %d s" % [data.name,ceili(cooldown*STEP)],true)
+	elif (shown_mana if magic else shown_stamina) < data.cost:
+		receive_notice("%s  ·  Potrzebujesz %d pkt %s." % [data.name,data.cost,"many" if magic else "kondycji"],true)
 	elif strike_pending or p.get("recovery_ticks",0) > 0: return
-	elif multiplayer.is_server(): necromancy.cast(1)
-	else: summon_guard.rpc_id(1)
+	elif multiplayer.is_server(): skills.cast(1,yaw,pitch)
+	elif kind == "necromancer": summon_guard.rpc_id(1)
+	else: use_class_skill.rpc_id(1,yaw,pitch)
+
+func emit_skill(kind: String, points: PackedVector2Array):
+	var peers := multiplayer.get_peers()
+	for id in players:
+		var observer: Vector2 = players[id].p
+		if observer.distance_squared_to(points[0]) > 40.0*40.0 or Cave.inside(observer) != Cave.inside(points[0]): continue
+		if id == 1: show_skill(kind,points)
+		elif id in peers: show_skill.rpc_id(id,kind,points)
+
+@rpc("authority","reliable")
+func show_skill(kind: String, points: PackedVector2Array):
+	if panel.in_session: SkillVisual.play(self,kind,points)
 
 @rpc("any_peer","reliable")
 func cast(direction:Vector3):
@@ -1435,6 +1498,7 @@ func activate_station(id: int):
 		if tick < actor.travel_after: return
 		if gate == "Wejscie" and not join_cave_run(id): return
 		var arrival := cave.point("Powrot") + Vector2(0,-3) if gate == "Wejscie" else cave.point("Wejscie") + Vector2(0,3)
+		skills.clear_actor(id)
 		actor.p = arrival
 		actor.travel_after = tick + 12
 		walkers[id].position = Vector3(arrival.x,start_marker.global_position.y + BODY_CENTER,arrival.y)
@@ -1446,8 +1510,12 @@ func activate_station(id: int):
 	var found := quest_sites.nearby(actor.quests,actor.p)
 	if not found.is_empty():
 		actor.quests[found] += 1
-		save_gear(id)
-		tell_player(id,Quests.objective(found,actor.quests[found]))
+		if save_gear(id) != OK:
+			actor.quests[found] -= 1
+			cache_gear(id)
+			tell_player(id,"Serwer nie zapisał znaleziska. Spróbuj ponownie.")
+			return
+		tell_player(id,Quests.discovery(found,actor.quests[found]))
 		return
 	var site := town.nearby(actor.p)
 	if Town.WAYSTONES.has(site):
@@ -1473,6 +1541,7 @@ func activate_station(id: int):
 	var offsets: Array = Training.FORMATIONS[group.size()]
 	for key in shots.keys():
 		if shots[key].get("source",-1) >= training_index: shots.erase(key)
+	skills.rain.clear()
 	enemies.resize(training_index)
 	for i in group.size():
 		enemies.append(Enemy.new(group[i],origin + Vector2(offsets[i]),true))
@@ -1551,6 +1620,7 @@ func travel_stone(id: int, site: String, destination := ""):
 			else: offer_waypoints.rpc_id(id,site,options)
 			return
 		destination = options.front()
+	skills.clear_actor(id)
 	p.p = town.point(destination) + Vector2(0,1.45)
 	walkers[id].position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
 	inputs[id] = Vector2.ZERO
@@ -1624,7 +1694,7 @@ func _input(event):
 			else: press_station.rpc_id(1)
 		if event.keycode == KEY_1: equip(Weapon.SWORD)
 		if event.keycode == KEY_2: equip(Weapon.FIREBALL)
-		if event.keycode == KEY_3: request_guards()
+		if event.keycode == KEY_3: request_skill()
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		yaw-=event.relative.x*sensitivity
 		pitch=clampf(pitch-event.relative.y*sensitivity,-1.2,1.2)
@@ -1689,6 +1759,7 @@ func _physics_process(dt):
 		else:
 			p.motion = &"run" if running else &"walk"
 		p.p = resolved
+	skills.advance()
 	necromancy.advance()
 	for enemy in enemies: advance_enemy(enemy)
 	advance_shots()
@@ -1726,6 +1797,7 @@ func send_view(id: int, public: Dictionary, encounters: Array):
 	view[id] = actor.duplicate()
 	effects.snapshot(view[id])
 	necromancy.private_snapshot(view[id],public[id])
+	skills.snapshot(view[id])
 	view[id].recovery_ticks = maxi(0,maxi(actor.next,actor.cast)-tick)
 	if id == 1: draw_state(view,encounters,shots,drops)
 	else: draw_state.rpc_id(id,view,encounters,shots,drops)
@@ -1850,14 +1922,18 @@ func receive_enemy_hit(id: int, enemy: Enemy):
 	if id < 0:
 		necromancy.hit(id,raw)
 		return
-	if effects.evaded(id,enemy): return
 	var p: Dictionary = players[id]
+	if tick < p.get("shield_until",0):
+		emit_battle_sound("block",p.p)
+		return
+	if effects.evaded(id,enemy): return
 	var damage := maxi(1,raw - Economy.defense(p))
 	if damage < maxi(1,raw - Economy.armor_defense(p)):
 		emit_battle_sound("block",p.p)
 	if not effects.survive(id,p,damage): p.hp = maxi(0,p.hp-damage)
 	if p.hp == 0:
 		necromancy.dismiss(id)
+		skills.clear_actor(id)
 		effects.clear_actor(id)
 	save_gear(id)
 
@@ -1897,6 +1973,10 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		status.text = ""
 		panel.hide()
 		panel.home()
+	if skill_hint and p.get("skill_cooldown",0) > panel.wearer.get("skill_cooldown",0):
+		skill_hint = false
+		notice_until = 0
+		notice.text = ""
 	if int(p.hits) > last_hits:
 		flash = 0.23
 		if swing > 0 and WeaponData.stats(held_item).kind == "melee": impact_pause = 0.035
@@ -1983,6 +2063,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	nearby_site = town.nearby(p.p)
 	if not panel.waypoint_source.is_empty() and (nearby_site != panel.waypoint_source or not alive): resume_game()
 	town.greet_players(state)
+	town.show_waystones(p.get("waystones",["KamienOsady"]))
 	if not panel.dialog_npc.is_empty() and (nearby_site != panel.dialog_npc or not alive): resume_game()
 	if entering or panel.quest_states != p.quests or panel.expedition != p.expedition or panel.story_stage != p.chapel or panel.story_accepted != p.story_accepted:
 		town.show_jobs(p.quests,p.expedition,p.chapel,p.story_accepted)
@@ -2002,8 +2083,8 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		title = Expedition.TITLE
 		if Expedition.depth(p.expedition) > 0: title = "Próba głębi %d" % Expedition.depth(p.expedition)
 		objective = Expedition.objective(p.expedition,p.cave_size,p.chapel)
-	elif Quests.JOBS.has(panel.tracked_npc):
-		var job: Dictionary = Quests.JOBS[panel.tracked_npc]
+	elif Quests.JOBS.has(panel.tracked_npc) or panel.tracked_npc == Quests.RAID:
+		var job := Quests.job_for(panel.tracked_npc)
 		title = job.title
 		var stage := Quests.progress(p.quests,panel.tracked_npc)
 		objective = Quests.objective(panel.tracked_npc,stage)
@@ -2028,7 +2109,7 @@ func world_action(p: Dictionary) -> String:
 	if cave.near_ore(p.p) and Expedition.sample_available(p.expedition,p.get("cave_run_id","")):
 		return "Zabierz próbkę rudy"
 	var found := quest_sites.nearby(p.quests,p.p)
-	if not found.is_empty(): return str(QuestSites.SITES[found][2]).trim_prefix("[E] ")
+	if not found.is_empty(): return QuestSites.prompt(found,p.quests)
 	if not nearby_site.is_empty():
 		if Town.WAYSTONES.has(nearby_site):
 			if nearby_site not in p.waystones: return "Przebudź kamień · " + str(Town.WAYSTONES[nearby_site])
@@ -2161,7 +2242,6 @@ func build_room():
 		var stone: Training = preload("res://training_stone.tscn").instantiate()
 		training_ground.add_child(stone)
 		stone.place(site)
-	add_waypost(Vector3(-2,0,-50),"Cmentarz  ↖     ↗  Ruina\nKaplica za rozstajami")
 	var chest := Vector3(Economy.CHEST.x,0.34,Economy.CHEST.y)
 	box(Vector3(1.45,0.68,0.82),chest,Color("#70472f"),training_ground)
 	box(Vector3(1.51,0.18,0.87),chest+Vector3.UP*0.36,Color("#a36f40"),training_ground)
@@ -2175,16 +2255,6 @@ func build_room():
 	chest_sign.visibility_range_end = 12
 	chest_sign.position = chest+Vector3.UP*1.1
 	training_ground.add_child(chest_sign)
-
-func add_waypost(base: Vector3, directions: String):
-	box(Vector3(0.13,1.9,0.13),base+Vector3.UP*0.95,Color("#594334"))
-	box(Vector3(2.5,0.68,0.14),base+Vector3.UP*1.65,Color("#493929"))
-	var label := Label3D.new()
-	label.text = directions
-	label.pixel_size = 0.003
-	label.position = base + Vector3(0,1.65,0.08)
-	label.modulate = Color("#f1d7a4")
-	add_child(label)
 
 func sync_enemies(encounters: Array):
 	enemy_view.sync_enemies(encounters, camera, show_ranges)

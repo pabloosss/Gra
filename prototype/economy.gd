@@ -112,13 +112,16 @@ static func spell_damage(p: Dictionary) -> int:
 	bonus += int(Gear.base(p.get("gloves","")) == "mage_gloves")
 	return int(p.spell_power) + bonus + Gear.mark_bonus(p,"cinder") + int(p.oath == "ember")
 
-static func sword_damage(p: Dictionary) -> int:
+static func physical_power(p: Dictionary, attr: String) -> int:
 	var charm := Gear.base(p.charm)
 	var bonus := int(charm == "power") + 2 * int(charm == "bellheart")
 	bonus += 2 * int(Gear.base(p.ring) == "iron_ring")
 	bonus += int(Gear.base(p.get("gloves","")) == "leather_gloves")
-	var attr := WeaponData.scaling(p.get("melee_weapon",""))
-	return int(p.get(attr,2)) + bonus + int(WeaponData.stats(p.get("melee_weapon","")).damage) + Gear.mark_bonus(p,"edge") + int(p.oath == "iron")
+	return int(p.get(attr,2)) + bonus + Gear.mark_bonus(p,"edge") + int(p.oath == "iron")
+
+static func sword_damage(p: Dictionary) -> int:
+	var item: String = p.get("melee_weapon","")
+	return physical_power(p,WeaponData.scaling(item)) + int(WeaponData.stats(item).damage)
 
 static func main_damage(p: Dictionary) -> int:
 	var weapon := WeaponData.stats(p.get("melee_weapon",""))

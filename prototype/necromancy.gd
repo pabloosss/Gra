@@ -27,6 +27,9 @@ var serial := 0
 func _init(game: Node):
 	world = game
 
+static func guard_damage(p: Dictionary) -> int:
+	return ceili(Economy.spell_damage(p)*0.5)
+
 func cast(id: int) -> bool:
 	if not world.may_attack(id): return false
 	var p: Dictionary = world.players[id]
@@ -153,7 +156,7 @@ func act(guard: Dictionary, p: Dictionary):
 		guard.attacking = now+6
 		guard.ready = now+RECOVERY
 		if eligible(guard,p.p,target) and guard.p.distance_to(target.pos) <= REACH:
-			var damage := ceili(Economy.spell_damage(p)*0.5)
+			var damage := guard_damage(p)
 			world.deal_damage(guard.owner,target,damage,"hit",true)
 			if target.hp > 0: target.target = guard.id
 		return
