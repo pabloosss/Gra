@@ -1,5 +1,9 @@
 extends RefCounted
 
+const Gear := preload("res://gear.gd")
+const Headgear := preload("res://headgear.gd")
+const Legwear := preload("res://legwear.gd")
+const Pendants := preload("res://pendants.gd")
 const Weapons := preload("res://weapon_data.gd")
 const Bow := preload("res://weapon_bow.gd")
 const BUILDS := ["normal", "strong", "fat"]
@@ -39,6 +43,9 @@ static func path_for(i: int) -> String:
 	return "res://art/characters/people/gltf/%s.glb" % file
 
 static func release():
+	Headgear.release()
+	Legwear.release()
+	Pendants.release()
 	for i in pending:
 		ResourceLoader.load_threaded_get(path_for(i))
 	pending.clear()
@@ -67,6 +74,7 @@ static func spawn(i: int) -> Node3D:
 		var box: AABB = transform * mesh.get_aabb()
 		bounds = box if not bounds.has_volume() else bounds.merge(box)
 	var actor := Node3D.new()
+	actor.set_meta("model_id",i)
 	actor.add_child(model)
 	var height: float = VILLAGERS[i].height if VILLAGERS.has(i) else 1.65
 	var factor := height / maxf(bounds.size.y, 0.01)
@@ -111,6 +119,22 @@ static func attach_motion(actor: Node3D, rig: Skeleton3D, library: AnimationLibr
 	actor.set_meta("action",rest)
 	player.play(rest)
 	player.advance(0.0)
+
+# Copy just the keys that can change a portrait. A later update can mutate
+# the player's dictionary in place while the model is still loading.
+static func portrait(entry: Dictionary) -> Array:
+	return [index(entry),{"melee_weapon":entry.get("melee_weapon",""),"offhand":entry.get("offhand",""),
+		"head":entry.get("head",""),"legs":entry.get("legs",""),"charm":entry.get("charm","")}]
+
+static func set_outfit(actor: Node3D, entry: Dictionary):
+	var legs := Gear.base(entry.get("legs",""))
+	# Legacy characters have a single mesh. Start with the untucked hair
+	# before dyeing the trousers, then fit the hair to the new outfit.
+	if actor.get_meta("legs_id","") != legs and actor.get_meta("model_id") < FIRST_HERO and actor.get_meta("head_id","") == "helm":
+		Headgear.dress(actor,"")
+	Legwear.dress(actor,legs)
+	Headgear.dress(actor,Gear.base(entry.get("head","")))
+	Pendants.dress(actor,Gear.base(entry.get("charm","")))
 
 # Draw state comes from the server. An unequipped roster preview has empty hands.
 static func set_weapon(actor: Node3D, item: String, drawn: bool = true, offhand: String = ""):

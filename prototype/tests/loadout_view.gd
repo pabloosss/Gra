@@ -74,6 +74,38 @@ func check_layout():
 			"Porównanie pokazuje skalowanie zastępowanego miecza.")
 		check(menu.card.get_global_rect() == bounds,"Podgląd przedmiotu nie zmienia rozmiaru okna.")
 
+func check_outfit():
+	var display = menu.loadout.stage.get_child(0)
+	var camera: Camera3D = display.view.get_camera_3d()
+	var rig: Skeleton3D
+	for i in 60:
+		var rigs: Array = display.view.find_children("*","Skeleton3D",true,false)
+		if not rigs.is_empty():
+			rig = rigs.front()
+			break
+		await process_frame
+	if not rig:
+		failures.append("Nie załadowano postaci w ekwipunku.")
+		return
+	var slot := rig.get_node_or_null("Headgear") as BoneAttachment3D
+	if not slot or not slot.get_child_count():
+		failures.append("Brak hełmu w podglądzie plecaka.")
+		return
+	var fov := camera.fov
+	click(display,MOUSE_BUTTON_WHEEL_UP)
+	check(camera.fov < fov,"Kółko myszy przybliża postać.")
+	var look := hero.duplicate(true)
+	look.head = "seer_mask~cinder"
+	menu.update_inventory(look)
+	check(slot.get_child_count()==1 and slot.get_child(0).scene_file_path.ends_with("SeerMask.glb") and camera.fov < fov,
+		"Podmiana samego hełmu zachowuje aktora i przybliżenie.")
+	look.head = ""
+	menu.update_inventory(look)
+	check(slot.get_child_count()==0 and rig.get_node("Barbarian_BearHat").visible,"Zdjęcie maski przywraca czapę.")
+	click(display,MOUSE_BUTTON_LEFT,true)
+	check(is_equal_approx(camera.fov,fov) and commands.is_empty(),"Dwuklik przywraca widok bez użycia przedmiotu.")
+	menu.update_inventory(hero)
+
 func check_scaling():
 	var view := menu.loadout
 	check(menu.cells.bag3.attribute == "dexterity" and menu.cells.melee_weapon.attribute == "strength",
@@ -167,6 +199,7 @@ func run():
 	menu.update_inventory(hero)
 	check(menu.cells.size() == Bag.SIZE+Bag.NAMES.size(),"Wszystkie pola ekwipunku i plecaka.")
 	await check_layout()
+	await check_outfit()
 	check_scaling()
 	await check_actions()
 	menu.queue_free()

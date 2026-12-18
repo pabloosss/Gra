@@ -288,7 +288,7 @@ func add_total(parent: Control, key: String, title: String):
 	pair.add_child(caption)
 
 func refresh(p: Dictionary):
-	var model := [People.index(p),p.get("melee_weapon",""),p.get("offhand","")]
+	var model := People.portrait(p)
 	if model != last_model:
 		last_model = model
 		preview_model.callv(model)
@@ -324,8 +324,9 @@ func refresh(p: Dictionary):
 	xp.amount.tooltip_text = xp.tooltip_text
 	var points := Talents.available(p)
 	talent_button.text = "Talenty  [T]" + ("   ·   %d pkt" % points if points > 0 else "")
-	weapon.text = Gear.WeaponData.stats(model[1]).name
-	var key_stat := Gear.WeaponData.scaling(Gear.WeaponData.id_for(model[1]))
+	var main_hand: String = p.get("melee_weapon","")
+	weapon.text = Gear.WeaponData.stats(main_hand).name
+	var key_stat := Gear.WeaponData.scaling(Gear.WeaponData.id_for(main_hand))
 	var damage := Economy.main_damage(p)
 	var hint := "%s  ·  Obrażenia %d\n%s" % [weapon.text,damage,Economy.DETAILS[key_stat]]
 	scaling.text = "Skalowanie broni  ·  " + Economy.NAMES[key_stat]

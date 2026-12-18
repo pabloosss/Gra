@@ -4,8 +4,8 @@ const Menu := preload("res://crypt_menu.gd")
 const Stage := preload("res://camp_stage.gd")
 const HEROES := [
 	{"id":"a","name":"Wędrowiec","cloak":5},
-	{"id":"b","name":"Bruna","model":19,"class_id":"knight","appearance":20,"oath":"ember","xp":24},
-	{"id":"c","name":"Władysław Wielkooki","model":23,"class_id":"necromancer"},
+	{"id":"b","name":"Bruna","model":19,"class_id":"knight","appearance":20,"head":"helm~edge","legs":"runner_legs~herb","charm":"magic~cinder","oath":"ember","xp":24},
+	{"id":"c","name":"Władysław Wielkooki","model":23,"class_id":"necromancer","head":"seer_mask","legs":"pants","charm":"bellheart"},
 	{"id":"d","name":"Mira","model":22},
 ]
 var failures := PackedStringArray()
@@ -81,6 +81,12 @@ func check_stage(menu: Menu):
 			plates.append(plate)
 			var text_width := button.get_theme_font("font").get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size")).x
 			check(text_width + button.get_theme_stylebox("normal").get_minimum_size().x <= plate.size.x,"Pełny podpis · " + context)
+			if not person.actor: continue
+			for slot in ["head","legs","charm"]:
+				var expected := "" if builder else Menu.Gear.base(menu.roster[i].get(slot,""))
+				check(person.actor.get_meta(slot+"_id","") == expected,"Strój zgadza się z zapisem · %s · %s" % [slot,context])
+			for mesh: MeshInstance3D in person.actor.find_children("*","MeshInstance3D",true,false):
+				check(mesh.material_overlay == person.rim,"Podświetlenie uwzględnia ekwipunek · " + context)
 			if builder:
 				var model := Menu.People.FIRST_HERO+i
 				check(person.actor != null and person.actor.get_child(0).scene_file_path == Menu.People.path_for(model),"Właściwa sylwetka · " + context)
@@ -173,7 +179,33 @@ func check_cancel(menu: Menu):
 	check(created.is_empty() and entered.is_empty(),"Powrót z kreatora nie tworzy ani nie uruchamia postaci.")
 	check(menu.builder == null and menu.camp != null and menu.camp.stage.selected == "b" and menu.selected_id == "b","Po powrocie do obozu pozostaje poprzedni wybór.")
 
+func check_public_armor():
+	var game := preload("res://crypt.gd").new()
+	var old := {}
+	game.lives.set_value("old","charm","power")
+	game.lives.set_value("old","head","helm")
+	game.load_outfit("old",old)
+	check(old.charm == "power" and old.head.is_empty() and old.legs.is_empty(),"Stary zapis zachowuje amulet i pomija nienależący do gracza hełm.")
+	var peer := {"p":Vector2.ZERO,"model":20,"hp":5,"max_hp":5,"name":"Bruna","facing":0.0,
+		"gesture_until":0,"motion":&"idle","attack_serial":0,"fireball_in_hand":false,
+		"bag":{"bag0":"seer_mask"}}
+	var inventory := {"head":"helm~edge","legs":"runner_legs~herb","charm":"magic~cinder"}
+	for slot in inventory: game.lives.set_value("peer",slot,inventory[slot])
+	game.lives.set_value("peer","owned",inventory.values())
+	game.load_outfit("peer",peer)
+	game.players[2] = peer
+	var view: Dictionary = game.public_players()[2]
+	check(view.head == "helm" and view.legs == "runner_legs" and view.charm == "magic" and not view.has("bag"),
+		"Inni gracze widzą wyposażenie bez rytów i zawartości plecaka.")
+	for slot in inventory:
+		check(peer[slot] == inventory[slot],"Widok publiczny zachowuje ryty właściciela · " + slot)
+		peer[slot] = ""
+	view = game.public_players()[2]
+	check(view.head.is_empty() and view.legs.is_empty() and view.charm.is_empty(),"Zdjęcie wyposażenia jest widoczne u innych graczy.")
+	game.free()
+
 func run():
+	check_public_armor()
 	root.disable_3d = true
 	root.size = Vector2i(1920,1080)
 	var menu := Menu.new()

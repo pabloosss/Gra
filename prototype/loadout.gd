@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+const People := preload("res://people.gd")
 const Bag := preload("res://backpack.gd")
 const Gear := preload("res://gear.gd")
 const Economy := preload("res://economy.gd")
@@ -78,7 +79,8 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	stage.clip_contents = true
 	stage.size_flags_vertical = SIZE_EXPAND_FILL
 	character.add_child(stage)
-	preview_model = make_preview.call(stage,1,1,true)
+	# Leave the head between the two equipment columns even when zoomed.
+	preview_model = make_preview.call(stage,1,1,true,0.0,26.0)
 	var display := stage.get_child(0) as Control
 	display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	display.set_drag_forwarding(Callable(),portrait_accepts,portrait_drop)
@@ -329,7 +331,7 @@ func refresh(p: Dictionary):
 	var near: bool = p.has("p") and p.p.distance_to(Economy.CHEST if training else Economy.SHOP) <= Economy.REACH
 	var state := [p.bag,p.potions,p.strength,p.get("dexterity",2),p.spell_power,p.oath,p.get("name",""),p.xp,near,p.hp > 0,p.hp >= p.get("max_hp",p.hp)]
 	for key in Bag.NAMES: state.append(p.get(key,""))
-	var model := [p.get("model",0),p.get("melee_weapon",""),p.get("offhand","")]
+	var model := People.portrait(p)
 	if model != model_state:
 		model_state = model
 		preview_model.callv(model)

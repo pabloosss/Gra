@@ -66,6 +66,7 @@ class Greeting extends SkeletonModifier3D:
 class Traveller extends Node3D:
 	var hero_id: String
 	var model: int
+	var outfit: Dictionary
 	var actor: Node3D
 	var rest: Vector3
 	var greeting: Greeting
@@ -78,6 +79,8 @@ class Traveller extends Node3D:
 	func show_model():
 		actor = People.spawn(model)
 		add_child(actor)
+		# Attach equipment before applying the selection glow to all visible meshes.
+		People.set_outfit(actor,outfit)
 		var rig: Skeleton3D = actor.get_meta("rig")
 		greeting = Greeting.new()
 		greeting.head = rig.find_bone("head" if model >= People.FIRST_HERO else "Head")
@@ -153,6 +156,7 @@ func setup(roster: Array, creator := false):
 		var point: Vector2 = places[i]
 		person.hero_id = entry.id
 		person.model = People.index(entry)
+		person.outfit = entry
 		person.rest = Vector3(point.x,0,point.y)
 		person.position = person.rest
 		person.rotation.y = -point.x * 0.19

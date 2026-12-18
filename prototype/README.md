@@ -49,6 +49,10 @@ Klasa wybrana przy ognisku określa sprzęt startowy oraz dwie gałęzie talent�
 
 Starsze sylwetki Low Poly People korzystają z animacji ruchu i walki Quaterniusa. U innych graczy możesz też zobaczyć postawę z tarczą oraz ruch podczas rzucania zaklęcia kosturem.
 
+Nekromanta ma srebrne włosy, śliwkowy kaptur z zieloną lamówką i kościaną zapinkę. Po założeniu hełmu lub maski kaptur znika. Po zdjęciu przedmiotu wraca. Ten sam mechanizm zastępuje kapelusz Maga, czapę Barbarzyńcy oraz hełm z przyłbicą Rycerza.
+
+![Nekromanta w kapturze, w Żelaznym hełmie i w Masce jasnowidza](../reference/screenshots/nekromanta.webp)
+
 W obozie wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Klasa i drzewko pozostają takie same. W tym oknie możesz później przywrócić pierwotną sylwetkę. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
 
 Aby zwolnić miejsce na koncie, zaznacz bohatera w obozie i wybierz **Usuń postać**. Sprawdź imię i wybierz **Usuń na stałe**. Razem z postacią znikają jej złoto, przedmioty w plecaku i schowku oraz postęp zadań. **Anuluj** lub **Esc** wraca do obozu.
@@ -166,7 +170,11 @@ U Dobromira wybierz **Pokaż towary**. W zakładce **Kup** zobaczysz całą ofer
 
 ### Ekwipunek
 
-Otwórz ekwipunek klawiszem **I**. Kliknij przedmiot, żeby przypiąć jego opis. Prawy przycisk myszy, dwuklik lub **Enter** zakłada sprzęt, zdejmuje go albo wypija miksturę. Możesz też przeciągać przedmioty między polami lub na model postaci. Pasujące miejsca podświetlają się na zielono. Przeciągnij samą sylwetkę, aby ją obrócić.
+Otwórz ekwipunek klawiszem **I**. Kliknij przedmiot, żeby przypiąć jego opis. Prawy przycisk myszy, dwuklik lub **Enter** zakłada sprzęt, zdejmuje go albo wypija miksturę. Możesz też przeciągać przedmioty między polami lub na model postaci. Pasujące miejsca podświetlają się na zielono. Przeciągnij sylwetkę, żeby ją obrócić. Kółko myszy przybliża i oddala postać, a dwuklik na modelu przywraca początkowy widok. Tak samo obejrzysz wyposażenie na karcie postaci oraz podczas zmiany wyglądu.
+
+[Żelazny hełm](../reference/screenshots/zelazny_helm.webp) ma stalowy nosal i złote nity. [Maska jasnowidza](../reference/screenshots/maska_jasnowidza.webp) ma złotą koronę i świecące oczy. Widać też różnicę między skórzanymi spodniami a zielonymi nogawicami gońca. Każdy z czterech amuletów ma swój kształt i porusza się razem z tułowiem. Pierścienie pozostają widoczne w polu ekwipunku. Ryty zmieniają właściwości przedmiotu i zachowują jego podstawowy wygląd.
+
+Strój jest widoczny w obozie, a podczas wyprawy widzą go też inni gracze. Porównaj tego samego Nekromantę z perspektywy drugiego gracza [w hełmie](../reference/screenshots/gracz_helm.webp), [w masce](../reference/screenshots/gracz_maska.webp) oraz [po zdjęciu sprzętu](../reference/screenshots/gracz_kaptur.webp).
 
 Plecak ma 16 pól. Przyciski **Typu** i **Rzadkości** porządkują zawartość bez zmian w założonym zestawie. Przy Dobromirze przycisk **Do skupu** otwiera zakładkę sprzedaży na wybranym przedmiocie. Samo otwarcie skupu niczego nie sprzedaje.
 
@@ -292,6 +300,8 @@ Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza modele, 
 Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. W tym samym katalogu są też testy migracji postaci, sprzętu startowego i walki sześciu klas (`class_combat.gd`, `talent_combat.gd`, `talent_paths.gd`) oraz testy obsługi myszy, klawiatury i skalowania drzewka (`talent_menu.gd`).
 
 Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
+
+Uruchom `godot --headless --script res://tests/headgear.gd`, a następnie analogicznie `tests/legwear.gd` i `tests/pendants.gd`. Testy obejmują 24 sylwetki, wymianę przedmiotów oraz powrót do pierwotnego stroju. Test `tests/loadout_view.gd` sprawdza też przybliżanie i zmianę nakrycia głowy w otwartym plecaku.
 
 Test `godot --headless --script res://tests/merchant.gd` sprawdza filtry, podgląd ofert, zakup, potwierdzanie sprzedaży i odbiór ze skrzyni. Uruchom w ten sam sposób `tests/loadout_view.gd` dla obsługi plecaka i skalowania interfejsu oraz `tests/trade_actions.gd` dla zakupu z założeniem, sortowania i cofania zmian po błędzie zapisu. Uruchom `godot --headless --script res://tests/item_descriptions.gd`, aby porównać opisy z efektami po założeniu przedmiotów.
 

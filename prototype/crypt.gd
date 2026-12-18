@@ -440,6 +440,16 @@ func request_deletion(character_id: String):
 	if rpc_id(1,"delete_character",character_id) != OK:
 		reset_menu("Utracono połączenie. Zaloguj się ponownie.")
 
+# The camp and the world read the same equipped items. Older saves kept
+# the first amulets directly in their slot before ownership lists existed.
+func load_outfit(character_id: String, actor: Dictionary) -> Array:
+	var charm: String = lives.get_value(character_id,"charm","")
+	var owned: Array = lives.get_value(character_id,"owned",[charm] if charm in ["power","magic"] else [])
+	for slot in ["head","legs","charm"]:
+		var item: String = charm if slot == "charm" else lives.get_value(character_id,slot,"")
+		actor[slot] = item if Gear.slot(item) == slot and item in owned else ""
+	return owned
+
 func send_roster(id:int, preferred := "", deleted_id := ""):
 	var list: Array = lives.get_value(sessions[id],"roster",[]).duplicate(true)
 	for entry in list:
@@ -447,6 +457,7 @@ func send_roster(id:int, preferred := "", deleted_id := ""):
 		entry.gold = lives.get_value(entry.id,"gold",0)
 		entry.hp = lives.get_value(entry.id,"hp",5)
 		entry.max_hp = lives.get_value(entry.id,"max_hp",5)
+		load_outfit(entry.id,entry)
 		entry.xp = lives.get_value(entry.id,"xp",0)
 		entry.chapel = lives.get_value(entry.id,"chapel",0)
 		entry.story_accepted = lives.get_value(entry.id,"story_accepted",entry.chapel == 1)
@@ -655,7 +666,7 @@ func add_player(id:int,entry:Dictionary):
 	walkers[id] = walker
 	tokens[id] = entry.id
 	var hp := int(lives.get_value(entry.id,"hp",5))
-	players[id] = {"character_id":entry.id,"p":Vector2(walker.position.x,walker.position.z),"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
+	players[id] = {"character_id":entry.id,"p":Vector2(walker.position.x,walker.position.z),"hp":hp,"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
 	var p: Dictionary = players[id]
 	p.class_id = Classes.id(entry)
 	var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6}
@@ -704,9 +715,7 @@ func add_player(id:int,entry:Dictionary):
 	p.melee_weapon = lives.get_value(entry.id,"melee_weapon","")
 	p.offhand = lives.get_value(entry.id,"offhand","")
 	p.ring = lives.get_value(entry.id,"ring","")
-	p.head = lives.get_value(entry.id,"head","")
-	p.legs = lives.get_value(entry.id,"legs","")
-	p.owned = lives.get_value(entry.id,"owned",[p.charm] if p.charm in ["power","magic"] else [])
+	p.owned = load_outfit(entry.id,p)
 	Bag.restore(p,lives.get_value(entry.id,"bag",{}))
 	inputs[id] = Vector2.ZERO
 
@@ -1669,19 +1678,27 @@ func public_players() -> Dictionary:
 			"facing":actor.facing,"motion":actor.gesture if tick < actor.gesture_until else actor.motion,
 			"attack_serial":actor.attack_serial,
 			"melee_weapon":Gear.base(actor.get("melee_weapon","")),
+			"head":Gear.base(actor.get("head","")),"legs":Gear.base(actor.get("legs","")),
+			"charm":Gear.base(actor.get("charm","")),
 			"offhand":WeaponData.compatible_offhand(actor.get("melee_weapon",""),actor.get("offhand","")),
 			"weapon_drawn":actor.hp > 0 and not actor.fireball_in_hand and not Town.safe(actor.p)}
 	return public
 
 func send_view(id: int, public: Dictionary, encounters: Array):
+	if id != 1:
+		# Each view is a full snapshot, including the equipped models. If the
+		# previous one hasn't drained, leave room for reliable messages and
+		# send the latest state on the next tick that can accept it.
+		var socket: WebSocketPeer = multiplayer.multiplayer_peer.get_peer(id)
+		if not socket or socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
+		if socket.get_current_outbound_buffered_amount() > 0: return
 	var view := public.duplicate()
 	var actor: Dictionary = players[id]
 	view[id] = actor.duplicate()
 	effects.snapshot(view[id])
 	view[id].recovery_ticks = maxi(0,maxi(actor.next,actor.cast)-tick)
 	if id == 1: draw_state(view,encounters,shots,drops)
-	elif multiplayer.multiplayer_peer.get_peer(id).get_ready_state() == WebSocketPeer.STATE_OPEN:
-		draw_state.rpc_id(id,view,encounters,shots,drops)
+	else: draw_state.rpc_id(id,view,encounters,shots,drops)
 
 func enemy_snapshot() -> Array:
 	var result := []
@@ -1911,6 +1928,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		var drawn: bool = other.get("weapon_drawn",pose == &"melee")
 		var grip_changed: bool = item_id != body.get_meta("weapon_id","")
 		People.set_weapon(body,item_id,drawn,other.get("offhand",""))
+		People.set_outfit(body,other)
 		var serial: int = other.get("attack_serial",0)
 		var new_attack: bool = serial != body.get_meta("attack_serial",serial) and pose in [&"melee",&"cast",&"shoot"]
 		body.set_meta("attack_serial",serial)

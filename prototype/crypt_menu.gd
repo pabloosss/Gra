@@ -486,10 +486,10 @@ func hero_picker(parent: Control, entry := {}) -> OptionButton:
 	parent.add_child(picker)
 	return picker
 
-func bind_hero_preview(picker: OptionButton, detail: Control):
+func bind_hero_preview(picker: OptionButton, detail: Control, entry: Dictionary):
 	var show_model := preview(detail,260,232)
-	picker.item_selected.connect(func(_i): show_model.call(picker.get_selected_id()))
-	show_model.call(picker.get_selected_id())
+	picker.item_selected.connect(func(_i): show_model.call(picker.get_selected_id(),entry))
+	show_model.call(picker.get_selected_id(),entry)
 
 func edit_appearance():
 	for entry in roster:
@@ -514,7 +514,7 @@ func edit_appearance():
 		form.add_child(hint)
 		var detail := VBoxContainer.new()
 		front_columns.add_child(detail)
-		bind_hero_preview(look,detail)
+		bind_hero_preview(look,detail,entry)
 		var current := People.index(entry)
 		var save := action(form,"Zapisz wygląd","play",func():
 			appearance_requested.emit(entry.id,look.get_selected_id()))
@@ -532,7 +532,7 @@ func choice(parent: Control, title: String, options: Array) -> OptionButton:
 	parent.add_child(picker)
 	return picker
 
-func preview(parent: Control = page, width := 280, height := 145, dressed := false, angle := 0.0) -> Callable:
+func preview(parent: Control = page, width := 280, height := 145, dressed := false, angle := 0.0, close_fov := 18.0) -> Callable:
 	var display := preload("res://crisp_view.gd").new()
 	display.custom_minimum_size = Vector2(width,height)
 	parent.add_child(display)
@@ -573,19 +573,33 @@ func preview(parent: Control = page, width := 280, height := 145, dressed := fal
 	var pivot := Node3D.new()
 	view.add_child(pivot)
 	pivot.rotation.y = angle
+	var full_fov := camera.fov
 	display.gui_input.connect(func(event):
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			pivot.rotate_y(event.relative.x * 0.018))
-	display.tooltip_text = "Przeciągnij, aby obrócić postać"
-	return func(i: int, weapon: Variant = null, offhand := ""):
-		pivot.set_meta("preview_weapon",str(weapon) if weapon != null else "")
-		pivot.set_meta("preview_offhand",offhand)
-		pivot.set_meta("show_weapon",weapon != null)
+			pivot.rotate_y(event.relative.x * 0.018)
+		if not event is InputEventMouseButton or not event.pressed: return
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			var direction := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
+			camera.fov = clampf(camera.fov + 3.0 * direction,close_fov,full_fov)
+			camera.position.y = remap(camera.fov,full_fov,18.0,0.86,1.31)
+			display.accept_event()
+		elif event.button_index == MOUSE_BUTTON_LEFT and event.double_click:
+			pivot.rotation.y = angle
+			camera.fov = full_fov
+			camera.position.y = 0.86)
+	display.tooltip_text = "Przeciągnij, aby obrócić postać.\nPrzybliż kółkiem myszy. Dwuklik przywraca widok."
+	var equip := func(actor: Node3D):
+		var outfit: Dictionary = pivot.get_meta("outfit")
+		People.set_outfit(actor,outfit)
+		if dressed:
+			People.set_weapon(actor,outfit.get("melee_weapon",""),true,outfit.get("offhand",""))
+	return func(i: int, outfit: Dictionary = {}):
+		pivot.set_meta("outfit",outfit)
 		if pivot.get_meta("selection",-1) == i:
-			if pivot.get_child_count() and pivot.get_child(0).get_meta("preview_id",-1) == i:
-				People.set_weapon(pivot.get_child(0),pivot.get_meta("preview_weapon"),pivot.get_meta("show_weapon"),offhand)
+			if pivot.get_child_count() and pivot.get_child(0).get_meta("model_id") == i:
+				equip.call(pivot.get_child(0))
 			return
-		pivot.set_meta("selection", i)
+		pivot.set_meta("selection",i)
 		while not People.ready_to_show(i):
 			await get_tree().process_frame
 			if not is_instance_valid(pivot) or not pivot.is_inside_tree() or pivot.get_meta("selection") != i: return
@@ -593,10 +607,8 @@ func preview(parent: Control = page, width := 280, height := 145, dressed := fal
 			pivot.remove_child(child)
 			child.queue_free()
 		var actor := People.spawn(i)
-		actor.set_meta("preview_id",i)
 		pivot.add_child(actor)
-		if pivot.get_meta("show_weapon"):
-			People.set_weapon(actor,pivot.get_meta("preview_weapon"),true,pivot.get_meta("preview_offhand"))
+		equip.call(actor)
 
 const Economy := preload("res://economy.gd")
 var offers := {}
