@@ -162,7 +162,7 @@ func warm_up_combat(game: Node, preview: Camera3D):
 	digits.text = "0123456789"
 	digits.position.z = -3.0
 	preview.add_child(digits)
-	for kind in ["fireball","arcane","orc_bolt","orc_arrow"]:
+	for kind in ["fireball","arcane","orc_bolt","orc_arrow","ghost"]:
 		var shot := Projectile.create({"kind":kind,"v":Vector3.FORWARD})
 		shot.position.z = -2.0
 		preview.add_child(shot)

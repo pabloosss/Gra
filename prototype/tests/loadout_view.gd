@@ -3,13 +3,14 @@ extends SceneTree
 const Menu := preload("res://crypt_menu.gd")
 const Bag := preload("res://backpack.gd")
 const Economy := preload("res://economy.gd")
+const Emblems := preload("res://stat_emblems.gd")
 
 var menu := Menu.new()
 var failures := PackedStringArray()
 var commands: Array[String] = []
 var hero := {
 	"name":"Ewa","model":18,"xp":80,"p":Economy.SHOP,"gold":73,"hp":5,"max_hp":8,
-	"strength":3,"spell_power":4,"oath":"spring","head":"helm","legs":"","charm":"","ring":"",
+	"strength":3,"dexterity":5,"spell_power":4,"oath":"spring","head":"helm","legs":"","charm":"","ring":"",
 	"melee_weapon":"guard_sword","offhand":"buckler","potions":2,
 	"owned":["guard_sword","buckler","helm","war_bow","iron_ring~edge~herb","bellheart","iron_sample"],
 	"bag":{"bag1":"potion","bag3":"war_bow","bag5":"iron_ring~edge~herb","bag6":"iron_sample","bag7":"bellheart"}
@@ -63,7 +64,31 @@ func check_layout():
 		for i in 3: await process_frame
 		check(view.selected == "bag3" and view.detail.get_child(0).table != null,"Podgląd łuku porównuje sprzęt.")
 		check(view.detail.get_child(0).size.x <= view.detail.size.x,"Porównanie mieści się w kolumnie.")
+		var details := view.detail.get_child(0)
+		var icons := details.find_children("*","TextureRect",true,false)
+		var labels := details.find_children("*","Label",true,false)
+		check(icons.any(func(icon): return icon.texture == Emblems.icon("dexterity"))
+			and labels.any(func(label): return label.text == "Zręczność" and label.is_visible_in_tree()),
+			"Opis łuku ma ikonę i nazwę statystyki przy %.0f%%." % (100*scale))
+		check(icons.any(func(icon): return icon.texture == Emblems.icon("strength")),
+			"Porównanie pokazuje skalowanie zastępowanego miecza.")
 		check(menu.card.get_global_rect() == bounds,"Podgląd przedmiotu nie zmienia rozmiaru okna.")
+
+func check_scaling():
+	var view := menu.loadout
+	check(menu.cells.bag3.attribute == "dexterity" and menu.cells.melee_weapon.attribute == "strength",
+		"Łuk i miecz mają różne znaczniki skalowania.")
+	check(menu.cells.offhand.attribute.is_empty() and menu.cells.bag0.attribute.is_empty(),
+		"Tarcza i wolne pole nie mają znacznika skalowania.")
+	var state := hero.duplicate(true)
+	check(Bag.transfer(state,"bag3","melee_weapon","war_bow","guard_sword"),"Założenie łuku.")
+	menu.update_inventory(state)
+	check(view.attack_icon.texture == Emblems.icon("dexterity"),"Ikona obrażeń odpowiada założonemu łukowi.")
+	var damage: int = view.numbers[0].text.to_int()
+	state.dexterity += 1
+	menu.update_inventory(state)
+	check(view.numbers[0].text.to_int() == damage + 1,"Sam trening zręczności odświeża obrażenia łuku.")
+	menu.update_inventory(hero)
 
 func check_actions():
 	var view := menu.loadout
@@ -142,6 +167,7 @@ func run():
 	menu.update_inventory(hero)
 	check(menu.cells.size() == Bag.SIZE+Bag.NAMES.size(),"Wszystkie pola ekwipunku i plecaka.")
 	await check_layout()
+	check_scaling()
 	await check_actions()
 	menu.queue_free()
 	await process_frame

@@ -24,7 +24,7 @@ class Effect extends PanelContainer:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		custom_minimum_size.x = {"leech":125,"interrupt":142}.get(id,109)
+		custom_minimum_size.x = {"leech":125,"interrupt":142,"block":122,"nova":126,"drain":118,"rage":76}.get(id,109)
 		add_theme_stylebox_override("panel",CryptTheme.surface(PANEL_COLOR,EDGE,5))
 		var line := HBoxContainer.new()
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,6 +44,12 @@ class Effect extends PanelContainer:
 		if value.text != words: value.text = words
 		if value.self_modulate != tint: value.self_modulate = tint
 
+	func cooldown(id: String, ticks: int):
+		var title: String = Talents.NODES[id].title
+		symbol.talent = id
+		if ticks > 0: display("%s %d s" % [title,ceili(ticks / TICKS_PER_SECOND)],MUTED)
+		else: display(title,Color("#9ceac4"))
+
 var talent_prompt := HBoxContainer.new()
 var talent_points := Label.new()
 var effects := HFlowContainer.new()
@@ -51,6 +57,15 @@ var dodge := Effect.new("dodge")
 var leech := Effect.new("leech")
 var frenzy := Effect.new("frenzy")
 var interrupt := Effect.new("interrupt")
+var parry := Effect.new("block")
+var rage := Effect.new("rage")
+var barrage := Effect.new("barrage")
+var flicker := Effect.new("flicker")
+var nova := Effect.new("nova")
+var drain := Effect.new("drain")
+var bone := Effect.new("bone")
+var grave := Effect.new("grave")
+var lich := Effect.new("lich")
 var location_card := PanelContainer.new()
 var quest_card := PanelContainer.new()
 var objective := Label.new()
@@ -95,7 +110,8 @@ func _ready():
 	effects.add_theme_constant_override("v_separation",4)
 	effects.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	effects.minimum_size_changed.connect(func(): effects.size.y = 0)
-	for badge in [dodge,leech,frenzy,interrupt]: effects.add_child(badge)
+	for badge in [dodge,parry,bone,grave,lich,rage,barrage,flicker,nova,drain,leech,frenzy,interrupt]:
+		effects.add_child(badge)
 	add_child(reward_notice)
 	label(reward_notice,14,CryptTheme.GOLD)
 	reward_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -378,11 +394,11 @@ func refresh_talents(p: Dictionary):
 	var free := Talents.available(p)
 	talent_prompt.visible = free > 0 and p.hp > 0
 	if talent_prompt.visible: talent_points.text = "Talenty +%d" % free
-	var learned: Array = p.get("talents",[])
-	dodge.visible = p.hp > 0 and "dodge" in learned
-	leech.visible = p.hp > 0 and "leech" in learned
-	frenzy.visible = p.hp > 0 and "frenzy" in learned
-	interrupt.visible = p.hp > 0 and "interrupt" in learned
+	var learned: Array = p.get("talents",[]) if p.hp > 0 else []
+	dodge.visible = "dodge" in learned
+	leech.visible = "leech" in learned
+	frenzy.visible = "frenzy" in learned
+	interrupt.visible = "interrupt" in learned
 	if dodge.visible:
 		var veil := ceili(p.get("veil_ticks",0) / TICKS_PER_SECOND)
 		var wait := ceili(p.get("dodge_ticks",0) / TICKS_PER_SECOND)
@@ -390,18 +406,42 @@ func refresh_talents(p: Dictionary):
 		if veil > 0: dodge.display("Zasłona %d s" % veil,Color("#82e9ef"))
 		elif wait > 0: dodge.display("Unik %d s" % wait,MUTED)
 		else: dodge.display("Unik gotowy",Color("#9ceac4"))
-	if leech.visible:
-		var wait := ceili(p.get("leech_ticks",0) / TICKS_PER_SECOND)
-		if wait > 0: leech.display("Wampiryzm %d s" % wait,MUTED)
-		else: leech.display("Wampiryzm",Color("#9ceac4"))
+	if leech.visible: leech.cooldown("leech",p.get("leech_ticks",0))
 	if frenzy.visible:
 		var combo: int = p.get("combo",0)
 		if combo == 2: frenzy.display("Seria 2/3 · ×2",CryptTheme.GOLD)
 		else: frenzy.display("Seria %d/3" % combo,CryptTheme.PAPER)
-	if interrupt.visible:
-		var wait := ceili(p.get("interrupt_ticks",0) / TICKS_PER_SECOND)
-		if wait > 0: interrupt.display("Przełamanie %d s" % wait,MUTED)
-		else: interrupt.display("Przełamanie",Color("#9ceac4"))
+	if interrupt.visible: interrupt.cooldown("interrupt",p.get("interrupt_ticks",0))
+
+	var main: String = p.get("melee_weapon",melee_item)
+	var aegis := ceili(p.get("aegis_ticks",0) / TICKS_PER_SECOND) if "aegis" in learned else 0
+	# Bastion takes over the parry badge during the short immunity window.
+	parry.visible = aegis > 0 or ("block" in learned and not WeaponData.compatible_offhand(main,p.get("offhand","")).is_empty())
+	if aegis > 0:
+		parry.symbol.talent = "aegis"
+		parry.display("Bastion %d s" % aegis,Color("#82e9ef"))
+	elif parry.visible: parry.cooldown("block",p.get("block_ticks",0))
+	rage.visible = "rage" in learned and p.hp*2 <= p.max_hp and WeaponData.stats(main).kind == "melee"
+	if rage.visible: rage.display("Szał",Color("#ff9775"))
+	barrage.visible = "barrage" in learned and WeaponData.stats(main).kind == "bow"
+	if barrage.visible:
+		var count: int = p.get("barrage_count",0)
+		if count == 2: barrage.display("Salwa 2/3 · ×2",CryptTheme.GOLD)
+		else: barrage.display("Salwa %d/3" % count,CryptTheme.PAPER)
+	flicker.visible = "flicker" in learned and p.get("flicker_ticks",0) > 0
+	if flicker.visible: flicker.display("Krok cienia %d s" % ceili(p.flicker_ticks/TICKS_PER_SECOND),Color("#edb7ff"))
+	nova.visible = "nova" in learned
+	if nova.visible: nova.cooldown("nova",p.get("nova_ticks",0))
+	drain.visible = "drain" in learned
+	if drain.visible: drain.cooldown("drain",p.get("drain_ticks",0))
+	bone.visible = "bone" in learned and p.get("bone_shield",false)
+	if bone.visible: bone.display("Kościany pancerz",Color("#edb7ff"))
+	grave.visible = "grave" in learned and p.get("grave_ticks",0) > 0
+	if grave.visible: grave.display("Całun %d s" % ceili(p.grave_ticks/TICKS_PER_SECOND),Color("#8dedcf"))
+	lich.visible = "lich" in learned
+	if lich.visible:
+		if p.get("lich_ticks",0) == 0 and p.mana < 4: lich.display("Brak many",MUTED)
+		else: lich.cooldown("lich",p.get("lich_ticks",0))
 
 func set_action(key: String, action: String):
 	if prompt_text.text == action and prompt_key.text == key: return

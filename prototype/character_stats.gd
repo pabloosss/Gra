@@ -13,9 +13,10 @@ const Talents := preload("res://talents.gd")
 const People := preload("res://people.gd")
 const Gear := preload("res://gear.gd")
 const Row := preload("res://merchant_row.gd")
-const INKS := {"strength":"#ffc586","spell_power":"#d7adff","max_hp":"#ff9290","max_mana":"#89caff"}
+const Classes := preload("res://hero_classes.gd")
 const LESSONS := {
-	"strength":"Broń biała i łuki",
+	"strength":"Broń biała poza sztyletami",
+	"dexterity":"Łuki, sztylet i kordzik",
 	"spell_power":"Kula ognia i broń magiczna",
 	"max_hp":"Obecne i maksymalne zdrowie",
 	"max_mana":"Obecna i maksymalna mana",
@@ -59,6 +60,9 @@ var hero_column := VBoxContainer.new()
 var body := HBoxContainer.new()
 var report := VBoxContainer.new()
 var weapon := Label.new()
+var scaling := Label.new()
+var attack_icon: TextureRect
+var attack_group: VBoxContainer
 var preview_model: Callable
 var talent_button: Button
 var rows: Array[Control] = []
@@ -66,7 +70,6 @@ var last_model := []
 var last_state := []
 
 func setup(screen: Vector2, preview: Callable):
-	add_theme_constant_override("separation",10)
 	add_child(body)
 	body.add_theme_constant_override("separation",16)
 	body.add_child(hero_column)
@@ -107,14 +110,13 @@ func setup(screen: Vector2, preview: Callable):
 		add_meter(data[0],Color(data[1]))
 	body.add_child(report)
 	report.size_flags_horizontal = SIZE_EXPAND_FILL
-	report.add_theme_constant_override("separation",4)
-	section("Trening")
+	section("Trening",scaling)
 	for key in Economy.ATTRIBUTES: add_lesson(key)
 	section("W walce",weapon)
 	var results := HBoxContainer.new()
 	results.add_theme_constant_override("separation",0)
 	report.add_child(results)
-	for data in [["strength","Atak"],["fireball","Kula ognia"],["defense","Obrona"],["potion","Mikstura"]]:
+	for data in [["attack","Atak"],["fireball","Kula ognia"],["defense","Obrona"],["potion","Mikstura"]]:
 		if results.get_child_count(): results.add_child(VSeparator.new())
 		add_total(results,data[0],data[1])
 	var footer := HBoxContainer.new()
@@ -131,12 +133,16 @@ func setup(screen: Vector2, preview: Callable):
 
 func fit(screen: Vector2):
 	var compact := screen.y < 500
+	add_theme_constant_override("separation",6 if compact else 10)
+	report.add_theme_constant_override("separation",2 if compact else 4)
 	var width := clampf(screen.x-112,660,834)
 	body.custom_minimum_size.x = width
 	hero_column.custom_minimum_size.x = roundf(width*0.32)
 	stage.custom_minimum_size.y = clampf(screen.y-304,148,274)
 	fit_name()
-	for row in rows: row.custom_minimum_size.y = 43 if compact else 53
+	# Reserve room for headings, combat totals, the footer and outer margins.
+	var row_height := clampf(floorf((screen.y-277)/Economy.ATTRIBUTES.size()),39,56)
+	for row in rows: row.custom_minimum_size.y = row_height
 	for bar in meters.values(): bar.custom_minimum_size.y = 20 if compact else 23
 
 func fit_name():
@@ -201,7 +207,7 @@ func section(title: String, extra: Label = null):
 
 func add_lesson(key: String):
 	var row := PanelContainer.new()
-	var tint := Color(INKS[key])
+	var tint := Emblems.tint(key)
 	var box := Style.surface(Color("#19171a").lerp(tint,0.055),Style.BORDER,7)
 	box.border_width_left = 2
 	box.border_color = tint.darkened(0.52)
@@ -264,7 +270,12 @@ func add_total(parent: Control, key: String, title: String):
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_theme_constant_override("separation",5)
 	pair.add_child(top)
-	top.add_child(symbol(key,23))
+	if key == "attack":
+		attack_group = pair
+		attack_icon = symbol("strength",23)
+		top.add_child(attack_icon)
+	else:
+		top.add_child(symbol(key,23))
 	var value := Label.new()
 	value.add_theme_font_size_override("font_size",19)
 	top.add_child(value)
@@ -284,7 +295,8 @@ func refresh(p: Dictionary):
 	meters.max_hp.set_amount(p.hp,p.max_hp)
 	meters.max_mana.set_amount(p.mana,p.max_mana)
 	meters.stamina.set_amount(p.stamina,20)
-	var state := [p.name,p.oath,p.xp,p.gold,p.hp <= 0,p.strength,p.spell_power,p.max_hp,p.max_mana,
+	var hero_class := Classes.title(p)
+	var state := [p.name,hero_class,p.oath,p.xp,p.gold,p.hp <= 0,p.strength,p.get("dexterity",2),p.spell_power,p.max_hp,p.max_mana,
 		p.charm,p.head,p.legs,p.ring,model,Talents.available(p)]
 	for key in Economy.ATTRIBUTES: state.append(Economy.training_price(p,key))
 	if state == last_state: return
@@ -292,8 +304,9 @@ func refresh(p: Dictionary):
 	identity.text = p.name
 	fit_name()
 	identity.tooltip_text = p.name
-	oath.text = "Przysięga · " + Journey.OATHS[p.oath][0]
-	oath.tooltip_text = Journey.OATHS[p.oath][1]
+	oath.text = "%s  ·  %s" % [hero_class,Journey.OATHS[p.oath][0]]
+	oath.tooltip_text = "%s  ·  %s\n%s\n\nPrzysięga · %s\n%s" % [
+		hero_class,Classes.specialty(p),Classes.description(p),Journey.OATHS[p.oath][0],Journey.OATHS[p.oath][1]]
 	identity.mouse_filter = MOUSE_FILTER_STOP
 	oath.mouse_filter = MOUSE_FILTER_STOP
 	var rank := Journey.level(p.xp)
@@ -312,7 +325,16 @@ func refresh(p: Dictionary):
 	var points := Talents.available(p)
 	talent_button.text = "Talenty  [T]" + ("   ·   %d pkt" % points if points > 0 else "")
 	weapon.text = Gear.WeaponData.stats(model[1]).name
-	totals.strength.text = str(Economy.main_damage(p))
+	var key_stat := Gear.WeaponData.scaling(Gear.WeaponData.id_for(model[1]))
+	var damage := Economy.main_damage(p)
+	var hint := "%s  ·  Obrażenia %d\n%s" % [weapon.text,damage,Economy.DETAILS[key_stat]]
+	scaling.text = "Skalowanie broni  ·  " + Economy.NAMES[key_stat]
+	scaling.add_theme_color_override("font_color",Emblems.tint(key_stat))
+	for region in [scaling,weapon,attack_group]:
+		region.mouse_filter = MOUSE_FILTER_STOP
+		region.tooltip_text = hint
+	attack_icon.texture = Emblems.icon(key_stat)
+	totals.attack.text = str(damage)
 	totals.fireball.text = str(Economy.spell_damage(p))
 	totals.defense.text = str(Economy.defense(p))
 	totals.potion.text = "+%d" % Economy.potion_heal(p)
@@ -321,8 +343,9 @@ func refresh(p: Dictionary):
 		var price := Economy.training_price(p,key)
 		var train: Button = offers[key]
 		var gain := 2 if key in ["max_hp","max_mana"] else 1
-		values[key].text = str(p[key])
-		future[key].text = str(p[key]+gain)
+		var current := int(p.get(key,2))
+		values[key].text = str(current)
+		future[key].text = str(current+gain)
 		train.set_meta("price",price)
 		train.text = "Trenuj  %d" % price
 		train.disabled = p.hp <= 0 or p.gold < price
@@ -331,5 +354,6 @@ func refresh(p: Dictionary):
 		elif p.gold < price: why = "Brakuje %d szt. złota." % (price-p.gold)
 		else: why = "Po treningu zostanie %d szt. złota." % (p.gold-price)
 		var effect: String = Economy.DETAILS[key] if key != "max_mana" else "Otrzymasz 2 many i zwiększysz jej limit o 2."
+		if key == key_stat: effect += "\n%s  ·  Obrażenia %d → %d" % [weapon.text,damage,damage+gain]
 		train.tooltip_text = effect + "\n" + why + "\nCena rośnie po każdym treningu."
 		rows[Economy.ATTRIBUTES.find(key)].tooltip_text = effect

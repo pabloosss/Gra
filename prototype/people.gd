@@ -4,9 +4,10 @@ const Weapons := preload("res://weapon_data.gd")
 const Bow := preload("res://weapon_bow.gd")
 const BUILDS := ["normal", "strong", "fat"]
 const LABELS := ["Klasyczna", "Atletyczna", "Masywna"]
-const FIRST_HERO := 18
-const HERO_NAMES := ["Barbarzyńca", "Rycerz", "Mag", "Tropiciel", "Łotrzyk", "Zakapturzony łotrzyk"]
-const HERO_FILES := ["Barbarian","Knight","Mage","Ranger","Rogue","Rogue_Hooded"]
+const Classes := preload("res://hero_classes.gd")
+const FIRST_HERO := Classes.FIRST
+const HERO_NAMES := Classes.NAMES
+const HERO_FILES := ["Barbarian","Knight","Mage","Ranger","Rogue","Necromancer"]
 const COUNT := FIRST_HERO + 6
 # Town-only models share the adventurer rig but stay outside the playable range.
 const DOBROMIR := COUNT

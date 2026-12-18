@@ -44,6 +44,8 @@ func _init(id: String, value: int, chest: bool):
 	tier = Gear.tier(item)
 	category = Economy.category(item)
 	keyword = simplified(title)
+	var attribute := Gear.WeaponData.scaling(item)
+	if not attribute.is_empty(): keyword += " " + simplified(Economy.NAMES[attribute])
 	price = value
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND

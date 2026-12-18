@@ -8,6 +8,7 @@ const Style := preload("res://crypt_theme.gd")
 # Ignoring pointer events leaves all interactions to the original owner.
 class Socket extends Control:
 	var art: Texture2D
+	var attribute: String
 	var pinned := false:
 		set(value):
 			if pinned == value: return
@@ -15,16 +16,27 @@ class Socket extends Control:
 			queue_redraw()
 	var quality: int
 
-	func _init(item: String):
+	func _init(item: String, mark_scaling := true):
 		art = Gear.ui_texture(item)
 		quality = Gear.tier(item)
+		if mark_scaling: attribute = Gear.WeaponData.scaling(item)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func _draw():
 		paint(self,art,quality)
+		if not attribute.is_empty(): paint_attribute(self,attribute)
 		if pinned: paint_pin(self)
+
+	# Reserve the lower left for runes and the upper right for a pinned item.
+	static func paint_attribute(canvas: Control, key: String):
+		var radius := clampf(roundf(canvas.size.x*0.19),7,11)
+		var center := canvas.size - Vector2.ONE*radius
+		canvas.draw_circle(center,radius,Color("#100e15"),true,-1,true)
+		canvas.draw_circle(center,radius-0.5,Style.Emblems.tint(key).darkened(0.35),false,1,true)
+		var inset := Vector2.ONE*(radius-1)
+		canvas.draw_texture_rect(Style.Emblems.icon(key),Rect2(center-inset,2*inset),false)
 
 	# The bookmark persists when the player hovers over a different item.
 	static func paint_pin(canvas: Control):
@@ -80,7 +92,7 @@ class Details extends PanelContainer:
 	var heading := HBoxContainer.new()
 
 	func _init(item: String, wearer := {}, warning := "", width := 300, embedded := false):
-		var pad := 9 if embedded else 11
+		var pad := 8 if embedded else 11
 		custom_minimum_size.x = width
 		text_width = width - 2*pad
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -100,6 +112,16 @@ class Details extends PanelContainer:
 		for row in lines.slice(2):
 			if row.kind == "price":
 				price = row.text
+			elif row.kind == "scaling":
+				scaling_badge(Gear.WeaponData.scaling(item),wearer)
+			elif row.kind == "compare" and Gear.slot(item) == "melee_weapon" and wearer.get("melee_weapon","") != item:
+				divider()
+				var old := HBoxContainer.new()
+				old.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				old.add_theme_constant_override("separation",4)
+				body.add_child(old)
+				old.add_child(attribute_icon(Gear.WeaponData.scaling(wearer.get("melee_weapon","")),17))
+				line(old,row.text,COLORS.compare,13 if compact else 14,text_width-21).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			elif row.has("before"):
 				comparison(row,13 if compact else 14)
 			else:
@@ -138,7 +160,7 @@ class Details extends PanelContainer:
 		heading.add_theme_constant_override("separation",GAP)
 		heading.resized.connect(queue_redraw)
 		body.add_child(heading)
-		var frame := Socket.new(item)
+		var frame := Socket.new(item,false)
 		var extent := 42 if compact else 48
 		frame.custom_minimum_size = Vector2(extent,extent)
 		heading.add_child(frame)
@@ -155,10 +177,46 @@ class Details extends PanelContainer:
 		line(words,category.replace("  ·  "," · "),Style.MUTED,12 if compact else 13,available)
 		divider()
 
+	func attribute_icon(key: String, pixels: int) -> TextureRect:
+		var symbol := TextureRect.new()
+		symbol.texture = Style.Emblems.icon(key)
+		symbol.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		symbol.custom_minimum_size = Vector2.ONE*pixels
+		symbol.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		symbol.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return symbol
+
+	func scaling_badge(key: String, wearer: Dictionary):
+		var ink := Style.Emblems.tint(key)
+		var band := PanelContainer.new()
+		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var skin := Style.surface(Color("#100f14").lerp(ink,0.10),ink.darkened(0.64),6)
+		skin.set_content_margin(SIDE_TOP,1)
+		skin.set_content_margin(SIDE_BOTTOM,1)
+		skin.border_width_left = 2
+		band.add_theme_stylebox_override("panel",skin)
+		body.add_child(band)
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation",5)
+		band.add_child(row)
+		var compact := text_width < 228
+		var label := line(row,"Skalowanie",Style.PAPER,12 if compact else 13)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(attribute_icon(key,18 if compact else 21))
+		line(row,Economy.NAMES[key],ink,13 if compact else 14)
+		if text_width >= 242 and wearer.has(key):
+			var value := line(row,str(wearer[key]),ink,14)
+			var chip := Style.surface(Color("#100f14"),ink.darkened(0.65),5)
+			chip.set_content_margin(SIDE_TOP,0)
+			chip.set_content_margin(SIDE_BOTTOM,0)
+			value.add_theme_stylebox_override("normal",chip)
+
 	func divider():
 		var rule := Control.new()
 		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rule.custom_minimum_size.y = 7
+		rule.custom_minimum_size.y = 6
 		body.add_child(rule)
 		rule.draw.connect(func():
 			var center := rule.size*0.5
@@ -257,7 +315,7 @@ func inspect_world(camera: Camera3D, drops: Dictionary):
 	if item.is_empty():
 		hide()
 		return
-	var loadout := [wearer.get("strength"),wearer.get("spell_power"),wearer.get("oath")]
+	var loadout := [wearer.get("strength"),wearer.get("dexterity",2),wearer.get("spell_power"),wearer.get("oath")]
 	for slot in Economy.Bag.NAMES: loadout.append(wearer.get(slot))
 	if item != last_item or loadout != last_loadout:
 		last_item = item

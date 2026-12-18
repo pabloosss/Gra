@@ -127,6 +127,7 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 	rarity_picker.select(saved.get("rarity",0))
 	sort_picker.select(saved.get("order",Order.NAME if mode == Mode.CHEST else Order.CHEAPEST))
 	search.placeholder_text = "Szukaj…"
+	search.tooltip_text = "Wpisz nazwę przedmiotu lub cechy, np. Zręczność."
 	search.clear_button_enabled = true
 	search.text = saved.get("search","")
 	search.max_length = 60
@@ -414,7 +415,7 @@ func sale_rows(bag: Dictionary):
 func refresh(p: Dictionary):
 	# A snapshot arrives every tick. Only reprice or compare on relevant changes.
 	hero = p
-	var equipped := [p.strength,p.spell_power,p.oath]
+	var equipped := [p.strength,p.get("dexterity",2),p.spell_power,p.oath]
 	for slot in Bag.NAMES: equipped.append(p.get(slot,""))
 	var station := Economy.CHEST if mode == Mode.CHEST else Economy.SHOP
 	var near: bool = p.p.distance_to(station) <= Economy.REACH

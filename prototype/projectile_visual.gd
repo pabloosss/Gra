@@ -2,11 +2,13 @@ extends RefCounted
 
 const Weapons := preload("res://weapon_data.gd")
 const LIGHT := {
+	"ghost":[Color.WHITE,Color("#c6ffe9"),Color("#3fffcc"),Color("#24978794"),Color("#3a73b700")],
 	"arcane":[Color.WHITE,Color("#d3f6ff"),Color("#7ab9ff"),Color("#735fe494"),Color("#5748ac00")],
 	"orc_bolt":[Color.WHITE,Color("#f7cdff"),Color("#cf58ff"),Color("#7a27dbba"),Color("#5a13db00")],
 	"orc_arrow":[Color.WHITE,Color("#fff6ac"),Color("#ffac40"),Color("#e1512090"),Color("#f84e0800")]
 }
 const WAVES := {
+	"corpse":[Color("#8affd7"),Color("#b750f7")],
 	"blast":[Color("#ffb243"),Color("#ff7c28")],
 	"shatter":[Color("#c5f7ff"),Color("#51afff")],
 	"shockwave":[Color("#ffe6d2"),Color("#ee6453")],
@@ -30,6 +32,24 @@ static func glow(kind: String) -> Sprite3D:
 	orb.pixel_size = 0.0045 if kind == "orc_arrow" else 0.008
 	return orb
 
+# The wraith has its own silhouette, distinct from the mint trail of a cursed spell.
+static func wraith() -> Sprite3D:
+	if not sparks.has("wraith"):
+		var image := Image.new()
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">'
+		svg += '<path fill="#79ffdc" stroke="#e5fff4" stroke-width="1.5" d="M5 57L10 26 18 11 34 4 48 10 54 22 54 39 61 55 47 48 48 59 31 50 25 60 21 48Z"/>'
+		svg += '<path fill="#199b89" d="M5 57L13 34 19 41 34 46 50 35 61 55 47 48 48 59 31 50 25 60 21 48Z"/>'
+		svg += '<path fill="#112639" d="M13 40L20 21 33 13 46 23 51 40 32 47Z"/>'
+		svg += '<path fill="#cdfff6" d="M17 25L29 32 25 37 19 34ZM48 25L35 32 39 37 45 34Z"/></svg>'
+		if image.load_svg_from_string(svg) != OK: return glow("ghost")
+		image.generate_mipmaps()
+		sparks.wraith = ImageTexture.create_from_image(image)
+	var spirit := Sprite3D.new()
+	spirit.texture = sparks.wraith
+	spirit.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	spirit.pixel_size = 0.005
+	return spirit
+
 static func create(shot: Dictionary) -> Node3D:
 	var kind: String = shot.get("kind","fireball")
 	var node: Node3D
@@ -42,11 +62,12 @@ static func create(shot: Dictionary) -> Node3D:
 		var heading: Vector3 = shot.v.normalized()
 		var up := Vector3.RIGHT if absf(heading.y) > 0.99 else Vector3.UP
 		node.basis = Basis.looking_at(heading,up)
-	elif kind == "orc_bolt":
-		node = glow(kind)
+	elif kind in ["orc_bolt","ghost"] or shot.get("cursed",false):
+		var hue := "orc_bolt" if kind == "orc_bolt" else "ghost"
+		node = wraith() if kind == "ghost" else glow(hue)
 		var behind: Vector3 = -shot.v.normalized()
 		for i in [1,2,3]:
-			var tail := glow(kind)
+			var tail := glow(hue)
 			tail.position = behind * (0.17 * i)
 			tail.scale = Vector3.ONE * (1.0 - 0.23 * i)
 			tail.modulate.a = 1.0 - 0.22 * i

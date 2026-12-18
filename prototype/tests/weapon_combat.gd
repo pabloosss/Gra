@@ -29,6 +29,7 @@ func check_arsenal(game, p: Dictionary):
 	p.p = origin
 	p.spell_power = 7
 	p.strength = 3
+	p.dexterity = 5
 	for item: String in WeaponData.STATS:
 		var stats := WeaponData.stats(item)
 		if stats.kind == "shield": continue
@@ -46,6 +47,8 @@ func check_arsenal(game, p: Dictionary):
 			game.tick += stats.ticks
 			enemy.pos = origin + Vector2.UP * (stats.reach - 0.08)
 			game.attack(1,0.0)
+			var base: int = p.dexterity if item in ["scout_dagger","hooked_dagger"] else p.strength
+			check(Economy.main_damage(p) == base + stats.damage,"Właściwa cecha broni białej " + item)
 			check(enemy.hp == enemy.max_health()-Economy.main_damage(p),"Skuteczny cios na granicy zasięgu " + item)
 			check(game.public_players()[1].attack_serial == sequence+2,"Osobny zamach przy powtórzeniu ataku " + item)
 			continue
@@ -69,7 +72,7 @@ func check_arsenal(game, p: Dictionary):
 			check(visual is Sprite3D and visual.texture is GradientTexture2D,"Widoczny pocisk magiczny " + item)
 		visual.free()
 		check(p.mana == 12-stats.mana and p.stamina == 20-stats.stamina,"Pobranie właściwego zasobu " + item)
-		check(shot.damage == (p.strength if bow else p.spell_power) + stats.damage,"Właściwy atrybut i premia " + item)
+		check(shot.damage == (p.dexterity if bow else p.spell_power) + stats.damage,"Właściwy atrybut i premia " + item)
 		check(is_equal_approx(shot.remaining,stats.reach) and p.next == game.tick + stats.ticks,"Zasięg i tempo pocisku " + item)
 		check(game.public_players()[1].motion == (&"shoot" if bow else &"cast") and game.public_players()[1].weapon_drawn,"Postawa zdalnego gracza " + item)
 		game.attack(1,0.0)

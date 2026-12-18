@@ -20,11 +20,11 @@ Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klien
 
 ### Tworzenie postaci przy ognisku
 
-Na leśnej polanie stoi sześć postaci. Kliknij sylwetkę lub podpis. Wybrany bohater robi krok do przodu, kiwa głową i zyskuje delikatną złotą poświatę. Przeciągnij myszą po modelu, żeby go obrócić. Po zaznaczeniu możesz też przełączać wygląd strzałkami **←** i **→**. Zmiana wyglądu zachowuje wpisane imię i przysięgę.
+Na leśnej polanie stoi sześć postaci. Kliknij sylwetkę lub podpis. Wybrany bohater robi krok do przodu, kiwa głową i zyskuje delikatną złotą poświatę. Przeciągnij myszą po modelu, żeby go obrócić. Po zaznaczeniu możesz też przełączać klasy strzałkami **←** i **→**. Zmiana klasy w kreatorze zachowuje wpisane imię i przysięgę.
 
 Wpisz imię i wybierz przysięgę. **Żelazo** zwiększa obrażenia broni białej i łuków o 1, **Żar** zwiększa obrażenia kuli ognia i broni magicznej o 1, a **Źródło** zwiększa leczenie miksturą o 2. Zatwierdź przyciskiem **Stwórz postać** lub wróć do obozu klawiszem **Esc** bez zapisywania.
 
-![Sześć modeli do wyboru na leśnej polanie](../reference/screenshots/kreator.webp)
+![Nekromanta i pięć pozostałych klas przy ognisku](../reference/screenshots/kreator.webp)
 
 ### Obóz wędrowców
 
@@ -32,17 +32,30 @@ Przed namiotami stoją twoi zapisani bohaterowie, maksymalnie czterej. Kliknij m
 
 ![Wybór zapisanej postaci w obozie](../reference/screenshots/oboz.webp)
 
-### Wygląd bohatera
+### Klasa i wygląd bohatera
 
-Do wyboru są barbarzyńca, rycerz, mag, tropiciel, łotrzyk i zakapturzony łotrzyk. Każdym z nich możesz używać broni białej i kuli ognia. Model widzisz w wyborze postaci i kreatorze, a pozostali gracze widzą go na wspólnej mapie. Na wspólnej mapie bohater obraca się w kierunku, w którym patrzy gracz. Bezczynność, chód, bieg i gest rzucenia kuli korzystają z klipów KayKit. Do walki mieczem dodaliśmy osobny krótki zamach z ostrzem w prawej dłoni.
+Klasa wybrana przy ognisku określa sprzęt startowy oraz dwie gałęzie talentów. Każda postać może później używać wszystkich broni i kuli ognia. Kliknij nazwę klasy w tabeli, żeby zobaczyć jej drzewko.
+
+| Klasa | Sprzęt na start | Gałęzie | Przykład działania |
+| --- | --- | --- | --- |
+| [Barbarzyńca](../reference/screenshots/talenty_barbarian.webp) | Topór drwala | Szał berserkera i Łamacz szyków | W Szale celny zamach zwraca kondycję, jeśli masz najwyżej połowę życia. |
+| [Rycerz](../reference/screenshots/talenty_knight.webp) | Miecz traktu i Puklerz nowicjusza | Mur tarcz i Straż przysięgi | Parowanie odbija cios, a Bastion daje 2 s ochrony. |
+| [Mag](../reference/screenshots/talenty_mage.webp) | Jesionowy kostur | Splot płomieni i Lód i rozproszenie | Pryzmat rozszczepia pociski kostura lub różdżki. Krąg mrozu zatrzymuje napastników. |
+| [Tropiciel](../reference/screenshots/talenty_ranger.webp) | Łuk myśliwski | Sokole oko i Trop krwi | Deszcz strzał powtarza co trzecią salwę bez dodatkowego kosztu. |
+| [Łotrzyk](../reference/screenshots/talenty_rogue.webp) | Sztylet zwiadowcy | Ostrza z zaułka i Taniec cieni | Zasadzka podwaja pierwszy cios sztyletem w zdrowy cel. |
+| [Nekromanta](../reference/screenshots/talenty.webp) | Różdżka iskier | Klątwy i rozkład oraz Straż grobowca | Zabicie magią może wywołać wybuch zwłok, wysłać widmo i odnowić kościany pancerz. |
+
+[Mag](art/characters/adventurers/Mage.glb) i [Nekromanta](art/characters/adventurers/Necromancer.glb) korzystają ze szkieletu Maga z KayKit Adventurers 2.0 (Kay Lousberg, CC0). Model widzisz w wyborze postaci i kreatorze, a pozostali gracze widzą go na wspólnej mapie. Na wspólnej mapie bohater obraca się w kierunku, w którym patrzy gracz. Bezczynność, chód, bieg i gest rzucenia kuli korzystają z klipów KayKit. Do walki mieczem dodaliśmy osobny krótki zamach z ostrzem w prawej dłoni.
 
 Starsze sylwetki Low Poly People korzystają z animacji ruchu i walki Quaterniusa. U innych graczy możesz też zobaczyć postawę z tarczą oraz ruch podczas rzucania zaklęcia kosturem.
 
-W obozie wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Starsza postać zachowuje dotychczasową sylwetkę do czasu zmiany. W tym samym oknie możesz później wybrać jej pierwotny wygląd. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
+W obozie wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Klasa i drzewko pozostają takie same. W tym oknie możesz później przywrócić pierwotną sylwetkę. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
 
 Aby zwolnić miejsce na koncie, zaznacz bohatera w obozie i wybierz **Usuń postać**. Sprawdź imię i wybierz **Usuń na stałe**. Razem z postacią znikają jej złoto, przedmioty w plecaku i schowku oraz postęp zadań. **Anuluj** lub **Esc** wraca do obozu.
 
-![Stoisko Dobromira, widok drugiego gracza w osadzie i sześć wyglądów z kreatora](../reference/screenshots/bohaterowie-rynek.webp)
+**Starsze zapisy** zachowują wyposażenie i postępy. Klasa wynika z pierwotnego modelu. Dawny Łotrzyk w kapturze staje się Łotrzykiem, a bohaterowie z najstarszej serii Low Poly People dostają drzewko Rycerza. Zręczność przejmuje na początek poziom dawnej Siły, aby zachować obrażenia łuków i sztyletów. Dalsze treningi są niezależne. Gra zachowuje talenty zgodne z nowym drzewkiem i kolejnością zakupu. Pozostałe punkty są dostępne do ponownego rozdania.
+
+Zaktualizuj klienta i serwer razem. Jeśli własny serwer już działa, uruchom go ponownie z nową wersją projektu.
 
 ## Pierwsza wyprawa
 
@@ -157,7 +170,7 @@ Otwórz ekwipunek klawiszem **I**. Kliknij przedmiot, żeby przypiąć jego opis
 
 Plecak ma 16 pól. Przyciski **Typu** i **Rzadkości** porządkują zawartość bez zmian w założonym zestawie. Przy Dobromirze przycisk **Do skupu** otwiera zakładkę sprzedaży na wybranym przedmiocie. Samo otwarcie skupu niczego nie sprzedaje.
 
-![Założony sprzęt, plecak i porównanie pierścieni](../reference/screenshots/ekwipunek.webp)
+![Kordzik rozbójnika korzystający ze Zręczności w porównaniu ze Strażniczym mieczem](../reference/screenshots/ekwipunek.webp)
 
 Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety.
 
@@ -165,7 +178,7 @@ Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczen
 
 Naciśnij **C**, żeby zobaczyć bohatera, jego przysięgę i wartości bojowe z założonym sprzętem. Przeciągnij postać, aby ją obrócić. Przy każdym treningu widać obecną wartość, wynik po zakupie i cenę. Najedź na **Trenuj**, żeby sprawdzić, ile złota zostanie lub ile brakuje.
 
-W panelu **C** kupujesz +1 siły lub mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+W panelu **C** kupujesz +1 do Siły, Zręczności lub Mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
 
 ![Karta postaci z podglądem treningu i statystykami walki](../reference/screenshots/statystyki.webp)
 
@@ -175,7 +188,15 @@ Pasek i licznik PD pokazują postęp na bieżącym poziomie. Łączną liczbę P
 
 ### Zbrojownia Dobromira
 
-Zaczynasz z **Mieczem traktu**. Dobromir sprzedaje 24 dalsze bronie i 5 tarcz z zestawów **KayKit Fantasy Weapons Bits** i **Low Poly Medieval Starter**. W osadzie porozmawiaj z kupcem (**E → Pokaż towary**) i wybierz kategorię. Najedź na ofertę, żeby porównać jej parametry z założonym przedmiotem.
+Ikona w rogu broni i pasek **Skalowanie** na karcie przedmiotu pokazują, która statystyka podnosi obrażenia. Każdy punkt właściwej statystyki zwiększa obrażenia trafienia o 1.
+
+- **Zręczność** (zielony łuk) działa na Łuk myśliwski, Łuk wojenny, Sztylet zwiadowcy i Kordzik rozbójnika.
+- **Siła** (złoty miecz) działa na pozostałą broń białą, w tym rapier, włócznię i kastety.
+- **Moc zaklęć** (fioletowy płomień) działa na kostury, różdżkę i kulę ognia.
+
+Tarcze zapewniają obronę. Premie do obrażeń fizycznych obejmują zarówno broń opartą na Sile, jak i na Zręczności. U Dobromira wpisz w wyszukiwarce `zrecznosc`, aby wyświetlić wszystkie cztery pasujące bronie.
+
+Dobromir sprzedaje 24 dalsze bronie i 5 tarcz z zestawów **KayKit Fantasy Weapons Bits** i **Low Poly Medieval Starter**. W osadzie porozmawiaj z kupcem (**E → Pokaż towary**) i wybierz kategorię. Najedź na ofertę, żeby porównać jej parametry z założonym przedmiotem.
 
 | Wyposażenie | Działanie |
 | --- | --- |
@@ -197,30 +218,13 @@ Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słych
 
 Naciśnij **T**. Najedź na ikonę, żeby sprawdzić efekt i wymagania. Wybierz talent i kliknij **Naucz się**. Możesz też wybrać ikonę strzałkami i dwukrotnie nacisnąć **Enter**.
 
-Od poziomu 2 każdy awans daje jeden punkt. Na poziomie 10 masz ich łącznie 9. Obie gałęzie mają razem 21 talentów. Możesz je łączyć. Jeśli kilka linii prowadzi do talentu, wystarczy poznać **jeden** z połączonych z nim talentów powyżej. Podwójna ramka oznacza koszt 2 pkt. Znaczek „+” oznacza, że możesz wydać punkty. Starsze postacie zachowują poprzednie wybory.
+Każda z sześciu klas ma dwie gałęzie po sześć talentów. Część efektów występuje w kilku klasach. Od poziomu 2 każdy awans daje jeden punkt. Na poziomie 10 masz ich łącznie 9. Rzędy odblokowujesz na poziomach 2, 3, 5 i 7. Koszt wynosi odpowiednio 1, 1, 2 i 2 punkty. Podwójna ramka oznacza koszt 2 pkt. Wystarczy poznać **jeden** z połączonych z danym talentem poprzedników. Obie gałęzie można łączyć.
 
-#### Stal i unik
-
-| Ścieżka | Jak działa w walce |
-|---|---|
-| Krwawienie → Szeroki cios lub Wampiryzm → Trzeci cios | Miecz i łuk wywołują krwawienie na 3 s. Trafiaj też sąsiada albo lecz się, uderzając krwawiący cel. Co trzecie trafienie zadaje podwójne obrażenia. |
-| Unik → Odwet lub Drugi oddech → Zasłona | Automatyczny unik wraca co 12 s. Odbij obrażenia lub odzyskaj manę i kondycję. Zasłona chroni przez 2 s po uniku. |
-| Przełamanie → Fala uderzeniowa lub Egzekucja | Od poziomu 5 po Wampiryzmie, Odwecie, Trzecim ciosie lub Zasłonie możesz przerywać zamachy, strzały i czary raz na 6 s. Od poziomu 6 przerwanie może trafić wszystkich pobliskich wrogów. Egzekucja dobija wroga, któremu po zwykłym trafieniu zostaje do 25% życia, i zwraca 5 pkt kondycji. Bossowie są odporni na przerwanie i dobicie. |
-
-#### Żar i lód
-
-| Ścieżka | Jak działa w walce |
-|---|---|
-| Wachlarz → Rykoszet | Wypuszczasz dwie boczne kule za połowę obrażeń. Każda może przeskoczyć raz do innego wroga w promieniu 2,5 m. |
-| Dwie kule → Wybuch lub Żniwo many → Pełna moc | Po 0,2 s leci druga kula. Dołóż obrażenia obszarowe lub odzyskuj manę za zabójstwa. Pełna moc przywraca drugiej kuli siłę pierwszej. |
-| Rykoszet lub Pełna moc → Spopielenie | Od poziomu 6 śmiertelne trafienie główną lub drugą kulą wywołuje wybuch za pełne obrażenia tej kuli. |
-| Szron → Okowy lodu → Roztrzaskanie | Pierwsze trafienie spowalnia o połowę na 3 s. Drugie unieruchamia na 1 s, raz na 5 s na cel. Kolejne trafienie w czasie zamrożenia rozbija lód i rani również sąsiednich wrogów. |
-
-**Przykład za 5 punktów**. Połącz Dwie kule z trzema talentami lodu. Jeśli obie kule trafią, pierwszy czar zatrzyma wroga. Rzuć kolejny, zanim lód stopnieje. Efekty mrozu dotyczą głównej i drugiej kuli. Boczne kule Wachlarza mogą odzyskiwać manę i odbijać się. Jedno trafienie może wywołać tylko jeden wybuch.
+**Przykładowy Nekromanta za 9 punktów** może połączyć Klątwę, Wyssanie, Wybuch zwłok, Zbiór dusz i Widmo z Kościanym pancerzem i Odłamkami kości. Pierwsze trafienie magią nakłada klątwę. Kolejne zadaje większe obrażenia. Zabicie celu wywołuje wybuch i wysyła widmo w stronę najbliższego ocalałego wroga do 6 m. Obrażenia wtórne nie uruchamiają następnego wybuchu.
 
 W azylu w osadzie wybierz **Zwróć punkty** i potwierdź, żeby bezpłatnie rozdać je ponownie. Na arenie treningowej od początku masz 9 punktów i możesz je zwrócić przy skrzyni. Serwer zapisuje wybory osobno dla każdej postaci.
 
-![Drzewko talentów postaci na poziomie 10](../reference/screenshots/talenty.webp)
+![Drzewko Nekromanty z Widmem i Odłamkami kości](../reference/screenshots/talenty.webp)
 
 ### Mistrzowskie zamówienia
 
@@ -285,7 +289,7 @@ Test `godot --headless --script res://tests/orc_encounter.gd` sprawdza trzy mode
 
 Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza modele, kolory, gesty i poświatę zadań Warty, Ruty i Dobromira. Sprawdza też zasięg handlu oraz wygląd Łotrzyka po wizycie w obozie.
 
-Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. W tym samym katalogu są też testy walki i efektów 21 talentów (`talent_combat.gd`, `talent_paths.gd`) oraz testy obsługi myszy, klawiatury i skalowania drzewka (`talent_menu.gd`).
+Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. W tym samym katalogu są też testy migracji postaci, sprzętu startowego i walki sześciu klas (`class_combat.gd`, `talent_combat.gd`, `talent_paths.gd`) oraz testy obsługi myszy, klawiatury i skalowania drzewka (`talent_menu.gd`).
 
 Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
 

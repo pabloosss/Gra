@@ -42,6 +42,10 @@ var motion := "idle"
 var facing := 0.0
 var contributors := {}
 var bleeds := {}
+var poisons := {}
+var curses := {}
+var pinned_until := 0
+var pin_ready := 0
 var chill_until := 0
 var freeze_until := 0
 var freeze_ready := 0
@@ -57,6 +61,10 @@ func _init(species: String, origin: Vector2, practice := false):
 
 func clear_effects():
 	bleeds.clear()
+	poisons.clear()
+	curses.clear()
+	pinned_until = 0
+	pin_ready = 0
 	chill_until = 0
 	freeze_until = 0
 	freeze_ready = 0
@@ -105,6 +113,12 @@ func attack_reach() -> float:
 func snapshot(tick := 0) -> Dictionary:
 	var state := {"kind":kind,"p":pos,"hp":hp,"max_hp":max_health(),"tier":expedition_tier,"motion":motion}
 	if not bleeds.is_empty(): state.bleeding = true
+	if not poisons.is_empty(): state.poisoned = true
+	if tick < pinned_until: state.pinned = true
+	for until in curses.values():
+		if tick < until:
+			state.cursed = true
+			break
 	if tick < freeze_until: state.frozen = true
 	elif tick < chill_until: state.chilled = true
 	if tick < interrupted_until: state.interrupted = true

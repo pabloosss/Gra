@@ -4,8 +4,8 @@ const Menu := preload("res://crypt_menu.gd")
 const Stage := preload("res://camp_stage.gd")
 const HEROES := [
 	{"id":"a","name":"Wędrowiec","cloak":5},
-	{"id":"b","name":"Bruna","model":19,"appearance":20,"oath":"ember","xp":24},
-	{"id":"c","name":"Tomir","model":19},
+	{"id":"b","name":"Bruna","model":19,"class_id":"knight","appearance":20,"oath":"ember","xp":24},
+	{"id":"c","name":"Władysław Wielkooki","model":23,"class_id":"necromancer"},
 	{"id":"d","name":"Mira","model":22},
 ]
 var failures := PackedStringArray()
@@ -86,7 +86,14 @@ func check_stage(menu: Menu):
 				check(person.actor != null and person.actor.get_child(0).scene_file_path == Menu.People.path_for(model),"Właściwa sylwetka · " + context)
 				click(stage.get_global_transform() * point)
 				check(person.chosen and button.button_pressed and builder.model == model,"Wybór właściwego modelu · " + context)
+				var entry := {"model":model}
+				check(Menu.Classes.title(entry) in builder.heading.text and builder.specialty.text == Menu.Classes.specialty(entry)
+					and builder.description.text == Menu.Classes.description(entry) and builder.emblem.texture == Menu.CryptTheme.Emblems.icon(Menu.Classes.stat(entry)),
+					"Wybór klasy aktualizuje styl walki i ikonę statystyki · " + context)
 		if builder:
+			await process_frame
+			check(not builder.specialty.get_global_rect().intersects(builder.back.get_global_rect()),"Specjalizacja nie nachodzi na powrót do obozu.")
+			check(builder.description.get_global_rect().end.y <= menu.feedback.get_global_rect().position.y,"Komunikat o imieniu ma własny wiersz.")
 			for i in stage.names.size():
 				click(stage.names[i].get_global_rect().get_center())
 				check(builder.model == Menu.People.FIRST_HERO+i,"Wybór przez podpis · " + stage.names[i].text)
@@ -107,6 +114,7 @@ func check_creator(menu: Menu):
 	var stage := builder.stage
 	check(menu.creating and menu.camp == null and not menu.frame.visible,"Kreator zastępuje obóz i zajmuje pełny ekran.")
 	check(stage.travellers.size() == 6 and stage.names.size() == 6,"Wybór spośród sześciu bohaterów przy ognisku.")
+	check(stage.names[4].text == "Łotrzyk" and stage.names[5].text == "Nekromanta","Odrębne klasy Łotrzyka i Nekromanty.")
 	await check_stage(menu)
 	click(stage.names[3].get_global_rect().get_center())
 	await check_greeting(stage.travellers[3])
@@ -185,6 +193,9 @@ func run():
 	menu.home()
 	var stage := menu.camp.stage
 	check(stage.selected == "b" and stage.travellers[1].model == 20,"Obóz przywraca wybór oraz zapisany wygląd.")
+	check("Rycerz" in menu.camp.identity.text and menu.camp.appearance.visible and "Mag" in menu.camp.appearance.text,
+		"Obóz odróżnia klasę od zmienionego wyglądu.")
+	check("Rycerz" in stage.names[1].tooltip_text and "Mag" in stage.names[1].tooltip_text,"Podpowiedź wskazuje klasę i wygląd.")
 	await check_stage(menu)
 	var hero := stage.travellers[0]
 	click(model_point(stage,0))
@@ -203,6 +214,11 @@ func run():
 	menu.home()
 	menu.edit_appearance()
 	check(menu.creating and menu.camp == null and menu.builder == null,"Zmiana wyglądu zwalnia scenę obozu.")
+	var look := menu.page.find_children("*","OptionButton",true,false).front() as OptionButton
+	look.select(look.get_item_index(23))
+	look.item_selected.emit(look.selected)
+	var title := menu.page.get_child(0) as Label
+	check(look.get_item_text(look.selected) == "Nekromanta" and "Łotrzyk" in title.text,"Podgląd modelu nie zmienia klasy postaci.")
 	await process_frame
 	await process_frame
 	var studio := menu.page.find_children("*","SubViewport",true,false).front() as SubViewport

@@ -21,7 +21,7 @@ func run():
 	for key in old: game.lives.set_value(entry.id,key,old[key])
 	game.add_player(1,entry)
 	var p: Dictionary = game.players[1]
-	check(p.training_ranks == {"strength":2,"spell_power":0,"max_hp":2,"max_mana":2},
+	check(p.training_ranks == {"strength":2,"dexterity":2,"spell_power":0,"max_hp":2,"max_mana":2},
 		"Cennik starej postaci wyłącza awanse i nagrodę Ruty.")
 	game.apply_item(1,"train/strength/22")
 	game.apply_item(1,"train/strength/22")

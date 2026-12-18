@@ -1,5 +1,7 @@
 extends "res://camp_screen.gd"
 
+const Classes := preload("res://hero_classes.gd")
+
 signal submitted(hero_name: String, model: int, oath: String)
 signal name_feedback(message: String)
 
@@ -10,18 +12,18 @@ var back := Button.new()
 var model := People.FIRST_HERO
 var oath: String
 var effect := Label.new()
+var specialty := Label.new()
+var description := Label.new()
+var emblem := TextureRect.new()
 
 func setup():
 	var looks: Array = []
 	for i in People.HERO_NAMES.size():
 		var id := People.FIRST_HERO + i
-		var title := People.caption(id)
-		if title == "Zakapturzony łotrzyk": title = "Łotr w kapturze"
-		looks.append({"id":str(id),"model":id,"name":title})
+		looks.append({"id":str(id),"model":id,"name":People.caption(id)})
 	build(looks,true)
-	stage.picked.connect(func(id: String):
-		model = int(id)
-		heading.text = "Nowa postać  ·  " + People.caption(model))
+	build_class_header()
+	stage.picked.connect(show_class)
 	stage.choose(0,false)
 	back.text = "Wróć do obozu"
 	back.set_meta("caption",back.text)
@@ -76,6 +78,40 @@ func setup():
 	finish.add_child(submit)
 	fit()
 	name_input.grab_focus()
+
+func build_class_header():
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation",1)
+	top.add_child(column)
+	top.move_child(column,0)
+	tools.size_flags_vertical = SIZE_SHRINK_BEGIN
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",10)
+	column.add_child(row)
+	heading.reparent(row,false)
+	heading.clip_text = false
+	heading.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	row.add_child(VSeparator.new())
+	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	emblem.custom_minimum_size = Vector2(24,24)
+	emblem.size_flags_vertical = SIZE_SHRINK_CENTER
+	row.add_child(emblem)
+	label(row,specialty,Style.PAPER,16)
+	label(column,description,Style.PAPER,15)
+	description.add_theme_constant_override("outline_size",3)
+
+func show_class(id: String):
+	model = int(id)
+	var entry := {"model":model}
+	var stat := Classes.stat(entry)
+	heading.text = "Klasa · " + Classes.title(entry)
+	specialty.text = Classes.specialty(entry)
+	specialty.add_theme_color_override("font_color",Style.Emblems.tint(stat))
+	emblem.texture = Style.Emblems.icon(stat)
+	description.text = Classes.description(entry)
 
 func validate_name(value: String):
 	var clean := value.strip_edges()

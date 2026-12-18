@@ -6,6 +6,7 @@ const TrinketArt := preload("res://trinket_art.gd")
 const GOLD := ["#fff1c0","#edbd71","#b47439"]
 const PAINT := {
 	"strength":["#fff4cd","#ffbc78","#cd6034"],
+	"dexterity":["#dbffde","#71ebc1","#27956e"],
 	"spell_power":["#f0ceff","#bf82ff","#7138b6"],
 	"max_hp":["#ff9883","#ed454c","#a60e39"],
 	"max_mana":["#b3efff","#4999ff","#284fc4"],
@@ -14,6 +15,15 @@ const PAINT := {
 	"fireball":["#ffd06b","#ff872d","#df3523"]
 }
 static var textures := {}
+
+static func tint(key: String) -> Color:
+	match key:
+		"strength": return Color("#ffc586")
+		"dexterity": return Color("#86e8be")
+		"spell_power": return Color("#d7adff")
+		"max_hp": return Color("#ff9290")
+		"max_mana": return Color("#89caff")
+	return Color(GOLD[0])
 
 static func icon(key: String) -> Texture2D:
 	if key == "potion": return TrinketArt.texture(key)
@@ -50,6 +60,16 @@ static func emblem(key: String) -> String:
 				fill("M3 25 L9 23 25 39 23 45 18 37 11 30Z M2 40 L8 39 9 45 3 46Z","#ffcb71","#ffe4a0") +
 				fill("M10 32 L16 27 21 32 16 38Z","#76301b","#ffb65c") +
 				fill("M13 32 L16 29 19 32 16 35Z","#ffe49f")
+			)
+		"dexterity":
+			return (
+				line("M3 5 L11 37 43 45","#b7e7d4",2.4) +
+				fill("M2 3 Q7 7 12 6 Q26 5 31 16 L32 17 Q43 22 42 36 Q41 41 45 46 Q38 45 37 37 Q36 24 27 21 Q24 12 11 11 Q3 10 2 3Z","url(#t)","#b6ffe3") +
+				line("M8 40 L40 8","#164f49",5.5) +
+				line("M8 40 L40 8","#efffe8",3) +
+				fill("M2 45 L4 35 12 28 11 37 20 36 13 44Z","url(#t)","#a9ffce") +
+				fill("M46 2 L41 18 37 11 30 7Z","#85f9c5","#e2fff0") +
+				fill("M46 2 L37 11 30 7Z","#f8fff4")
 			)
 		"spell_power":
 			return (

@@ -9,6 +9,74 @@ func check(ok: bool, message: String):
 
 func _initialize(): run.call_deferred()
 
+func check_talents(hud: HUD, hero: Dictionary):
+	var p := hero.duplicate(true)
+	p.xp = 600
+	p.hp = 5
+	p.max_hp = 10
+	p.merge({"class_id":"barbarian","melee_weapon":"wood_axe","offhand":""},true)
+	p.talents = ["bleed","leech","frenzy","rage","dodge","counter"]
+	hud.refresh_talents(p)
+	check(hud.rage.visible,"Szał przy dokładnie połowie życia.")
+	p.hp += 1
+	hud.refresh_talents(p)
+	check(not hud.rage.visible,"Wyleczenie wygasza Szał.")
+	p.class_id = "knight"
+	p.talents = ["block","aegis","interrupt","dodge"]
+	p.block_ticks = 160
+	hud.refresh_talents(p)
+	check(not hud.parry.visible,"Parowanie wymaga tarczy.")
+	p.offhand = "buckler~edge"
+	p.aegis_ticks = 24
+	hud.refresh_talents(p)
+	check(hud.parry.visible and hud.parry.symbol.talent == "aegis" and "2 s" in hud.parry.value.text,
+		"Bastion zastępuje odliczanie parowania.")
+	p.aegis_ticks = 0
+	p.block_ticks = 120
+	hud.refresh_talents(p)
+	check(hud.parry.symbol.talent == "block" and "6 s" in hud.parry.value.text,"Powrót odliczania parowania.")
+	p.class_id = "ranger"
+	p.talents = ["volley","ricochet","barrage","frenzy","bleed","hunt"]
+	p.barrage_count = 2
+	hud.refresh_talents(p)
+	check(not hud.barrage.visible and not hud.parry.visible,"Deszcz strzał pojawia się dopiero po założeniu łuku.")
+	p.melee_weapon = "hunting_bow~edge"
+	p.offhand = ""
+	hud.refresh_talents(p)
+	check(hud.barrage.visible and "2/3" in hud.barrage.value.text and hud.frenzy.visible,
+		"Licznik salw działa niezależnie od serii trafień.")
+	p.class_id = "rogue"
+	p.melee_weapon = "hooked_dagger"
+	p.talents = ["dodge","breath","veil","flicker"]
+	p.flicker_ticks = 1
+	hud.refresh_talents(p)
+	check(hud.flicker.visible and "1 s" in hud.flicker.value.text,"Ostatni moment na ponowienie ciosu.")
+	p.flicker_ticks = 0
+	hud.refresh_talents(p)
+	check(not hud.flicker.visible,"Wykorzystany Krok cienia znika.")
+	p.class_id = "mage"
+	p.talents = ["twin","blast","echo","nova"]
+	p.nova_ticks = 101
+	hud.refresh_talents(p)
+	check(hud.nova.visible and "6 s" in hud.nova.value.text,"Czas odnowienia Kręgu mrozu.")
+	p.class_id = "necromancer"
+	p.talents = ["curse","drain","bone","thorns","grave","lich"]
+	p.drain_ticks = 21
+	p.bone_shield = true
+	hud.refresh_talents(p)
+	check(not hud.nova.visible and hud.bone.visible and hud.drain.visible and "2 s" in hud.drain.value.text,
+		"Pancerz i Wyssanie Nekromanty.")
+	p.bone_shield = false
+	p.grave_ticks = 40
+	p.lich_ticks = 1199
+	p.drain_ticks = 0
+	hud.refresh_talents(p)
+	check(not hud.bone.visible and hud.drain.value.text == "Wyssanie" and hud.grave.visible and "60 s" in hud.lich.value.text,"Osłona zużyta, Wyssanie ponownie dostępne.")
+	p.hp = 0
+	hud.refresh_talents(p)
+	for badge in hud.effects.get_children():
+		check(not badge.visible,"Po śmierci bohatera znika efekt " + badge.symbol.talent)
+
 func run():
 	var hud := HUD.new()
 	root.add_child(hud)
@@ -51,6 +119,7 @@ func run():
 	check(hud.recovery_labels[0].visible and hud.recovery_labels[1].text == "0.6","Odliczanie po ataku.")
 	hud.set_recovery(0,0.05)
 	check(not hud.recovery_labels[0].visible,"Odliczanie gaśnie po odzyskaniu gotowości.")
+	check_talents(hud,hero)
 	hud.free()
 	for message in failures: printerr(message)
 	if failures.is_empty(): print("OK · HUD, postęp, pasek broni oraz skalowanie")

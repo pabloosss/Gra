@@ -72,6 +72,12 @@ func check_catalog():
 	menu.inventory(true)
 	menu.update_inventory(p)
 	var shop := menu.merchant
+	search("zrecznosc")
+	var agile := shown()
+	check(agile.size() == 4 and agile.has("war_bow") and agile.has("hunting_bow")
+		and agile.has("scout_dagger") and agile.has("hooked_dagger"),
+		"Wyszukiwanie według cechy obejmuje łuki i oba sztylety.")
+	search("")
 	var tiers := ["Zwykłe","Rzadkie","Epickie","Legendarne"]
 	for i in tiers.size():
 		check(shop.rarity_picker.get_item_text(i+1) == tiers[i],"Filtr " + tiers[i])

@@ -14,6 +14,9 @@ const JADE := Color("#04706e")
 const FROST := Color("#69ceff")
 const COBALT := Color("#224fbe")
 const INK := Color("#181125")
+const AMETHYST := Color("#8c47d3")
+const LILAC := Color("#edb7ff")
+const VENOM := Color("#bbf855")
 
 var talent: String:
 	set(value):
@@ -31,6 +34,164 @@ func _draw():
 	if scale_factor <= 0.0: return
 	draw_set_transform(size*0.5 - Vector2.ONE*32*scale_factor,0,Vector2.ONE*scale_factor)
 	match talent:
+		"rage":
+			flame()
+			shape([6,19, 20,27, 44,27, 58,19, 51,41, 32,57, 13,41],BLOOD,RUBY)
+			shape([10,29, 29,36, 23,41, 14,39],SUN,GOLD)
+			shape([54,29, 35,36, 41,41, 50,39],SUN,GOLD)
+			shape([22,49, 32,43, 42,49, 32,47],SUN)
+		"reap":
+			shape([17,15, 23,11, 48,55, 42,60],GOLD,FIRE)
+			shape([6,29, 13,13, 30,5, 48,10, 58,23, 59,44, 49,30, 34,24, 23,25],SILVER,BLOOD)
+			shape([23,25, 34,19, 50,27, 59,44, 46,31, 32,26],SILVER)
+			shape([13,15, 20,8, 29,18, 19,25],BLOOD,RUBY)
+			spark(17,15,7,SUN)
+			spark(14,47,10,BLOOD)
+		"block":
+			draw_circle(Vector2(28,36),24,GOLD,true,-1,true)
+			draw_circle(Vector2(28,36),20,COBALT,true,-1,true)
+			draw_circle(Vector2(28,36),13,FROST,false,3,true)
+			draw_circle(Vector2(28,36),7,SILVER,true,-1,true)
+			shape([7,3, 43,19, 52,61, 36,26],SILVER,FROST)
+			spark(44,20,19,SUN)
+		"aegis":
+			shape([5,6, 16,6, 16,16, 25,16, 25,6, 39,6, 39,16, 48,16, 48,6, 59,6, 59,25, 51,32, 51,56, 13,56, 13,32, 5,25],SILVER,GOLD)
+			shape([13,25, 51,25, 46,33, 46,51, 18,51, 18,33],FROST,COBALT)
+			shape([32,19, 42,34, 32,48, 22,34],SILVER,GOLD)
+			spark(32,34,8,SUN)
+		"barrage":
+			for i in 3:
+				arrow(Vector2(24+i*17,4+i*8),Vector2(5+i*17,42+i*9))
+			spark(17,49,12,SUN)
+		"ricochet":
+			draw_circle(Vector2(21,46),14,JADE,true,-1,true)
+			draw_circle(Vector2(21,46),14,AQUA,false,2,true)
+			draw_line(Vector2(5,5),Vector2(21,46),GOLD,5,true)
+			arrow(Vector2(21,46),Vector2(58,8))
+			spark(21,46,12,SUN)
+		"flicker":
+			shape([6,14, 33,14, 27,19],LILAC,AMETHYST)
+			shape([2,26, 29,26, 23,32],LILAC,AMETHYST)
+			shape([9,40, 26,36, 22,42],LILAC,AMETHYST)
+			shape([49,3, 54,16, 29,44, 21,35],LILAC,AMETHYST)
+			shape([49,3, 50,16, 25,40, 21,35],SILVER,LILAC)
+			shape([14,30, 36,47, 42,44, 37,54, 25,45, 12,59, 5,53, 18,39, 10,34],SILVER,AMETHYST)
+			spark(43,15,9,SILVER)
+		"gorge":
+			shape([3,5, 15,21, 20,38, 27,47, 37,47, 44,38, 49,21, 61,5, 54,43, 42,56, 22,56, 10,43],LILAC,AMETHYST)
+			drop(Vector2(32,23),BLOOD,RUBY)
+			spark(31,30,10,SILVER)
+		"volley":
+			for i in [-1,0,1]:
+				var head := Vector2(32+i*23,6+abs(i)*10)
+				var tail := Vector2(32+i*11,59-abs(i)*6)
+				arrow(tail,head)
+		"pin":
+			var target := Vector2(26,38)
+			draw_circle(target,23,ICE,true,-1,true)
+			draw_circle(target,19,JADE,true,-1,true)
+			draw_circle(target,15,AQUA,false,2,true)
+			draw_circle(target,9,SILVER,true,-1,true)
+			arrow(Vector2(60,4),target)
+			spark(24,40,9,SUN)
+		"ambush":
+			shape([3,40, 15,14, 32,4, 49,14, 61,40, 48,55, 32,60, 16,55],LILAC,AMETHYST)
+			shape([8,39, 19,23, 32,16, 45,23, 56,39, 32,56],INK)
+			shape([15,29, 29,34, 24,39, 18,37],ICE,AQUA)
+			shape([49,29, 35,34, 40,39, 46,37],ICE,AQUA)
+			shape([11,52, 48,42, 59,34, 51,46, 22,57],SILVER,FROST)
+		"venom":
+			shape([22,5, 42,5, 42,11, 39,11, 39,22, 53,38, 53,48, 45,57, 19,57, 11,48, 11,38, 25,22, 25,11, 22,11],ICE,AQUA)
+			shape([28,12, 36,12, 36,23, 50,39, 50,48, 43,54, 21,54, 14,48, 14,39, 28,23],JADE,INK)
+			shape([18,35, 29,38, 43,31, 50,39, 50,48, 43,54, 21,54, 14,48, 14,39],VENOM,JADE)
+			for center in [Vector2(32,22),Vector2(9,24),Vector2(51,12)]:
+				draw_circle(center,3.8,VENOM,true,-1,true)
+			spark(21,41,9,ICE)
+		"prism":
+			draw_line(Vector2(1,38),Vector2(29,38),ICE,4,true)
+			for i in [-1,0,1]:
+				var tint: Color = [AQUA,FROST,LILAC][i+1]
+				draw_line(Vector2(38,38),Vector2(62,38+i*15),tint,4,true)
+			shape([6,54, 29,7, 52,54],ICE,FROST)
+			shape([14,50, 29,18, 30,50],FROST,COBALT)
+			shape([29,18, 45,50, 30,50],LILAC,AMETHYST)
+			spark(29,37,11,SILVER)
+		"nova":
+			var center := Vector2(32,32)
+			draw_circle(center,21,COBALT,true,-1,true)
+			for i in 8:
+				var ray := Vector2.UP.rotated(i*TAU/8)
+				crystal(center+ray*9,center+ray*31,6,FROST,COBALT)
+			draw_circle(center,16,ICE,false,2,true)
+			spark(32,32,13,SILVER)
+		"hunt":
+			draw_polyline(PackedVector2Array([Vector2(12,5),Vector2(5,32),Vector2(12,59)]),SILVER,1.8,true)
+			shape([6,3, 20,5, 37,15, 44,32, 37,49, 20,59, 6,61, 16,55, 30,44, 35,32, 30,20, 16,9],SUN,FIRE)
+			shape([12,3, 29,14, 39,31, 31,21],SILVER,GOLD)
+			arrow(Vector2(5,32),Vector2(61,32))
+			shape([52,39, 59,50, 59,55, 55,59, 49,59, 45,55, 45,49],BLOOD,RUBY)
+			spark(36,32,9,ICE)
+		"thorns":
+			var center := Vector2(32,32)
+			for i in 6:
+				var ray := Vector2.UP.rotated(i*TAU/6)
+				var shoulder := center+ray*14
+				var side := ray.orthogonal()*3
+				crystal(center+ray*8,center+ray*31,5,SILVER,LILAC)
+				draw_circle(shoulder+side,3.8,SILVER,true,-1,true)
+				draw_circle(shoulder-side,3.8,SILVER,true,-1,true)
+			draw_circle(center,10,JADE,true,-1,true)
+			spark(32,32,12,AQUA)
+		"grave":
+			shape([4,49, 12,25, 16,10, 32,3, 48,10, 52,25, 60,49, 50,44, 51,57, 39,50, 32,61, 22,48, 9,55, 13,43],ICE,JADE)
+			shape([16,35, 20,17, 32,8, 44,17, 48,35, 32,43],JADE,INK)
+			shape([17,26, 32,32, 47,26, 46,36, 32,53, 18,36],AQUA,JADE)
+			spark(32,20,9,ICE)
+		"lich":
+			shape([21,3, 43,3, 43,10, 38,13, 38,18, 54,26, 54,47, 32,61, 10,47, 10,26, 26,18, 26,13, 21,10],SUN,FIRE)
+			shape([30,12, 34,12, 34,21, 49,29, 49,44, 32,55, 15,44, 15,29, 30,21],AQUA,COBALT)
+			shape([32,23, 48,30, 48,43, 32,55, 16,43, 16,30],FROST,COBALT)
+			skull(Vector2(32,35),ICE,JADE)
+			spark(47,25,8,SUN)
+		"revenant":
+			shape([60,3, 57,27, 49,42, 30,55, 10,49, 5,28, 8,8, 17,21, 31,8, 30,17, 43,9, 41,19],AQUA,JADE)
+			shape([12,36, 13,20, 20,30, 29,15, 31,25, 55,11, 42,34, 31,44],ICE,AQUA)
+			skull(Vector2(26,41),SILVER,LILAC)
+			spark(35,42,7,AQUA)
+		"curse":
+			for side in [-1,1]:
+				shape([32+side*13,23, 32+side*28,3, 32+side*27,22, 32+side*18,35],LILAC,AMETHYST)
+			skull(Vector2(32,36),LILAC,AMETHYST)
+			spark(32,26,10,ICE)
+		"drain":
+			drop(Vector2(32,35),AQUA,JADE)
+			for side in [-1,1]:
+				shape([32+side*23,8, 32+side*19,28, 32+side*23,25, 32+side*19,42, 32+side*8,56, 32+side*23,48, 32+side*30,25, 32+side*25,27],LILAC,AMETHYST)
+			spark(34,40,10,ICE)
+		"souls":
+			wisp(Vector2(12,40),LILAC)
+			wisp(Vector2(52,40),LILAC)
+			wisp(Vector2(32,22),AQUA)
+		"corpse":
+			for i in 10:
+				var ray := Vector2.UP.rotated(i*TAU/10)
+				crystal(Vector2(32,32)+ray*13,Vector2(32,32)+ray*31,5,AQUA,JADE)
+			skull(Vector2(32,33),ICE,JADE)
+		"ghost":
+			shape([6,57, 11,26, 19,11, 34,5, 47,10, 54,22, 54,39, 61,55, 47,48, 48,59, 31,50, 25,60, 21,48],ICE,JADE)
+			shape([13,40, 20,21, 33,13, 46,23, 51,40, 32,47],JADE,INK)
+			shape([17,25, 29,32, 25,37, 19,34],ICE,AQUA)
+			shape([48,25, 35,32, 39,37, 45,34],ICE,AQUA)
+		"bone":
+			shape([32,3, 57,14, 54,38, 46,51, 32,61, 18,51, 10,38, 7,14],LILAC,AMETHYST)
+			shape([32,8, 52,17, 49,37, 44,47, 32,56, 20,47, 15,37, 12,17],AMETHYST,INK)
+			for angle in [-0.74,0.74]:
+				var mid := Vector2(32,31)
+				var ray := Vector2.UP.rotated(angle)
+				draw_line(mid-ray*16,mid+ray*16,SILVER,5,true)
+				for side in [-1,1]:
+					for edge in [-1,1]:
+						draw_circle(mid+ray*16*side+ray.orthogonal()*3*edge,3.8,SILVER,true,-1,true)
 		"twin":
 			comet(Vector2(24,16))
 			comet(Vector2(45,34))
@@ -205,6 +366,25 @@ func _draw():
 			spark(7,38,4,AQUA)
 			spark(39,9,4,ICE)
 			spark(27,57,4,AQUA)
+
+func arrow(tail: Vector2, head: Vector2):
+	var dir := (head-tail).normalized()
+	var wing := dir.orthogonal()*8
+	draw_line(tail,head,AQUA,4,true)
+	draw_line(tail+dir*6,head,ICE,1.8,true)
+	draw_polygon(PackedVector2Array([head,head-dir*19-wing,head-dir*15,head-dir*19+wing]),PackedColorArray([ICE,JADE,AQUA,ICE]))
+	draw_polyline(PackedVector2Array([tail-wing*0.6,tail+dir*9,tail+wing*0.6]),GOLD,3,true)
+
+func skull(pos: Vector2, high: Color, low: Color):
+	shape([-18,3, -18,-8, -9,-16, 9,-16, 18,-8, 18,3, 11,9, 10,17, -10,17, -11,9],high,low,pos)
+	for side in [-1,1]:
+		shape([side*14,-6, side*2,-1, side*6,5, side*13,4],INK,INK,pos)
+		draw_line(pos+Vector2(4*side,10),pos+Vector2(4*side,17),INK,2,true)
+	shape([-4,8, 0,3, 4,8],INK,INK,pos)
+
+func wisp(pos: Vector2, tint: Color):
+	shape([-10,2, -10,-7, -5,-12, 5,-12, 10,-7, 10,3, 3,11, 7,19, -5,12],tint,JADE,pos)
+	for side in [-1,1]: draw_circle(pos+Vector2(4*side,-2),2.5,INK,true,-1,true)
 
 func crystal(base: Vector2, tip: Vector2, width: float, light: Color, dark: Color):
 	var side := (tip-base).normalized().orthogonal()*width

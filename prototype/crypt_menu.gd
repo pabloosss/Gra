@@ -39,6 +39,7 @@ const Journey := preload("res://journey.gd")
 const TalentTree := preload("res://talent_tree.gd")
 var tree_panel: TalentTree
 const People := preload("res://people.gd")
+const Classes := preload("res://hero_classes.gd")
 const Camp := preload("res://character_camp.gd")
 var camp: Camp
 const Creator := preload("res://character_creator.gd")
@@ -403,7 +404,7 @@ func show_camp(screen: Control):
 	backdrop.hide()
 	feedback.reparent(screen,false)
 	feedback.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	feedback.offset_top = 54
+	feedback.offset_top = 74 if builder else 54
 	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	feedback.mouse_filter = MOUSE_FILTER_IGNORE
 
@@ -436,7 +437,7 @@ func confirm_deletion():
 		hero.add_theme_font_size_override("font_size",24)
 		hero.modulate = CryptTheme.GOLD
 		page.add_child(hero)
-		caption(page,"Poziom %d   ·   %s" % [Journey.level(entry.get("xp",0)),People.caption(People.index(entry))])
+		caption(page,"Poziom %d   ·   %s" % [Journey.level(entry.get("xp",0)),Classes.title(entry)])
 		var warning := Label.new()
 		warning.custom_minimum_size.x = minf(385,maxf(size.x-80,220))
 		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -497,13 +498,20 @@ func edit_appearance():
 		creating = true
 		feedback.text = ""
 		heading.text = "Wygląd postaci"
-		caption(page,entry.name + "   ·   " + Journey.OATHS[entry.get("oath","spring")][0])
+		caption(page,"%s   ·   %s   ·   Przysięga %s" % [entry.name,Classes.title(entry),Journey.OATHS[entry.get("oath","spring")][0]])
 		front_columns = BoxContainer.new()
 		page.add_child(front_columns)
 		fit_front()
 		var form := VBoxContainer.new()
 		front_columns.add_child(form)
 		var look := hero_picker(form,entry)
+		var hint := Label.new()
+		hint.text = "Zmiana wyglądu zachowuje klasę i jej drzewko talentów."
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.custom_minimum_size.x = 212
+		hint.add_theme_font_size_override("font_size",14)
+		hint.add_theme_color_override("font_color",CryptTheme.MUTED)
+		form.add_child(hint)
 		var detail := VBoxContainer.new()
 		front_columns.add_child(detail)
 		bind_hero_preview(look,detail)

@@ -2,6 +2,7 @@ extends "res://crisp_view.gd"
 
 signal picked(id: String)
 
+const Classes := preload("res://hero_classes.gd")
 const People := preload("res://people.gd")
 const Style := preload("res://crypt_theme.gd")
 const Clearing := preload("res://camp_clearing.gd")
@@ -170,7 +171,8 @@ func setup(roster: Array, creator := false):
 		var button := Button.new()
 		button.clip_text = true
 		button.text = entry.name
-		if not creator: button.tooltip_text = "%s  ·  %s" % [entry.name,People.caption(person.model)]
+		if not creator:
+			button.tooltip_text = "%s\nKlasa · %s\nWygląd · %s" % [entry.name,Classes.title(entry),People.caption(person.model)]
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.toggle_mode = true
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -207,22 +209,27 @@ func compose():
 	var min_width := 6.62 if travellers.size() == 4 else 5.85
 	if choosing_look: min_width = 8.6
 	camera.fov = rad_to_deg(2.0 * atan(maxf(3.12,min_width/aspect) / 11.5))
-	var width := minf(136.0,size.x / (travellers.size() + 3.1))
 	var spacing := minf(size.x*0.148,156.0)
-	if choosing_look: width = spacing - 6.0
+	var width := spacing - 6.0 if choosing_look else 148.0
+	var centers := PackedFloat32Array()
+	for i in travellers.size():
+		if choosing_look:
+			centers.append(size.x*0.5 + (i-(travellers.size()-1)*0.5)*spacing)
+		else:
+			var x := local_point(camera.unproject_position(travellers[i].rest)).x
+			centers.append(x)
+			width = minf(width,minf(x,size.x-x)*2.0-6.0)
+			if i > 0: width = minf(width,x-centers[i-1]-6.0)
 	for i in travellers.size():
 		var button := names[i]
-		var foot := local_point(camera.unproject_position(travellers[i].rest))
-		if choosing_look:
-			foot.x = size.x*0.5 + (i-(travellers.size()-1)*0.5)*spacing
-			var font := button.get_theme_font("font")
-			var available := width - button.get_theme_stylebox("normal").get_minimum_size().x
-			var points := 16
-			while points > 11 and font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x > available:
-				points -= 1
-			button.add_theme_font_size_override("font_size",points)
+		var font := button.get_theme_font("font")
+		var available := width - button.get_theme_stylebox("normal").get_minimum_size().x
+		var points := 16
+		while points > 11 and font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x > available:
+			points -= 1
+		button.add_theme_font_size_override("font_size",points)
 		button.size = Vector2(width,30)
-		button.position = Vector2(foot.x - width * 0.5,size.y-button.size.y-10).round()
+		button.position = Vector2(centers[i] - width * 0.5,size.y-button.size.y-10).round()
 
 func at_point(point: Vector2) -> int:
 	# A forgiving silhouette keeps a sleeve or the brim of a hat clickable.

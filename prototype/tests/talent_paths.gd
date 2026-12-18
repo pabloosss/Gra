@@ -160,6 +160,7 @@ func run():
 	p = game.players[1]
 	p.p = ORIGIN
 	p.strength = 3
+	p.dexterity = 3
 	game.tick = 100
 	check_interrupt()
 	await check_wave()

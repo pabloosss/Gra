@@ -1,10 +1,13 @@
 extends "res://camp_screen.gd"
 
+const Classes := preload("res://hero_classes.gd")
+
 signal selected(id: String)
 var actions := VBoxContainer.new()
 var enter_actions := VBoxContainer.new()
 var news := VBoxContainer.new()
 var identity := Label.new()
+var appearance: Label
 var progress: Label
 var experience: ProgressBar
 var vitals: Label
@@ -50,6 +53,11 @@ func setup(heroes: Array, preferred: String, training: bool):
 		oath = Label.new()
 		effect = Label.new()
 		summary = Label.new()
+		appearance = Label.new()
+		label(actions,appearance,Style.MUTED,13)
+		appearance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		appearance.clip_text = true
+		appearance.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		label(stats,progress,Style.PAPER,13)
 		experience.custom_minimum_size.y = 4
 		experience.show_percentage = false
@@ -84,12 +92,17 @@ func show_hero(id: String):
 	var level := Journey.level(xp)
 	var key: String = entry.get("oath","spring")
 	var pledge: Array = Journey.OATHS[key]
-	var appearance := People.caption(People.index(entry))
-	identity.text = "%s  ·  %s" % [entry.name,appearance]
-	identity.tooltip_text = identity.text
-	if identity.get_theme_font("font").get_string_size(identity.text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x > 198:
-		identity.text = entry.name
-	progress.text = Journey.progress(xp)
+	var look := People.caption(People.index(entry))
+	var profession := Classes.title(entry)
+	identity.text = "Klasa · " + profession
+	identity.tooltip_text = "%s  ·  %s\n%s" % [entry.name,profession,Classes.specialty(entry)]
+	identity.mouse_filter = MOUSE_FILTER_STOP
+	appearance.text = "Wygląd · " + look
+	appearance.tooltip_text = appearance.text
+	appearance.mouse_filter = MOUSE_FILTER_STOP
+	progress.text = Journey.level_progress(xp)
+	progress.tooltip_text = "Łącznie %d PD" % xp
+	progress.mouse_filter = MOUSE_FILTER_STOP
 	experience.min_value = Journey.THRESHOLDS[level-1]
 	experience.max_value = Journey.THRESHOLDS[level] if level < Journey.THRESHOLDS.size() else experience.min_value+1
 	experience.value = xp if level < Journey.THRESHOLDS.size() else experience.max_value

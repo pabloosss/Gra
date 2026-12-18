@@ -9,9 +9,9 @@ var failures := PackedStringArray()
 var commands: Array[String] = []
 var hero := {
 	"name":"Wielisława","model":18,"p":Vector2.ZERO,"xp":80,"oath":"iron",
-	"talents":[],"talent_training":false,"strength":4,"spell_power":3,
+	"talents":[],"talent_training":false,"strength":4,"dexterity":6,"spell_power":3,
 	"hp":7,"max_hp":9,"mana":3,"max_mana":10,"stamina":11.75,"gold":73,
-	"training_ranks":{"strength":2,"spell_power":1},"kills":5,
+	"training_ranks":{"strength":2,"dexterity":4,"spell_power":1},"kills":5,
 	"head":"helm","legs":"","charm":"","ring":"well_ring","melee_weapon":"guard_sword","offhand":"buckler",
 	"owned":["helm","guard_sword","buckler","well_ring"],"bag":{"bag0":"potion"},"potions":2
 }
@@ -63,6 +63,10 @@ func check_preview():
 		check(panel.values[key].text == str(hero[key]) and panel.future[key].text == str(trained[key]),
 			"Podgląd treningu musi zgadzać się z wynikiem zakupu · "+key)
 	var state := hero.duplicate(true)
+	state.class_id = "ranger"
+	menu.update_inventory(state)
+	check("Tropiciel" in panel.oath.text and "Zręczność" in panel.oath.tooltip_text,
+		"Klasa widoczna na karcie nie może zależeć od kosmetycznego wyglądu.")
 	state.hp = 1
 	state.mana = 0
 	state.stamina = 2.75
@@ -82,16 +86,30 @@ func check_preview():
 	check(str(state.xp) in panel.xp.tooltip_text,"Łączne doświadczenie widoczne po najechaniu na pasek.")
 	state.xp = Journey.THRESHOLDS.back()
 	state.oath = "spring"
-	for weapon in ["ember_staff","guard_sword"]:
+	var weapons := {"":"strength","ember_staff":"spell_power","guard_sword":"strength",
+		"war_bow":"dexterity","hunting_bow~edge":"dexterity","hooked_dagger":"dexterity","scout_dagger":"dexterity"}
+	for weapon in weapons:
 		state.melee_weapon = weapon
-		state.offhand = "" if weapon == "ember_staff" else "buckler"
+		state.offhand = "buckler" if weapon in ["guard_sword","scout_dagger"] else ""
 		menu.update_inventory(state)
 		check(panel.xp.fraction == 1.0,"Pełny pasek doświadczenia na najwyższym poziomie.")
-		check(panel.totals.strength.text == str(Economy.main_damage(state))
+		var stat: String = weapons[weapon]
+		check(panel.attack_icon.texture != null and panel.attack_icon.texture == panel.Emblems.icon(stat)
+			and Economy.NAMES[stat] in panel.scaling.text and Economy.DETAILS[stat] in panel.attack_group.tooltip_text,
+			"Broń i jej cecha powinny mieć pasującą ikonę i opis · "+weapon)
+		var damage := Economy.main_damage(state)
+		check(("%d → %d" % [damage,damage+1]) in panel.offers[stat].tooltip_text,
+			"Podpowiedź treningu zawiera zmianę obrażeń noszonej broni · "+weapon)
+		check(panel.totals.attack.text == str(damage)
 			and panel.totals.fireball.text == str(Economy.spell_damage(state))
 			and panel.totals.defense.text == str(Economy.defense(state))
 			and panel.totals.potion.text.to_int() == Economy.potion_heal(state),
 			"Wartości bojowe uwzględniają wyposażenie i przysięgę · "+weapon)
+	var attack := int(panel.totals.attack.text)
+	state.dexterity += 1
+	menu.update_inventory(state)
+	check(panel.values.dexterity.text == str(state.dexterity) and panel.totals.attack.text == str(attack+1),
+		"Sama zmiana zręczności powinna odświeżyć atak sztyletem.")
 	menu.update_inventory(hero)
 
 func check_updates():
@@ -151,7 +169,7 @@ func run():
 	menu.wearer = hero
 	menu.inventory(false,true)
 	if not menu.stats_panel or menu.offers.size() != Economy.ATTRIBUTES.size() or not menu.offers.has_all(Economy.ATTRIBUTES):
-		printerr("Brak czterech ofert po otwarciu karty postaci.")
+		printerr("Brak pełnej listy treningów po otwarciu karty postaci.")
 		quit(1)
 		return
 	var before := hero.duplicate(true)

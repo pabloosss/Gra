@@ -11,6 +11,9 @@ var top_cards: Array[Control] = []
 var caption := Label.new()
 var statuses := HBoxContainer.new()
 var bleeding := Label.new()
+var poisoned := Label.new()
+var cursed := Label.new()
+var pinned := Label.new()
 var chilled := Label.new()
 var frozen := Label.new()
 var interrupted := Label.new()
@@ -45,6 +48,9 @@ func setup(actor: Node3D, tint: Color):
 	add_status(frozen,"Zamrożenie",Color("#bcf7ff"))
 	add_status(chilled,"Spowolnienie",Color("#82baff"))
 	add_status(bleeding,"Krwawienie",Color("#ff847a"))
+	add_status(poisoned,"Trucizna",Color("#bcec76"))
+	add_status(cursed,"Klątwa",Color("#dca0ff"))
+	add_status(pinned,"Przygwożdżenie",Color("#80ebcc"))
 	gauge.max_value = 5
 	gauge.show_percentage = false
 	gauge.custom_minimum_size.y = 7
@@ -72,6 +78,9 @@ func add_status(label: Label, words: String, tint: Color):
 
 func update_statuses(state: Dictionary):
 	bleeding.visible = state.get("bleeding",false)
+	poisoned.visible = state.get("poisoned",false)
+	cursed.visible = state.get("cursed",false)
+	pinned.visible = state.get("pinned",false)
 	frozen.visible = state.get("frozen",false)
 	chilled.visible = not frozen.visible and state.get("chilled",false)
 	interrupted.visible = state.get("interrupted",false)

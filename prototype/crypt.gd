@@ -17,6 +17,7 @@ const Quests := preload("res://quests.gd")
 const QuestSites := preload("res://quest_relics.gd")
 var quest_sites: QuestSites
 const Journey := preload("res://journey.gd")
+const Classes := preload("res://hero_classes.gd")
 const Talents := preload("res://talents.gd")
 const TalentCombat := preload("res://talent_combat.gd")
 var effects := TalentCombat.new(self)
@@ -442,6 +443,7 @@ func request_deletion(character_id: String):
 func send_roster(id:int, preferred := "", deleted_id := ""):
 	var list: Array = lives.get_value(sessions[id],"roster",[]).duplicate(true)
 	for entry in list:
+		Classes.upgrade(entry)
 		entry.gold = lives.get_value(entry.id,"gold",0)
 		entry.hp = lives.get_value(entry.id,"hp",5)
 		entry.max_hp = lives.get_value(entry.id,"max_hp",5)
@@ -508,9 +510,11 @@ func create_character(character_name:String, model:int, oath := "spring"):
 			show_error.rpc_id(id,"Masz już postać o tym imieniu.")
 			return
 	var updated := list.duplicate()
-	updated.append({"id":Crypto.new().generate_random_bytes(16).hex_encode(),"name":clean,"model":model,"oath":oath})
-	var new_id: String = updated.back().id
-	lives.set_value(new_id,"potions",1)
+	var entry := {"id":Crypto.new().generate_random_bytes(16).hex_encode(),"name":clean,"model":model,"oath":oath}
+	entry.class_id = Classes.id(entry)
+	updated.append(entry)
+	var new_id: String = entry.id
+	equip_starter(new_id,entry.class_id)
 	lives.set_value(sessions[id],"roster",updated)
 	if lives.save(save_path) != OK:
 		lives.set_value(sessions[id],"roster",list)
@@ -518,6 +522,12 @@ func create_character(character_name:String, model:int, oath := "spring"):
 		show_error.rpc_id(id,"Błąd zapisu postaci na serwerze.")
 		return
 	send_roster(id,updated.back().id)
+
+func equip_starter(new_id: String, profession: String):
+	var item: String = Classes.INFO[profession][2]
+	lives.set_value(new_id,"potions",1)
+	lives.set_value(new_id,"owned",[item])
+	lives.set_value(new_id,Gear.slot(item),item)
 
 @rpc("any_peer","reliable")
 func change_appearance(character_id: String, model: int):
@@ -528,6 +538,7 @@ func change_appearance(character_id: String, model: int):
 	var updated := roster.duplicate(true)
 	for entry in updated:
 		if entry.id != character_id: continue
+		Classes.upgrade(entry)
 		var original := int(entry.get("model",entry.get("cloak",0)))
 		if model < 0 or model >= People.COUNT or (model < People.FIRST_HERO and model != original): return
 		if model == original: entry.erase("appearance")
@@ -610,7 +621,9 @@ func enter_world(character_id:String):
 	if not server_only or not sessions.has(id) or players.has(id): return
 	for entry in lives.get_value(sessions[id],"roster",[]):
 		if entry.id == character_id:
-			add_player(id,entry)
+			var hero: Dictionary = entry.duplicate()
+			Classes.upgrade(hero)
+			add_player(id,hero)
 			send_view(id,public_players(),enemy_snapshot())
 			return
 	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
@@ -644,9 +657,11 @@ func add_player(id:int,entry:Dictionary):
 	var hp := int(lives.get_value(entry.id,"hp",5))
 	players[id] = {"character_id":entry.id,"p":Vector2(walker.position.x,walker.position.z),"hp":hp,"charm":lives.get_value(entry.id,"charm",""),"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
 	var p: Dictionary = players[id]
-	for key in ["gold","strength","spell_power","max_hp","max_mana"]:
-		var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6}
-		p[key] = lives.get_value(entry.id,key,defaults[key])
+	p.class_id = Classes.id(entry)
+	var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6}
+	for key in defaults: p[key] = lives.get_value(entry.id,key,defaults[key])
+	# Legacy bows and knives used strength. Preserve their damage and tuition once.
+	p.dexterity = lives.get_value(entry.id,"dexterity",p.strength)
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
 	p.talent_training = training_server
@@ -669,6 +684,8 @@ func add_player(id:int,entry:Dictionary):
 		p.training_ranks = lives.get_value(entry.id,"training_ranks").duplicate()
 	else:
 		p.training_ranks = Economy.legacy_training_ranks(p)
+	if not p.training_ranks.has("dexterity"):
+		p.training_ranks.dexterity = maxi(0,p.dexterity-2)
 	p.vault = lives.get_value(entry.id,"vault",[]).duplicate()
 	p.waystones = Town.restore_waystones(lives.get_value(entry.id,"waystones",[]),lives.get_value(entry.id,"mill_known",false))
 	p.mill_known = "KamienMlyna" in p.waystones
@@ -887,7 +904,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
-	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
+	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","dexterity","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
 func save_gear(id: int) -> Error:
@@ -963,7 +980,8 @@ func attack(id: int, angle: float, vertical := 0.0):
 		var bow: bool = stats.kind == "bow"
 		p.gesture = &"shoot" if bow else &"cast"
 		p.gesture_until = tick + mini(10,stats.ticks)
-		add_shot(id,direction,damage,"arrow" if bow else "arcane",stats.reach,item)
+		var shot := add_shot(id,direction,damage,"arrow" if bow else "arcane",stats.reach,item)
+		effects.launch_weapon(shot,p)
 		emit_battle_sound("bow" if bow else "spell",p.p)
 		return
 	p.gesture = &"melee"
@@ -982,7 +1000,7 @@ func attack(id: int, angle: float, vertical := 0.0):
 		if not clear_path(origin,enemy.pos): continue
 		victim = enemy
 		closest = distance
-	if victim: effects.physical_hit(id,victim,damage,"hit")
+	if victim: effects.physical_hit(id,victim,damage,"hit",item)
 
 func clear_path(start: Vector2, end: Vector2) -> bool:
 	if start.is_equal_approx(end): return true
@@ -1340,7 +1358,9 @@ func advance_shots():
 		if victim:
 			match shot.get("kind","fireball"):
 				"fireball": effects.fire_impact(shot,victim)
-				"arrow": effects.physical_hit(shot.owner,victim,shot.damage,contact_sound)
+				"arrow": effects.arrow_impact(shot,victim)
+				"arcane": effects.magic_hit(shot,victim)
+				"ghost": deal_damage(shot.owner,victim,shot.damage,contact_sound,true)
 				_: deal_damage(shot.owner,victim,shot.damage,contact_sound)
 			shots.erase(key)
 		elif (hostile and enemy_shot_hit(shot,start,end)) or not wall.is_empty():
@@ -1698,7 +1718,8 @@ func surface_approach(enemy: Enemy, goal: Vector2, step: float) -> Vector2:
 	return enemy.pos
 
 func advance_enemy(enemy: Enemy):
-	if not enemy.bleeds.is_empty(): effects.advance_bleeds(enemy)
+	if not enemy.bleeds.is_empty(): effects.advance_wounds(enemy,enemy.bleeds)
+	if not enemy.poisons.is_empty(): effects.advance_wounds(enemy,enemy.poisons)
 	if enemy.hp == 0:
 		if enemy.cave_id.is_empty() and tick >= enemy.respawn_at and (enemy.training or surface_spawn_clear(enemy)):
 			enemy.respawn()
@@ -1733,7 +1754,7 @@ func advance_enemy(enemy: Enemy):
 			enemy.strike_at = tick + (Enemy.OVERSEER_WINDUP if enemy.is_overseer() else int(Enemy.WINDUP[enemy.kind]))
 			enemy.motion = "windup"
 			return
-	elif distance > 0.01 and tick >= enemy.freeze_until:
+	elif distance > 0.01 and tick >= maxi(enemy.freeze_until,enemy.pinned_until):
 		var running := target != 0 and distance > 2.5
 		var step := STEP * float(Enemy.SPEED[enemy.kind]) * (1.8 if running else 1.15)
 		if tick < enemy.chill_until: step *= 0.5
@@ -1779,7 +1800,7 @@ func receive_enemy_hit(id: int, enemy: Enemy):
 	var damage := maxi(1,raw - Economy.defense(p))
 	if damage < maxi(1,raw - int(Gear.base(p.head) == "helm")):
 		emit_battle_sound("block",p.p)
-	p.hp = maxi(0,p.hp-damage)
+	if not effects.survive(id,p,damage): p.hp = maxi(0,p.hp-damage)
 	if p.hp == 0: effects.clear_actor(id)
 	save_gear(id)
 
@@ -1789,7 +1810,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents"]):
+	if entering and not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents","class_id","dexterity"]):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return

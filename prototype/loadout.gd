@@ -36,6 +36,7 @@ var stage := Style.Portrait.new()
 var identity := Label.new()
 var level := Label.new()
 var numbers := []
+var attack_icon: TextureRect
 var grid := GridContainer.new()
 var capacity := Label.new()
 var actions := VBoxContainer.new()
@@ -119,6 +120,7 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 		readout.add_theme_constant_override("separation",4)
 		meter.add_child(readout)
 		var emblem := TextureRect.new()
+		if numbers.is_empty(): attack_icon = emblem
 		emblem.texture = Emblems.icon(["strength","defense","fireball"][numbers.size()])
 		emblem.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		emblem.custom_minimum_size = Vector2(17,17)
@@ -325,7 +327,7 @@ func refresh(p: Dictionary):
 		hint.tooltip_text = ""
 		hint.add_theme_color_override("font_color",Style.MUTED)
 	var near: bool = p.has("p") and p.p.distance_to(Economy.CHEST if training else Economy.SHOP) <= Economy.REACH
-	var state := [p.bag,p.potions,p.strength,p.spell_power,p.oath,p.get("name",""),p.xp,near,p.hp > 0,p.hp >= p.get("max_hp",p.hp)]
+	var state := [p.bag,p.potions,p.strength,p.get("dexterity",2),p.spell_power,p.oath,p.get("name",""),p.xp,near,p.hp > 0,p.hp >= p.get("max_hp",p.hp)]
 	for key in Bag.NAMES: state.append(p.get(key,""))
 	var model := [p.get("model",0),p.get("melee_weapon",""),p.get("offhand","")]
 	if model != model_state:
@@ -342,6 +344,10 @@ func refresh(p: Dictionary):
 	capacity.get_parent().queue_redraw()
 	capacity.text = "%d / %d" % [p.bag.size(),Bag.SIZE]
 	capacity.add_theme_color_override("font_color",Style.EMBER if p.bag.size() >= Bag.SIZE else Style.GOLD)
+	var attribute := Gear.WeaponData.scaling(p.get("melee_weapon",""))
+	attack_icon.texture = Emblems.icon(attribute)
+	attack_icon.tooltip_text = "Skalowanie · " + Economy.NAMES[attribute]
+	numbers[0].add_theme_color_override("font_color",Emblems.tint(attribute))
 	numbers[0].text = str(Economy.main_damage(p))
 	numbers[1].text = str(Economy.defense(p))
 	numbers[2].text = str(Economy.spell_damage(p))

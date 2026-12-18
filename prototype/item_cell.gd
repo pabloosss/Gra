@@ -27,6 +27,7 @@ var selected := false:
 		selected = value
 		queue_redraw()
 var art: Texture2D
+var attribute := ""
 var drop_target := false
 
 func setup(location: String):
@@ -44,8 +45,9 @@ func show_item(value: String, quantity: int):
 	item = value
 	count = quantity
 	art = Gear.ui_texture(item) if not item.is_empty() or key == "melee_weapon" else null
+	attribute = Gear.WeaponData.scaling(item) if art else ""
 	# Preserve hard edges on the hand-drawn 16 px sprites, smooth larger model renders.
-	texture_filter = TEXTURE_FILTER_NEAREST if art and art.get_width() <= 32 else TEXTURE_FILTER_LINEAR
+	texture_filter = TEXTURE_FILTER_NEAREST if art and art.get_width() <= 32 else TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if not item.is_empty() else CURSOR_ARROW
 	tooltip_text = Bag.NAMES.get(key,"Wolne pole") if item.is_empty() else Economy.item_tip(item)
 	if key == "melee_weapon" and item.is_empty(): tooltip_text = Economy.item_tip("")
@@ -85,6 +87,7 @@ func _draw():
 			draw_colored_polygon(gem.slice(0,4),RUNES.get(mark,GOLD))
 			draw_polyline(gem,Color("#0c0a0a"),1.2,true)
 			point.x += 8
+	if not attribute.is_empty(): Inspector.Socket.paint_attribute(self,attribute)
 	if pinned: Inspector.Socket.paint_pin(self)
 
 func stamp(label: String, center: Vector2, pixels: int):

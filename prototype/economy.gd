@@ -43,10 +43,11 @@ static func category(item: String) -> String:
 	if id == "potion": return "Mikstury"
 	return TYPES.get(Gear.slot(id),"Materiały")
 
-const ATTRIBUTES := ["strength","spell_power","max_hp","max_mana"]
-const NAMES := {"strength":"Siła","spell_power":"Moc zaklęć","max_hp":"Zdrowie","max_mana":"Mana","stamina":"Kondycja"}
+const ATTRIBUTES := ["strength","dexterity","spell_power","max_hp","max_mana"]
+const NAMES := {"strength":"Siła","dexterity":"Zręczność","spell_power":"Moc zaklęć","max_hp":"Zdrowie","max_mana":"Mana","stamina":"Kondycja"}
 const DETAILS := {
-	"strength":"Każdy punkt zwiększa obrażenia broni białej i łuków o 1.",
+	"strength":"Każdy punkt zwiększa obrażenia broni białej oprócz sztyletów o 1.",
+	"dexterity":"Każdy punkt zwiększa obrażenia łuków, sztyletu i kordzika o 1.",
 	"spell_power":"Każdy punkt zwiększa obrażenia kuli ognia i broni magicznej o 1.",
 	"max_hp":"Ulepszenie dodaje 2 do obecnego i maksymalnego życia.",
 	"max_mana":"Ulepszenie dodaje 2 many. Kula ognia zużywa 2, regenerujesz 1 co 3 s.",
@@ -108,7 +109,8 @@ static func sword_damage(p: Dictionary) -> int:
 	var charm := Gear.base(p.charm)
 	var bonus := int(charm == "power") + 2 * int(charm == "bellheart")
 	bonus += 2 * int(Gear.base(p.ring) == "iron_ring")
-	return int(p.strength) + bonus + int(WeaponData.stats(p.get("melee_weapon","")).damage) + Gear.mark_bonus(p,"edge") + int(p.oath == "iron")
+	var attr := WeaponData.scaling(p.get("melee_weapon",""))
+	return int(p.get(attr,2)) + bonus + int(WeaponData.stats(p.get("melee_weapon","")).damage) + Gear.mark_bonus(p,"edge") + int(p.oath == "iron")
 
 static func main_damage(p: Dictionary) -> int:
 	var weapon := WeaponData.stats(p.get("melee_weapon",""))
@@ -156,13 +158,15 @@ static func _weapon_lines(lines: Array, id: String, preview: Dictionary):
 		lines.append(_line("stat","Obrona +%d" % weapon.defense))
 		lines.append(_line("note","Wymaga broni jednoręcznej."))
 		return
+	var attribute := WeaponData.scaling(id)
+	lines.append(_line("scaling","Skalowanie · " + NAMES[attribute]))
 	if preview.is_empty():
-		var source := "Moc zaklęć" if weapon.kind == "magic" else "Siła"
+		var source: String = NAMES[attribute]
 		if weapon.damage > 0: source += " + %d" % weapon.damage
 		lines.append(_line("stat","Obrażenia  ·  " + source))
 	else:
 		var value := "Obrażenia %d" % main_damage(preview)
-		if weapon.damage > 0: value += "  ·  W tym z broni +%d" % weapon.damage
+		if weapon.damage > 0: value += "  ·  Z broni +%d" % weapon.damage
 		lines.append(_line("stat",value))
 	lines.append(_line("stat","Zasięg %.2f m  ·  Odstęp %.2f s" % [weapon.reach,weapon.ticks*0.05]))
 	lines.append(_line("stat","Koszt ataku  ·  " + _attack_cost(weapon)))

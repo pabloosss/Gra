@@ -108,6 +108,16 @@ static func id_for(item: String) -> String:
 static func stats(item: String) -> Dictionary:
 	return STATS[id_for(item)]
 
+# Grip describes animation only. A thrusting rapier or spear still uses strength.
+static func scaling(item: String) -> String:
+	var id := item.get_slice("~",0)
+	if not STATS.has(id): return ""
+	match STATS[id].kind:
+		"magic": return "spell_power"
+		"bow": return "dexterity"
+		"melee": return "dexterity" if id in ["scout_dagger","hooked_dagger"] else "strength"
+		_: return ""
+
 static func can_use_shield(item: String) -> bool:
 	var weapon := stats(item)
 	return weapon.kind != "shield" and not weapon.two_handed
