@@ -10,7 +10,7 @@ const Cell := preload("res://item_cell.gd")
 const Emblems := preload("res://stat_emblems.gd")
 const Inspector := preload("res://item_inspector.gd")
 const DEFAULT_HINT := "Klik przypina · PPM używa"
-const SIDES := [["head","melee_weapon","legs"],["charm","offhand","ring"]]
+const SIDES := [["head","armor","melee_weapon","legs"],["charm","gloves","offhand","ring"]]
 
 signal requested(command: String)
 signal trade(item: String)
@@ -80,7 +80,7 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	stage.size_flags_vertical = SIZE_EXPAND_FILL
 	character.add_child(stage)
 	# Leave the head between the two equipment columns even when zoomed.
-	preview_model = make_preview.call(stage,1,1,true,0.0,26.0)
+	preview_model = make_preview.call(stage,1,1,true,0.0,27.0)
 	var display := stage.get_child(0) as Control
 	display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	display.set_drag_forwarding(Callable(),portrait_accepts,portrait_drop)
@@ -245,24 +245,23 @@ func portrait_drop(_position: Vector2, data: Variant):
 
 func place_worn():
 	var area := stage.size
-	var step := area.y/3.0
-	var pixels := clampi(int(minf(step-20,area.x*0.2)),36,62)
-	for i in 2:
-		for j in 3:
+	var step := area.y/SIDES[0].size()
+	var pixels := clampi(int(minf(step-20,area.x*0.18)),36,60)
+	for i in SIDES.size():
+		for j in SIDES[i].size():
 			var cell: Cell = cells[SIDES[i][j]]
 			cell.custom_minimum_size = Vector2.ONE*pixels
 			var slot := cell.get_parent() as Control
-			var span := maxi(pixels,53)
-			slot.size = Vector2(span,pixels+16)
-			slot.position = Vector2(4 if i == 0 else area.x-span-4,step*(j+0.5)-slot.size.y*0.5).round()
+			slot.size = Vector2(maxi(pixels,51),pixels+16)
+			slot.position = Vector2(4 if i == 0 else area.x-slot.size.x-4,step*(j+0.5)-slot.size.y*0.5).round()
 
 func fit(viewport_size: Vector2):
 	var width := clampi(int(viewport_size.x)-104,660,1060)
 	var height := clampi(int(viewport_size.y)-126,303,538)
 	custom_minimum_size.x = width
 	body.custom_minimum_size.y = height
-	var gear_width := roundi(width*0.35)
-	var bag_width := roundi(width*0.30)
+	var gear_width := roundi(width*0.365)
+	var bag_width := roundi(width*0.29)
 	character.get_parent().custom_minimum_size.x = gear_width
 	storage.get_parent().custom_minimum_size.x = bag_width
 	actions.custom_minimum_size.x = width-gear_width-bag_width-18

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BodyArmor := preload("res://body_armor.gd")
 # Chest-bone coordinates in thousandths of the source model's units. The first
 # three entries give centre, half-width and slope of the setting. The remaining
 # points follow the collar into the garment. Each legacy body has three skins.
@@ -33,15 +34,17 @@ static func dress(actor: Node3D, base_id: String):
 	var model: int = actor.get_meta("model_id",-1)
 	if not rig or model < 0 or model >= 24: return
 	var id := base_id if METAL.has(base_id) else ""
-	if actor.get_meta("charm_id","") == id: return
+	var armored: bool = actor.get_meta("armor_id","") != ""
+	if actor.get_meta("charm_id","") == id and actor.get_meta("pendant_armored",false) == armored: return
 	var legacy := model < 18
 	var bone := rig.find_bone("Chest" if legacy else "chest")
 	if bone < 0: return
 	var hook := rig.get_node_or_null("Pendant") as BoneAttachment3D
 	if model == 20 or model == 23:
 		var clasp := rig.get_node_or_null("Mage_Clasp" if model == 20 else "Necromancer_Clasp") as MeshInstance3D
-		if clasp: clasp.visible = id.is_empty()
+		if clasp: clasp.visible = id.is_empty() and not armored
 	actor.set_meta("charm_id",id)
+	actor.set_meta("pendant_armored",armored)
 	if id.is_empty():
 		if hook: hook.hide()
 		return
@@ -54,7 +57,7 @@ static func dress(actor: Node3D, base_id: String):
 		jewel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		hook.add_child(jewel)
 	var fit := model / 3 if legacy else model - 12
-	var key := "%s/%d" % [id,fit]
+	var key := "%s/%d/%s" % [id,fit,armored]
 	if not meshes.has(key):
 		if not alloy:
 			alloy = StandardMaterial3D.new()
@@ -62,7 +65,7 @@ static func dress(actor: Node3D, base_id: String):
 			alloy.vertex_color_is_srgb = true
 			alloy.metallic = 0.18
 			alloy.roughness = 0.38
-		meshes[key] = Necklace.new().build(id,FIT[fit],alloy)
+		meshes[key] = Necklace.new().build(id,BodyArmor.pendant_fit(fit) if armored else FIT[fit],alloy)
 	var display := hook.get_child(0) as MeshInstance3D
 	display.mesh = meshes[key]
 	hook.show()

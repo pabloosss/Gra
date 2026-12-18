@@ -24,6 +24,8 @@ static func texture(id: String) -> Texture2D:
 		"potion": shape = potion()
 		"helm": shape = helm()
 		"seer_mask": shape = mask()
+		"leather_armor","iron_armor": shape = cuirass(id == "iron_armor")
+		"leather_gloves","mage_gloves": shape = glove(id == "mage_gloves")
 		"pants","runner_legs": shape = leggings(id == "runner_legs")
 		"ember_ring","iron_ring","well_ring","seam_signet","slag_ring": shape = ring(id)
 		"power","magic","bellheart","miners_knot": shape = pendant(id)
@@ -86,6 +88,58 @@ static func mask() -> String:
 		path("M50 39 L58 67 50 83 42 67Z","violet","#e3b2fb",1.4) +
 		line("M19 54 L25 68 49 89 75 68 81 54","#e8bc78",2.2) + spark(48,24,7)
 	)
+
+static func cuirass(iron: bool) -> String:
+	var material := "steel" if iron else "hide"
+	var highlight := "#fffbe9" if iron else "#efb780"
+	var art := (
+		path("M33 8 Q50 13 67 8 L88 19 75 54 80 87 50 96 20 87 25 54 12 19Z","shade") +
+		path("M24 64 L50 73 76 64 82 85 50 95 18 85Z",material) +
+		path("M24 53 L50 62 76 53 79 73 50 84 21 73Z",material) +
+		path("M17 25 L34 7 Q37 23 50 26 Q63 23 66 7 L83 25 76 61 50 73 24 61Z",material) +
+		line("M24 72 L50 81 76 72 M24 59 L50 70 76 59 M32 9 Q37 26 50 29 Q63 26 68 9",highlight,2) +
+		path("M8 16 L27 7 34 8 24 36 4 31Z M92 16 L73 7 66 8 76 36 96 31Z",material) +
+		line("M10 17 L27 10 M74 10 L91 17",highlight,3)
+	)
+	if iron:
+		art += (
+			path("M4 26 L26 31 24 38 3 32Z M96 26 L74 31 76 38 97 32Z","gold") +
+			path("M50 29 L57 53 50 70 43 53Z","steel","#515465",1.3) +
+			path("M22 33 L50 47 78 33 76 43 50 60 24 43Z","gold","#603819") +
+			line("M24 34 L50 48 76 34 M50 30 V45","#fffacc",2) + spark(29,37,8)
+		)
+	else:
+		art += (
+			path("M12 17 L21 10 77 57 73 67Z","hide","#522723") +
+			path("M31 31 L40 21 59 37 50 48Z","gold") +
+			path("M38 31 L41 27 52 37 49 41Z","#5a3020") +
+			line("M13 25 h1 M83 24 h1 M32 54 h1 M66 32 h1 M31 68 h1 M68 68 h1","#ffd681",5.2) + spark(40,25,6)
+		)
+	return art
+
+static func glove(magic: bool) -> String:
+	var material := "violet" if magic else "hide"
+	var highlight := "#ebc7ff" if magic else "#f9c48e"
+	var art := (
+		path("M28 66 L8 44 Q5 33 15 34 L25 41 22 17 Q22 7 33 10 L38 32 39 7 Q46 -1 52 7 L53 31 58 10 Q68 6 70 15 L66 35 L74 21 Q84 17 85 28 L76 53 69 68Z",material) +
+		line("M11 39 L23 50 M27 17 L30 31 M44 10 L44 28 M62 15 L59 28 M78 26 L74 33",highlight,2.4) +
+		path("M29 36 L47 32 73 39 67 57 49 67 31 56Z",material,"#2b1825") +
+		path("M27 58 Q47 70 70 60 L76 90 49 96 20 90Z",material) +
+		path("M26 56 Q47 65 71 57 L72 66 Q48 74 25 65Z M21 82 L49 88 75 82 76 91 49 96 20 91Z","gold" if magic else "bronze")
+	)
+	if magic:
+		art += (
+			path("M50 31 L68 48 50 71 32 48Z","gold") +
+			'<g transform="translate(7 28) scale(0.86)">' + gem("ice") + '</g>' +
+			line("M30 72 L48 82 68 72","#ffd979",3)
+		)
+	else:
+		art += (
+			line("M34 41 h1 M45 39 h1 M56 40 h1 M66 43 h1 M31 75 h1 M66 75 h1","#ffd477",5.3) +
+			line("M37 49 l1 5 M48 48 v9 M60 49 l-2 5",highlight,2.2) +
+			path("M40 69 H58 V84 H40Z","gold") + path("M45 73 H53 V80 H45Z","#552e1e") + spark(41,72,6)
+		)
+	return '<g transform="rotate(18 50 50)">' + art + '</g>'
 
 static func leggings(runner: bool) -> String:
 	var cloth := "leaf" if runner else "hide"

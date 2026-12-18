@@ -4,6 +4,7 @@ extends RefCounted
 const TrinketArt := preload("res://trinket_art.gd")
 const WeaponData := preload("res://weapon_data.gd")
 const SLOTS := {
+	"leather_armor":"armor","iron_armor":"armor","leather_gloves":"gloves","mage_gloves":"gloves",
 	"helm":"head","seer_mask":"head","pants":"legs","runner_legs":"legs",
 	"power":"charm","magic":"charm","bellheart":"charm",
 	"ember_ring":"ring","iron_ring":"ring","well_ring":"ring",
@@ -20,6 +21,8 @@ const MASTERWORKS := {
 	"miners_knot":{"icon":"power","depth":3,"edge":2,"cinder":2,"herb":2}
 }
 const BASE_NAMES := {
+	"leather_armor":"Skórzana zbroja","iron_armor":"Żelazny napierśnik",
+	"leather_gloves":"Skórzane rękawice","mage_gloves":"Rękawice maga",
 	"iron_sample":"Ruda z wyrobiska",
 	"helm":"Żelazny hełm","seer_mask":"Maska jasnowidza","pants":"Skórzane spodnie",
 	"runner_legs":"Nogawice gońca","power":"Amulet siły","magic":"Amulet magii",
@@ -34,6 +37,7 @@ const COLORS := [Color("#f2eee7"),Color("#61b6ff"),Color("#cf8aff"),Color("#ffa4
 # Rarity is a property of the item, independent of price and acquisition route.
 # Unlisted equipment and supplies are common. Runes can raise the minimum tier.
 const BASE_RARITY := {
+	"iron_armor":Rarity.RARE, "mage_gloves":Rarity.RARE,
 	"duelist_rapier":Rarity.RARE, "raider_axe":Rarity.RARE, "bearded_axe":Rarity.RARE,
 	"iron_mace":Rarity.RARE, "claw_knuckles":Rarity.RARE, "watch_spear":Rarity.RARE,
 	"march_sword":Rarity.RARE, "march_axe":Rarity.RARE, "march_mace":Rarity.RARE,
@@ -92,7 +96,7 @@ static func texture(item: String) -> Texture2D:
 
 static func mark_bonus(p: Dictionary, mark: String) -> int:
 	var bonus := 0
-	for key in ["head","legs","charm","ring","melee_weapon","offhand"]:
+	for key in ["head","armor","gloves","legs","charm","ring","melee_weapon","offhand"]:
 		var item: String = p.get(key,"")
 		if MASTERWORKS.has(item): bonus += int(MASTERWORKS[item].get(mark,0))
 		elif mark in item.split("~").slice(1): bonus += 1
@@ -100,11 +104,11 @@ static func mark_bonus(p: Dictionary, mark: String) -> int:
 
 const LOOT_POOLS := {
 	"rat":["pants","helm"],
-	"skeleton":["helm","iron_ring","power"],
+	"skeleton":["helm","iron_ring","power","leather_armor"],
 	"zombie":["seer_mask","magic","well_ring"],
-	"orc":["helm","iron_ring","power"],
-	"orc_archer":["runner_legs","power","iron_ring"],
-	"orc_mage":["seer_mask","well_ring","magic"],
+	"orc":["helm","iron_ring","power","iron_armor"],
+	"orc_archer":["runner_legs","power","iron_ring","leather_gloves"],
+	"orc_mage":["seer_mask","well_ring","magic","mage_gloves"],
 	"warden":["ember_ring","iron_ring","runner_legs"]
 }
 

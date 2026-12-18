@@ -49,7 +49,7 @@ func expect(command: String):
 
 func check_layout():
 	var view := menu.loadout
-	for scale in [0.8,1.0,1.2]:
+	for scale in [0.8,0.9,1.0,1.1,1.2]:
 		root.content_scale_factor = scale
 		for i in 6: await process_frame
 		var bounds := menu.card.get_global_rect()
@@ -57,6 +57,10 @@ func check_layout():
 		var occupied: Array[Rect2] = []
 		for cell: Button in menu.cells.values():
 			var rect := cell.get_global_rect()
+			if not Bag.is_bag(cell.key):
+				var slot: Control = cell.get_parent()
+				rect = rect.merge(slot.get_child(1).get_global_rect())
+				check(view.stage.get_global_rect().encloses(rect),"Pole i podpis mieszczą się w podglądzie · "+cell.key)
 			check(bounds.encloses(rect) and cell.is_visible_in_tree(),"Widoczne pole "+cell.key)
 			for other in occupied: check(not rect.intersects(other),"Pola nie nachodzą na siebie · "+cell.key)
 			occupied.append(rect)
@@ -99,9 +103,19 @@ func check_outfit():
 	menu.update_inventory(look)
 	check(slot.get_child_count()==1 and slot.get_child(0).scene_file_path.ends_with("SeerMask.glb") and camera.fov < fov,
 		"Podmiana samego hełmu zachowuje aktora i przybliżenie.")
+	look.armor = "iron_armor"
+	look.gloves = "mage_gloves"
+	menu.update_inventory(look)
+	var plate := rig.get_node_or_null("BodyArmor") as MeshInstance3D
+	var gloves := rig.get_node_or_null("Gloves") as MeshInstance3D
+	check(plate and plate.visible and plate.mesh and plate.skin and gloves and gloves.visible and gloves.mesh and camera.fov < fov,
+		"Zbroja i rękawice pojawiają się w przybliżonym podglądzie postaci.")
 	look.head = ""
+	look.armor = ""
+	look.gloves = ""
 	menu.update_inventory(look)
 	check(slot.get_child_count()==0 and rig.get_node("Barbarian_BearHat").visible,"Zdjęcie maski przywraca czapę.")
+	check(not (plate and plate.visible) and not (gloves and gloves.visible),"Zdjęte zbroja i rękawice znikają z podglądu.")
 	click(display,MOUSE_BUTTON_LEFT,true)
 	check(is_equal_approx(camera.fov,fov) and commands.is_empty(),"Dwuklik przywraca widok bez użycia przedmiotu.")
 	menu.update_inventory(hero)
@@ -120,6 +134,36 @@ func check_scaling():
 	state.dexterity += 1
 	menu.update_inventory(state)
 	check(view.numbers[0].text.to_int() == damage + 1,"Sam trening zręczności odświeża obrażenia łuku.")
+	menu.update_inventory(hero)
+
+func check_armor():
+	var state := hero.duplicate(true)
+	var cells := menu.cells
+	var view := menu.loadout
+	var items := {"bag8":"leather_armor","bag9":"leather_gloves","bag10":"iron_armor","bag11":"mage_gloves"}
+	state.bag.merge(items)
+	state.owned.append_array(items.values())
+	menu.update_inventory(state)
+	for key in items:
+		var slot := "armor" if key in ["bag8","bag10"] else "gloves"
+		var other := "gloves" if slot == "armor" else "armor"
+		var data := {"source":key,"item":items[key]}
+		var previous: String = cells[slot].item
+		check(view.portrait_accepts(Vector2.ZERO,data) and not cells[other]._can_drop_data(Vector2.ZERO,data),
+			"Upuszczenie na postać wybiera właściwe pole · "+items[key])
+		if previous.is_empty(): click(cells[key],MOUSE_BUTTON_RIGHT)
+		else: view.portrait_drop(Vector2.ZERO,data)
+		expect("move/%s/%s/%s/%s" % [key,slot,items[key],previous])
+		check(Bag.transfer(state,key,slot,items[key],previous),"Założenie przedmiotu · "+items[key])
+		menu.update_inventory(state)
+		check(cells[slot].item == items[key] and cells[slot].art != null and cells[key].item == previous,
+			"Ikona założonego przedmiotu i miejsce w plecaku · "+items[key])
+	check(view.numbers[1].text.to_int() == Economy.defense(hero)+2 and view.numbers[2].text.to_int() == Economy.spell_damage(hero)+1,
+		"Napierśnik i rękawice maga odświeżają obronę i moc kuli ognia.")
+	click(cells.armor,MOUSE_BUTTON_RIGHT)
+	expect("move/armor/bag0/iron_armor/")
+	click(cells.gloves,MOUSE_BUTTON_RIGHT)
+	expect("move/gloves/bag0/mage_gloves/")
 	menu.update_inventory(hero)
 
 func check_actions():
@@ -201,6 +245,7 @@ func run():
 	await check_layout()
 	await check_outfit()
 	check_scaling()
+	check_armor()
 	await check_actions()
 	menu.queue_free()
 	await process_frame

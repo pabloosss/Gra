@@ -1,6 +1,7 @@
 extends Node3D
 ## First-person view model. The two hand pivots sit in camera space.
 const Weapons := preload("res://weapon_data.gd")
+const Hand := preload("res://hand_model.gd")
 const Bow := preload("res://weapon_bow.gd")
 const HAND_SCALES := {
 	"":0.50,"guard_sword":0.50,"duelist_rapier":0.44,"rune_sword":0.45,"greatsword":0.32,
@@ -12,6 +13,8 @@ const HAND_SCALES := {
 	"march_sword":0.92,"march_axe":0.99,"march_mace":1.02,"round_shield":0.63,"kite_shield":0.60
 }
 
+var gloves_id := ""
+var hands := Hand.new()
 var right := Node3D.new()
 var left := Node3D.new()
 # Dormant models belong to this player. Keep them out of the moving camera
@@ -40,8 +43,9 @@ func _init():
 	add_child(left)
 
 func _ready():
-	build_glove(right,1.0)
-	build_glove(left,-1.0)
+	hands.attach(right,false)
+	hands.attach(left,false,true)
+	hands.dress(gloves_id)
 	starter = build_model("")
 	right.add_child(starter)
 	starter.name = "Starter"
@@ -164,7 +168,7 @@ func pose(phase: float):
 		left.rotation_degrees = Vector3(10,12,4)
 	elif two_handed:
 		var spacing := -0.075 if weapon_id == "greatsword" else 0.15
-		left.position = right.transform * Vector3(-0.028,spacing,0.012)
+		left.position = right.transform * Vector3(-0.006,spacing,0.012)
 		left.rotation_degrees = Vector3(22,0,45)
 
 func bow_pose(t: float):
@@ -181,29 +185,11 @@ func bow_pose(t: float):
 		right.position += Vector3(0.18,-0.07,0.08)*release
 	right.rotation_degrees = Vector3(22,7,0)
 
-func build_glove(hand: Node3D, side: float):
-	var glove := Color("#624c43")
-	part(hand,Vector3(0.028*side,-0.012,0.003),Vector3(0.065,0.108,0.074),glove)
-	for i in 4:
-		part(hand,Vector3(-0.003*side,0.032-0.024*i,0.022),Vector3(0.066,0.020,0.043),glove.lightened(0.09))
-	part(hand,Vector3(0.014*side,0.032,-0.029),Vector3(0.048,0.034,0.045),glove)
-	var wrist := part(hand,Vector3(0.067*side,-0.081,0.057),Vector3(0.096,0.145,0.10),Color("#503127"))
-	wrist.rotation_degrees = Vector3(-27,0,25*side)
-	var sleeve := part(hand,Vector3(0.105*side,-0.148,0.107),Vector3(0.109,0.16,0.12),Color("#343940"))
-	sleeve.rotation_degrees = wrist.rotation_degrees
+func add_casting_hand(parent: Node3D):
+	hands.attach(parent,true)
+	hands.dress(gloves_id)
 
-func part(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
-	var piece := MeshInstance3D.new()
-	var shape := BoxMesh.new()
-	shape.size = dimensions
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	material.emission_enabled = true
-	material.emission = tint
-	material.emission_energy_multiplier = 0.46
-	shape.material = material
-	piece.mesh = shape
-	piece.position = at
-	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(piece)
-	return piece
+func set_gloves(id: String):
+	if gloves_id == id: return
+	gloves_id = id
+	hands.dress(id)

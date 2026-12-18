@@ -72,6 +72,11 @@ func check_catalog():
 	menu.inventory(true)
 	menu.update_inventory(p)
 	var shop := menu.merchant
+	category("Zbroje")
+	check(shown().size() == 2 and "iron_armor" in shown() and "leather_armor" in shown(),"Obie zbroje mają własny filtr.")
+	category("Rękawice")
+	check(shown().size() == 2 and "leather_gloves" in shown() and "mage_gloves" in shown(),"Filtr rękawic pomija zbroje.")
+	choose(shop.category_picker,0)
 	search("zrecznosc")
 	var agile := shown()
 	check(agile.size() == 4 and agile.has("war_bow") and agile.has("hunting_bow")

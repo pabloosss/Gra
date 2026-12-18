@@ -172,13 +172,28 @@ U Dobromira wybierz **Pokaż towary**. W zakładce **Kup** zobaczysz całą ofer
 
 Otwórz ekwipunek klawiszem **I**. Kliknij przedmiot, żeby przypiąć jego opis. Prawy przycisk myszy, dwuklik lub **Enter** zakłada sprzęt, zdejmuje go albo wypija miksturę. Możesz też przeciągać przedmioty między polami lub na model postaci. Pasujące miejsca podświetlają się na zielono. Przeciągnij sylwetkę, żeby ją obrócić. Kółko myszy przybliża i oddala postać, a dwuklik na modelu przywraca początkowy widok. Tak samo obejrzysz wyposażenie na karcie postaci oraz podczas zmiany wyglądu.
 
+Wśród ośmiu pól wyposażenia znajdziesz **Zbroję** po lewej i **Rękawice** po prawej. W starszych zapisach oba pola zaczynają puste. Możesz mieszać elementy obu zestawów. Każda klasa może nosić wszystkie cztery przedmioty.
+
+![Barbarzyńca bez dodatkowego sprzętu, w skórzanym zestawie oraz w żelaznym napierśniku i rękawicach maga](../reference/screenshots/zbroje.webp)
+
+U Dobromira wybierz **Zbroje** lub **Rękawice**. Wersje z rytami wypadają z przeciwników. Na arenie testowej wszystkie warianty znajdziesz w skrzyni.
+
+| Przedmiot | Cena w złocie | Premia | Kto może upuścić wersję z rytem |
+| --- | ---: | --- | --- |
+| Skórzana zbroja | 14 | +1 do obrony | Szkielet |
+| Żelazny napierśnik | 36 | +2 do obrony | Ork wojownik |
+| Skórzane rękawice | 15 | +1 do obrażeń fizycznych, w tym łuków i sztyletów | Ork łucznik |
+| Rękawice maga | 24 | +1 do obrażeń broni magicznej i kuli ognia | Ork mag |
+
+Obrona zbroi sumuje się z obroną hełmu i tarczy. Podczas gry zobaczysz [skórzane rękawice na rękojeści miecza](../reference/screenshots/rekawice_skora.webp) i [rękawice maga przy rzucaniu zaklęć](../reference/screenshots/rekawice_maga.webp). [Tak wygląda napierśnik z amuletem z perspektywy drugiego gracza](../reference/screenshots/gracz_zbroja.webp).
+
 [Żelazny hełm](../reference/screenshots/zelazny_helm.webp) ma stalowy nosal i złote nity. [Maska jasnowidza](../reference/screenshots/maska_jasnowidza.webp) ma złotą koronę i świecące oczy. Widać też różnicę między skórzanymi spodniami a zielonymi nogawicami gońca. Każdy z czterech amuletów ma swój kształt i porusza się razem z tułowiem. Pierścienie pozostają widoczne w polu ekwipunku. Ryty zmieniają właściwości przedmiotu i zachowują jego podstawowy wygląd.
 
 Strój jest widoczny w obozie, a podczas wyprawy widzą go też inni gracze. Porównaj tego samego Nekromantę z perspektywy drugiego gracza [w hełmie](../reference/screenshots/gracz_helm.webp), [w masce](../reference/screenshots/gracz_maska.webp) oraz [po zdjęciu sprzętu](../reference/screenshots/gracz_kaptur.webp).
 
 Plecak ma 16 pól. Przyciski **Typu** i **Rzadkości** porządkują zawartość bez zmian w założonym zestawie. Przy Dobromirze przycisk **Do skupu** otwiera zakładkę sprzedaży na wybranym przedmiocie. Samo otwarcie skupu niczego nie sprzedaje.
 
-![Kordzik rozbójnika korzystający ze Zręczności w porównaniu ze Strażniczym mieczem](../reference/screenshots/ekwipunek.webp)
+![Osiem pól ekwipunku i porównanie obrażeń po zamianie rękawic skórzanych na rękawice maga](../reference/screenshots/ekwipunek.webp)
 
 Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety.
 
@@ -301,7 +316,7 @@ Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby spr
 
 Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
 
-Uruchom `godot --headless --script res://tests/headgear.gd`, a następnie analogicznie `tests/legwear.gd` i `tests/pendants.gd`. Testy obejmują 24 sylwetki, wymianę przedmiotów oraz powrót do pierwotnego stroju. Test `tests/loadout_view.gd` sprawdza też przybliżanie i zmianę nakrycia głowy w otwartym plecaku.
+Uruchom `godot --headless --script res://tests/headgear.gd`, a następnie analogicznie `tests/legwear.gd`, `tests/pendants.gd`, `tests/body_armor.gd` i `tests/gloves.gd`. Testy obejmują 24 sylwetki, wymianę przedmiotów oraz powrót do pierwotnego stroju. Test `tests/armor_inventory.gd` sprawdza zakupy, premie i modele dłoni w pierwszej osobie. Test `tests/loadout_view.gd` sprawdza także przybliżanie i zmianę stroju w otwartym plecaku.
 
 Test `godot --headless --script res://tests/merchant.gd` sprawdza filtry, podgląd ofert, zakup, potwierdzanie sprzedaży i odbiór ze skrzyni. Uruchom w ten sam sposób `tests/loadout_view.gd` dla obsługi plecaka i skalowania interfejsu oraz `tests/trade_actions.gd` dla zakupu z założeniem, sortowania i cofania zmian po błędzie zapisu. Uruchom `godot --headless --script res://tests/item_descriptions.gd`, aby porównać opisy z efektami po założeniu przedmiotów.
 

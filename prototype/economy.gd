@@ -4,8 +4,10 @@ const SHOP := Vector2(9, 15)
 const CHEST := Vector2(-19, 12)
 const REACH := 2.0
 const WeaponData := preload("res://weapon_data.gd")
-const SUPPLIES := ["helm","pants","power","magic","seer_mask","runner_legs","ember_ring","iron_ring","well_ring","potion"]
+const SUPPLIES := ["helm","pants","power","magic","seer_mask","runner_legs","ember_ring","iron_ring","well_ring",
+	"leather_armor","iron_armor","leather_gloves","mage_gloves","potion"]
 const SUPPLY_PRICES := {
+	"leather_armor":14, "iron_armor":36, "leather_gloves":15, "mage_gloves":24,
 	"potion":3, "pants":7, "helm":10,
 	"power":16, "magic":16, "runner_legs":26, "seer_mask":28,
 	"well_ring":32, "iron_ring":38, "ember_ring":38,
@@ -22,7 +24,7 @@ static var PRICES := catalog_prices()
 static var STORE_ITEMS: Array = stocked_items()
 static var training_items: Array = STORE_ITEMS + ["bellheart","iron_sample"] + Gear.MASTERWORKS.keys() + Gear.training_variants()
 const CATEGORIES := {"melee":"Broń biała","bow":"Łuki","magic":"Broń magiczna","shield":"Tarcze"}
-const TYPES := {"head":"Hełmy i maski","legs":"Nogawice","charm":"Amulety","ring":"Pierścienie"}
+const TYPES := {"head":"Hełmy i maski","armor":"Zbroje","gloves":"Rękawice","legs":"Nogawice","charm":"Amulety","ring":"Pierścienie"}
 
 static func catalog_prices() -> Dictionary:
 	var result := SUPPLY_PRICES.duplicate()
@@ -55,6 +57,10 @@ const DETAILS := {
 }
 
 const EFFECTS := {
+	"leather_armor":"Obrona +1",
+	"iron_armor":"Obrona +2",
+	"leather_gloves":"+1 do obrażeń fizycznych",
+	"mage_gloves":"+1 do obrażeń magicznych",
 	"helm":"Obrona +1",
 	"seer_mask":"+1 do obrażeń magicznych",
 	"pants":"−20% do kosztu sprintu",
@@ -103,12 +109,14 @@ static func spell_damage(p: Dictionary) -> int:
 	var charm := Gear.base(p.charm)
 	var bonus := int(charm == "magic") + 2 * int(charm == "bellheart")
 	bonus += int(Gear.base(p.head) == "seer_mask") + 2 * int(Gear.base(p.ring) == "ember_ring")
+	bonus += int(Gear.base(p.get("gloves","")) == "mage_gloves")
 	return int(p.spell_power) + bonus + Gear.mark_bonus(p,"cinder") + int(p.oath == "ember")
 
 static func sword_damage(p: Dictionary) -> int:
 	var charm := Gear.base(p.charm)
 	var bonus := int(charm == "power") + 2 * int(charm == "bellheart")
 	bonus += 2 * int(Gear.base(p.ring) == "iron_ring")
+	bonus += int(Gear.base(p.get("gloves","")) == "leather_gloves")
 	var attr := WeaponData.scaling(p.get("melee_weapon",""))
 	return int(p.get(attr,2)) + bonus + int(WeaponData.stats(p.get("melee_weapon","")).damage) + Gear.mark_bonus(p,"edge") + int(p.oath == "iron")
 
@@ -116,8 +124,15 @@ static func main_damage(p: Dictionary) -> int:
 	var weapon := WeaponData.stats(p.get("melee_weapon",""))
 	return spell_damage(p) + int(weapon.damage) if weapon.kind == "magic" else sword_damage(p)
 
-static func defense(p: Dictionary) -> int:
+static func armor_defense(p: Dictionary) -> int:
 	var result := int(Gear.base(p.get("head","")) == "helm")
+	match Gear.base(p.get("armor","")):
+		"leather_armor": result += 1
+		"iron_armor": result += 2
+	return result
+
+static func defense(p: Dictionary) -> int:
+	var result := armor_defense(p)
 	var shield := WeaponData.compatible_offhand(p.get("melee_weapon",""),p.get("offhand",""))
 	if not shield.is_empty(): result += int(WeaponData.stats(shield).defense)
 	return result

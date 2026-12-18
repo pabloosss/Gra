@@ -156,17 +156,7 @@ func _ready():
 	held_flame.pixel_size = 0.0032
 	held_flame.position.y = 0.14
 	held_flame.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	for i in range(4):
-		var finger := box(Vector3(0.021,0.04,0.08),Vector3.ZERO,Color("#715540"))
-		finger.reparent(held_fire,false)
-		finger.position = Vector3(-0.04+i*0.025,0.015,-0.04)
-		finger.rotation.x = 0.35
-	var palm := box(Vector3(0.12,0.055,0.13),Vector3.ZERO,Color("#614737"))
-	palm.reparent(held_fire,false)
-	var sleeve := box(Vector3(0.10,0.085,0.19),Vector3.ZERO,Color("#343940"))
-	sleeve.reparent(held_fire,false)
-	sleeve.position = Vector3(0.036,-0.04,0.12)
-	sleeve.rotation_degrees = Vector3(17,21,0)
+	sword.add_casting_hand(held_fire)
 	held_fire.hide()
 	personal_token = read_token()
 	bell_audio = AudioStreamPlayer3D.new()
@@ -445,7 +435,7 @@ func request_deletion(character_id: String):
 func load_outfit(character_id: String, actor: Dictionary) -> Array:
 	var charm: String = lives.get_value(character_id,"charm","")
 	var owned: Array = lives.get_value(character_id,"owned",[charm] if charm in ["power","magic"] else [])
-	for slot in ["head","legs","charm"]:
+	for slot in ["head","armor","gloves","legs","charm"]:
 		var item: String = charm if slot == "charm" else lives.get_value(character_id,slot,"")
 		actor[slot] = item if Gear.slot(item) == slot and item in owned else ""
 	return owned
@@ -913,7 +903,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
-	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","dexterity","spell_power","max_hp","max_mana","mana","owned","head","legs","ring","melee_weapon","offhand","bag"]:
+	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","dexterity","spell_power","max_hp","max_mana","mana","owned","head","armor","gloves","legs","ring","melee_weapon","offhand","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
 func save_gear(id: int) -> Error:
@@ -1679,6 +1669,7 @@ func public_players() -> Dictionary:
 			"attack_serial":actor.attack_serial,
 			"melee_weapon":Gear.base(actor.get("melee_weapon","")),
 			"head":Gear.base(actor.get("head","")),"legs":Gear.base(actor.get("legs","")),
+			"armor":Gear.base(actor.get("armor","")),"gloves":Gear.base(actor.get("gloves","")),
 			"charm":Gear.base(actor.get("charm","")),
 			"offhand":WeaponData.compatible_offhand(actor.get("melee_weapon",""),actor.get("offhand","")),
 			"weapon_drawn":actor.hp > 0 and not actor.fireball_in_hand and not Town.safe(actor.p)}
@@ -1815,7 +1806,7 @@ func receive_enemy_hit(id: int, enemy: Enemy):
 	var p: Dictionary = players[id]
 	var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
 	var damage := maxi(1,raw - Economy.defense(p))
-	if damage < maxi(1,raw - int(Gear.base(p.head) == "helm")):
+	if damage < maxi(1,raw - Economy.armor_defense(p)):
 		emit_battle_sound("block",p.p)
 	if not effects.survive(id,p,damage): p.hp = maxi(0,p.hp-damage)
 	if p.hp == 0: effects.clear_actor(id)
@@ -1866,6 +1857,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	shown_mana = p.mana
 	var item := Gear.base(p.get("melee_weapon",""))
 	var offhand := WeaponData.compatible_offhand(item,p.get("offhand",""))
+	sword.set_gloves(Gear.base(p.get("gloves","")))
 	if held_item != item or held_offhand != offhand:
 		held_item = item
 		held_offhand = offhand

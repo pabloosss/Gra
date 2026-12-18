@@ -3,6 +3,8 @@ extends RefCounted
 const Gear := preload("res://gear.gd")
 const Headgear := preload("res://headgear.gd")
 const Legwear := preload("res://legwear.gd")
+const BodyArmor := preload("res://body_armor.gd")
+const Gloves := preload("res://gloves.gd")
 const Pendants := preload("res://pendants.gd")
 const Weapons := preload("res://weapon_data.gd")
 const Bow := preload("res://weapon_bow.gd")
@@ -45,6 +47,8 @@ static func path_for(i: int) -> String:
 static func release():
 	Headgear.release()
 	Legwear.release()
+	BodyArmor.release()
+	Gloves.release()
 	Pendants.release()
 	for i in pending:
 		ResourceLoader.load_threaded_get(path_for(i))
@@ -124,7 +128,8 @@ static func attach_motion(actor: Node3D, rig: Skeleton3D, library: AnimationLibr
 # the player's dictionary in place while the model is still loading.
 static func portrait(entry: Dictionary) -> Array:
 	return [index(entry),{"melee_weapon":entry.get("melee_weapon",""),"offhand":entry.get("offhand",""),
-		"head":entry.get("head",""),"legs":entry.get("legs",""),"charm":entry.get("charm","")}]
+		"head":entry.get("head",""),"legs":entry.get("legs",""),"charm":entry.get("charm",""),
+		"armor":entry.get("armor",""),"gloves":entry.get("gloves","")}]
 
 static func set_outfit(actor: Node3D, entry: Dictionary):
 	var legs := Gear.base(entry.get("legs",""))
@@ -134,6 +139,8 @@ static func set_outfit(actor: Node3D, entry: Dictionary):
 		Headgear.dress(actor,"")
 	Legwear.dress(actor,legs)
 	Headgear.dress(actor,Gear.base(entry.get("head","")))
+	BodyArmor.dress(actor,Gear.base(entry.get("armor","")))
+	Gloves.dress(actor,Gear.base(entry.get("gloves","")))
 	Pendants.dress(actor,Gear.base(entry.get("charm","")))
 
 # Draw state comes from the server. An unequipped roster preview has empty hands.

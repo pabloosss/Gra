@@ -110,6 +110,20 @@ func draw_emblem(center: Vector2, side: float):
 				Vector2(12,28),Vector2(6,24)]),ink)
 			draw_line(Vector2(16,4),Vector2(16,13),cut,1.5,true)
 			draw_line(Vector2(4,13),Vector2(28,13),cut,1.5,true)
+		"armor":
+			draw_colored_polygon(PackedVector2Array([Vector2(2,12),Vector2(5,6),Vector2(12,3),Vector2(13,7),
+				Vector2(16,9),Vector2(19,7),Vector2(20,3),Vector2(27,6),Vector2(30,12),Vector2(24,15),
+				Vector2(23,22),Vector2(25,27),Vector2(16,30),Vector2(7,27),Vector2(9,22),Vector2(8,15)]),ink)
+			for y in [14,20]:
+				draw_polyline(PackedVector2Array([Vector2(7,y),Vector2(16,y+4),Vector2(25,y)]),cut,1.6,true)
+			draw_line(Vector2(16,10),Vector2(16,17),cut,1.5,true)
+		"gloves":
+			draw_colored_polygon(PackedVector2Array([Vector2(8,29),Vector2(10,22),Vector2(4,13),Vector2(7,12),
+				Vector2(11,15),Vector2(11,5),Vector2(14,5),Vector2(14,12),Vector2(15,2),Vector2(18,2),
+				Vector2(18,12),Vector2(20,4),Vector2(23,5),Vector2(22,13),Vector2(25,8),Vector2(28,9),
+				Vector2(25,17),Vector2(22,22),Vector2(23,29)]),ink)
+			draw_line(Vector2(9,22),Vector2(23,22),cut,1.6,true)
+			draw_circle(Vector2(17,17),2.5,cut)
 		"offhand":
 			var outline := PackedVector2Array([Vector2(16,3),Vector2(28,7),Vector2(26,20),Vector2(22,25),
 				Vector2(16,30),Vector2(10,25),Vector2(6,20),Vector2(4,7),Vector2(16,3)])

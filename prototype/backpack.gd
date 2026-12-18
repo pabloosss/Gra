@@ -2,7 +2,7 @@ extends RefCounted
 
 const SIZE := 16
 const Gear := preload("res://gear.gd")
-const NAMES := {"melee_weapon":"Broń", "offhand":"Tarcza", "head":"Głowa", "legs":"Nogi", "charm":"Amulet","ring":"Pierścień"}
+const NAMES := {"melee_weapon":"Broń", "offhand":"Tarcza", "head":"Głowa", "armor":"Zbroja", "gloves":"Rękawice", "legs":"Nogi", "charm":"Amulet","ring":"Pierścień"}
 
 static func bag_key(i: int) -> String:
 	return "bag" + str(i)

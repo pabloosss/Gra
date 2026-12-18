@@ -4,8 +4,8 @@ const Menu := preload("res://crypt_menu.gd")
 const Stage := preload("res://camp_stage.gd")
 const HEROES := [
 	{"id":"a","name":"Wędrowiec","cloak":5},
-	{"id":"b","name":"Bruna","model":19,"class_id":"knight","appearance":20,"head":"helm~edge","legs":"runner_legs~herb","charm":"magic~cinder","oath":"ember","xp":24},
-	{"id":"c","name":"Władysław Wielkooki","model":23,"class_id":"necromancer","head":"seer_mask","legs":"pants","charm":"bellheart"},
+	{"id":"b","name":"Bruna","model":19,"class_id":"knight","appearance":20,"head":"helm~edge","armor":"iron_armor~edge","gloves":"mage_gloves~cinder","legs":"runner_legs~herb","charm":"magic~cinder","oath":"ember","xp":24},
+	{"id":"c","name":"Władysław Wielkooki","model":23,"class_id":"necromancer","head":"seer_mask","armor":"leather_armor","gloves":"leather_gloves","legs":"pants","charm":"bellheart"},
 	{"id":"d","name":"Mira","model":22},
 ]
 var failures := PackedStringArray()
@@ -82,7 +82,7 @@ func check_stage(menu: Menu):
 			var text_width := button.get_theme_font("font").get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size")).x
 			check(text_width + button.get_theme_stylebox("normal").get_minimum_size().x <= plate.size.x,"Pełny podpis · " + context)
 			if not person.actor: continue
-			for slot in ["head","legs","charm"]:
+			for slot in ["head","armor","gloves","legs","charm"]:
 				var expected := "" if builder else Menu.Gear.base(menu.roster[i].get(slot,""))
 				check(person.actor.get_meta(slot+"_id","") == expected,"Strój zgadza się z zapisem · %s · %s" % [slot,context])
 			for mesh: MeshInstance3D in person.actor.find_children("*","MeshInstance3D",true,false):
@@ -186,22 +186,30 @@ func check_public_armor():
 	game.lives.set_value("old","head","helm")
 	game.load_outfit("old",old)
 	check(old.charm == "power" and old.head.is_empty() and old.legs.is_empty(),"Stary zapis zachowuje amulet i pomija nienależący do gracza hełm.")
+	check(old.armor.is_empty() and old.gloves.is_empty(),"W starszym zapisie zbroja i rękawice zaczynają z pustymi polami.")
+	game.lives.set_value("invalid","owned",["leather_gloves","iron_armor~edge"])
+	game.lives.set_value("invalid","armor","leather_gloves")
+	game.lives.set_value("invalid","gloves","mage_gloves")
+	var invalid := {}
+	game.load_outfit("invalid",invalid)
+	check(invalid.armor.is_empty() and invalid.gloves.is_empty(),"Obóz odrzuca zły typ zbroi i rękawice spoza ekwipunku.")
 	var peer := {"p":Vector2.ZERO,"model":20,"hp":5,"max_hp":5,"name":"Bruna","facing":0.0,
 		"gesture_until":0,"motion":&"idle","attack_serial":0,"fireball_in_hand":false,
 		"bag":{"bag0":"seer_mask"}}
-	var inventory := {"head":"helm~edge","legs":"runner_legs~herb","charm":"magic~cinder"}
+	var inventory := {"head":"helm~edge","armor":"iron_armor~edge","gloves":"mage_gloves~cinder","legs":"runner_legs~herb","charm":"magic~cinder"}
 	for slot in inventory: game.lives.set_value("peer",slot,inventory[slot])
 	game.lives.set_value("peer","owned",inventory.values())
 	game.load_outfit("peer",peer)
 	game.players[2] = peer
 	var view: Dictionary = game.public_players()[2]
-	check(view.head == "helm" and view.legs == "runner_legs" and view.charm == "magic" and not view.has("bag"),
-		"Inni gracze widzą wyposażenie bez rytów i zawartości plecaka.")
+	check(not view.has("bag"),"Zawartość plecaka pozostaje prywatna.")
 	for slot in inventory:
+		check(view[slot] == Menu.Gear.base(inventory[slot]),"Inni gracze widzą wyposażenie bez rytów · " + slot)
 		check(peer[slot] == inventory[slot],"Widok publiczny zachowuje ryty właściciela · " + slot)
 		peer[slot] = ""
 	view = game.public_players()[2]
-	check(view.head.is_empty() and view.legs.is_empty() and view.charm.is_empty(),"Zdjęcie wyposażenia jest widoczne u innych graczy.")
+	for slot in inventory:
+		check(view[slot].is_empty(),"Zdjęcie wyposażenia jest widoczne u innych graczy · " + slot)
 	game.free()
 
 func run():

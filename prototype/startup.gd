@@ -118,7 +118,9 @@ func _ready():
 	for i in items.size():
 		var id: String = items[i]
 		if Weapons.MODELS.has(id): game.sword.prepare_weapon(id)
-		else: Gear.ui_texture(id)
+		else:
+			Gear.ui_texture(id)
+			if Gear.slot(id) == "gloves": game.sword.hands.prepare(id)
 		if Time.get_ticks_usec() >= deadline:
 			progress.value = 88 + 9.0 * (i+1) / items.size()
 			await get_tree().process_frame
