@@ -24,12 +24,13 @@ func run():
 	var world = game.get_node("PopielnyTrakt")
 	check(world.find_children("*","SubViewport",true,false).is_empty(),"Nie zwolniono podglądu świata.")
 	if "--server" in OS.get_cmdline_user_args():
-		check(game.server_only and not game.has_meta("startup_resources") and not game.sword and not game.battle_audio,
+		check(game.server_only and not game.has_meta("startup_resources") and not game.sword and not game.battle_audio and not game.summon_view,
 			"Serwer utworzył zasoby klienta.")
 	else:
 		check(game.panel.visible and root.disable_3d and world.surface_visible and not game.cave.get_node("Wnetrze").visible,
 			"Podgląd zmienił widoczność świata lub menu.")
 		check(game.enemy_nodes.is_empty() and game.shot_nodes.is_empty(),"Przeciwnicy lub pociski z podglądu trafili do gry.")
+		check(game.summon_view.guards.is_empty() and not game.summon_view.get_child_count(),"Straż z podglądu nie może wejść do gry.")
 		var paths := preload("res://startup.gd").combat_paths()
 		for path in paths:
 			check(ResourceLoader.has_cached(path),"Zwolniono zasób przed rozpoczęciem gry · " + path)

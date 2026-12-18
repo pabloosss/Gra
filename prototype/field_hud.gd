@@ -5,6 +5,8 @@ const Gear := preload("res://gear.gd")
 const Economy := preload("res://economy.gd")
 const WeaponData := preload("res://weapon_data.gd")
 const Vitals := preload("res://vitals.gd")
+const Classes := preload("res://hero_classes.gd")
+const Necromancy := preload("res://necromancy.gd")
 const Talents := preload("res://talents.gd")
 const TalentIcon := preload("res://talent_icon.gd")
 const TICKS_PER_SECOND := float(preload("res://talent_combat.gd").SECOND)
@@ -86,6 +88,11 @@ var belt_title := Label.new()
 var slots: Array[PanelContainer] = []
 var recovery_labels: Array[Label] = []
 var recovery_ticks := 0
+var summon_status := HBoxContainer.new()
+var summon_caption := Label.new()
+var summon_cost := Label.new()
+var summon_clock := Label.new()
+var summon_icon: TextureRect
 var quantity := Label.new()
 var supplies := Label.new()
 var chosen_weapon := -1
@@ -93,6 +100,7 @@ var melee_icon: TextureRect
 var melee_item := ""
 var amber_frame: StyleBoxFlat
 var plain_frame: StyleBoxFlat
+var summon_frame := CryptTheme.surface(Color("#12332ef5"),Color("#6ce5c5"),3)
 var panel_font := CryptTheme.heading_font()
 
 func _ready():
@@ -272,6 +280,21 @@ func build_belt():
 	purse.alignment = BoxContainer.ALIGNMENT_END
 	purse.add_theme_constant_override("separation",5)
 	belt.add_child(purse)
+	summon_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summon_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	summon_status.add_theme_constant_override("separation",3)
+	purse.add_child(summon_status)
+	label(summon_caption,12,Color("#91f1d5"))
+	summon_caption.add_theme_constant_override("outline_size",5)
+	summon_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summon_caption.clip_text = true
+	summon_status.add_child(summon_caption)
+	icon(summon_status,Emblems.icon("max_mana"),14)
+	label(summon_cost,13,Color.WHITE)
+	summon_cost.text = str(Necromancy.COST)
+	summon_cost.add_theme_constant_override("outline_size",5)
+	summon_status.add_child(summon_cost)
+	summon_status.hide()
 	icon(purse,Emblems.icon("coin"),16)
 	label(supplies,13,AMBER)
 	supplies.add_theme_constant_override("outline_size",5)
@@ -286,7 +309,7 @@ func build_belt():
 	amber_frame.set_border_width_all(2)
 	amber_frame.shadow_color = Color("#ffac3a8a")
 	amber_frame.shadow_size = 3
-	var items := [Emblems.icon("strength"),Emblems.icon("fireball"),Emblems.icon("potion")]
+	var items := [Emblems.icon("strength"),Emblems.icon("fireball"),Emblems.icon("summon"),Emblems.icon("potion")]
 	for i in items.size():
 		var slot := PanelContainer.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -305,12 +328,12 @@ func build_belt():
 		item.offset_right = -2
 		item.offset_bottom = -3
 		var shortcut := Label.new()
-		keycap(shortcut,["1","2","Q"][i])
+		keycap(shortcut,["1","2","3","Q"][i])
 		shortcut.custom_minimum_size = Vector2(16,15)
 		shortcut.position = Vector2(-4,-2)
 		overlay.add_child(shortcut)
-		if i < 2:
-			var countdown := Label.new()
+		if i < 3:
+			var countdown := summon_clock if i == 2 else Label.new()
 			label(countdown,16,CryptTheme.PAPER)
 			countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			countdown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -318,7 +341,12 @@ func build_belt():
 			overlay.add_child(countdown)
 			countdown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			countdown.hide()
-			recovery_labels.append(countdown)
+			if i == 2:
+				summon_icon = item
+				slot.hide()
+				overlay.move_child(shortcut,-1)
+			else:
+				recovery_labels.append(countdown)
 		else:
 			label(quantity,13,CryptTheme.PAPER)
 			quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -368,6 +396,7 @@ func align_prompt():
 func refresh(p: Dictionary, region: String, zone: String, title: String, task: String, peers: int, safe: bool):
 	vitals.refresh(p)
 	refresh_talents(p)
+	refresh_summons(p,safe)
 	quest_card.visible = not title.is_empty()
 	if area.text != region:
 		area.text = region
@@ -385,10 +414,37 @@ func refresh(p: Dictionary, region: String, zone: String, title: String, task: S
 	var item_count := str(p.potions)
 	if quantity.text != item_count:
 		quantity.text = item_count
-		slots[2].modulate = Color.WHITE if p.potions > 0 else MUTED.darkened(0.35)
+		slots[3].modulate = Color.WHITE if p.potions > 0 else MUTED.darkened(0.35)
 	if quest_title.text != title or objective.text != task:
 		quest_title.text = title
 		objective.text = task
+
+func refresh_summons(p: Dictionary, safe: bool):
+	var shown: bool = Classes.id(p) == "necromancer" and p.hp > 0
+	var slot := slots[2]
+	if shown != slot.visible:
+		slot.visible = shown
+		summon_status.visible = shown
+		# Switching heroes changes the width available for talent badges.
+		place_panels.call_deferred()
+	if not shown: return
+	var count: int = p.get("summons",[]).size()
+	var remaining := ceili(p.get("summon_time",0)/TICKS_PER_SECOND)
+	var caption := "Straż umarłych"
+	if count > 0 and remaining > 0:
+		caption = "Straż %d/%d · %d s" % [count,Necromancy.COUNT,remaining]
+	if summon_caption.text != caption: summon_caption.text = caption
+	var wait := maxi(p.get("summon_cooldown",0),recovery_ticks)
+	var enough: bool = p.mana >= Necromancy.COST
+	var ready := not safe and enough and wait <= 0
+	var frame := summon_frame if ready else plain_frame
+	if slot.get_theme_stylebox("panel") != frame: slot.add_theme_stylebox_override("panel",frame)
+	summon_icon.self_modulate = Color.WHITE if ready else MUTED.darkened(0.35)
+	summon_cost.self_modulate = Color("#98d6ff") if enough else Color("#ff988b")
+	summon_clock.visible = wait > 0
+	if wait > 0:
+		var value := "%d s" % ceili(wait/TICKS_PER_SECOND) if wait >= TICKS_PER_SECOND else "%.1f" % (ceilf(wait*10/TICKS_PER_SECOND)/10.0)
+		if summon_clock.text != value: summon_clock.text = value
 
 func refresh_talents(p: Dictionary):
 	var free := Talents.available(p)

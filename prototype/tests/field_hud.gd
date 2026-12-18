@@ -77,20 +77,7 @@ func check_talents(hud: HUD, hero: Dictionary):
 	for badge in hud.effects.get_children():
 		check(not badge.visible,"Po śmierci bohatera znika efekt " + badge.symbol.talent)
 
-func run():
-	var hud := HUD.new()
-	root.add_child(hud)
-	hud.show()
-	var hero := {"hp":12,"max_hp":17,"mana":8,"max_mana":14,"stamina":15.5,"xp":212,
-		"talents":["dodge","leech","frenzy","interrupt"],"gold":243,"potions":4,"combo":2}
-	hud.fps.text = "144 FPS"
-	hud.set_weapon(0,false,true,"watch_halberd")
-	hud.set_action("E","Otwórz skrzynię treningową")
-	hud.reward_notice.text = "Zadanie ukończone"
-	hud.refresh(hero,"Cmentarz przy rozstajach",Journey.level_progress(hero.xp),"Milczący dzwon",Journey.QUEST[0],12,false)
-	check(hud.vitals.values == [12,8,15] and hud.vitals.limits == [17,14,20],"Wartości życia, many i kondycji.")
-	check("22 / 95 PD" in hud.region_status.text and hud.experience.visible and absf(hud.experience.value-100.0*22/95) < 0.1,"Postęp względem progów bieżącego poziomu.")
-	check(hud.melee_icon.texture == HUD.Gear.texture("watch_halberd") and hud.quantity.text == "4","Broń i zapas mikstur.")
+func check_layout(hud: HUD):
 	for dimensions in [Vector2i(1920,1080),Vector2i(1280,800),Vector2i(1024,768)]:
 		root.size = dimensions
 		for scale in [0.8,1.0,1.2]:
@@ -106,6 +93,63 @@ func run():
 				for other in occupied:
 					check(not rect.intersects(other),"Nachodzące panele · %s i %s" % [context,other])
 				occupied.append(rect)
+
+func check_summons(hud: HUD, hero: Dictionary):
+	var compact := hud.belt.size.x
+	var p := hero.duplicate(true)
+	p.merge({"class_id":"necromancer","model":22,"mana":3,"talents":["bone","drain","grave","lich"],
+		"bone_shield":true,"grave_ticks":40,"summon_time":599,"summon_cooldown":299,"summons":[{},{}]},true)
+	hud.refresh(p,"Trakt pielgrzymów",Journey.level_progress(p.xp),"Milczący dzwon",Journey.QUEST[0],12,false)
+	await check_layout(hud)
+	check(hud.summon_icon.is_visible_in_tree() and hud.summon_icon.texture and hud.belt.size.x > compact,
+		"Nekromanta zachowuje ikonę przywołania po zmianie wyglądu.")
+	check(hud.summon_caption.text == "Straż 2/2 · 30 s" and hud.summon_clock.visible and hud.summon_clock.text == "15 s",
+		"Czas życia straży i odnowienie liczą się niezależnie.")
+	p.summon_cooldown = 0
+	p.summon_time = 1
+	p.summons.pop_back()
+	hud.refresh_summons(p,false)
+	check(hud.summon_caption.text == "Straż 1/2 · 1 s" and not hud.summon_clock.visible and hud.summon_icon.self_modulate == Color.WHITE,
+		"Ostatni szkielet nadal żyje i zaklęcie jest gotowe.")
+	p.summons.clear()
+	p.mana = 2
+	hud.refresh_summons(p,false)
+	check(hud.summon_caption.text == "Straż umarłych" and hud.summon_cost.text == "3" and hud.summon_icon.self_modulate != Color.WHITE,
+		"Po utracie strażników ikona nadal sygnalizuje brak many.")
+	p.mana = 3
+	hud.refresh_summons(p,true)
+	check(hud.summon_icon.self_modulate != Color.WHITE,"Przywołanie jest niedostępne w azylu.")
+	hud.set_recovery(7,0.05)
+	hud.refresh_summons(p,false)
+	check(hud.summon_clock.visible and hud.summon_clock.text == "0.4","Kończy się wspólne odnowienie broni i zaklęć.")
+	hud.set_recovery(0,0.05)
+	p.hp = 0
+	hud.refresh_summons(p,false)
+	check(not hud.summon_status.visible,"Śmierć chowa licznik straży.")
+	p.hp = 5
+	p.class_id = "mage"
+	p.model = 23
+	hud.refresh_summons(p,false)
+	for i in 4: await process_frame
+	check(not hud.summon_icon.is_visible_in_tree() and is_equal_approx(hud.belt.size.x,compact),
+		"Postać innej klasy odzyskuje krótki pasek, nawet z wyglądem Nekromanty.")
+
+func run():
+	var hud := HUD.new()
+	root.add_child(hud)
+	hud.show()
+	var hero := {"hp":12,"max_hp":17,"mana":8,"max_mana":14,"stamina":15.5,"xp":212,
+		"talents":["dodge","leech","frenzy","interrupt"],"gold":243,"potions":4,"combo":2}
+	hud.fps.text = "144 FPS"
+	hud.set_weapon(0,false,true,"watch_halberd")
+	hud.set_action("E","Otwórz skrzynię treningową")
+	hud.reward_notice.text = "Zadanie ukończone"
+	hud.refresh(hero,"Cmentarz przy rozstajach",Journey.level_progress(hero.xp),"Milczący dzwon",Journey.QUEST[0],12,false)
+	check(hud.vitals.values == [12,8,15] and hud.vitals.limits == [17,14,20],"Wartości życia, many i kondycji.")
+	check("22 / 95 PD" in hud.region_status.text and hud.experience.visible and absf(hud.experience.value-100.0*22/95) < 0.1,"Postęp względem progów bieżącego poziomu.")
+	check(hud.melee_icon.texture == HUD.Gear.texture("watch_halberd") and hud.quantity.text == "4","Broń i zapas mikstur.")
+	await check_layout(hud)
+	await check_summons(hud,hero)
 	hero.hp = 5
 	hero.xp = 600
 	hud.refresh(hero,"Trakt pielgrzymów",Journey.level_progress(hero.xp),"","",1,false)

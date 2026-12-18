@@ -237,6 +237,18 @@ W plecaku (**I**) przeciągnij przedmiot na pole broni lub tarczy. Przy zmianie 
 
 Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słychać je też u pobliskich graczy. Nagrania z zestawu **Free Fantasy SFX Pack by TomMusic** towarzyszą również podniesieniu rudy i otwieraniu kufra.
 
+### Straż umarłych
+
+**Nekromanta** od pierwszego poziomu może przywołać dwóch kościanych strażników. Wyjdź poza azyl i naciśnij **3**. Czar kosztuje **3 many** i odnawia się przez **15 sekund**. Straż walczy przez **30 sekund** lub do śmierci. Ponowne przywołanie zastępuje poprzednią parę. Wejście do azylu, śmierć i wylogowanie odwołują straż.
+
+![Nekromanta i jego straż na polanie](../reference/screenshots/straz_umarlych.webp)
+
+Strażnicy podążają za tobą, również w wyrobisku. Każdy ma 5 pkt życia i może przechwycić strzałę albo pocisk orka. Miętowy pasek życia oznacza twojego szkieleta, niebieski należy do strażnika innego gracza. Przy ikonie czaszki zobaczysz, ilu strażników jeszcze walczy i kiedy znikną.
+
+Straż sama atakuje pobliskich wrogów. Traf przeciwnika, żeby wskazać priorytetowy cel w zasięgu 10 m. Szkielet zadaje połowę obrażeń twojej kuli ognia, po zaokrągleniu w górę. Dostajesz PD, łup i postęp zadania na zwykłych zasadach. Cios szkieleta nie uruchamia talentów za zabicie magią.
+
+[Zobacz walkę z perspektywy Nekromanty](../reference/screenshots/straz_walka.webp)
+
 ### Talenty
 
 Naciśnij **T**. Najedź na ikonę, żeby sprawdzić efekt i wymagania. Wybierz talent i kliknij **Naucz się**. Możesz też wybrać ikonę strzałkami i dwukrotnie nacisnąć **Enter**.
@@ -279,6 +291,7 @@ W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i 
 | --- | --- |
 | WASD, mysz, Shift | Ruch, rozglądanie się i sprint |
 | 1, 2, LPM | Wybór założonej broni lub kuli ognia i atak |
+| 3 | Przywołanie dwóch szkieletów przez Nekromantę |
 | E, Q | Interakcja ze światem i wypicie mikstury |
 | I, C, T, M, J | Plecak, rozwój postaci, talenty, mapa, dziennik zadań |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |
@@ -311,6 +324,8 @@ Test `godot --headless --script res://tests/camp_scenery.gd` sprawdza tekstury i
 Test `godot --headless --script res://tests/orc_encounter.gd` sprawdza trzy modele orków w walce, uniki, pociski, osłony i odrodzenia. Test `godot --headless --script res://tests/orc_model.gd` sprawdza kolory orka i topora, mocowanie broni, ruch dłoni i zgodność siedmiu animacji z Popielnikiem.
 
 Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza modele, kolory, gesty i poświatę zadań Warty, Ruty i Dobromira. Sprawdza też zasięg handlu oraz wygląd Łotrzyka po wizycie w obozie.
+
+Testy `tests/necromancy.gd` i `tests/summon_view.gd` sprawdzają przywołanie, walkę, nagrody i widoczność straży.
 
 Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. W tym samym katalogu są też testy migracji postaci, sprzętu startowego i walki sześciu klas (`class_combat.gd`, `talent_combat.gd`, `talent_paths.gd`) oraz testy obsługi myszy, klawiatury i skalowania drzewka (`talent_menu.gd`).
 

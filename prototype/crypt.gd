@@ -21,6 +21,10 @@ const Classes := preload("res://hero_classes.gd")
 const Talents := preload("res://talents.gd")
 const TalentCombat := preload("res://talent_combat.gd")
 var effects := TalentCombat.new(self)
+const Necromancy := preload("res://necromancy.gd")
+const SummonView := preload("res://summon_view.gd")
+var necromancy := Necromancy.new(self)
+var summon_view: SummonView
 const Bag := preload("res://backpack.gd")
 const FieldHUD := preload("res://field_hud.gd")
 const ItemInspector := preload("res://item_inspector.gd")
@@ -170,6 +174,8 @@ func _ready():
 	hud.add_child(loot_inspector)
 	enemy_view = EnemyView.new(destinations, hud.make_plate)
 	add_child(enemy_view)
+	summon_view = SummonView.new()
+	add_child(summon_view)
 	fps = hud.fps
 	notice = hud.reward_notice
 	aim = Label.new()
@@ -309,6 +315,7 @@ func clear_world_view():
 	equip(Weapon.SWORD)
 	sword.hide()
 	enemy_view.clear()
+	summon_view.clear()
 	aim.hide()
 	last_hits = 0
 	for body in figures.values():
@@ -925,6 +932,7 @@ func remove_player(id:int):
 func leave_world(id:int):
 	if players.has(id):
 		save_gear(id)
+		necromancy.dismiss(id)
 		effects.clear_actor(id)
 	for enemy in enemies:
 		if enemy.target == id: enemy.target = 0
@@ -1011,7 +1019,9 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", seconda
 	var dealt := enemy.hit(damage,tick)
 	if not hit_sound.is_empty(): emit_battle_sound(hit_sound,enemy.pos)
 	if players.has(id):
-		if not secondary: players[id].hits += 1
+		if not secondary:
+			players[id].hits += 1
+			necromancy.mark(id,enemy)
 		enemy.contributors[id] = true
 		if enemy.hp > 0 and enemy.pos.distance_to(players[id].p) <= CHASE_RADIUS:
 			enemy.target = id
@@ -1236,6 +1246,21 @@ func sync_drops(visible_drops: Dictionary, underground: bool):
 			sprite.create_tween().set_loops().tween_method(func(frame: float): sprite.frame = mini(5,int(frame)),0.0,6.0,0.72)
 
 @rpc("any_peer","reliable")
+func summon_guard():
+	if multiplayer.is_server(): necromancy.cast(multiplayer.get_remote_sender_id())
+
+func request_guards():
+	var p := panel.wearer
+	if Classes.id(p) != "necromancer": return
+	var cooldown: int = p.get("summon_cooldown",0)
+	if in_refuge: receive_notice("Straż umarłych działa poza azylem.")
+	elif cooldown > 0: receive_notice("Straż umarłych będzie gotowa za %d s." % ceili(cooldown*STEP))
+	elif shown_mana < Necromancy.COST: receive_notice("Straż umarłych wymaga %d pkt many." % Necromancy.COST)
+	elif strike_pending or p.get("recovery_ticks",0) > 0: return
+	elif multiplayer.is_server(): necromancy.cast(1)
+	else: summon_guard.rpc_id(1)
+
+@rpc("any_peer","reliable")
 func cast(direction:Vector3):
 	if multiplayer.is_server(): launch(multiplayer.get_remote_sender_id(),direction)
 
@@ -1265,9 +1290,19 @@ func add_shot(id: int, direction: Vector3, damage: int, kind: String, reach: flo
 		"p":Vector3(origin.x,1.55,origin.y),"v":direction * speed,"remaining":reach}
 	return shots[shot_number]
 
+# Only hostile attacks can select a guard. Players, rewards and quest
+# progress always use the owner's positive peer ID.
+func combatant(id: int) -> Dictionary:
+	return necromancy.units.get(id,{}) if id < 0 else players.get(id,{})
+
+func combatant_ids() -> Array:
+	var ids := players.keys()
+	if not necromancy.units.is_empty(): ids.append_array(necromancy.units.keys())
+	return ids
+
 func fire_enemy_projectile(enemy: Enemy):
-	var id := enemy.swing_target
-	if not players.has(id) or players[id].hp <= 0 or Town.safe(players[id].p): return
+	var target := combatant(enemy.swing_target)
+	if target.is_empty() or target.hp <= 0 or Town.safe(target.p): return
 	# Snapshot data only. Training slots are cleared together with their shots.
 	var source := enemies.find(enemy)
 	if source < 0: return
@@ -1280,7 +1315,7 @@ func fire_enemy_projectile(enemy: Enemy):
 	emit_battle_sound(spec.sound,enemy.pos)
 
 # Enemy shots fly horizontally at chest height. Test the swept segment up to
-# the first wall, so even a fast arrow can hit only the first player in its path.
+# the first wall, so even a fast arrow can hit only the first player or allied guard in its path.
 func enemy_shot_hit(shot: Dictionary, start: Vector3, end: Vector3) -> bool:
 	var enemy := enemies[shot.source]
 	var radius := BODY_RADIUS + float(Enemy.PROJECTILES[enemy.kind].radius)
@@ -1288,10 +1323,10 @@ func enemy_shot_hit(shot: Dictionary, start: Vector3, end: Vector3) -> bool:
 	var b := Vector2(end.x,end.z)
 	var victim := 0
 	var closest := INF
-	for id in players:
-		var player: Dictionary = players[id]
-		if player.hp <= 0 or Town.safe(player.p): continue
-		var point: Vector2 = player.p
+	for id in combatant_ids():
+		var body := combatant(id)
+		if body.hp <= 0 or Town.safe(body.p): continue
+		var point: Vector2 = body.p
 		var t := 0.0
 		if a.distance_squared_to(point) > radius*radius:
 			if a.is_equal_approx(b): continue
@@ -1488,7 +1523,7 @@ func travel_stone(id: int, site: String, destination := ""):
 	var known: Array = p.waystones
 	if not destination.is_empty() and (site not in known or destination not in known or destination == site): return
 	for foe in enemies:
-		if foe.hp > 0 and (foe.target == id or foe.swing_target == id and foe.strike_at > 0):
+		if foe.hp > 0 and (necromancy.owns(id,foe.target) or foe.strike_at > 0 and necromancy.owns(id,foe.swing_target)):
 			tell_player(id,"Zgub pościg, aby użyć kamienia.")
 			return
 	if site not in known:
@@ -1589,6 +1624,7 @@ func _input(event):
 			else: press_station.rpc_id(1)
 		if event.keycode == KEY_1: equip(Weapon.SWORD)
 		if event.keycode == KEY_2: equip(Weapon.FIREBALL)
+		if event.keycode == KEY_3: request_guards()
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		yaw-=event.relative.x*sensitivity
 		pitch=clampf(pitch-event.relative.y*sensitivity,-1.2,1.2)
@@ -1653,6 +1689,7 @@ func _physics_process(dt):
 		else:
 			p.motion = &"run" if running else &"walk"
 		p.p = resolved
+	necromancy.advance()
 	for enemy in enemies: advance_enemy(enemy)
 	advance_shots()
 	collect_drops()
@@ -1673,6 +1710,7 @@ func public_players() -> Dictionary:
 			"charm":Gear.base(actor.get("charm","")),
 			"offhand":WeaponData.compatible_offhand(actor.get("melee_weapon",""),actor.get("offhand","")),
 			"weapon_drawn":actor.hp > 0 and not actor.fireball_in_hand and not Town.safe(actor.p)}
+	necromancy.snapshot(public)
 	return public
 
 func send_view(id: int, public: Dictionary, encounters: Array):
@@ -1687,6 +1725,7 @@ func send_view(id: int, public: Dictionary, encounters: Array):
 	var actor: Dictionary = players[id]
 	view[id] = actor.duplicate()
 	effects.snapshot(view[id])
+	necromancy.private_snapshot(view[id],public[id])
 	view[id].recovery_ticks = maxi(0,maxi(actor.next,actor.cast)-tick)
 	if id == 1: draw_state(view,encounters,shots,drops)
 	else: draw_state.rpc_id(id,view,encounters,shots,drops)
@@ -1733,25 +1772,30 @@ func advance_enemy(enemy: Enemy):
 			enemy.respawn()
 		return
 	if enemy.strike_at > 0:
-		if not enemy.locks_aim() and players.has(enemy.swing_target): enemy.face(players[enemy.swing_target].p - enemy.pos)
+		if not enemy.locks_aim():
+			var victim := combatant(enemy.swing_target)
+			if not victim.is_empty(): enemy.face(victim.p - enemy.pos)
 		if tick < enemy.strike_at:
 			enemy.motion = "windup"
 			return
 		resolve_enemy_strike(enemy)
 		return
 	var target := enemy.target
-	if not players.has(target) or players[target].hp <= 0 or Town.safe(players[target].p) or enemy.pos.distance_to(players[target].p) > CHASE_RADIUS:
+	var body := combatant(target)
+	if body.is_empty() or body.hp <= 0 or Town.safe(body.p) or enemy.pos.distance_to(body.p) > CHASE_RADIUS:
 		target = 0
-	var radius := Enemy.notice_radius(enemy.kind)
-	var nearest_squared := radius * radius
 	if target == 0:
-		for id in players:
-			var distance_squared := enemy.pos.distance_squared_to(players[id].p)
-			if players[id].hp > 0 and not Town.safe(players[id].p) and distance_squared <= nearest_squared and clear_path(enemy.pos,players[id].p):
+		var radius := Enemy.notice_radius(enemy.kind)
+		var nearest_squared := radius * radius
+		for id in combatant_ids():
+			var candidate := combatant(id)
+			var distance_squared := enemy.pos.distance_squared_to(candidate.p)
+			if candidate.hp > 0 and not Town.safe(candidate.p) and distance_squared <= nearest_squared and clear_path(enemy.pos,candidate.p):
 				target = id
+				body = candidate
 				nearest_squared = distance_squared
 	enemy.target = target
-	var goal: Vector2 = players[target].p if target else enemy.home
+	var goal: Vector2 = body.p if target else enemy.home
 	var distance := enemy.pos.distance_to(goal)
 	var reach := enemy.attack_reach()
 	enemy.motion = "idle"
@@ -1790,10 +1834,10 @@ func resolve_enemy_strike(enemy: Enemy):
 		return
 	if enemy.kind == "warden" and enemy.hp <= Enemy.HEALTH.warden / 2:
 		enemy.next_attack -= 12
-	var victims := players.keys() if enemy.kind == "warden" or enemy.is_overseer() else [enemy.swing_target]
+	var victims := combatant_ids() if enemy.kind == "warden" or enemy.is_overseer() else [enemy.swing_target]
 	for id in victims:
-		if not players.has(id): continue
-		var p: Dictionary = players[id]
+		var p := combatant(id)
+		if p.is_empty(): continue
 		if p.hp <= 0 or Town.safe(p.p) or enemy.pos.distance_to(p.p) > enemy.attack_reach(): continue
 		if enemy.locks_aim() and not enemy.is_overseer():
 			var forward := Vector2(sin(enemy.facing),cos(enemy.facing))
@@ -1802,14 +1846,19 @@ func resolve_enemy_strike(enemy: Enemy):
 		receive_enemy_hit(id,enemy)
 
 func receive_enemy_hit(id: int, enemy: Enemy):
+	var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
+	if id < 0:
+		necromancy.hit(id,raw)
+		return
 	if effects.evaded(id,enemy): return
 	var p: Dictionary = players[id]
-	var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
 	var damage := maxi(1,raw - Economy.defense(p))
 	if damage < maxi(1,raw - Economy.armor_defense(p)):
 		emit_battle_sound("block",p.p)
 	if not effects.survive(id,p,damage): p.hp = maxi(0,p.hp-damage)
-	if p.hp == 0: effects.clear_actor(id)
+	if p.hp == 0:
+		necromancy.dismiss(id)
+		effects.clear_actor(id)
 	save_gear(id)
 
 @rpc("authority","unreliable_ordered")
@@ -1838,6 +1887,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	destinations[camera] = eye
 	sync_drops(visible_drops,below)
 	enemy_view.sync_enemies(encounters,camera,show_ranges,true)
+	summon_view.sync(state,camera,me)
 	if entering:
 		connect_deadline = 0
 		entering_character = ""

@@ -10,7 +10,7 @@ const INFO := {
 	"mage":["Kostury · Moc zaklęć","Rozdziela kule ognia i zamraża grupy wrogów.","ash_staff"],
 	"ranger":["Łuki · Zręczność","Wypuszcza salwy i unieruchamia cele.","hunting_bow"],
 	"rogue":["Sztylety · Zręczność","Atakuje z zasadzki i zatruwa ostrza.","scout_dagger"],
-	"necromancer":["Różdżki · Moc zaklęć","Przeklina wrogów i przyzywa widma poległych.","spark_wand"],
+	"necromancer":["Różdżki · Moc zaklęć","Przyzywa dwa szkielety [3] i przeklina wrogów.","spark_wand"],
 }
 
 static func id(entry: Dictionary) -> String:

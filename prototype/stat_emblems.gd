@@ -12,6 +12,7 @@ const PAINT := {
 	"max_mana":["#b3efff","#4999ff","#284fc4"],
 	"stamina":["#ddffa9","#89d78c","#31906b"],
 	"defense":["#c0f5ef","#5dbfb9","#296681"],
+	"summon":["#d0fff2","#40e3bb","#118674"],
 	"fireball":["#ffd06b","#ff872d","#df3523"]
 }
 static var textures := {}
@@ -105,6 +106,17 @@ static func emblem(key: String) -> String:
 				fill("M24 8 L38 13 V21 Q37 32 24 40 Q11 32 10 21 V13Z","#225265","#132534",2) +
 				fill("M24 8 L10 13 Q9 31 24 40Z","#67bfbd") +
 				fill("M24 10 L28 20 36 22 28 25 24 38 20 25 12 22 20 20Z","#e0fffc")
+			)
+		"summon":
+			return (
+				fill("M15 42 Q1 35 4 20 L10 26 Q6 13 19 5 L17 13 Q25 9 26 1 Q37 7 36 21 L43 13 Q50 33 33 42Z","url(#t)","#5affd3",1) +
+				fill("M13 34 Q2 14 23 10 Q44 12 35 34 L31 36 30 42 24 45 18 42 17 36Z","#fff2cf","#183639",2) +
+				fill("M24 13 Q40 17 34 31 L29 34 29 41 24 43Z","#d2c19f") +
+				fill("M12 23 L22 26 Q21 34 14 31Z M36 23 L26 26 Q27 34 34 31Z M24 30 L27 35 21 35Z","#103035") +
+				line("M16 27 L19 28 M32 27 L29 28","#53fbd1",2.5) +
+				line("M21 39 L21 43 M27 39 L27 43","#183639",1.8) +
+				fill("M24 12 L27 17 24 22 21 17Z","#217567") +
+				fill("M24 14 L25 17 24 20 23 17Z","#88ffe2")
 			)
 		"fireball":
 			return (

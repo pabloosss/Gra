@@ -146,6 +146,9 @@ func warm_up_combat(game: Node, preview: Camera3D):
 		var hands: Node3D = game.HeldWeapon.new()
 		hands.set_weapon(id)
 		preview.add_child(hands)
+	# Rasterize the sigil and cache the guard's materials before the first cast.
+	var guard: Node3D = game.summon_view.create_guard(true,preview)
+	guard.position = Vector3(1,-1.2,-3)
 	var actors := [game.SkeletonFoe.new(),game.ZombieFoe.new()]
 	for kind in Orc.MODELS: actors.append(Orc.new(kind))
 	for i in actors.size():
