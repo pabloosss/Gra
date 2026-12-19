@@ -61,6 +61,7 @@ var leech := Effect.new("leech")
 var frenzy := Effect.new("frenzy")
 var interrupt := Effect.new("interrupt")
 var parry := Effect.new("block")
+var protection := Effect.new("ward_allies")
 var rage := Effect.new("rage")
 var barrage := Effect.new("barrage")
 var flicker := Effect.new("flicker")
@@ -122,7 +123,7 @@ func _ready():
 	effects.add_theme_constant_override("v_separation",4)
 	effects.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	effects.minimum_size_changed.connect(func(): effects.size.y = 0)
-	for badge in [dodge,parry,bone,grave,lich,rage,barrage,flicker,nova,drain,leech,frenzy,interrupt]:
+	for badge in [protection,dodge,parry,bone,grave,lich,rage,barrage,flicker,nova,drain,leech,frenzy,interrupt]:
 		effects.add_child(badge)
 	add_child(reward_notice)
 	label(reward_notice,14,CryptTheme.GOLD)
@@ -453,7 +454,7 @@ func refresh_skill(p: Dictionary, safe: bool):
 		var count: int = p.get("summons",[]).size()
 		var remaining := ceili(p.get("summon_time",0)/TICKS_PER_SECOND)
 		if count > 0 and remaining > 0:
-			caption = "Straż %d/%d · %d s" % [count,Necromancy.COUNT,remaining]
+			caption = "Straż %d/%d · %d s" % [count,p.get("summon_limit",Necromancy.COUNT),remaining]
 	elif id == "knight" and p.get("shield_ticks",0) > 0:
 		caption += " · %d s" % ceili(p.shield_ticks/TICKS_PER_SECOND)
 	if skill_caption.text != caption: skill_caption.text = caption
@@ -471,13 +472,15 @@ func refresh_skill(p: Dictionary, safe: bool):
 		if skill_clock.text != value: skill_clock.text = value
 	# A normal weapon swing should not reset the class ability's progress meter.
 	skill_meter.visible = cooldown > 0
-	if cooldown > 0: skill_meter.anchor_right = clampf(1.0-float(cooldown)/spec.cooldown,0.0,1.0)
+	if cooldown > 0: skill_meter.anchor_right = clampf(1.0-float(cooldown)/Skills.cooldown(p),0.0,1.0)
 
 func refresh_talents(p: Dictionary):
 	var free := Talents.available(p)
 	talent_prompt.visible = free > 0 and p.hp > 0
 	if talent_prompt.visible: talent_points.text = "Talenty +%d" % free
 	var learned: Array = p.get("talents",[]) if p.hp > 0 else []
+	protection.visible = p.hp > 0 and p.get("shield_ticks",0) > 0 and Classes.id(p) != "knight"
+	if protection.visible: protection.display("Osłona %d s" % ceili(p.shield_ticks/TICKS_PER_SECOND),Color("#ffe88c"))
 	dodge.visible = "dodge" in learned
 	leech.visible = "leech" in learned
 	frenzy.visible = "frenzy" in learned
@@ -523,7 +526,7 @@ func refresh_talents(p: Dictionary):
 	if grave.visible: grave.display("Całun %d s" % ceili(p.grave_ticks/TICKS_PER_SECOND),Color("#8dedcf"))
 	lich.visible = "lich" in learned
 	if lich.visible:
-		if p.get("lich_ticks",0) == 0 and p.mana < 4: lich.display("Brak many",MUTED)
+		if p.get("lich_ticks",0) == 0 and p.mana < 5-learned.count("lich"): lich.display("Brak many",MUTED)
 		else: lich.cooldown("lich",p.get("lich_ticks",0))
 
 func set_action(key: String, action: String):

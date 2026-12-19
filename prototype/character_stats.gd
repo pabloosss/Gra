@@ -312,7 +312,7 @@ func refresh(p: Dictionary):
 	meters.stamina.set_amount(p.stamina,20)
 	var hero_class := Classes.title(p)
 	var state := [p.name,hero_class,p.oath,p.xp,p.gold,p.hp <= 0,p.strength,p.get("dexterity",2),p.spell_power,p.max_hp,p.max_mana,
-		p.charm,p.head,p.legs,p.ring,model,Talents.available(p),p.get("melee_weapon",""),p.get("offhand",""),p.get("gloves",""),p.get("armor","")]
+		p.charm,p.head,p.legs,p.ring,model,Talents.available(p),p.get("talents",[]),p.get("melee_weapon",""),p.get("offhand",""),p.get("gloves",""),p.get("armor","")]
 	for key in Economy.ATTRIBUTES: state.append(Economy.training_price(p,key))
 	if state == last_state: return
 	last_state = state

@@ -16,14 +16,16 @@ func hover(button: Button):
 	motion.position = button.get_global_rect().get_center()
 	root.push_input(motion,true)
 
-func click(button: Button):
+func click(button: Button, right := false, double := false):
 	hover(button)
 	var event := InputEventMouseButton.new()
 	event.position = button.get_global_rect().get_center()
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT
+	var mask := MOUSE_BUTTON_MASK_RIGHT if right else MOUSE_BUTTON_MASK_LEFT
 	for down in [true,false]:
 		event.pressed = down
-		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		event.double_click = double and down
+		event.button_mask = mask if down else 0
 		root.push_input(event,true)
 
 func run():
@@ -47,10 +49,10 @@ func run():
 		menu.update_inventory(p)
 		check(panel.profession.text == Classes.title(p),"Nazwa klasy w nagłówku · " + role)
 		var paths := Talents.trees(p)
-		check(paths.size() == 2 and panel.buttons.size() == 12 and panel.reset.disabled,
-			"Dwie gałęzie i dwanaście talentów · " + role)
+		check(paths.size() == 3 and panel.buttons.size() == 30 and panel.reset.disabled,
+			"Trzy gałęzie i trzydzieści talentów · " + role)
 		for path in paths:
-			check(panel.buttons.has_all(path.slots.keys()),"Widoczne talenty gałęzi · " + path.title)
+			check(path.slots.size() == 10 and panel.buttons.has_all(path.slots.keys()),"Widoczne talenty gałęzi · " + path.title)
 		for key in Talents.NODES:
 			if not panel.buttons.has(key):
 				panel.choose(key)
@@ -61,6 +63,9 @@ func run():
 			root.content_scale_factor = scale
 			for i in 4: await process_frame
 			var before := menu.card.get_global_rect()
+			for branch in panel.branches.get_children():
+				check(branch.total.text == "0 / 30" and not branch.heading.get_global_rect().intersects(branch.total.get_global_rect()),
+					"Licznik mieści się obok nazwy gałęzi · "+branch.heading.text)
 			var occupied: Array[Rect2] = []
 			for button: Button in panel.buttons.values():
 				var rect := button.get_global_rect()
@@ -76,7 +81,7 @@ func run():
 				var node: Button = panel.buttons[id]
 				hover(node)
 				menu.update_inventory(p)
-				for i in 3: await process_frame
+				await process_frame
 				var context := "%s · %s, %.0f%%" % [p.class_id,id,scale*100]
 				check(menu.card.get_global_rect() == before and panel.description.get_line_count() <= 2,
 					"Podgląd nie przesuwa drzewka · "+context)
@@ -86,23 +91,40 @@ func run():
 				if not reason.is_empty(): check(panel.requirement.text == reason,"Wymagania talentu · "+context)
 				check(root.get_visible_rect().encloses(menu.card.get_global_rect()),"Drzewko z opisem mieści się na ekranie · "+context)
 				check(node.get_global_rect().encloses(node.caption.get_global_rect()),"Podpis mieści się w przycisku · "+context)
+			# Long consecutive ranks must not move any clickable node either.
+			p.xp = 600
+			for key in paths[0].slots.keys():
+				for i in 2: p.talents.append(key)
+			menu.update_inventory(p)
+			for id in paths[0].slots:
+				hover(panel.buttons[id])
+				await process_frame
+				check(panel.current.visible and panel.current.text.ends_with(Talents.describe(p,id,2)),
+					"Widać efekt obecnej rangi · " + id)
+				check(panel.description.text.ends_with(Talents.describe(p,id,3)), "Widać efekt kolejnej rangi · " + id)
+				check(menu.card.get_global_rect() == before and panel.current.get_line_count() <= 2 and panel.description.get_line_count() <= 2,
+					"Porównanie rang nie przesuwa drzewka · " + id)
+			p.talents.clear()
+			p.xp = 80
+			menu.update_inventory(p)
 		var root_id: String = paths[0].slots.keys()[0]
 		click(panel.buttons[root_id])
 		click(panel.learn)
-		check(requests == ["talent/learn/" + root_id] and p.talents.is_empty(),"Wysłano właściwy talent klasy · " + role)
+		check(requests == ["talent/learn/" + root_id + "/0"] and p.talents.is_empty(),"Wysłano właściwy talent klasy · " + role)
 		requests.clear()
 	p.class_id = "mage"
 	menu.update_inventory(p)
 	for i in 4: await process_frame
 	var initial_points := panel.points.text
-	panel.buttons.nova.grab_focus()
+	var paths := Talents.trees(p)
+	panel.buttons[paths[0].slots.keys()[-1]].grab_focus()
 	var arrow := InputEventKey.new()
 	arrow.keycode = KEY_RIGHT
 	for down in [true,false]:
 		arrow.pressed = down
 		root.push_input(arrow,true)
 	await process_frame
-	check(panel.buttons.prism.has_focus(),"Strzałka w prawo przechodzi między drzewkami w ostatnim rzędzie.")
+	check(panel.buttons[paths[1].slots.keys()[-1]].has_focus(),"Strzałka w prawo przechodzi między drzewkami w ostatnim rzędzie.")
 	panel.buttons.shatter.grab_focus()
 	check(panel.description.text == Talents.node(p,"shatter").text,"Klawiatura pozwala podejrzeć też zablokowany talent.")
 	panel.buttons.frost.grab_focus()
@@ -119,19 +141,42 @@ func run():
 	click(panel.buttons.twin)
 	hover(panel.buttons.frost)
 	click(panel.learn)
-	check(requests == ["talent/learn/twin"] and p.talents.is_empty(),"Przejście nad innym talentem zachowuje wybór, decyzja należy do serwera.")
+	check(requests == ["talent/learn/twin/0"] and p.talents.is_empty(),"Przejście nad innym talentem zachowuje wybór, decyzja należy do serwera.")
 	p.talents.append("twin")
 	menu.update_inventory(p)
-	check(panel.learn.disabled and not panel.reset.disabled and panel.points.text != initial_points,"Serwer potwierdził przydział punktu.")
+	check(not panel.learn.disabled and not panel.refund.disabled and not panel.reset.disabled and panel.points.text != initial_points,
+		"Serwer potwierdził pierwszą rangę.")
+	check(panel.buttons.twin.rank == 1 and panel.branches.get_child(0).total.text == "1 / 30","Ranga i licznik gałęzi.")
+	click(panel.buttons.twin)
+	click(panel.buttons.twin,false,true)
+	check(requests == ["talent/learn/twin/0","talent/learn/twin/1"] and p.talents == ["twin"],
+		"Dwuklik wysyła jedno polecenie z obecną rangą.")
+	p.talents.append("twin")
+	menu.update_inventory(p)
+	click(panel.refund)
+	check(requests.back() == "talent/refund/twin/2" and p.talents.size() == 2,"Przycisk zwraca jedną rangę na serwerze.")
+	p.talents.pop_back()
+	menu.update_inventory(p)
+	click(panel.buttons.twin,true)
+	check(requests.back() == "talent/refund/twin/1" and requests.size() == 4,"PPM zwraca dokładnie jedną rangę.")
+	p.talents.append("blast")
+	menu.update_inventory(p)
+	click(panel.buttons.twin,true)
+	check(panel.refund.disabled and requests.size() == 4,"Nie można cofnąć ostatniego wymaganego talentu.")
+	p.talents = ["twin","twin","twin"]
+	menu.update_inventory(p)
+	click(panel.buttons.twin,false,true)
+	check(panel.learn.disabled and not panel.current.visible and requests.size() == 4,"Nie można przekroczyć trzeciej rangi.")
+	requests.clear()
 	click(panel.reset)
 	for i in 3: await process_frame
 	check(panel.confirm.is_visible_in_tree() and root.get_visible_rect().encloses(menu.card.get_global_rect()),"Widoczna prośba o potwierdzenie resetu.")
 	click(panel.cancel)
-	check(requests.size() == 1,"Anulowanie zachowuje punkty.")
+	check(requests.is_empty(),"Anulowanie zachowuje punkty.")
 	click(panel.reset)
 	for i in 3: await process_frame
 	click(panel.confirm)
-	check(requests == ["talent/learn/twin","talent/reset"] and p.talents == ["twin"],"Reset wymaga potwierdzenia gracza i odpowiedzi serwera.")
+	check(requests == ["talent/reset"] and p.talents == ["twin","twin","twin"],"Reset wymaga potwierdzenia gracza i odpowiedzi serwera.")
 	p.talents.clear()
 	menu.update_inventory(p)
 	check(panel.reset.disabled and not panel.learn.disabled and panel.points.text == initial_points,"Po resecie można ponownie wybrać pierwszy talent.")
@@ -143,5 +188,5 @@ func run():
 	menu.queue_free()
 	await process_frame
 	for message in failures: printerr(message)
-	if failures.is_empty(): print("OK · Drzewko talentów, wymagania, podgląd, potwierdzenie i skala UI")
+	if failures.is_empty(): print("OK · Trzy gałęzie, rangi, podgląd, zwrot punktów i skala UI")
 	quit(0 if failures.is_empty() else 1)

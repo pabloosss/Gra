@@ -20,15 +20,19 @@ var strokes := ImmediateMesh.new()
 var rng := RandomNumberGenerator.new()
 var eye := Vector3.ZERO
 var age := 0.0
+var reach := 4.0
+var duration := 1.0
 var next_frame := 0.0
 var fade := 1.0
 
-static func play(parent: Node3D, ability: String, path: PackedVector2Array):
+static func play(parent: Node3D, ability: String, path: PackedVector2Array, radius := 0.0, pulses := 3):
 	if not DURATION.has(ability) or path.is_empty(): return
 	if ability in ["mage","ranger"] and path.size() < 2: return
 	if ability == "rogue" and path.size() < 3: return
 	var effect := new()
 	effect.kind = ability
+	effect.reach = radius if radius > 0 else (3.2 if ability == "ranger" else 4.0)
+	effect.duration = 0.65*pulses if ability == "ranger" else DURATION[ability]
 	for p in path: effect.points.append(Vector3(p.x,0,p.y))
 	parent.add_child(effect)
 
@@ -47,7 +51,7 @@ func _ready():
 
 func _process(delta: float):
 	age += delta
-	var t: float = age / DURATION[kind]
+	var t: float = age / duration
 	if t >= 1.0:
 		queue_free()
 		return
@@ -106,7 +110,7 @@ func sparks(center: Vector3, hue: Color, t: float, radius: float):
 
 func whirlwind(t: float):
 	var origin := points[0]
-	var radius := lerpf(1.6,4.0,1.0-(1.0-t)**3)
+	var radius := lerpf(1.6,reach,1.0-(1.0-t)**3)
 	for j in 3:
 		var head := j*TAU/3.0 + t*8.7
 		var previous := Vector3.ZERO
@@ -129,7 +133,7 @@ func whirlwind(t: float):
 
 func bastion(t: float):
 	var origin := points[0]
-	var radius := lerpf(1.4,4.0,1.0-(1.0-t)**4)
+	var radius := lerpf(1.4,reach,1.0-(1.0-t)**4)
 	ring(origin+UP*0.085,radius,0.46,GOLD)
 	ring(origin+UP*0.1,radius-0.52,0.09,GOLD)
 	var rise := 0.45+0.75*sin(t*PI)
@@ -184,13 +188,13 @@ func rain():
 	var center := points[1]
 	var pulse := int(age/0.65)
 	var phase := fmod(age,0.65)/0.65
-	ring(center+UP*0.07,3.2,0.22,LEAF)
-	ring(center+UP*0.06,3.2*phase,0.18,Color(LEAF,1.0-phase))
+	ring(center+UP*0.07,reach,0.22,LEAF)
+	ring(center+UP*0.06,reach*phase,0.18,Color(LEAF,1.0-phase))
 	var forward := points[0].direction_to(center)
 	var dir := (UP-forward*0.27).normalized()
 	var wing := forward.cross(UP)
 	for i in 25:
-		var base := center+ray(i*2.4+pulse*0.9)*(3.0*sqrt(i/25.0))
+		var base := center+ray(i*2.4+pulse*0.9)*((reach-0.2)*sqrt(i/25.0))
 		var fall := clampf(phase*2.55+1.0-fmod(i*0.37,1.0)*1.7,0,1)
 		var tip := base+dir*(1.0-fall)*5.5
 		var tail := tip+dir*0.95
@@ -209,8 +213,8 @@ func rain():
 func shadow_step(t: float):
 	var forward := points[1].direction_to(points[2])
 	var right := forward.cross(UP)
-	var reach := points[1].distance_to(points[2])
-	var center := points[2]+UP*1.18-forward*minf(0.81,reach*0.58)
+	var distance := points[1].distance_to(points[2])
+	var center := points[2]+UP*1.18-forward*minf(0.81,distance*0.58)
 	for i in 5:
 		var offset := UP*(0.34+i*0.21)+right*(0.36 if i%2 else -0.36)
 		var end := points[1]+offset-forward*0.22

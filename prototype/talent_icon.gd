@@ -30,10 +30,23 @@ func _init(id: String):
 	resized.connect(queue_redraw)
 
 func _draw():
-	var scale_factor := minf(size.x,size.y) / 64.0
-	if scale_factor <= 0.0: return
-	draw_set_transform(size*0.5 - Vector2.ONE*32*scale_factor,0,Vector2.ONE*scale_factor)
-	match talent:
+	if minf(size.x,size.y) <= 0.0: return
+	_place_art()
+	_symbol(talent)
+
+func _place_art(x := 32.0, y := 32.0, zoom := 1.0, angle := 0.0):
+	var unit := minf(size.x,size.y) / 64.0
+	var center := size*0.5 + Vector2(x-32,y-32)*unit
+	draw_set_transform(center - Vector2(32,32).rotated(angle)*unit*zoom,angle,Vector2.ONE*unit*zoom)
+
+# Reuse a base symbol at another size or angle inside a branch or skill icon.
+func _stamp(id: String, x: float, y: float, zoom: float, angle := 0.0):
+	_place_art(x,y,zoom,angle)
+	_symbol(id)
+	_place_art()
+
+func _symbol(id: String):
+	match id:
 		"rage":
 			flame()
 			shape([6,19, 20,27, 44,27, 58,19, 51,41, 32,57, 13,41],BLOOD,RUBY)
@@ -366,6 +379,531 @@ func _draw():
 			spark(7,38,4,AQUA)
 			spark(39,9,4,ICE)
 			spark(27,57,4,AQUA)
+		_:
+			_branch_icon(id)
+
+func _branch_icon(id: String):
+	match id:
+		# Barbarian
+		"blood_spray":
+			_rays(BLOOD,RUBY)
+			_stamp("bleed",34,32,0.70)
+		"hot_blood":
+			flame()
+			drop(Vector2(32,40),BLOOD,RUBY)
+		"rend":
+			_stamp("frenzy",25,28,0.84)
+			_stamp("bleed",48,44,0.61)
+		"carnage":
+			_vortex(FIRE,EMBER)
+			_stamp("execute",32,30,0.75)
+		"skull_crack":
+			skull(Vector2(31,35),SILVER,BLOOD)
+			shape([28,19, 38,19, 31,26, 36,26, 29,34, 30,29, 24,29],INK)
+			spark(12,21,8,GOLD)
+			spark(52,42,6,SILVER)
+			spark(38,13,9,GOLD)
+		"crusher":
+			shape([4,54, 18,34, 26,42, 10,59],GOLD,EMBER)
+			shape([15,17, 26,5, 37,9, 56,28, 60,39, 48,51, 35,48, 17,30],SILVER,BLOOD)
+			shape([15,17, 26,5, 52,31, 41,42],BLOOD,RUBY)
+			shape([20,12, 27,5, 55,32, 48,39],SUN,FIRE)
+			spark(52,51,11,SUN)
+		"war_cry":
+			for s in [-1,1]:
+				for i in [0,7]:
+					draw_arc(Vector2(32,32),21+i,s*1.57-2.25,s*1.57-0.89,12,GOLD,3,true)
+			_stamp("rage",32,29,0.72)
+			shape([25,40, 39,40, 42,56, 32,51, 22,56],SUN,FIRE)
+		"quake":
+			shape([2,35, 18,25, 29,40, 24,55, 9,51],BLOOD,RUBY)
+			shape([34,39, 49,23, 62,34, 57,50, 37,54],FIRE,RUBY)
+			shape([2,35, 18,25, 29,40],SUN,FIRE)
+			shape([34,39, 49,23, 62,34],SUN,FIRE)
+			_fissure()
+			spark(13,15,7,GOLD)
+			spark(51,11,5,SILVER)
+		# Knight
+		"shield_bash":
+			_rays(GOLD,FIRE)
+			_stamp("block",32,32,0.8)
+		"sunburst":
+			_rays(GOLD,FIRE,12)
+			draw_circle(Vector2(32,32),15,GOLD,true,-1,true)
+			spark(32,32,21,SILVER)
+		"rally":
+			_shield(GOLD,COBALT)
+			_plus(32,30,SUN)
+		"mirror_shield":
+			_shield(FROST,COBALT)
+			shape([17,35, 36,12, 44,16, 22,42],ICE,FROST)
+			shape([25,46, 47,19, 47,27, 29,48],SILVER,ICE)
+			spark(47,17,12,SUN)
+		"mercy":
+			_wings(SUN,GOLD)
+			_stamp("leech",32,40,0.77)
+		"zeal":
+			_halo(20,GOLD)
+			_saber(SUN,FIRE)
+		"vigil":
+			shape([3,33, 18,17, 32,14, 46,17, 61,33, 46,47, 32,50, 18,47],SUN,GOLD)
+			shape([8,33, 22,22, 42,22, 56,33, 42,43, 22,43],COBALT,INK)
+			draw_circle(Vector2(32,32),12,FROST,true,-1,true)
+			spark(32,32,16,SILVER)
+			spark(32,8,6,SUN)
+		"consecrate":
+			_rays(GOLD,FIRE)
+			shape([26,6, 38,6, 38,21, 54,21, 54,32, 38,32, 38,49, 32,60,
+				26,49, 26,32, 10,32, 10,21, 26,21],SILVER,GOLD)
+			spark(32,26,12,SILVER)
+		# Ranger
+		"barbs":
+			arrow(Vector2(8,56),Vector2(56,8))
+			for i in [0,11]:
+				shape([19+i,28-i, 33+i,31-i, 36+i,45-i, 41+i,23-i],ICE,AQUA)
+			_stamp("bleed",47,48,0.52)
+		"longshot":
+			shape([3,38, 27,17, 15,33],AQUA,JADE)
+			shape([22,59, 39,39, 37,50],SUN,GOLD)
+			arrow(Vector2(9,53),Vector2(57,6))
+			spark(46,17,10,SUN)
+		"snare":
+			_stamp("pin",32,27,0.81)
+			_prison(GOLD,EMBER)
+		"split_arrow":
+			arrow(Vector2(31,35),Vector2(6,7))
+			arrow(Vector2(33,35),Vector2(58,7))
+			arrow(Vector2(32,58),Vector2(32,24))
+			spark(32,35,10,SUN)
+		"hamstring":
+			_stamp("dodge",30,32,0.89)
+			_stamp("bleed",45,22,0.62)
+		"trail_mana":
+			_stamp("bleed",22,37,0.74)
+			drop(Vector2(41,28),FROST,COBALT)
+			spark(49,31,8,ICE)
+		"net":
+			for s in [-1,1]:
+				for i in range(-1,2):
+					var p := Vector2(32+9*i,32-9*i*s)
+					var d := Vector2(14,14*s)
+					draw_line(p-d,p+d,AQUA,3,true)
+				shape([32+s*27,5, 32+s*17,29, 32+s*27,59],ICE,JADE)
+			spark(32,32,8,SUN)
+		"pack_hunt":
+			for p in [Vector2(9,27),Vector2(23,15),Vector2(41,15),Vector2(55,27)]:
+				crystal(p+Vector2(0,8),p-Vector2(0,11),6,AQUA,JADE)
+			shape([10,48, 25,29, 39,29, 54,48, 48,56, 32,52, 16,56],ICE,JADE)
+			spark(32,40,9,SUN)
+		# Rogue
+		"toxic_cut":
+			_saber(VENOM,JADE)
+			_stamp("bleed",48,45,0.58)
+		"venom_feed":
+			_stamp("venom",31,32,1.05)
+			_plus(32,38,VENOM)
+		"venom_cloud":
+			_cloud(VENOM,JADE)
+			skull(Vector2(32,39),ICE,VENOM)
+		"rupture":
+			_rays(VENOM,JADE,8)
+			drop(Vector2(32,33),VENOM,JADE)
+			spark(37,34,10,ICE)
+		"smoke":
+			_cloud(LILAC,AMETHYST)
+			_stamp("breath",33,41,0.86)
+		"poison_reply":
+			_vortex(VENOM,JADE)
+			_stamp("venom",32,33,0.72)
+		"backstep":
+			_vortex(LILAC,AMETHYST)
+			_stamp("dodge",32,31,0.68,-0.27)
+		"shadow_blades":
+			for i in 5:
+				var ray := Vector2.UP.rotated(i*TAU/5)
+				var p := Vector2(32,32)+ray*17
+				_stamp("flicker",p.x,p.y,0.45,i*TAU/5+0.38)
+			spark(32,32,11,LILAC)
+		# Mage
+		"flashfire":
+			flame()
+			_bolt(FROST,COBALT)
+		"cauterize":
+			flame()
+			_plus(32,38,SUN)
+		"flareback":
+			_vortex(FIRE,EMBER)
+			_stamp("interrupt",32,32,0.70)
+		"pyre":
+			_stamp("blast",32,41,0.71)
+			comet(Vector2(42,16))
+			spark(13,15,6,GOLD)
+			spark(54,44,6,SUN)
+		"hoarfrost":
+			_saber(FROST,COBALT)
+			_stamp("frost",20,20,0.56)
+		"icebind":
+			_stamp("frost",32,25,0.76)
+			_prison(ICE,COBALT)
+		"deepwinter":
+			_stamp("frost",32,32,0.93)
+			drop(Vector2(32,35),FROST,COBALT)
+		"glacier":
+			for i in range(-2,3):
+				crystal(Vector2(32+4*i,57),Vector2(32+14*i,4+6*i*i),8,FROST,COBALT)
+			spark(32,41,12,SILVER)
+		# Necromancer
+		"pestilence":
+			_vortex(VENOM,JADE)
+			_stamp("curse",32,32,0.75)
+		"soul_rend":
+			_stamp("ghost",32,32,0.94)
+			_fissure()
+		"soulwell":
+			for y in [37,45,53]:
+				draw_arc(Vector2(32,y-17),24,0.58,2.56,16,LILAC,4,true)
+			wisp(Vector2(32,19),ICE)
+			spark(12,21,7,AQUA)
+			spark(51,9,5,LILAC)
+		"requiem":
+			draw_line(Vector2(18,19),Vector2(46,45),AMETHYST,7,true)
+			_stamp("curse",18,19,0.57)
+			_stamp("curse",46,45,0.57)
+			spark(32,32,8,AQUA)
+			spark(48,13,5,LILAC)
+			spark(13,49,5,LILAC)
+		"ossuary":
+			_stamp("bone",26,28,0.91)
+			_plus(46,45,AQUA)
+		"entomb":
+			shape([12,49, 12,17, 20,7, 32,4, 44,7, 52,17, 52,49],LILAC,AMETHYST)
+			shape([8,47, 56,47, 60,58, 4,58],LILAC,AMETHYST)
+			shape([28,13, 36,13, 36,20, 45,20, 45,27, 36,27, 36,41,
+				28,41, 28,27, 19,27, 19,20, 28,20],INK)
+			spark(48,46,10,AQUA)
+		"bargain":
+			_stamp("bone",24,29,0.85)
+			drop(Vector2(45,40),FROST,COBALT)
+		"ferryman":
+			_wings(LILAC,AMETHYST)
+			_stamp("grave",32,35,0.88)
+			spark(31,12,8,AQUA)
+		_:
+			_skill_icon(id)
+
+func _skill_icon(id: String):
+	match id:
+		# Krwawy wir
+		"spin_wide":
+			_vortex(BLOOD,RUBY)
+			shape([4,32, 18,21, 18,28, 46,28, 46,21, 60,32, 46,43, 46,36, 18,36, 18,43],SILVER,GOLD)
+		"spin_scars":
+			_vortex(BLOOD,RUBY)
+			_stamp("frenzy",32,30,0.64)
+		"spin_break":
+			_vortex(BLOOD,RUBY)
+			_fissure()
+			spark(47,36,7,SUN)
+		"spin_harvest":
+			_vortex(BLOOD,RUBY)
+			_stamp("leech",32,32,0.68)
+		"spin_final":
+			_vortex(FIRE,EMBER)
+			skull(Vector2(32,32),SUN,BLOOD)
+		"spin_chill":
+			_stamp("dodge",32,26,0.79)
+			_prison(BLOOD,RUBY)
+		"spin_clock":
+			_hourglass(BLOOD,RUBY)
+		"spin_thirst":
+			_stamp("reap",30,31,0.95)
+			_stamp("breath",21,44,0.65)
+		"spin_rend":
+			_stamp("cleave",32,36,1.0)
+			_stamp("bleed",27,19,0.58)
+		"spin_echo":
+			for i in 3:
+				var p := Vector2(32,11+18*i)
+				draw_arc(p,27-8*i,0.04,3.10,16,BLOOD,6,true)
+				draw_arc(p,28-8*i,0.04,1.88,12,SUN,3,true)
+			shape([5,12, 19,5, 37,4, 59,12, 43,10, 28,16, 36,10],SUN,BLOOD)
+			spark(21,27,9,SILVER)
+			spark(48,49,6,FIRE)
+		# Święta tarcza
+		"ward_hold":
+			_wings(GOLD,FIRE)
+			_stamp("aegis",32,36,0.73)
+		"ward_wide":
+			_halo(24,GOLD)
+			_stamp("veil",32,32,0.59)
+		"ward_stop":
+			_stamp("interrupt",25,25,0.78)
+			_stamp("aegis",44,42,0.6)
+		"ward_reflect":
+			_shield(GOLD,COBALT)
+			_stamp("counter",32,30,0.70)
+		"ward_heal":
+			_halo(23,GOLD)
+			_stamp("leech",32,32,0.71)
+		"ward_bind":
+			_stamp("block",32,24,0.72)
+			_prison(GOLD,FIRE)
+		"ward_clock":
+			_hourglass(GOLD,FIRE)
+		"ward_return":
+			_stamp("block",34,28,0.84)
+			_stamp("breath",26,44,0.74)
+		"ward_allies":
+			_stamp("veil",23,27,0.68)
+			_stamp("veil",41,37,0.68)
+			spark(45,12,9,SUN)
+		"ward_echo":
+			_rays(SUN,GOLD,10)
+			_stamp("aegis",32,32,0.68)
+		# Łańcuch błyskawic
+		"bolt_extra":
+			for s in [-1,1]:
+				shape([32,23, 32+22*s,30, 32+16*s,36, 32+29*s,52, 32+4*s,38, 32+9*s,33],ICE,FROST)
+			_bolt(FROST,COBALT)
+			spark(31,28,10,SILVER)
+		"bolt_reach":
+			shape([7,47, 21,41, 52,41, 57,48, 47,57, 14,57],FROST,COBALT)
+			shape([7,47, 21,41, 52,41, 57,48, 35,51],ICE,FROST)
+			_bolt(SUN,FIRE)
+			spark(24,46,12,SILVER)
+		"bolt_leap":
+			shape([11,48, 24,13, 30,30, 41,11, 42,24, 53,12, 39,42, 37,31, 26,51, 23,35],ICE,FROST)
+			for p in [Vector2(14,48),Vector2(50,14)]:
+				draw_circle(p,10,COBALT,true,-1,true)
+				spark(p.x,p.y,11,ICE)
+		"bolt_stun":
+			for p in [Vector2(13,15),Vector2(51,47),Vector2(49,16)]:
+				spark(p.x,p.y,10,GOLD)
+			_bolt(LILAC,AMETHYST)
+			spark(32,34,8,SILVER)
+		"bolt_ice":
+			_cloud(ICE,COBALT)
+			_stamp("frost",32,39,0.78)
+		"bolt_ash":
+			_stamp("blast",38,28,0.79)
+			skull(Vector2(23,39),SUN,EMBER)
+			spark(10,15,7,GOLD)
+		"bolt_clock":
+			_hourglass(FROST,COBALT)
+		"bolt_surge":
+			_rays(FROST,COBALT)
+			_bolt(SUN,GOLD)
+		"bolt_drain":
+			_bolt(FROST,COBALT)
+			drop(Vector2(46,39),AQUA,JADE)
+			spark(51,46,6,ICE)
+		"bolt_echo":
+			draw_circle(Vector2(32,32),23,COBALT,true,-1,true)
+			draw_circle(Vector2(32,32),24,ICE,false,3,true)
+			_vortex(FROST,COBALT)
+			_bolt(LILAC,AMETHYST)
+		# Grad strzał
+		"rain_wide":
+			_stamp("volley",32,32,1.0,PI)
+			spark(32,52,8,SUN)
+		"rain_nails":
+			_prison(AQUA,JADE)
+			arrow(Vector2(32,6),Vector2(32,40))
+			spark(32,43,9,SUN)
+		"rain_scars":
+			for i in [0,14]:
+				arrow(Vector2(30+i,6),Vector2(6+i,52))
+			_stamp("bleed",46,42,0.66)
+		"rain_venom":
+			shape([10,42, 17,25, 30,11, 60,4, 54,25, 41,42, 26,48],VENOM,JADE)
+			shape([10,42, 23,30, 60,4, 31,34],ICE,VENOM)
+			arrow(Vector2(52,12),Vector2(6,57))
+			spark(48,40,9,VENOM)
+		"rain_break":
+			_stamp("interrupt",25,40,0.70)
+			arrow(Vector2(57,6),Vector2(35,29))
+			spark(36,28,8,SUN)
+		"rain_hunt":
+			_stamp("hunt",34,30,0.79,-0.41)
+			_stamp("breath",23,45,0.72)
+		"rain_clock":
+			_hourglass(AQUA,JADE)
+		"rain_frost":
+			_stamp("frost",24,40,0.74)
+			arrow(Vector2(57,6),Vector2(31,34))
+			spark(47,17,7,ICE)
+		"rain_finish":
+			skull(Vector2(27,39),SILVER,BLOOD)
+			arrow(Vector2(50,5),Vector2(32,34))
+			spark(32,30,8,SUN)
+		"rain_echo":
+			_cloud(AQUA,JADE)
+			for i in [-1,0,1]:
+				arrow(Vector2(41+i*16,20),Vector2(23+i*16,58))
+		# Skok cienia
+		"step_reach":
+			shape([5,11, 22,11, 45,32, 22,53, 5,53, 26,32],LILAC,AMETHYST)
+			shape([32,11, 45,11, 61,32, 45,53, 32,53, 49,32],SILVER,LILAC)
+			spark(15,31,8,ICE)
+		"step_venom":
+			_stamp("flicker",30,29,0.9)
+			drop(Vector2(46,39),VENOM,JADE)
+			spark(49,43,7,SILVER)
+		"step_scars":
+			_stamp("ambush",35,26,0.80)
+			_stamp("bleed",19,44,0.63)
+		"step_veil":
+			shape([48,5, 32,16, 27,29, 32,42, 46,48, 59,44, 49,56, 32,59,
+				15,53, 5,40, 6,23, 15,10, 30,4],LILAC,AMETHYST)
+			spark(44,23,14,ICE)
+			spark(54,34,5,LILAC)
+		"step_break":
+			_stamp("ambush",32,32,1.0)
+			shape([6,50, 15,45, 59,12, 52,25, 12,56],SILVER,BLOOD)
+			spark(48,24,7,SILVER)
+		"step_ambush":
+			_halo(23,LILAC)
+			_stamp("flicker",32,32,0.92)
+		"step_clock":
+			_hourglass(LILAC,AMETHYST)
+		"step_heal":
+			_stamp("flicker",34,28,0.92)
+			_stamp("leech",24,43,0.61)
+		"step_cloud":
+			_cloud(VENOM,JADE)
+			_stamp("ambush",32,38,0.78)
+		"step_echo":
+			_stamp("ambush",21,26,0.61)
+			_stamp("ambush",43,39,0.61)
+			spark(48,11,8,LILAC)
+		# Straż umarłych
+		"army_bind":
+			_halo(24,AQUA)
+			wisp(Vector2(32,29),SILVER)
+			spark(42,19,7,LILAC)
+		"army_armor":
+			_shield(LILAC,AMETHYST)
+			skull(Vector2(32,31),ICE,JADE)
+		"army_frost":
+			_stamp("frost",32,32,0.95)
+			skull(Vector2(32,32),SILVER,FROST)
+		"army_mark":
+			_halo(22,LILAC)
+			skull(Vector2(32,32),SILVER,AMETHYST)
+			spark(32,21,8,BLOOD)
+		"army_reap":
+			skull(Vector2(25,34),ICE,JADE)
+			shape([8,19, 17,7, 37,6, 51,16, 55,30, 42,19, 26,14],SILVER,LILAC)
+			_plus(46,44,AQUA)
+		"army_feast":
+			wisp(Vector2(16,26),ICE)
+			wisp(Vector2(48,26),LILAC)
+			drop(Vector2(32,40),FROST,COBALT)
+			spark(32,11,6,AQUA)
+		"army_clock":
+			_hourglass(VENOM,JADE)
+		"army_burst":
+			_rays(LILAC,AMETHYST,10)
+			skull(Vector2(32,32),SILVER,AMETHYST)
+			spark(36,24,11,AQUA)
+		"army_bulwark":
+			_stamp("bone",20,30,0.60,-0.19)
+			_stamp("bone",44,30,0.60,0.19)
+			_stamp("veil",32,39,0.68)
+			spark(32,11,8,ICE)
+		"army_legion":
+			_stamp("curse",18,23,0.54)
+			_stamp("curse",46,23,0.54)
+			skull(Vector2(32,42),ICE,JADE)
+			spark(32,30,7,SILVER)
+
+# Backgrounds leave room for a second, readable shape at the center.
+func _vortex(high: Color, low: Color):
+	for s in [-1,1]:
+		shape([-30*s,4*s, -26*s,-13*s, -18*s,-21*s, -4*s,-25*s, 12*s,-21*s,
+			21*s,-13*s, 10*s,-17*s, -1*s,-16*s, -12*s,-10*s, -22*s,3*s,
+			-20*s,-8*s],high,low,Vector2(32,32))
+		shape([-29*s,3*s, -25*s,-12*s, -18*s,-19*s, -7*s,-23*s, -19*s,-16*s],
+			SILVER,high,Vector2(32,32))
+
+func _rays(high: Color, low: Color, count := 8):
+	var center := Vector2(32,32)
+	for i in count:
+		var ray := Vector2.UP.rotated(i*TAU/count)
+		crystal(center+ray*10,center+ray*(30 if i%2 else 26),5,high,low)
+
+func _wings(high: Color, low: Color):
+	for s in [-1,1]:
+		shape([6*s,18, 8*s,-6, 16*s,-13, 29*s,-21, 28*s,-6, 25*s,3, 17*s,12],
+			high,low,Vector2(32,32))
+		for y in [0,10,19]:
+			shape([9*s,-4+y, (30-y*0.25)*s,-22+y, (26-y*0.25)*s,-11+y, 11*s,-2+y],
+				SILVER,high,Vector2(32,32))
+
+func _cloud(high: Color, low: Color):
+	for p in [Vector2(16,35),Vector2(33,28),Vector2(48,35)]:
+		var radius := 17 if p.x == 33 else 13
+		draw_circle(p,radius,high,true,-1,true)
+		draw_circle(p+Vector2(0,4),radius-1,low,true,-1,true)
+	shape([8,39, 18,32, 30,30, 45,33, 54,40, 50,51, 35,48, 16,51],low,INK)
+	spark(10,18,6,high)
+	spark(52,11,4,SILVER)
+
+func _halo(radius: float, tint: Color):
+	var center := Vector2(32,32)
+	draw_circle(center,radius,tint,false,3,true)
+	for i in 4:
+		var ray := Vector2.UP.rotated(i*PI*0.5)
+		crystal(center+ray*(radius-6),center+ray*30,4,tint,INK)
+
+func _shield(edge: Color, field: Color):
+	shape([32,3, 56,12, 54,37, 46,51, 32,61, 18,51, 10,37, 8,12],SILVER,edge)
+	shape([32,9, 51,16, 49,35, 42,48, 32,55, 22,48, 15,35, 13,16],field,INK)
+	shape([32,9, 51,16, 49,35, 42,48, 32,55],Color(edge,0.5),Color(field,0.3))
+
+func _plus(x: float, y: float, tint := SILVER):
+	var origin := Vector2(x,y)
+	for axis in [Vector2.UP,Vector2.RIGHT]:
+		draw_line(origin-axis*14,origin+axis*14,INK,12,true)
+	for axis in [Vector2.UP,Vector2.RIGHT]:
+		draw_line(origin-axis*12,origin+axis*12,tint,8,true)
+
+func _hourglass(high: Color, low: Color):
+	shape([12,10, 52,10, 48,22, 38,32, 48,42, 52,54, 12,54, 16,42, 26,32, 16,22],high,low)
+	shape([17,11, 47,11, 44,20, 33,32, 44,44, 47,52, 17,52, 20,44, 31,32, 20,20],INK)
+	shape([21,19, 43,19, 32,32],SILVER,high)
+	shape([17,52, 32,38, 47,52],SILVER,high)
+	draw_line(Vector2(32,30),Vector2(32,44),high,2,true)
+	for y in [9,55]:
+		draw_line(Vector2(9,y),Vector2(55,y),high,7,true)
+		draw_line(Vector2(9,y-2),Vector2(55,y-2),SILVER,2,true)
+	spark(49,24,7,high)
+	spark(11,39,5,SILVER)
+
+func _bolt(high: Color, low: Color):
+	shape([31,4, 56,4, 37,24, 53,24, 13,61, 26,35, 10,35],high,low)
+	shape([31,4, 39,4, 20,31, 33,31, 13,61, 26,35, 10,35],SILVER,high)
+	shape([37,24, 53,24, 13,61, 43,28],SILVER,high)
+
+func _saber(high: Color, low: Color):
+	draw_line(Vector2(8,56),Vector2(27,37),high,8,true)
+	draw_line(Vector2(9,55),Vector2(26,38),low,4,true)
+	shape([15,36, 44,7, 60,4, 57,20, 28,49],SILVER,high)
+	shape([22,42, 60,4, 57,20, 28,49],high,low)
+	shape([8,30, 18,32, 32,46, 34,56, 20,44],SUN,GOLD)
+	spark(21,43,7,SILVER)
+
+func _fissure():
+	shape([26,2, 40,2, 32,22, 44,22, 30,40, 35,42, 18,62, 24,44, 20,42, 27,30, 17,30],INK)
+	shape([26,2, 33,2, 25,26, 35,26, 24,42, 29,44, 18,62, 24,44, 20,42, 27,30, 17,30],SUN,FIRE)
+
+func _prison(high: Color, low: Color):
+	for s in [-1,1]:
+		shape([27*s,-23, 28*s,12, 17*s,23, 0,25, 0,19, 12*s,14, 11*s,0, 17*s,9],
+			high,low,Vector2(32,32))
+		shape([27*s,-23, 25*s,10, 17*s,18, 0,25, 17*s,23, 28*s,12],
+			SILVER,high,Vector2(32,32))
+	crystal(Vector2(32,58),Vector2(32,39),6,high,low)
 
 func arrow(tail: Vector2, head: Vector2):
 	var dir := (head-tail).normalized()

@@ -37,6 +37,12 @@ func run():
 			check(effect.mesh.get_surface_count() == 1 and not effect.is_queued_for_deletion(),"Odświeżanie bez narastania geometrii · "+kind)
 		effect._process(Visual.DURATION[kind]/6.0)
 		camera.position = Vector3(3,1.65,-11)
+	Visual.play(stage,"ranger",PackedVector2Array([start,target]),4.4,6)
+	var rain := stage.get_child(-1) as Visual
+	rain.set_process(false)
+	rain._process(3.3)
+	check(is_equal_approx(rain.reach,4.4) and not rain.is_queued_for_deletion(),"Szeroki ostrzał pozostaje widoczny do szóstej salwy")
+	rain._process(0.61)
 	await process_frame
 	check(stage.get_child_count() == 0,"Zakończone animacje nie pozostają na mapie.")
 	stage.free()

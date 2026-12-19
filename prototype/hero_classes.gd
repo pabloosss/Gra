@@ -6,11 +6,11 @@ const NAMES := ["Barbarzyńca","Rycerz","Mag","Tropiciel","Łotrzyk","Nekromanta
 const FIRST := 18
 const INFO := {
 	"barbarian":["Topory · Siła","[3] Krwawy wir rani wrogów dookoła i wywołuje krwawienie.","wood_axe"],
-	"knight":["Miecz i tarcza · Siła","[3] Święta tarcza przerywa ataki i chroni przez 2 s.","buckler"],
-	"mage":["Kostury · Moc zaklęć","[3] Łańcuch błyskawic razi do czterech celów.","ash_staff"],
-	"ranger":["Łuki · Zręczność","[3] Grad strzał zatrzymuje wrogów pod trzema salwami.","hunting_bow"],
+	"knight":["Miecz i tarcza · Siła","[3] Święta tarcza przerywa ataki i chroni przed ciosami.","buckler"],
+	"mage":["Kostury · Moc zaklęć","[3] Łańcuch błyskawic przeskakuje między wrogami.","ash_staff"],
+	"ranger":["Łuki · Zręczność","[3] Grad strzał przygważdża wrogów kolejnymi salwami.","hunting_bow"],
 	"rogue":["Sztylety · Zręczność","[3] Skok cienia skraca dystans i zatruwa ofiarę.","scout_dagger"],
-	"necromancer":["Różdżki · Moc zaklęć","[3] Straż umarłych przyzywa dwa szkielety na 30 s.","spark_wand"],
+	"necromancer":["Różdżki · Moc zaklęć","[3] Straż umarłych przyzywa od 2 do 5 szkieletów.","spark_wand"],
 }
 
 static func id(entry: Dictionary) -> String:

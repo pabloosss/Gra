@@ -4,10 +4,17 @@ const Cave := preload("res://cave.gd")
 const HEIGHT := 1.65
 const MINT := Color("#5af7c4")
 const AZURE := Color("#75cbff")
+const STEP := 1.0 / 20.0
 
 class Guard extends "res://skeleton_visual.gd":
+	# At 1.65 m tall the planted feet travel ~0.6 m per walking cycle
+	# (1.067 s) and ~1.72 m per running cycle (0.8 s). The clips face +Z.
+	const WALK_RATE := 0.56
+	const RUN_RATE := 2.15
 	var goal := Vector3.ZERO
+	var remaining := 0.0
 	var facing := 0.0
+	var stride_phase := 0.0
 	var hp := 0
 	var max_hp := 0
 	var seal := Sprite3D.new()
@@ -16,10 +23,42 @@ class Guard extends "res://skeleton_visual.gd":
 	var edge: StandardMaterial3D
 	var charged: StandardMaterial3D
 
+	func striding() -> bool:
+		return motion == &"walk" or motion == &"run"
+
 	func play_motion():
+		if player.current_animation == &"walk" or player.current_animation == &"run":
+			stride_phase = player.current_animation_position/player.current_animation_length
 		super.play_motion()
+		# Preserve which foot is planted through gait changes and short stops.
+		if striding(): player.seek(stride_phase*player.current_animation_length,true)
 		# Override the orange warning used by hostile warriors.
 		blade.material_override = charged if motion == &"windup" else edge
+
+	func track(point: Vector3, heading: float, snap: bool):
+		facing = heading
+		if snap or position.distance_squared_to(point) > 9.0:
+			position = point
+			rotation.y = facing
+			remaining = 0.0
+		elif not goal.is_equal_approx(point):
+			# Consume one server step at constant speed. Two packets received
+			# together still blend smoothly without a long queue under load.
+			remaining = minf(remaining + STEP,2.0*STEP)
+		goal = point
+
+	func advance(delta: float):
+		var previous := position
+		if remaining > 0.0:
+			position = position.lerp(goal,minf(1.0,delta/remaining))
+			remaining = maxf(0.0,remaining-delta)
+		var moving := striding()
+		rotation.y = rotate_toward(rotation.y,facing,TAU*(3.0 if moving else 1.8)*delta)
+		if moving and delta > 0.0:
+			# A stationary frame holds the pose. Match even the fastest
+			# pursuit (7.5 m/s), but cap large network corrections.
+			var rate := RUN_RATE if motion == &"run" else WALK_RATE
+			player.speed_scale = minf(3.5,position.distance_to(previous)/(delta*rate))
 
 	func update_health(now: int, maximum: int):
 		if hp == now and max_hp == maximum: return
@@ -58,16 +97,13 @@ func sync(state: Dictionary, camera: Camera3D, local_id: int):
 			keep[key] = true
 			var guard := guards.get(key) as Guard
 			var pos := Vector3(unit.p.x,0,unit.p.y)
-			if not guard:
-				guard = create_guard(owner_id == local_id)
+			var fresh := guard == null
+			if fresh:
+				guard = create_guard(owner_id == local_id,self,unit.get("rising",8))
 				guards[key] = guard
-				guard.position = pos
-				guard.rotation.y = unit.facing
-			guard.goal = pos
-			guard.facing = unit.facing
-			if guard.position.distance_squared_to(pos) > 9.0:
-				guard.position = pos
-				guard.rotation.y = unit.facing
+				guard.stride_phase = fposmod(unit.id*0.382,1.0)
+				guard.player.seek(guard.stride_phase*guard.player.current_animation_length,true)
+			guard.track(pos,unit.facing,fresh)
 			guard.update_health(unit.hp,unit.max_hp)
 			guard.set_motion(unit.motion)
 			# Keep the crosshair clear when a player walks through a guard.
@@ -82,12 +118,10 @@ func sync(state: Dictionary, camera: Camera3D, local_id: int):
 	set_process(not guards.is_empty())
 
 func _process(delta: float):
-	var follow := 1.0-exp(-21.0*delta)
-	for guard: Guard in guards.values():
-		guard.position = guard.position.lerp(guard.goal,follow)
-		guard.rotation.y = lerp_angle(guard.rotation.y,guard.facing,follow)
+	for key in guards:
+		guards[key].advance(delta)
 
-func create_guard(local: bool, stage: Node3D = self) -> Guard:
+func create_guard(local: bool, stage: Node3D = self, rising := 8) -> Guard:
 	var guard := Guard.new()
 	stage.add_child(guard)
 	guard.body.scale *= HEIGHT / guard.HEIGHT
@@ -130,14 +164,19 @@ func create_guard(local: bool, stage: Node3D = self) -> Guard:
 	if stage != self:
 		guard.update_health(1,1)
 		return guard
-	guard.body.position.y = -HEIGHT
+	# A guard returning to view after travelling is already above ground.
+	if rising <= 0:
+		guard.seal.modulate.a = 0.64
+		return guard
+	var duration := rising*STEP
+	guard.body.position.y = -HEIGHT * pow(minf(1.0,duration/0.4),3.0)
 	var rise := guard.create_tween().set_parallel(true)
-	rise.tween_property(guard.body,"position:y",0.0,0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	rise.tween_property(guard.seal,"scale",Vector3.ONE,0.38).from(Vector3.ONE*1.6)
-	rise.tween_property(guard.seal,"modulate:a",0.64,0.62)
+	rise.tween_property(guard.body,"position:y",0.0,duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	rise.tween_property(guard.seal,"scale",Vector3.ONE,duration).from(Vector3.ONE*1.6)
+	rise.tween_property(guard.seal,"modulate:a",0.64,duration+0.22)
 	for layer in [guard.marker,guard.fill]:
 		layer.modulate.a = 0.0
-		rise.tween_property(layer,"modulate:a",1.0,0.20).set_delay(0.18)
+		rise.tween_property(layer,"modulate:a",1.0,duration*0.5).set_delay(duration*0.5)
 	return guard
 
 func dye(part: MeshInstance3D, color: Color, glow: Color, textured := true) -> StandardMaterial3D:

@@ -6,6 +6,8 @@ Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osa
 
 Wybierz zadanie pod **J** i wciśnij **M**, żeby zobaczyć [trasę i dystans do celu](reference/screenshots/atlas_traktu.webp). Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy. Po oddaniu księgi z cmentarza zapytaj Wartę o [Czerwony rozkaz](reference/screenshots/czerwony_rozkaz.webp).
 
+Pod **T** znajdziesz trzy gałęzie talentów i 60 punktów do zdobycia. [Nekromanta](reference/screenshots/talenty.webp) może poprowadzić pięciu kościanych strażników. [Zobacz drzewka wszystkich klas](prototype/README.md#klasa-i-wygląd-bohatera).
+
 **Nowe assety wrzucaj do [moje assety/](moje%20assety/).** Możesz przesyłać całe paczki ZIP.
 
 | Katalog | Co tam znajdziesz |

@@ -36,16 +36,16 @@ Przed namiotami stoją twoi zapisani bohaterowie, maksymalnie czterej. Kliknij m
 
 ### Klasa i wygląd bohatera
 
-Klasa wybrana przy ognisku określa sprzęt startowy oraz dwie gałęzie talentów. Każda postać może później używać wszystkich broni i kuli ognia. Kliknij nazwę klasy w tabeli, żeby zobaczyć jej drzewko.
+Klasa wybrana przy ognisku określa sprzęt startowy oraz trzy gałęzie talentów. Każda postać może później używać wszystkich broni i kuli ognia. Kliknij nazwę klasy w tabeli, żeby zobaczyć jej drzewko.
 
 | Klasa | Sprzęt na start | Gałęzie | Przykład działania |
 | --- | --- | --- | --- |
-| [Barbarzyńca](../reference/screenshots/talenty_barbarian.webp) | Topór drwala | Szał berserkera i Łamacz szyków | W Szale celny zamach zwraca kondycję, jeśli masz najwyżej połowę życia. |
-| [Rycerz](../reference/screenshots/talenty_knight.webp) | Miecz traktu i Puklerz nowicjusza | Mur tarcz i Straż przysięgi | Parowanie odbija cios, a Bastion daje 2 s ochrony. |
-| [Mag](../reference/screenshots/talenty_mage.webp) | Jesionowy kostur | Splot płomieni i Lód i rozproszenie | Pryzmat rozszczepia pociski kostura lub różdżki. Krąg mrozu zatrzymuje napastników. |
-| [Tropiciel](../reference/screenshots/talenty_ranger.webp) | Łuk myśliwski | Sokole oko i Trop krwi | Deszcz strzał powtarza co trzecią salwę bez dodatkowego kosztu. |
-| [Łotrzyk](../reference/screenshots/talenty_rogue.webp) | Sztylet zwiadowcy | Ostrza z zaułka i Taniec cieni | Zasadzka podwaja pierwszy cios sztyletem w zdrowy cel. |
-| [Nekromanta](../reference/screenshots/talenty.webp) | Różdżka iskier | Klątwy i rozkład oraz Straż grobowca | Zabicie magią może wywołać wybuch zwłok, wysłać widmo i odnowić kościany pancerz. |
+| [Barbarzyńca](../reference/screenshots/talenty_barbarian.webp) | Topór drwala | Szał berserkera, Łamacz szyków, Krwawy wir | Tornado powtarza wir po 0,6 s. W tym czasie możesz wbiec między kolejnych wrogów. |
+| [Rycerz](../reference/screenshots/talenty_knight.webp) | Miecz traktu i Puklerz nowicjusza | Mur tarcz, Straż przysięgi, Święta tarcza | Braterstwo chroni też innych graczy do 5 m od rycerza. Sąd uderza ponownie po wygaśnięciu tarczy. |
+| [Mag](../reference/screenshots/talenty_mage.webp) | Jesionowy kostur | Splot płomieni, Lód i rozproszenie, Władca burzy | Błyskawica może dosięgnąć siedmiu wrogów. Jeśli znajdzie tylko jednego, Przeciążenie zwiększa obrażenia. |
+| [Tropiciel](../reference/screenshots/talenty_ranger.webp) | Łuk myśliwski | Sokole oko, Trop krwi, Grad strzał | Ciemne niebo pozwala oddać sześć salw. Dobitka wzmacnia ostatnią przeciwko rannym wrogom. |
+| [Łotrzyk](../reference/screenshots/talenty_rogue.webp) | Sztylet zwiadowcy | Ostrza z zaułka, Taniec cieni, Skok cienia | Miazmat zatruwa grupę wokół lądowania. Sobowtór po chwili powtarza cięcie. |
+| [Nekromanta](../reference/screenshots/talenty.webp) | Różdżka iskier | Klątwy i rozkład, Straż grobowca, Legion umarłych | Przejmij dowodzenie nad pięcioma szkieletami. Rozkaz śmierci wzmacnia ich ciosy przeciwko wskazanemu wrogowi. |
 
 [Mag](art/characters/adventurers/Mage.glb) i [Nekromanta](art/characters/adventurers/Necromancer.glb) korzystają ze szkieletu Maga z KayKit Adventurers 2.0 (Kay Lousberg, CC0). Model widzisz w wyborze postaci i kreatorze, a pozostali gracze widzą go na wspólnej mapie. Na wspólnej mapie bohater obraca się w kierunku, w którym patrzy gracz. Bezczynność, chód, bieg i gest rzucenia kuli korzystają z klipów KayKit. Do walki mieczem dodaliśmy osobny krótki zamach z ostrzem w prawej dłoni.
 
@@ -254,6 +254,8 @@ Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słych
 
 Od pierwszego poziomu naciśnij **3** poza azylem. Umiejętność działa od razu i zachowujesz wybraną broń lub kulę ognia. Kolorowa ikona pokazuje gotowość, obok nazwy widać koszt. Na karcie **C** najedź na nazwę zdolności pod postacią, żeby sprawdzić efekt i aktualne obrażenia. Bez wymaganego celu zachowasz zarówno zasoby, jak i gotowość zdolności.
 
+Poniższe wartości dotyczą postaci bez talentów. Trzecia gałąź rozwija zdolność pod **3**. Jej zasięg, liczba trafień i czas odnowienia zmieniają się wraz z wybranymi rangami.
+
 | Klasa | Zdolność | Efekt | Koszt | Odnowienie |
 | --- | --- | --- | --- | --- |
 | Barbarzyńca | Krwawy wir | Trafia wszystkich w promieniu 4 m. Krwawienie trwa 3 s. | 5 kondycji | 7 s |
@@ -269,11 +271,15 @@ Wir i tarcza korzystają z Siły, grad i skok ze Zręczności, a piorun i szkiel
 
 ### Straż umarłych
 
-**Nekromanta** od pierwszego poziomu może przywołać dwóch kościanych strażników. Wyjdź poza azyl i naciśnij **3**. Czar kosztuje **3 many** i odnawia się przez **15 sekund**. Straż walczy przez **30 sekund** lub do śmierci. Ponowne przywołanie zastępuje poprzednią parę. Wejście do azylu, śmierć i wylogowanie odwołują straż.
+**Nekromanta** od pierwszego poziomu może przywołać dwóch kościanych strażników. Wyjdź poza azyl i naciśnij **3**. Czar kosztuje **3 many** i odnawia się przez **15 sekund**. Straż walczy przez **30 sekund** lub do śmierci. Ponowne przywołanie zastępuje poprzednią grupę. Wejście do azylu, śmierć i wylogowanie odwołują straż.
 
 ![Nekromanta i jego straż na polanie](../reference/screenshots/straz_umarlych.webp)
 
-Strażnicy podążają za tobą, również w wyrobisku. Każdy ma 5 pkt życia i może przechwycić strzałę albo pocisk orka. Miętowy pasek życia oznacza twojego szkieleta, niebieski należy do strażnika innego gracza. Przy ikonie czaszki zobaczysz, ilu strażników jeszcze walczy i kiedy znikną.
+Strażnicy zajmują miejsca po bokach, z przodu i z tyłu szyku. Podczas postoju możesz rozglądać się bez obracania całego szyku. Przy wąskim przejściu szkielety schodzą z drogi sobie nawzajem, a za przeszkodą doganiają właściciela. W walce rozchodzą się wokół celu. Zmiana piętra przenosi grupę razem z tobą.
+
+W gałęzi **Legion umarłych** trzy rangi **Nieumarłej armii** zwiększają liczebność grupy kolejno do 3, 4 i 5. Na najwyższej randze Więź dusz przedłuża przywołanie do 60 s, Płyty kostne zwiększają życie do 11 pkt, a Pobudka skraca odnowienie do 9 s. Zmiany liczebności, czasu i zdrowia dotyczą kolejnego przywołania. Rozpad zadaje obrażenia przy śmierci szkieletu. Odwołanie grupy i wygaśnięcie czaru nie wywołują wybuchu.
+
+Początkowo każdy strażnik ma 5 pkt życia i może przechwycić strzałę albo pocisk orka. Miętowy pasek życia oznacza twojego szkieleta, niebieski należy do strażnika innego gracza. Przy ikonie czaszki zobaczysz, ilu strażników jeszcze walczy i kiedy znikną.
 
 Straż sama atakuje pobliskich wrogów. Traf przeciwnika, żeby wskazać priorytetowy cel w zasięgu 10 m. Szkielet zadaje połowę obrażeń twojej kuli ognia, po zaokrągleniu w górę. Dostajesz PD, łup i postęp zadania na zwykłych zasadach. Cios szkieleta nie uruchamia talentów za zabicie magią.
 
@@ -281,15 +287,21 @@ Straż sama atakuje pobliskich wrogów. Traf przeciwnika, żeby wskazać prioryt
 
 ### Talenty
 
-Naciśnij **T**. Najedź na ikonę, żeby sprawdzić efekt i wymagania. Wybierz talent i kliknij **Naucz się**. Możesz też wybrać ikonę strzałkami i dwukrotnie nacisnąć **Enter**.
+Naciśnij **T**. Każda klasa ma trzy gałęzie po dziesięć talentów. Każdy talent ma **3 rangi** po jednym punkcie. Na 10. poziomie wydasz **60 z 90 możliwych punktów**. Możesz ukończyć dwie gałęzie albo rozdzielić punkty między wszystkie trzy.
 
-Każda z sześciu klas ma dwie gałęzie po sześć talentów. Część efektów występuje w kilku klasach. Od poziomu 2 każdy awans daje jeden punkt. Na poziomie 10 masz ich łącznie 9. Rzędy odblokowujesz na poziomach 2, 3, 5 i 7. Koszt wynosi odpowiednio 1, 1, 2 i 2 punkty. Podwójna ramka oznacza koszt 2 pkt. Wystarczy poznać **jeden** z połączonych z danym talentem poprzedników. Obie gałęzie można łączyć.
+| Poziom | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Łącznie punktów | 0 | 4 | 10 | 16 | 22 | 29 | 36 | 44 | 52 | 60 |
 
-**Przykładowy Nekromanta za 9 punktów** może połączyć Klątwę, Wyssanie, Wybuch zwłok, Zbiór dusz i Widmo z Kościanym pancerzem i Odłamkami kości. Pierwsze trafienie magią nakłada klątwę. Kolejne zadaje większe obrażenia. Zabicie celu wywołuje wybuch i wysyła widmo w stronę najbliższego ocalałego wroga do 6 m. Obrażenia wtórne nie uruchamiają następnego wybuchu.
+Najedź na ikonę, żeby porównać obecną i kolejną rangę. Dwuklik wydaje jeden punkt. Możesz też wybrać talent i nacisnąć **Poznaj** albo **Rozwiń**. Jeśli prowadzą do niego dwie linie, wystarczy znać **jeden** z połączonych poprzedników. Kolejne rzędy wymagają łącznie 0, 1, 2, 3, 6, 10 i 14 punktów w wyższych rzędach tej samej gałęzi. Panel podaje też wymagany poziom.
 
-W azylu w osadzie wybierz **Zwróć punkty** i potwierdź, żeby bezpłatnie rozdać je ponownie. Na arenie treningowej od początku masz 9 punktów i możesz je zwrócić przy skrzyni. Serwer zapisuje wybory osobno dla każdej postaci.
+**Przykładowy rozwój Nekromanty**
 
-![Drzewko Nekromanty z Widmem i Odłamkami kości](../reference/screenshots/talenty.webp)
+Przeznacz 30 punktów na Legion umarłych, 18 na Klątwy i rozkład i 12 na Straż grobowca. Możesz wtedy prowadzić pięciu strażników, nałożyć klątwę na wybranego wroga, a po zabiciu go magią otrzymać kościaną osłonę. Zszywanie leczy szkielet, który zadał śmiertelny cios, a Myto dusz przywraca ci manę.
+
+W azylu kliknij talent prawym przyciskiem myszy albo wybierz **Cofnij**, aby odzyskać punkt. Jeśli kolejny talent wymaga tego punktu, najpierw cofnij zależną rangę. **Zwróć punkty** po potwierdzeniu zeruje całe drzewko za darmo. Na arenie treningowej masz od razu 60 punktów i możesz je zwracać przy skrzyni. Serwer zachowuje dotychczasowe talenty starszych postaci na pierwszej randze i udostępnia pozostałe punkty za osiągnięty poziom.
+
+![Drzewko Nekromanty z porównaniem czterech i pięciu szkieletów](../reference/screenshots/talenty.webp)
 
 ### Mistrzowskie zamówienia
 
@@ -355,9 +367,9 @@ Test `godot --headless --script res://tests/orc_encounter.gd` sprawdza trzy mode
 
 Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza modele, kolory, gesty i poświatę zadań Warty, Ruty i Dobromira. Sprawdza też zasięg handlu oraz wygląd Łotrzyka po wizycie w obozie.
 
-Testy `tests/necromancy.gd` i `tests/summon_view.gd` sprawdzają przywołanie, walkę, nagrody i widoczność straży.
+Testy `tests/necromancy.gd`, `tests/guard_motion.gd` i `tests/summon_view.gd` sprawdzają przywołanie, obchodzenie przeszkód, walkę, nagrody i animacje strażników.
 
-Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. W tym samym katalogu są też testy migracji postaci, sprzętu startowego i walki sześciu klas (`class_combat.gd`, `talent_combat.gd`, `talent_paths.gd`) oraz testy obsługi myszy, klawiatury i skalowania drzewka (`talent_menu.gd`).
+Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby sprawdzić przyznawanie punktów, wczytywanie postaci i zwrot punktów. W tym samym katalogu są też testy migracji postaci, sprzętu startowego i walki sześciu klas (`class_combat.gd`, `talent_combat.gd`, `talent_paths.gd`, `physical_paths.gd`, `magic_paths.gd`, `skill_paths.gd`) oraz testy obsługi myszy, klawiatury i skalowania drzewka (`talent_menu.gd`).
 
 Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
 

@@ -680,7 +680,8 @@ func add_player(id:int,entry:Dictionary):
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
 	p.talent_training = training_server
-	p.talents = Talents.restore(p,lives.get_value(entry.id,"talents",[]))
+	p.talent_schema = Talents.SCHEMA
+	p.talents = Talents.restore(p,lives.get_value(entry.id,"talents",[]),lives.get_value(entry.id,"talent_schema",1) != Talents.SCHEMA)
 	p.combo = 0
 	p.dodge_ready = 0
 	p.veil_until = 0
@@ -794,18 +795,29 @@ func change_talents(id: int, request: String):
 	if request == "talent/reset":
 		if not Talents.reset_blocked(p).is_empty(): return
 		p.talents = []
-	elif request.begins_with("talent/learn/"):
-		var key := request.trim_prefix("talent/learn/")
-		if not Talents.blocked(p,key).is_empty(): return
-		p.talents = previous + [key]
-	else: return
+	else:
+		var parts := request.split("/")
+		if parts.size() != 4 or parts[0] != "talent": return
+		var key := parts[2]
+		# A double click on the same rank must never buy two ranks.
+		if parts[3] != str(Talents.rank(p,key)): return
+		match parts[1]:
+			"learn":
+				if not Talents.blocked(p,key).is_empty(): return
+				p.talents = previous + [key]
+			"refund":
+				if not Talents.refund_blocked(p,key).is_empty(): return
+				p.talents = Talents.refunded(p,key)
+			_: return
 	if save_gear(id) != OK:
 		p.talents = previous
 		cache_gear(id)
 		tell_player(id,"Nie udało się zapisać talentów. Spróbuj ponownie.")
 		return
-	if p.talents.is_empty():
+	if p.talents.size() < previous.size():
 		effects.clear_actor(id)
+		skills.clear_actor(id)
+		necromancy.dismiss(id)
 
 func cave_contract_action(id: int, request: String):
 	var p: Dictionary = players[id]
@@ -928,6 +940,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
+	lives.set_value(tokens[id],"talent_schema",Talents.SCHEMA)
 	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","dexterity","spell_power","max_hp","max_mana","mana","owned","head","armor","gloves","legs","ring","melee_weapon","offhand","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
@@ -1311,17 +1324,17 @@ func request_skill():
 	elif kind == "necromancer": summon_guard.rpc_id(1)
 	else: use_class_skill.rpc_id(1,yaw,pitch)
 
-func emit_skill(kind: String, points: PackedVector2Array):
+func emit_skill(kind: String, points: PackedVector2Array, radius := 0.0, pulses := 3):
 	var peers := multiplayer.get_peers()
 	for id in players:
 		var observer: Vector2 = players[id].p
 		if observer.distance_squared_to(points[0]) > 40.0*40.0 or Cave.inside(observer) != Cave.inside(points[0]): continue
-		if id == 1: show_skill(kind,points)
-		elif id in peers: show_skill.rpc_id(id,kind,points)
+		if id == 1: show_skill(kind,points,radius,pulses)
+		elif id in peers: show_skill.rpc_id(id,kind,points,radius,pulses)
 
 @rpc("authority","reliable")
-func show_skill(kind: String, points: PackedVector2Array):
-	if panel.in_session: SkillVisual.play(self,kind,points)
+func show_skill(kind: String, points: PackedVector2Array, radius := 0.0, pulses := 3):
+	if panel.in_session: SkillVisual.play(self,kind,points,radius,pulses)
 
 @rpc("any_peer","reliable")
 func cast(direction:Vector3):
@@ -1542,6 +1555,7 @@ func activate_station(id: int):
 	for key in shots.keys():
 		if shots[key].get("source",-1) >= training_index: shots.erase(key)
 	skills.rain.clear()
+	skills.echoes.clear()
 	enemies.resize(training_index)
 	for i in group.size():
 		enemies.append(Enemy.new(group[i],origin + Vector2(offsets[i]),true))
@@ -1924,6 +1938,7 @@ func receive_enemy_hit(id: int, enemy: Enemy):
 		return
 	var p: Dictionary = players[id]
 	if tick < p.get("shield_until",0):
+		skills.shield_hit(id,p,enemy)
 		emit_battle_sound("block",p.p)
 		return
 	if effects.evaded(id,enemy): return
@@ -1943,7 +1958,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents","class_id","dexterity"]):
+	if entering and (p.get("talent_schema",1) != Talents.SCHEMA or not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents","class_id","dexterity"])):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Paths := preload("res://skill_paths.gd")
 const Classes := preload("res://hero_classes.gd")
 const Necromancy := preload("res://necromancy.gd")
 const Economy := preload("res://economy.gd")
@@ -10,18 +11,12 @@ const Town := preload("res://town.gd")
 # Durations are in 20 Hz server ticks. A profession stays with the character
 # even when changing weapons or using another appearance.
 const SKILLS := {
-	"barbarian":{"name":"Krwawy wir","cost":5,"resource":"stamina","cooldown":140,
-		"description":"Tniesz wszystkich w promieniu 4 m. Rany krwawią przez 3 s."},
-	"knight":{"name":"Święta tarcza","cost":4,"resource":"stamina","cooldown":180,
-		"description":"Przez 2 s odpierasz ciosy. Fala w promieniu 4 m\nprzerywa ataki zwykłych wrogów."},
-	"mage":{"name":"Łańcuch błyskawic","cost":4,"resource":"mana","cooldown":140,
-		"description":"Wskaż wroga do 14 m. Piorun przeskoczy do 3 razy,\nza każdym razem na innego wroga w promieniu 5 m."},
-	"ranger":{"name":"Grad strzał","cost":4,"resource":"stamina","cooldown":160,
-		"description":"Wskaż wroga do 16 m. Trzy salwy spadają w to samo miejsce\ni przyszpilają zwykłych wrogów w promieniu 3,2 m."},
-	"rogue":{"name":"Skok cienia","cost":4,"resource":"stamina","cooldown":120,
-		"description":"Doskok do celu w zasięgu 8 m. Cięcie zatruwa ofiarę na 4 s."},
-	"necromancer":{"name":"Straż umarłych","cost":Necromancy.COST,"resource":"mana","cooldown":Necromancy.COOLDOWN,
-		"description":"Przyzywasz dwa szkielety na 30 s. Atakując wroga, wskazujesz im cel."},
+	"barbarian":{"name":"Krwawy wir","cost":5,"resource":"stamina","cooldown":140},
+	"knight":{"name":"Święta tarcza","cost":4,"resource":"stamina","cooldown":180},
+	"mage":{"name":"Łańcuch błyskawic","cost":4,"resource":"mana","cooldown":140},
+	"ranger":{"name":"Grad strzał","cost":4,"resource":"stamina","cooldown":160},
+	"rogue":{"name":"Skok cienia","cost":4,"resource":"stamina","cooldown":120},
+	"necromancer":{"name":"Straż umarłych","cost":Necromancy.COST,"resource":"mana","cooldown":Necromancy.COOLDOWN},
 }
 
 const REACH := {"mage":14.0,"ranger":16.0,"rogue":8.0}
@@ -29,24 +24,58 @@ const CUES := {"barbarian":"heavy_swing","knight":"block","mage":"spell","ranger
 const RAIN_STEP := 13
 var world: Node
 var rain := {}
+var echoes := {}
 
 func _init(game: Node):
 	world = game
+
+static func cooldown(p: Dictionary) -> int:
+	var kind := Classes.id(p)
+	var key: String = Paths.BRANCHES[kind][2]+"_clock"
+	return int(Paths.value(p,key,SKILLS[kind].cooldown/20.0)*20)
+
+static func reach(p: Dictionary) -> float:
+	match Classes.id(p):
+		"mage": return Paths.value(p,"bolt_reach",REACH.mage)
+		"rogue": return Paths.value(p,"step_reach",REACH.rogue)
+		_: return REACH.ranger
+
+static func radius(p: Dictionary) -> float:
+	match Classes.id(p):
+		"barbarian": return Paths.value(p,"spin_wide",4.0)
+		"knight": return Paths.value(p,"ward_wide",4.0)
+		"ranger": return Paths.value(p,"rain_wide",3.2)
+		_: return 0.0
+
+static func decimal(value: float) -> String:
+	return str(value).trim_suffix(".0").replace(".",",")
 
 static func tooltip(p: Dictionary) -> String:
 	var kind := Classes.id(p)
 	var spec: Dictionary = SKILLS[kind]
 	var amount := damage(p)
 	var result := "%d pkt obrażeń" % amount
+	var description := ""
 	match kind:
-		"barbarian": result += " + 3 od krwawienia"
-		"ranger": result = "3 × %d pkt obrażeń" % amount
-		"rogue": result += " + 4 od trucizny"
-		"mage": result += " w pierwszy cel, potem o 1 mniej (min. 1)"
-		"necromancer": result = "Cios szkieletu · %d" % amount
+		"barbarian":
+			description = "Wir tnie wokół ciebie w promieniu %s m.\nKrwawienie trwa %d s." % [decimal(radius(p)),Paths.value(p,"spin_scars",3)]
+		"knight":
+			description = "Tarcza chroni przez %s s. Fala w promieniu %s m\nprzerywa ataki zwykłych wrogów." % [decimal(Paths.value(p,"ward_hold",2)),decimal(radius(p))]
+		"ranger":
+			description = "Wskaż cel do 16 m. Salwy spadają w to samo miejsce\ni przyszpilają zwykłych wrogów w promieniu %s m." % decimal(radius(p))
+			result = "%d × %d pkt obrażeń" % [Paths.value(p,"rain_echo",3),amount]
+		"rogue":
+			description = "Skok do celu w zasięgu %d m. Cięcie zatruwa ofiarę na %d s." % [reach(p),Paths.value(p,"step_venom",4)]
+		"mage":
+			description = "Wskaż wroga do %d m. Piorun razi do %d celów.\nZasięg przeskoku wynosi %d m." % [reach(p),Paths.value(p,"bolt_extra",4),Paths.value(p,"bolt_leap",5)]
+			result += " w pierwszy cel, potem o 1 mniej (min. 1)"
+		"necromancer":
+			description = "Liczba szkieletów · %d   Czas · %d s   Życie · %d\nAtakując wroga, wskazujesz im cel." % [
+				Paths.value(p,"army_legion",Necromancy.COUNT),Paths.value(p,"army_bind",Necromancy.DURATION/20.0),Paths.value(p,"army_armor",Necromancy.HEALTH)]
+			result = "Cios szkieletu · %d" % amount
 	return "[3] %s   ·   %d pkt %s   ·   Odnowienie %d s\n%s\n%s   ·   %s" % [
-		spec.name,spec.cost,"many" if spec.resource == "mana" else "kondycji",spec.cooldown/20.0,
-		spec.description,Economy.NAMES[Classes.stat(p)],result]
+		spec.name,spec.cost,"many" if spec.resource == "mana" else "kondycji",cooldown(p)/20.0,
+		description,Economy.NAMES[Classes.stat(p)],result]
 
 static func damage(p: Dictionary) -> int:
 	if Classes.id(p) == "necromancer": return Necromancy.guard_damage(p)
@@ -70,6 +99,8 @@ func snapshot(view: Dictionary):
 
 func clear_actor(id: int):
 	rain.erase(id)
+	echoes.erase(id)
+	world.players[id].erase("ward_until")
 	world.players[id].erase("shield_until")
 
 func cast(id: int, yaw: float, pitch: float) -> bool:
@@ -84,9 +115,9 @@ func cast(id: int, yaw: float, pitch: float) -> bool:
 	var target: Enemy
 	var victims: Array[Enemy] = []
 	if REACH.has(kind):
-		target = aim(origin,yaw,clampf(pitch,-1.2,1.2),REACH[kind])
+		target = aim(origin,yaw,clampf(pitch,-1.2,1.2),reach(p))
 		if not target:
-			world.tell_player(id,"Wskaż widocznego przeciwnika w zasięgu %d m." % REACH[kind],true)
+			world.tell_player(id,"Wskaż widocznego przeciwnika w zasięgu %d m." % reach(p),true)
 			return false
 		if kind == "rogue":
 			if not dash(id,p,target.pos):
@@ -95,14 +126,14 @@ func cast(id: int, yaw: float, pitch: float) -> bool:
 			points.append(p.p)
 		points.append(target.pos)
 	else:
-		victims = around(origin,4.0)
+		victims = around(origin,radius(p))
 		if kind == "barbarian" and victims.is_empty():
-			world.tell_player(id,"Podejdź do przeciwnika na 4 m.",true)
+			world.tell_player(id,"Podejdź do przeciwnika na %s m." % decimal(radius(p)),true)
 			return false
 
 	p[skill.resource] -= skill.cost
 	if skill.resource == "stamina": p.rest_until = world.tick + 20
-	p.skill_ready = world.tick + skill.cooldown
+	p.skill_ready = world.tick + cooldown(p)
 	p.cast = world.tick + 8
 	p.attack_serial += 1
 	p.gesture = &"shoot" if kind == "ranger" else (&"cast" if kind == "mage" else &"melee")
@@ -110,30 +141,95 @@ func cast(id: int, yaw: float, pitch: float) -> bool:
 	p.facing = wrapf(yaw+PI,-PI,PI)
 	world.emit_battle_sound(CUES[kind],origin)
 	var amount := damage(p)
+	var pulses := 3
 	match kind:
 		"barbarian":
-			for foe in victims:
-				world.deal_damage(id,foe,amount,"")
-				if foe.hp > 0: foe.wound(foe.bleeds,id,world.tick,3)
+			whirl(id,p,victims,amount)
+			schedule(id,p,12,amount)
 		"knight":
-			p.shield_until = world.tick + 40
-			for foe in victims:
-				world.deal_damage(id,foe,amount,"")
-				if foe.hp <= 0 or foe.kind == "warden" or foe.is_overseer(): continue
-				foe.strike_at = 0
-				foe.swing_target = 0
-				foe.interrupted_until = world.tick + 20
-				foe.next_attack = maxi(foe.next_attack,foe.interrupted_until)
+			ward(id,p,victims,amount)
+			schedule(id,p,p.ward_until-world.tick,amount)
 		"mage":
-			chain(id,target,amount,points)
+			chain(id,p,target,amount,points)
+			schedule(id,p,10,amount,target)
 		"ranger":
-			rain[id] = {"center":target.pos,"damage":amount,"next":world.tick+RAIN_STEP,"left":2}
-			volley(id,rain[id])
+			pulses = int(Paths.value(p,"rain_echo",3))
+			rain[id] = {"center":target.pos,"damage":amount,"next":world.tick+RAIN_STEP,"left":pulses-1,"radius":radius(p)}
+			volley(id,rain[id],true)
 		"rogue":
-			world.deal_damage(id,target,amount)
-			if target.hp > 0: target.wound(target.poisons,id,world.tick,4)
-	world.emit_skill(kind,points)
+			shadow(id,p,target,amount)
+			schedule(id,p,8,amount,target)
+	world.emit_skill(kind,points,radius(p),pulses)
 	return true
+
+static func ordinary(foe: Enemy) -> bool:
+	return foe.kind != "warden" and not foe.is_overseer()
+
+func interrupt(foe: Enemy, seconds: float):
+	if seconds <= 0 or not ordinary(foe): return
+	foe.strike_at = 0
+	foe.swing_target = 0
+	foe.interrupted_until = maxi(foe.interrupted_until,world.tick+int(seconds*20))
+	foe.next_attack = maxi(foe.next_attack,foe.interrupted_until)
+
+func slow(foe: Enemy, seconds: float):
+	if seconds > 0: foe.chill_until = maxi(foe.chill_until,world.tick+int(seconds*20))
+
+func whirl(id: int, p: Dictionary, victims: Array[Enemy], amount: int):
+	for foe in victims:
+		var hit := amount
+		if not foe.bleeds.is_empty(): hit += ceili(amount*Paths.value(p,"spin_rend")/100.0)
+		world.deal_damage(id,foe,hit,"")
+		if foe.hp > 0 and ordinary(foe) and foe.hp*100 <= foe.max_health()*Paths.value(p,"spin_final"):
+			world.deal_damage(id,foe,foe.hp,"",true)
+		if foe.hp > 0:
+			foe.wound(foe.bleeds,id,world.tick,int(Paths.value(p,"spin_scars",3)))
+			interrupt(foe,Paths.value(p,"spin_break"))
+			slow(foe,Paths.value(p,"spin_chill"))
+		else:
+			p.stamina = minf(20,p.stamina+Paths.value(p,"spin_thirst"))
+	if victims.size() >= 2: p.hp = mini(p.max_hp,p.hp+int(Paths.value(p,"spin_harvest")))
+
+func ward(id: int, p: Dictionary, victims: Array[Enemy], amount: int):
+	p.ward_until = world.tick + int(Paths.value(p,"ward_hold",2)*20)
+	p.shield_until = maxi(p.get("shield_until",0),p.ward_until)
+	if p.hp*2 <= p.max_hp: p.hp += mini(p.max_hp-p.hp,int(Paths.value(p,"ward_heal")))
+	var protection := int(Paths.value(p,"ward_allies")*20)
+	if protection:
+		for peer in world.players:
+			var ally: Dictionary = world.players[peer]
+			if id == peer or ally.hp <= 0 or p.p.distance_to(ally.p) > 5: continue
+			if Cave.inside(ally.p) != Cave.inside(p.p) or not world.clear_path(p.p,ally.p): continue
+			ally.shield_until = maxi(ally.get("shield_until",0),world.tick+protection)
+	for foe in victims:
+		world.deal_damage(id,foe,amount,"")
+		if foe.hp <= 0 or not ordinary(foe): continue
+		interrupt(foe,Paths.value(p,"ward_stop",1))
+		var pin := int(Paths.value(p,"ward_bind")*20)
+		if pin: foe.pinned_until = maxi(foe.pinned_until,world.tick+pin)
+
+func shield_hit(id: int, p: Dictionary, enemy: Enemy):
+	# A borrowed shield or a rogue's veil does not trigger a knight's riposte.
+	if world.tick >= p.get("ward_until",0): return
+	p.stamina = minf(20,p.stamina+Paths.value(p,"ward_return"))
+	var reflect := int(Paths.value(p,"ward_reflect"))
+	if reflect and enemy.hp > 0: world.deal_damage(id,enemy,reflect,"",true)
+
+func shadow(id: int, p: Dictionary, target: Enemy, amount: int):
+	if not target.poisons.is_empty(): p.hp = mini(p.max_hp,p.hp+int(Paths.value(p,"step_heal")))
+	if target.hp == target.max_health(): amount += ceili(amount*Paths.value(p,"step_ambush")/100.0)
+	world.deal_damage(id,target,amount)
+	if target.hp > 0:
+		target.wound(target.poisons,id,world.tick,int(Paths.value(p,"step_venom",4)))
+		var scars := int(Paths.value(p,"step_scars"))
+		if scars: target.wound(target.bleeds,id,world.tick,scars)
+		interrupt(target,Paths.value(p,"step_break"))
+	var veil := int(Paths.value(p,"step_veil")*20)
+	if veil: p.shield_until = maxi(p.get("shield_until",0),world.tick+veil)
+	var cloud := int(Paths.value(p,"step_cloud"))
+	if cloud:
+		for foe in around(p.p,3.0):
+			if foe != target: foe.wound(foe.poisons,id,world.tick,cloud)
 
 func visible_from(center: Vector2, foe: Enemy, radius: float) -> bool:
 	return foe.hp > 0 and center.distance_squared_to(foe.pos) <= radius*radius \
@@ -184,12 +280,12 @@ func dash(id: int, p: Dictionary, target: Vector2) -> bool:
 	p.p = end
 	return true
 
-func chain(id: int, first: Enemy, amount: int, points: PackedVector2Array):
+func chain(id: int, p: Dictionary, first: Enemy, amount: int, points: PackedVector2Array):
 	var struck: Array[Enemy] = [first]
 	var current := first
-	while struck.size() < 4:
+	while struck.size() < Paths.value(p,"bolt_extra",4):
 		var nearest: Enemy
-		var limit := 5.0
+		var limit := Paths.value(p,"bolt_leap",5)
 		for foe: Enemy in world.enemies:
 			if foe in struck or not visible_from(current.pos,foe,limit): continue
 			nearest = foe
@@ -198,22 +294,82 @@ func chain(id: int, first: Enemy, amount: int, points: PackedVector2Array):
 		struck.append(nearest)
 		points.append(nearest.pos)
 		current = nearest
+	var splash := ceili(amount*Paths.value(p,"bolt_ash")/100.0)
+	var killed: Array[Vector2] = []
+	if struck.size() == 1: amount += ceili(amount*Paths.value(p,"bolt_surge")/100.0)
 	for foe in struck:
 		world.deal_damage(id,foe,amount,"magic_hit" if foe == first else "",foe != first)
+		if foe.hp > 0:
+			interrupt(foe,Paths.value(p,"bolt_stun"))
+			slow(foe,Paths.value(p,"bolt_ice"))
+		elif splash:
+			killed.append(foe.pos)
 		amount = maxi(1,amount-1)
+	# Resolve after the chain so a splash can't invalidate later links.
+	for center in killed:
+		for foe in around(center,2.5):
+			world.deal_damage(id,foe,splash,"",true)
+	var drain := int(Paths.value(p,"bolt_drain"))
+	if struck.size() >= 3 and drain: p.mana = mini(p.max_mana,p.mana+drain)
 
-func volley(id: int, area: Dictionary):
-	for foe in around(area.center,3.2):
-		world.deal_damage(id,foe,area.damage,"",area.left < 2)
-		if foe.hp > 0 and foe.kind != "warden" and not foe.is_overseer():
-			foe.pinned_until = maxi(foe.pinned_until,world.tick+RAIN_STEP+1)
+func volley(id: int, area: Dictionary, first := false):
+	var p: Dictionary = world.players[id]
+	var victims := around(area.center,area.radius)
+	var pin := int(Paths.value(p,"rain_nails",(RAIN_STEP+1)/20.0)*20)
+	var scars := int(Paths.value(p,"rain_scars"))
+	var venom := int(Paths.value(p,"rain_venom"))
+	for foe in victims:
+		var amount: int = area.damage
+		if area.left == 0 and foe.hp*2 <= foe.max_health():
+			amount += ceili(amount*Paths.value(p,"rain_finish")/100.0)
+		world.deal_damage(id,foe,amount,"",not first)
+		if foe.hp <= 0: continue
+		if ordinary(foe): foe.pinned_until = maxi(foe.pinned_until,world.tick+pin)
+		if first:
+			interrupt(foe,Paths.value(p,"rain_break"))
+			if scars: foe.wound(foe.bleeds,id,world.tick,scars)
+		if area.left == 0 and venom: foe.wound(foe.poisons,id,world.tick,venom)
+		slow(foe,Paths.value(p,"rain_frost"))
+	if first and victims.size() >= 2: p.stamina = minf(20,p.stamina+Paths.value(p,"rain_hunt"))
+
+# One pending follow-up per caster. Cooldowns are longer than these delays,
+# and secondary damage never schedules another skill.
+func schedule(id: int, p: Dictionary, delay: int, amount: int, target: Enemy = null):
+	var kind := Classes.id(p)
+	var power := Paths.value(p,Paths.BRANCHES[kind][2]+"_echo")
+	if power <= 0: return
+	echoes[id] = {"at":world.tick+delay,"kind":kind,"target":target,"center":p.p,
+		"damage":ceili(amount*power/100.0),"radius":radius(p)}
+
+func repeat_hit(id: int, p: Dictionary, event: Dictionary):
+	var points := PackedVector2Array([p.p])
+	var target: Enemy = event.target
+	if target:
+		if target not in world.enemies or not visible_from(p.p,target,3.0 if event.kind == "rogue" else reach(p)): return
+		if event.kind == "rogue": points.append(p.p)
+		points.append(target.pos)
+		world.deal_damage(id,target,event.damage,"hit",true)
+	else:
+		for foe in around(p.p,event.radius):
+			world.deal_damage(id,foe,event.damage,"",true)
+	world.emit_skill(event.kind,points,event.radius)
+
+func valid_caster(p: Dictionary, center: Vector2) -> bool:
+	return not p.is_empty() and p.hp > 0 and not Town.safe(p.p) and Cave.inside(p.p) == Cave.inside(center)
 
 func advance():
-	if rain.is_empty(): return
+	if rain.is_empty() and echoes.is_empty(): return
+	for id in echoes.keys():
+		var event: Dictionary = echoes[id]
+		var p: Dictionary = world.players.get(id,{})
+		if not valid_caster(p,event.center):
+			echoes.erase(id)
+		elif world.tick >= event.at:
+			echoes.erase(id)
+			repeat_hit(id,p,event)
 	for id in rain.keys():
 		var area: Dictionary = rain[id]
-		var p: Dictionary = world.players.get(id,{})
-		if p.is_empty() or p.hp <= 0 or Town.safe(p.p) or Cave.inside(p.p) != Cave.inside(area.center):
+		if not valid_caster(world.players.get(id,{}),area.center):
 			rain.erase(id)
 		elif world.tick >= area.next:
 			area.left -= 1

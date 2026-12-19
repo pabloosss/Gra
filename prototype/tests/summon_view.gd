@@ -10,6 +10,54 @@ func check(ok: bool, message: String):
 
 func _initialize(): run.call_deferred()
 
+func check_stride(view: View, camera: Camera3D):
+	camera.position = Vector3(0,1.65,7)
+	var group := []
+	for i in 5:
+		group.append({"id":-i-1,"p":Vector2(i-2,0),"facing":0.0,"motion":&"run","hp":6,"max_hp":6,"rising":0})
+	var state := {7:{"summons":group}}
+	view.sync(state,camera,7)
+	var guard := view.guards[Vector2i(7,-1)]
+	var partner := view.guards[Vector2i(7,-2)]
+	check(view.guards.size() == 5 and guard.body.position.y == 0,"Cała drużyna pojawia się bez ponownego wychodzenia z ziemi.")
+	check(guard.player.current_animation_position != partner.player.current_animation_position,"Słudzy nie maszerują w identycznej fazie.")
+	# Test actual left foot contact and rate at 60 fps with 20 Hz
+	# snapshots, first following the owner, then at full pursuit speed.
+	var rig := guard.body.get_node("Rig_Medium/Skeleton3D") as Skeleton3D
+	var bone := rig.find_bone("toes.l")
+	var contacts := 0
+	var last := Vector3.ZERO
+	for frame in 66:
+		var speed := 4.0 if frame < 33 else 7.5
+		if frame % 3 == 0:
+			for unit in group: unit.p.y += speed/20
+			view.sync(state,camera,7)
+		var prev := guard.position
+		view._process(1.0/60)
+		guard.player.advance(1.0/60)
+		check(is_equal_approx(guard.position.z-prev.z,speed/60),"Szkielet nie powinien zwalniać między pakietami.")
+		check(is_equal_approx(guard.player.speed_scale*guard.RUN_RATE,speed),"Tempo kroków ma odpowiadać prędkości.")
+		var toe := rig.global_transform * rig.get_bone_global_pose(bone).origin
+		if frame > 2 and toe.y < 0.02 and last.y < 0.02:
+			contacts += 1
+			check(absf(toe.z-last.z) < 0.015,"Stopa ślizga się w trakcie biegu.")
+		last = toe
+	check(contacts >= 2,"Animacja powinna oprzeć stopę na ziemi.")
+	var phase := guard.player.current_animation_position/guard.player.current_animation_length
+	group[0].motion = &"walk"
+	view.sync(state,camera,7)
+	check(is_equal_approx(guard.player.current_animation_position/guard.player.current_animation_length,phase),"Zmiana biegu na chód zachowuje krok.")
+	view._process(0.10)
+	view._process(0.10)
+	check(guard.player.speed_scale == 0.0,"Bez nowego położenia szkielet nie drepcze w miejscu.")
+	group[0].motion = &"windup"
+	group[0].facing = PI
+	group[0].p = Vector2(0,-10)
+	view.sync(state,camera,7)
+	check(guard.position == Vector3(0,0,-10) and is_equal_approx(absf(guard.rotation.y),PI)
+		and guard.player.speed_scale == 1.0,"Po podróży zmienia się pozycja, a zamach zachowuje właściwy czas.")
+	view.clear()
+
 func run():
 	var view := View.new()
 	var camera := Camera3D.new()
@@ -61,6 +109,7 @@ func run():
 	view.clear()
 	await process_frame
 	check(view.guards.is_empty() and view.get_child_count() == 0,"Powrót do obozu czyści widok.")
+	check_stride(view,camera)
 	view.free()
 	enemy.free()
 	camera.free()

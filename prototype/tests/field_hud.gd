@@ -149,6 +149,17 @@ func check_summons(hud: HUD, hero: Dictionary):
 		"Nekromanta zachowuje ikonę przywołania po zmianie wyglądu.")
 	check(hud.skill_caption.text == "Straż 2/2 · 30 s" and hud.skill_clock.visible and hud.skill_clock.text == "15 s",
 		"Czas życia straży i odnowienie liczą się niezależnie.")
+	p.summon_limit = 5
+	p.talents.append_array(["army_clock","army_clock","army_clock","lich"])
+	p.summon_cooldown = 90
+	p.shield_ticks = 40
+	hud.refresh_skill(p,false)
+	hud.refresh_talents(p)
+	check(hud.skill_caption.text == "Straż 2/5 · 30 s" and is_equal_approx(hud.skill_meter.anchor_right,0.5),
+		"Limit aktywnego przywołania i krótsze odnowienie Legionu")
+	check(hud.protection.visible and hud.lich.value.text != "Brak many","Osłona i niższy koszt Filakterium")
+	p.summon_limit = 2
+	p.shield_ticks = 0
 	p.summon_cooldown = 0
 	p.summon_time = 1
 	p.summons.pop_back()

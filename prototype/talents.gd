@@ -6,8 +6,17 @@ const Economy := preload("res://economy.gd")
 
 const Classes := preload("res://hero_classes.gd")
 
-# Each track lists four tiers. Two neighboring nodes lead to either choice
-# beneath a fork, or to the closest node if both rows have two alternatives.
+const Physical := preload("res://physical_paths.gd")
+const Magic := preload("res://magic_paths.gd")
+const Active := preload("res://skill_paths.gd")
+const SCHEMA := 2
+const MAX_POINTS := 60
+const MAX_RANK := 3
+const BUDGET := [0,4,10,16,22,29,36,44,52,MAX_POINTS]
+const LEVELS := [2,2,3,4,5,6,7]
+const REQUIRED_POINTS := [0,1,2,3,6,10,14]
+
+# Keep original paths intact, including the two parallel frost forks.
 const TRACKS := {
 	"barbarian":[
 		["Szał berserkera","#ff9662",[["bleed"],["cleave","leech"],["frenzy"],["rage","reap"]]],
@@ -29,7 +38,7 @@ const TRACKS := {
 		["Straż grobowca","#71eac7",[["bone"],["thorns","siphon"],["grave"],["lich","revenant"]]]],
 }
 
-const NODES := {
+const ORIGINAL := {
 	"twin":{"title":"Dwie kule","text":"Po 0,2 s leci druga kula ognia. Zadaje połowę obrażeń i nie zużywa dodatkowej many."},
 	"blast":{"title":"Wybuch","text":"Pierwsza kula wybucha przy trafieniu. Inni wrogowie w promieniu 2,5\u00a0m otrzymują połowę obrażeń."},
 	"siphon":{"title":"Żniwo many","text":"Każdy wróg zabity kulą ognia lub jej wybuchem przywraca 1 punkt many."},
@@ -78,15 +87,32 @@ const NODES := {
 	"gorge":{"title":"Uczta","text":"Zabicie magią przywraca 2 pkt życia. Nadmiar leczenia zamienia się w manę."},
 }
 
-# Geometry, prerequisites, level and price come from one class-specific layout.
+static var NODES := catalogue()
 static var layouts := build_layouts()
+
+static func catalogue() -> Dictionary:
+	var all := ORIGINAL.duplicate(true)
+	all.merge(Physical.NODES)
+	all.merge(Magic.NODES)
+	for key in Active.NODES:
+		all[key] = {"title":Active.NODES[key][0],"text":Active.describe(key,1)}
+	return all
 
 static func build_layouts() -> Dictionary:
 	var all := {}
 	for profession in TRACKS:
 		var branches := []
 		var nodes := {}
-		for track in TRACKS[profession]:
+		var tracks: Array = TRACKS[profession].duplicate(true)
+		var extras: Array = Magic.EXTRAS[profession] if Magic.EXTRAS.has(profession) else Physical.EXTRAS[profession]
+		for i in 2:
+			var end: Array = extras[i]
+			tracks[i][2].append_array([[end[0]],[end[1],end[2]],[end[3]]])
+		var spec: Array = Active.BRANCHES[profession]
+		var keys: Array = spec[3].map(func(key): return spec[2]+"_"+key)
+		tracks.append([spec[0],spec[1],[[keys[0]],[keys[1],keys[2]],[keys[3]],[keys[4],keys[5]],
+			[keys[6]],[keys[7],keys[8]],[keys[9]]]])
+		for track in tracks:
 			var slots := {}
 			var previous := []
 			for tier in track[2].size():
@@ -97,8 +123,11 @@ static func build_layouts() -> Dictionary:
 					var fork := row.size() == 2
 					slots[key] = Vector2(0.25 + 0.5*i if fork else 0.5,tier)
 					data.requires = [previous[i]] if fork and previous.size() == 2 else previous
-					data.level = [2,3,5,7][tier]
-					data.cost = 2 if tier >= 2 else 1
+					data.level = LEVELS[tier]
+					data.cost = 1
+					data.tier = tier
+					data.branch = branches.size()
+					data.max_rank = MAX_RANK
 					nodes[key] = data
 				previous = row
 			branches.append({"title":track[0],"color":Color(track[1]),"slots":slots})
@@ -108,35 +137,60 @@ static func build_layouts() -> Dictionary:
 static func trees(p: Dictionary) -> Array:
 	return layouts[Classes.id(p)].trees
 
-static func node(p: Dictionary, key: String) -> Dictionary:
+static func info(p: Dictionary, key: String) -> Dictionary:
 	if p.has("class_id") and not TRACKS.has(p.class_id): return {}
 	return layouts[Classes.id(p)].nodes.get(key,{})
+
+static func rank(p: Dictionary, key: String) -> int:
+	return p.get("talents",[]).count(key)
+
+static func describe(p: Dictionary, key: String, at: int) -> String:
+	if info(p,key).is_empty() or at < 1 or at > MAX_RANK: return ""
+	if Active.NODES.has(key): return Active.describe(key,at)
+	var options: Array = Magic.UPGRADES.get(key,Physical.UPGRADES.get(key,[]))
+	if at <= options.size() and not options[at-1].is_empty(): return options[at-1]
+	return NODES[key].text
+
+static func node(p: Dictionary, key: String) -> Dictionary:
+	var data := info(p,key).duplicate()
+	if not data.is_empty():
+		data.rank = rank(p,key)
+		data.text = describe(p,key,mini(data.rank+1,MAX_RANK))
+	return data
 
 static func level(p: Dictionary) -> int:
 	return Journey.level(p.get("xp",0))
 
 static func budget(p: Dictionary) -> int:
-	return Journey.THRESHOLDS.size()-1 if p.get("talent_training",false) else level(p)-1
+	return MAX_POINTS if p.get("talent_training",false) else BUDGET[level(p)-1]
 
 static func available(p: Dictionary) -> int:
-	var points := budget(p)
+	return maxi(0,budget(p)-p.get("talents",[]).size())
+
+static func spent(p: Dictionary, branch: int, before_tier := 7) -> int:
+	var total := 0
+	var nodes: Dictionary = layouts[Classes.id(p)].nodes
 	for key in p.get("talents",[]):
-		points -= int(node(p,key).get("cost",0))
-	return maxi(0,points)
+		var data: Dictionary = nodes.get(key,{})
+		if not data.is_empty() and data.branch == branch and data.tier < before_tier: total += 1
+	return total
 
 static func blocked(p: Dictionary, key: String) -> String:
-	var node := node(p,key)
-	if node.is_empty(): return "Talent niedostępny dla tej klasy."
+	var data := info(p,key)
+	if data.is_empty(): return "Talent niedostępny dla tej klasy."
+	if rank(p,key) >= MAX_RANK: return "Osiągnięto maksymalną rangę."
+	if not p.get("talent_training",false) and level(p) < data.level:
+		return "Wymagany poziom %d." % data.level
+	var parents: Array = data.requires
 	var learned: Array = p.get("talents",[])
-	if key in learned: return "Talent aktywny."
-	if not p.get("talent_training",false) and level(p) < node.level:
-		return "Wymagany poziom %d." % node.level
-	var parents: Array = node.requires
 	if not parents.is_empty() and not parents.any(func(id): return id in learned):
 		var names := PackedStringArray()
 		for id in parents: names.append(NODES[id].title)
 		return "Wymaga talentu %s." % " lub ".join(names)
-	if available(p) < node.cost: return "Brakuje punktów talentów."
+	var required: int = REQUIRED_POINTS[data.tier]
+	if required and spent(p,data.branch,data.tier) < required:
+		return "Wydaj łącznie %d pkt wyżej w tej gałęzi." % required
+	if available(p) < data.cost: return "Brakuje punktów talentów."
 	if p.get("hp",1) <= 0: return "Najpierw odrodź postać."
 	return ""
 
@@ -149,12 +203,31 @@ static func reset_blocked(p: Dictionary) -> String:
 	if Town.safe(p.p): return ""
 	return "Wróć do azylu w osadzie."
 
-# Replay the server's purchase order. Saves predating talents keep all earned points.
-static func restore(p: Dictionary, saved: Variant) -> Array:
+# Replay each purchase in order, ignoring invalid entries. Old saves had
+# at most one copy of each talent, independent of the old one/two-point cost.
+static func restore(p: Dictionary, saved: Variant, legacy := false) -> Array:
 	var learned := []
 	if p.has("class_id") and not TRACKS.has(p.class_id): return learned
 	if saved is Array:
-		var profile := {"class_id":Classes.id(p),"xp":p.xp,"talent_training":p.talent_training,"talents":learned}
+		var profile := {"class_id":Classes.id(p),"xp":p.xp,"talent_training":p.get("talent_training",false),"talents":learned}
 		for key in saved:
-			if key is String and blocked(profile,key).is_empty(): learned.append(key)
+			if learned.size() >= budget(profile): break
+			if key is String and not (legacy and key in learned) and blocked(profile,key).is_empty(): learned.append(key)
 	return learned
+
+# A second route through a fork may have been purchased after a child.
+# Replay by tier so removing the original parent keeps that child valid.
+static func refunded(p: Dictionary, key: String) -> Array:
+	var learned: Array = p.talents.duplicate()
+	learned.erase(key)
+	var nodes: Dictionary = layouts[Classes.id(p)].nodes
+	learned.sort_custom(func(a,b): return nodes[a].tier < nodes[b].tier)
+	return learned
+
+static func refund_blocked(p: Dictionary, key: String) -> String:
+	if rank(p,key) == 0: return "Nie wydano tu punktów."
+	var reason := reset_blocked(p)
+	if not reason.is_empty(): return reason
+	var updated := refunded(p,key)
+	if restore(p,updated).size() != updated.size(): return "Najpierw cofnij zależny talent."
+	return ""
