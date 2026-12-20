@@ -72,6 +72,8 @@ func check_catalog():
 	menu.inventory(true)
 	menu.update_inventory(p)
 	var shop := menu.merchant
+	category("Zwoje")
+	check(shown() == ["portal_scroll"] and shop.entries.portal_scroll.subtitle.text.ends_with("0"),"Filtr zwojów i stan stosu w plecaku.")
 	category("Zbroje")
 	check(shown().size() == 2 and "iron_armor" in shown() and "leather_armor" in shown(),"Obie zbroje mają własny filtr.")
 	category("Rękawice")

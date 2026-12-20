@@ -48,6 +48,8 @@ func run():
 		avatar.move_and_collide(goal-start)
 		check(avatar.position.distance_to(goal) < 1.5,"Dojście do celu w piwnicy %s" % p)
 	avatar.position = Cellar.point(Cellar.CENTER,0.91)
+	for dir: Vector3 in [Vector3.LEFT,Vector3.RIGHT]:
+		check(not avatar.test_move(avatar.global_transform,dir*8.15),"Przejście bokiem przez poszerzoną piwnicę.")
 	for dir: Vector3 in [Vector3.FORWARD,Vector3.BACK,Vector3.LEFT,Vector3.RIGHT]:
 		check(avatar.test_move(avatar.global_transform,dir*12),"Brak przejścia przez ściany.")
 	site.present(true,false,2,false)

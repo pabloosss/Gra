@@ -138,7 +138,7 @@ func fit(tiles: bool, width: int):
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if tiles else TextServer.AUTOWRAP_OFF
 	name_label.max_lines_visible = 2 if tiles else 1
 	name_label.add_theme_font_size_override("font_size",13 if compact else 14 if tiles or width < 435 else 15)
-	if item != "potion":
+	if item not in Economy.Bag.STACKS:
 		var suffix := L.t(category) if Gear.rune_count(item) == 0 else Gear.rune_names(item)
 		subtitle.text = (L.t(Gear.TIERS[tier]) if Gear.rune_count(item) == 0 else suffix) if tiles else "%s  ·  %s" % [L.t(Gear.TIERS[tier]),suffix]
 	if cost: cost.custom_minimum_size.x = 40 if tiles else 52

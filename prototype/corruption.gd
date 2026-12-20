@@ -166,16 +166,20 @@ func commit(id: int, previous: Dictionary) -> bool:
 		return false
 	return true
 
+# Patrols can cross a region boundary. The trail and quest credit follow
+# the same spawn group, even after a monster has chased the hero away.
+static func hunt_target(step: int, foe: Enemy) -> bool:
+	if foe.training or foe.story_owner or not foe.cave_id.is_empty(): return false
+	if step == 11: return foe.kind == "rat" and foe.home.distance_to(Vector2(-12,-31)) <= 16.0
+	return step == 50 and foe.kind == "skeleton" and Journey.region(foe.home) == "Cmentarz przy rozstajach"
+
 func defeated(id: int, foe: Enemy):
 	var p: Dictionary = game.players[id]
 	var step: int = p.get("trakt_step",-1)
 	if foe.training or not FIGHTS.has(step) or not foe.cave_id.is_empty() or p.hp <= 0: return
 	if WAVES.has(step):
 		if foe.story_owner != id or foe.story_step != step or foe.raised: return
-	elif step == 11:
-		if foe.kind != "rat" or foe.home.distance_to(Vector2(-12,-31)) > 16.0: return
-	elif step == 50:
-		if foe.kind != "skeleton" or Journey.region(foe.home) != "Cmentarz przy rozstajach": return
+	elif not hunt_target(step,foe): return
 	var old := p.duplicate(true)
 	p.count += 1
 	if p.count >= FIGHTS[step]: advance(p)
@@ -216,7 +220,11 @@ func tick_wave(id: int):
 	if not waves.has(id) or waves[id].step != 72: return
 	var group: Dictionary = waves[id]
 	var king: Enemy = group.actors[0]
-	if king.hp <= 0 or king.pos.distance_to(game.players[id].p) > 12: return
+	if king.hp <= 0 or king.pos.distance_to(game.players[id].p) > 12:
+		if king.channel_until:
+			king.channel_until = 0
+			group.cast = game.tick + 100
+		return
 	if king.channel_until > 0 and game.tick >= king.channel_until:
 		king.channel_until = 0
 		if group.actors.size() < 3:
@@ -248,11 +256,7 @@ func goal(p: Dictionary, encounters: Array) -> Vector2:
 		var point: Vector2 = HUNT[step] if HUNT.has(step) else WAVES[step][0]
 		for foe: Dictionary in encounters:
 			if foe.hp <= 0: continue
-			if step == 11:
-				if foe.kind != "rat" or foe.p.distance_to(Vector2(-12,-31)) > 18: continue
-			elif step == 50:
-				if foe.kind != "skeleton" or Journey.region(foe.p) != "Cmentarz przy rozstajach": continue
-			elif foe.get("story_step",-1) != step or foe.get("raised",false): continue
+			if foe.get("story_step",-1) != step or foe.get("raised",false): continue
 			var d: float = p.p.distance_squared_to(foe.p)
 			if d < distance:
 				point = foe.p
@@ -263,6 +267,17 @@ func goal(p: Dictionary, encounters: Array) -> Vector2:
 
 func for_viewer(id: int, shared: Array) -> Array:
 	var result := shared.duplicate()
+	var step: int = game.players[id].get("trakt_step",-1)
+	if HUNT.has(step):
+		var i := 0
+		for enemy: Enemy in game.enemies:
+			if enemy.story_owner: continue
+			if i >= shared.size(): break
+			if hunt_target(step,enemy):
+				result[i] = shared[i].duplicate()
+				result[i].story_step = step
+				if step == 50: result[i].role = "Królewski wartownik"
+			i += 1
 	if not waves.has(id): return result
 	for foe: Enemy in waves[id].actors:
 		var entry := foe.snapshot(game.tick)

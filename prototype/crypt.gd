@@ -17,6 +17,10 @@ var cave_run := {}
 const Quests := preload("res://quests.gd")
 const QuestSites := preload("res://quest_relics.gd")
 var quest_sites: QuestSites
+const Portal := preload("res://town_portal.gd")
+const Scrolls := preload("res://portal_travel.gd")
+var portal: Portal
+var portals := Scrolls.new(self)
 const QuestPath := preload("res://quest_path.gd")
 var quest_path: QuestPath
 const Treasure := preload("res://treasure.gd")
@@ -266,6 +270,8 @@ func _ready():
 	panel.map_world = get_node("PopielnyTrakt")
 	quest_path = QuestPath.new()
 	add_child(quest_path)
+	portal = Portal.new()
+	add_child(portal)
 	panel.setup(account, address, status, join_game)
 	scene = Scene.new()
 	add_child(scene)
@@ -425,6 +431,7 @@ func clear_world_view():
 	if skull_events: skull_events.reset()
 	arms.reset()
 	quest_path.clear()
+	portal.sync(0)
 	skill_hint = false
 	bell_audio.stop()
 	battle_audio.stop_all()
@@ -675,6 +682,7 @@ func create_character(character_name:String, model:int, oath := "spring"):
 	updated.append(entry)
 	var new_id: String = entry.id
 	equip_starter(new_id,entry.class_id)
+	lives.set_value(new_id,"scrolls",1)
 	lives.set_value(sessions[id],"roster",updated)
 	if lives.save(save_path) != OK:
 		lives.set_value(sessions[id],"roster",list)
@@ -870,6 +878,7 @@ func add_player(id:int,entry:Dictionary):
 	p.offhand = lives.get_value(entry.id,"offhand","")
 	p.ring = lives.get_value(entry.id,"ring","")
 	p.owned = load_outfit(entry.id,p)
+	p.scrolls = lives.get_value(entry.id,"scrolls",0)
 	Bag.restore(p,lives.get_value(entry.id,"bag",{}))
 	inputs[id] = Vector2.ZERO
 
@@ -880,6 +889,9 @@ func use_item(item: String):
 func apply_item(id: int, item: String):
 	if not players.has(id) or players[id].hp <= 0: return
 	var p: Dictionary = players[id]
+	if item == "portal_scroll":
+		portals.scroll(id)
+		return
 	if item.begins_with("talent/"):
 		change_talents(id,item)
 		return
@@ -921,10 +933,8 @@ func apply_item(id: int, item: String):
 		var changed := false
 		match operation:
 			"potion":
-				if item != "potion" or p.potions <= 0 or p.hp >= p.max_hp: return
-				p.potions -= 1
+				if item != "potion" or p.hp >= p.max_hp or not Bag.consume(p,item): return
 				p.hp = mini(p.hp + Economy.potion_heal(p), p.max_hp)
-				if p.potions == 0: p.bag.erase(p.bag.find_key("potion"))
 				changed = true
 			"move":
 				var fields := item.split("/",true)
@@ -1094,6 +1104,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
+	lives.set_value(tokens[id],"scrolls",players[id].get("scrolls",0))
 	if Chapter.campaign(players[id]):
 		lives.set_value(tokens[id],"zepsucie",Chapter.state(players[id]))
 	lives.set_value(tokens[id],"quest_schema",QUEST_SCHEMA)
@@ -1119,6 +1130,7 @@ func remove_player(id:int):
 	leave_world(id)
 
 func leave_world(id:int):
+	portals.tickets.erase(id)
 	chapter.discard(id)
 	if players.has(id):
 		save_gear(id)
@@ -1245,7 +1257,7 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", seconda
 		var toward: Vector2 = players[id].p - enemy.pos
 		if toward.dot(Vector2(sin(enemy.facing),cos(enemy.facing))) > 0: damage = maxi(1,damage/3)
 	var dealt := enemy.hit(damage,tick)
-	if not hit_sound.is_empty(): emit_battle_sound(hit_sound,enemy.pos)
+	if not hit_sound.is_empty(): emit_battle_sound(hit_sound,enemy.pos,enemy.story_owner)
 	if players.has(id):
 		if not secondary:
 			players[id].hits += 1
@@ -1337,9 +1349,10 @@ func receive_notice(message: String, brief := false):
 	else: notice.text = notice.text.get_slice("\n",notice.text.get_slice_count("\n")-1) + "\n" + message
 	notice_until = Time.get_ticks_msec() + 3800
 
-func emit_battle_sound(cue: String, where: Vector2):
+func emit_battle_sound(cue: String, where: Vector2, owner := 0):
 	var peers := multiplayer.get_peers()
 	for id in players:
+		if owner and id != owner: continue
 		var listener: Vector2 = players[id].p
 		if listener.distance_squared_to(where) > BattleAudio.REACH * BattleAudio.REACH: continue
 		if id == 1: play_battle_sound(cue,where)
@@ -1697,7 +1710,7 @@ func advance_shots():
 			var technique: Dictionary = shot.get("technique",{})
 			if not technique.is_empty():
 				shot.damage += combat.bonus(technique,victim,shot.damage)
-				if technique.power: emit_battle_sound("power_hit",victim.pos)
+				if technique.power: emit_battle_sound("power_hit",victim.pos,victim.story_owner)
 			match shot.get("kind","fireball"):
 				"fireball": effects.fire_impact(shot,victim)
 				"arrow": effects.arrow_impact(shot,victim)
@@ -1826,6 +1839,7 @@ func press_station():
 func activate_station(id: int):
 	if not players.has(id) or players[id].hp <= 0: return
 	var actor: Dictionary = players[id]
+	if portals.return_trip(id): return
 	var gate := cave.portal(actor.p)
 	if Chapter.campaign(actor) and gate == "Wejscie" and actor.chapel != 2 and actor.expedition.state == "idle": return
 	if not gate.is_empty():
@@ -2114,13 +2128,18 @@ func _input(event):
 				var active := quest_path.toggle(panel)
 				hud.set_route(active)
 				panel.quest_audio.turn()
-				receive_notice("Szlak do celu włączony." if active else "Szlak do celu wyłączony.",true)
+				receive_notice("Szlak do celu · 6 s" if active else "Szlak do celu wyłączony.",true)
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == Bindings.active.potion:
 			use_item.rpc_id(1,"potion")
 			return
 		if event.keycode == Bindings.active.interact:
+			if Portal.available(panel.wearer):
+				arms.gesture(&"reach")
+				if multiplayer.is_server(): activate_station(1)
+				else: press_station.rpc_id(1)
+				return
 			if equipped == Weapon.SKULL:
 				open_skull_chat()
 				return
@@ -2250,6 +2269,7 @@ func send_view(id: int, public: Dictionary, encounters: Array):
 	var view := public.duplicate()
 	var actor: Dictionary = players[id]
 	view[id] = actor.duplicate()
+	portals.snapshot(id,view[id])
 	effects.snapshot(view[id])
 	necromancy.private_snapshot(view[id],public[id])
 	skills.snapshot(view[id])
@@ -2422,13 +2442,13 @@ func receive_enemy_hit(id: int, enemy: Enemy, origin := Vector2.INF):
 	var p: Dictionary = players[id]
 	if tick < p.get("shield_until",0):
 		skills.shield_hit(id,p,enemy)
-		emit_battle_sound("block",p.p)
+		emit_battle_sound("block",p.p,enemy.story_owner)
 		return
 	var incoming := maxi(1,raw - Economy.defense(p))
 	var damage := combat.mitigate(id,p,enemy.pos if origin == Vector2.INF else origin,incoming)
 	if damage <= 0 or effects.evaded(id,enemy): return
 	if damage == incoming and damage < maxi(1,raw - Economy.armor_defense(p)):
-		emit_battle_sound("block",p.p)
+		emit_battle_sound("block",p.p,enemy.story_owner)
 	if not effects.survive(id,p,damage): p.hp = maxi(0,p.hp-damage)
 	if p.hp == 0:
 		chapter.retry_defense(p)
@@ -2452,6 +2472,12 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	var below := Cave.inside(p.p)
 	var leaving_mine := Cave.inside(Vector2(camera.position.x,camera.position.z)) and not below and cave.point("Wejscie").distance_to(p.p) < 5
 	cave.present(camera,below)
+	var seconds: int = p.get("return_seconds",0)
+	portal.sync(seconds)
+	if not entering and seconds > 0 and not panel.wearer.has("return_seconds"):
+		if panel.inventory_open: resume_game()
+		arms.gesture(&"reach")
+		play_battle_sound("magic_hit",p.p)
 	var indoors := Cellar.inside(p.p)
 	town.get_parent().set_surface_visible(not below and not indoors)
 	var active_story: bool = Chapter.campaign(p)
@@ -2646,7 +2672,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if active_story: sync_chapter(p,encounters)
 	if alive:
 		if not chatting() and not scene.visible:
-			var prompt := L.t("Porozmawiaj z czaszką") if equipped == Weapon.SKULL else world_action(p)
+			var prompt := L.t("Porozmawiaj z czaszką") if equipped == Weapon.SKULL and not Portal.available(p) else world_action(p)
 			hud.set_action(Bindings.keycap("interact"),prompt)
 	else:
 		hud.set_action("N",L.t("Odrodź się w osadzie"))
@@ -2656,6 +2682,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			else: rebirth.rpc_id(1)
 
 func world_action(p: Dictionary) -> String:
+	if Portal.available(p): return L.t("Wróć przez portal · %d s") % p.return_seconds
 	var story_prompt := chapter.prompt(p)
 	if not story_prompt.is_empty(): return story_prompt
 	var gate := cave.portal(p.p)

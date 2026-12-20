@@ -1,6 +1,12 @@
 extends RefCounted
 
 const TEXT := {
+	"Królewski wartownik":"Royal sentry",
+	"Wróć przez portal · %d s":"Return through the portal · %d s",
+	"Zwoju możesz użyć poza osadą.":"Use the scroll outside the village.",
+	"Twoje przejście do osady wciąż jest otwarte.":"Your town portal is still open.",
+	"Portal powrotny czeka w osadzie przez 90 s.":"Your return portal stays open in town for 90 s.",
+	"Drużyna rozpoczęła nową wyprawę. Wejdź do wyrobiska od strony młyna.":"The party started a new expedition. Enter the mine near the mill.",
 	"Piwnica Spalonego Młyna":"Burnt Mill Cellar", "Pieczęć kaplicy":"Chapel seal",
 	"Strażnik Młyna":"Mill Guardian", "Martwy Król":"The Dead King",
 	"Chorąży":"Standard-bearer", "Królewska straż":"Royal Guard",

@@ -97,6 +97,33 @@ func run():
 		other.motion = "attack"
 		show_foe(other,25)
 		check(not plate.windup_ticks and not plate.area_attack.visible,"Koniec sygnału " + kind)
+	var king := Enemy.new("warden",Vector2(0,-3))
+	king.story_owner = 1
+	king.story_step = 72
+	king.channel_until = 40
+	actor = show_foe(king,1)
+	plate = actor.get_meta("plate")
+	check(plate.royal_cue.visible and "crown" in plate.royal_cue.text, "Crown cue during resurrection")
+	check(not actor.get_node("Uderzenie").visible and not plate.area_attack.visible, "Summoning does not telegraph an area hit")
+	king.channel_until = 0
+	king.stagger_until = 20
+	L.apply("pl")
+	show_foe(king,2)
+	check(plate.royal_cue.text == "Wezwanie przerwane" and not plate.staggered.visible, "Potwierdzenie przerwania rozkazu")
+	king.motion = "windup"
+	king.strike_at = 43
+	show_foe(king,23)
+	check(not plate.royal_cue.visible and actor.get_node("Uderzenie").visible, "Zwykły zamach króla nadal pokazuje obszar ataku")
+	var guard := Enemy.new("skeleton",Vector2(0,-3))
+	guard.story_owner = 1
+	guard.story_step = 71
+	var snapshot := guard.snapshot()
+	snapshot.guarding = true
+	view.sync_enemies([snapshot],camera,false,true)
+	plate = view.enemy_nodes[0].get_meta("plate")
+	check(plate.royal_cue.visible and "od tyłu" in plate.royal_cue.text, "Wskazówka tylko podczas bloku")
+	show_foe(guard,40)
+	check(not plate.royal_cue.visible, "Opuszczenie tarczy usuwa wskazówkę")
 	view.clear()
 	view.queue_free()
 	camera.queue_free()

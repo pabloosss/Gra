@@ -15,6 +15,23 @@ func pose(bone: String, phase: float) -> Vector3:
 	rat.player.seek(rat.player.current_animation_length * phase,true)
 	return rig.get_bone_global_pose(rig.find_bone(bone)).origin
 
+func check_skin(body: MeshInstance3D):
+	var skin := body.get_active_material(0) as StandardMaterial3D
+	if not skin or not skin.albedo_texture:
+		failures.append("Szczur nie ma tekstury po imporcie GLB.")
+		return
+	var image := skin.albedo_texture.get_image()
+	var uv: PackedVector2Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var fur := false
+	var teeth := false
+	var nose := false
+	for point in uv:
+		var color := image.get_pixelv(Vector2i(point * Vector2(image.get_size())))
+		if color.r > 0.25 and color.r < 0.65 and color.r > color.g * 1.4: fur = true
+		if color.r > 0.75 and color.g > 0.6 and color.b < 0.65: teeth = true
+		if color.r < 0.1 and color.g < 0.1 and color.b < 0.1: nose = true
+	check(fur and teeth and nose,"Brązowa sierść, jasne zęby i ciemny nos po imporcie modelu.")
+
 func run():
 	var source := Enemy.new("rat",Vector2(0,-3))
 	source.face(Vector2.LEFT)
@@ -25,7 +42,7 @@ func run():
 	var body: MeshInstance3D = rig.get_node("Szczur")
 	var bounds := body.get_aabb()
 	check(bounds.position.y >= -0.02 and bounds.position.y < 0.02 and absf(bounds.end.y-Rat.HEIGHT) < 0.02,"Łapy przy podłożu i właściwa wysokość modelu.")
-	check(body.get_active_material(0).vertex_color_use_as_albedo,"Sierść i pysk korzystają z kolorów wierzchołków.")
+	check_skin(body)
 	check(pose("Nose",0.0).z > 0.6,"Pysk jest zwrócony do przodu.")
 	check(pose("Tail8",0.15).distance_to(pose("Tail8",0.63)) > 0.04,"Ogon porusza się podczas postoju.")
 	for gait in [&"walk",&"run"]:

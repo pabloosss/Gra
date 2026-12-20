@@ -93,6 +93,20 @@ func encounter(marker: Node) -> Enemy:
 	var pos: Vector3 = marker.global_position
 	return Enemy.new(marker.species,Vector2(pos.x,pos.z))
 
+func check_patrol(kind: String, home: Vector2, outside: Vector2):
+	var stray := Enemy.new(kind,outside)
+	var target := Enemy.new(kind,home)
+	stray.pos = home
+	target.pos = outside
+	game.enemies.append(stray)
+	game.enemies.append(target)
+	var common: Array = game.enemy_snapshot()
+	var seen := chapter.for_viewer(1,common)
+	check(not common.back().has("story_step") and not seen[-2].has("story_step"),"Tylko cel bohatera otrzymuje znacznik.")
+	check(seen.back().get("story_step") == p.trakt_step and chapter.goal(p,seen) == outside,"Mapa śledzi zaliczany patrol poza rejonem.")
+	game.enemies.erase(stray)
+	game.enemies.erase(target)
+
 func supplies_and_mill():
 	var merchant: Vector2 = game.town.point("Kupiec")
 	p.p = merchant
@@ -107,6 +121,7 @@ func supplies_and_mill():
 	rejoin(10)
 	var ruta: Vector2 = game.town.point("Zielarka")
 	action(10,11,ruta)
+	check_patrol("rat",Cellar.HATCH,Vector2(-1,-12))
 	kill(Enemy.new("rat",Vector2.ZERO))
 	kill(Enemy.new("rat",Cellar.HATCH,true))
 	kill(Enemy.new("skeleton",Cellar.HATCH))
@@ -269,6 +284,7 @@ func investigation():
 	action(43,44,watch)
 	action(44,45,Sites.SITES[44])
 	action(45,50,game.hearth_site)
+	check_patrol("skeleton",Vector2(-2,-61),Vector2(1,-61))
 	kill(Enemy.new("skeleton",Vector2(-1,-30)))
 	kill(Enemy.new("zombie",Vector2(-15,-63)))
 	checkpoint(50)

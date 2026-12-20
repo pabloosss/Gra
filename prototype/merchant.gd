@@ -109,7 +109,7 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation",5)
 	add_child(bar)
-	var categories := ["Wszystkie typy"] + Economy.CATEGORIES.values() + Economy.TYPES.values() + ["Mikstury"]
+	var categories := ["Wszystkie typy"] + Economy.CATEGORIES.values() + Economy.TYPES.values() + ["Mikstury","Zwoje"]
 	if mode in [Mode.SELL,Mode.CHEST]: categories.append_array(["Materiały","Z rytami"])
 	picker(bar,category_picker,categories)
 	picker(bar,rarity_picker,["Rzadkość","Zwykłe","Rzadkie","Epickie","Legendarne"])
@@ -424,7 +424,7 @@ func refresh(p: Dictionary):
 	for slot in Bag.NAMES: equipped.append(p.get(slot,""))
 	var station := Economy.CHEST if mode == Mode.CHEST else Economy.SHOP
 	var near: bool = p.p.distance_to(station) <= Economy.REACH
-	var state := {"gold":p.gold,"alive":p.hp > 0,"bag":p.bag,"potions":p.potions,"near":near,
+	var state := {"gold":p.gold,"alive":p.hp > 0,"bag":p.bag,"potions":p.potions,"scrolls":p.get("scrolls",0),"near":near,
 		"owned":p.owned,"claimed":p.get("chest_claimed",[]),"clears":Economy.veteran_clears(p)}
 	var compare := equipped != loadout
 	if not compare and state == stock: return
@@ -434,9 +434,9 @@ func refresh(p: Dictionary):
 		var action := last_request.get_slice("/",0)
 		var arrived: bool = key in p.owned and key not in stock.owned
 		var gone: bool = key not in p.owned and key in stock.owned
-		if key == "potion":
-			arrived = p.potions > stock.potions
-			gone = p.potions < stock.potions
+		if key in Bag.STACKS:
+			arrived = Bag.quantity(p,key) > Bag.quantity(stock,key)
+			gone = Bag.quantity(p,key) < Bag.quantity(stock,key)
 		if action == "sell" and gone:
 			notify(L.t("Sprzedano  ·  ")+Gear.title(key))
 			last_request = ""
@@ -456,7 +456,7 @@ func refresh(p: Dictionary):
 			var reason := "Osobisty" if row.price == 0 else ""
 			if p.hp <= 0: reason = "Postać poległa"
 			elif not near: reason = "Za daleko"
-			row.update_action("Sprzedaj 1" if row.item == "potion" else "Sprzedaj",reason,true)
+			row.update_action("Sprzedaj 1" if row.item in Bag.STACKS else "Sprzedaj",reason,true)
 		else:
 			var reason := Economy.item_status(p,row.item,mode == Mode.CHEST) if near else "Za daleko"
 			if reason == "W posiadaniu":
@@ -466,8 +466,8 @@ func refresh(p: Dictionary):
 			row.update_action("Odbierz" if mode == Mode.CHEST else "Kup",reason,mode == Mode.CHEST or p.gold >= row.price)
 			if not row.actionable and mode != Mode.CHEST and reason == "Pełny plecak":
 				row.actionable = Economy.equip_status(hero,row.item).is_empty()
-	if entries.has("potion"):
-		entries.potion.subtitle.text = L.t("W plecaku  %d") % p.potions
+	for item in Bag.STACKS:
+		if entries.has(item): entries[item].subtitle.text = L.t("W plecaku  %d") % Bag.quantity(p,item)
 	if rebuild or available.button_pressed: filter_rows(true)
 	if not pending.is_empty() and offers[pending].disabled: cancel_sale()
 	if not restore.is_empty():

@@ -9,7 +9,7 @@ const TEXT := {
 	"W prawo":"Strafe right",
 	"Sprint":"Sprint",
 	"Szlak do celu":"Quest trail",
-	"Szlak do celu włączony.":"Quest trail enabled.",
+	"Szlak do celu · 6 s":"Quest trail · 6 s",
 	"Szlak do celu wyłączony.":"Quest trail disabled.",
 	"[K] Szlak":"[K] Trail",
 	"Broń główna":"Main weapon",

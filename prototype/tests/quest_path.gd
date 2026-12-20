@@ -28,6 +28,12 @@ func check_town():
 	check(route.toggle(menu),"Nie można włączyć śladu przy aktywnym zadaniu.")
 	route.sync(menu,player,[])
 	var chart := route.chart
+	route._process(5.5)
+	check(route.enabled and route.material_override.get_shader_parameter("strength_scale") < 1.0,"Brak wygaszania szlaku.")
+	route._process(0.5)
+	check(not route.enabled and not route.visible and not route.mesh.get_surface_count(),"Ślad po sześciu sekundach.")
+	route.toggle(menu)
+	route.sync(menu,player,[])
 	check(route.visible and not chart.visible and route.mesh.get_surface_count() == 1,
 		"Ślad na ziemi musi działać niezależnie od widoczności mapy.")
 	check(chart.paths.is_point_solid(Vector2i(-3,13)) and chart.paths.is_point_solid(Vector2i(5,10)),

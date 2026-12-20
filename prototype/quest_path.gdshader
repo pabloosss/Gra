@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
 
+uniform float strength_scale = 1.0;
 varying float strength;
 
 void vertex() {
@@ -52,5 +53,5 @@ void fragment() {
 		glow = pow(max(0.0, 1.0 - length(d)), 2.3);
 	}
 	ALBEDO = vec3(1.0, 0.79, 0.31) * core + vec3(1.0, 0.42, 0.06) * glow;
-	ALPHA = fade * strength;
+	ALPHA = fade * strength * strength_scale;
 }

@@ -1,4 +1,4 @@
-extends "res://relic_props.gd"
+extends "res://corruption_landmarks.gd"
 
 # Match the low-poly landmarks. Batch all opaque geometry and all glowing
 # inlays of a prop separately, even for the eleven sacks or the entire gate.
@@ -24,6 +24,12 @@ func _ready():
 		&"Zarna": millstone()
 		&"Sklad": storehouse()
 		&"Piec": oven()
+		&"Bochny": oven(true)
+		&"Spichlerz": storehouse(true)
+		&"Naprawa": repairs()
+		&"Proporce": garlands()
+		&"Kruzganki": cloister()
+		&"Peta": royal_binding()
 		&"Suszarnia": drying_rack()
 		&"Korba": crank()
 		&"Krata": gate()
@@ -37,7 +43,8 @@ func _ready():
 		&"Gornik": miner()
 	finish(canvas,false)
 	finish(shadows,true)
-	if key in [&"Choragiew",&"Luk",&"Korona",&"Rusztowanie",&"Gornik"]: finish(glass,true)
+	if key in [&"Choragiew",&"Luk",&"Korona",&"Rusztowanie",&"Gornik",&"Kruzganki",&"Peta",&"Naprawa",&"Proporce",&"Uczta"]:
+		finish(glass,true)
 	for mesh in find_children("*","MeshInstance3D",true,false):
 		mesh.visibility_range_end = 36
 
@@ -124,7 +131,7 @@ func millstone():
 		rod(grain,grain+Vector3(0.016,0.048,0.01),0.032,INK,0.01)
 	glimmer(Vector3(0,0.62,0.53))
 
-func storehouse():
+func storehouse(fresh := false):
 	rotation.y = PI
 	for x in [-1.4,1.4]: timber(Vector3(x,0.99,-0.57),Vector3(0.12,1.98,0.12),WOOD)
 	for i in 4: timber(Vector3(0,0.26+0.26*i,-0.62),Vector3(2.84,0.254,0.1),WOOD.darkened(i%2*0.24))
@@ -133,6 +140,12 @@ func storehouse():
 	timber(Vector3(0,1.46,-0.65),Vector3(0.54,0.57,0.04),AMBER)
 	timber(Vector3(0,1.46,-0.601),Vector3(0.037,0.55,0.067),IRON)
 	timber(Vector3(0,1.46,-0.602),Vector3(0.54,0.046,0.068),IRON)
+	glow(Vector3(0,1.31,-0.25),AMBER,2.62,0.86)
+	if fresh:
+		for i in 4: clean_grain(Vector3(-0.94+i*0.63,0.02,-0.17))
+		for edge in [-1,1]:
+			supply(preload("res://art/props/farmcrate_apple.glb"),Vector3(edge*0.73,0,0.54),0.14,0.72)
+		return
 	for i in 11:
 		var group := floori(i/4.0)
 		var pos := Vector3([-0.96,0.96,0.0][group],0.038,-0.24)
@@ -144,10 +157,9 @@ func storehouse():
 		rod(pos+Vector3.UP*0.59,pos+Vector3.UP*0.67,0.089,WAX)
 		rod(pos+Vector3.UP*0.67,pos+Vector3.UP*0.84,0.099,cloth,0.142)
 		rod(pos+Vector3(0,0.32,0.216),pos+Vector3(0,0.32,0.238),0.056,WAX)
-	glow(Vector3(0,1.31,-0.25),AMBER,2.62,0.86)
 	glimmer(Vector3.UP*1.0)
 
-func oven():
+func oven(fresh := false):
 	rotation.y = -0.74
 	for row in 4:
 		for i in 9:
@@ -159,8 +171,18 @@ func oven():
 	rod(Vector3.UP*1.27,Vector3.UP*1.79,0.253,WOOD)
 	rod(Vector3.UP*1.72,Vector3.UP*1.83,0.29,SLATE)
 	rod(Vector3.UP*0.42,Vector3.UP*0.49,0.52,IRON)
-	rod(Vector3(0,0.49,0.2),Vector3(0,0.65,0.2),0.24,INK,0.157)
 	supply(preload("res://art/props/bench.glb"),Vector3(0,0.04,0.9),0.0,0.74)
+	if fresh:
+		fire(Vector3(0,0.49,0.26),0.79,GOLD,AMBER)
+		glow(Vector3(0,0.81,0.69),AMBER,3.8,1.52)
+		for i in 3:
+			var at := Vector3((i-1)*0.33,0.43,0.91)
+			rod(at-Vector3.BACK*0.14,at+Vector3.BACK*0.14,0.119,GRAIN)
+			for j in 3:
+				var cut := at+Vector3(-0.06,0.11,(j-1)*0.09)
+				rod(cut,cut+Vector3.RIGHT*0.12,0.013,IVORY)
+		return
+	rod(Vector3(0,0.49,0.2),Vector3(0,0.65,0.2),0.24,INK,0.157)
 	timber(Vector3(0.2,0.12,1.03),Vector3(0.51,0.091,0.6),LINEN)
 	rod(Vector3(0.2,0.167,1.24),Vector3(0.2,0.189,1.24),0.068,WAX)
 	glimmer(Vector3(0.2,0.26,1.33))
@@ -346,11 +368,32 @@ func supper():
 		for z in [-0.46,0.46]: timber(Vector3(x,0.44,z),Vector3(0.15,0.88,0.15),WOOD)
 	for i in 5: timber(Vector3(0,0.89,(i-2)*0.235),Vector3(3.76,0.15,0.228),WOOD.lightened(0.053*(i%3)))
 	timber(Vector3.UP*0.97,Vector3(3.89,0.025,0.61),WINE)
+	# The table runner repeats the colours of the pennants over the gate.
+	for edge in [-1,1]:
+		timber(Vector3(0,0.985,edge*0.28),Vector3(3.88,0.012,0.04),GOLD)
+		timber(Vector3(edge*1.9,0.764,0),Vector3(0.055,0.41,0.61),WINE)
+		timber(Vector3(edge*1.9,0.585,0),Vector3(0.074,0.04,0.63),GOLD)
+		for j in 6:
+			var corner := Vector3(edge*1.9,0.55,(j-2.5)*0.103)
+			rod(corner,corner-Vector3.UP*0.08,0.017,GOLD)
+		var post := Vector3(edge*2.17,0,-0.69)
+		rod(post,post+Vector3.UP*2.51,0.057,WOOD)
+		rod(post+Vector3.UP*2.52,post+Vector3(0,2.52,0.44),0.047,BRASS)
+		beacon(post+Vector3(0,2.04,0.39),AMBER)
+		var jug := Vector3(edge*1.48,1.0,0)
+		rod(jug,jug+Vector3.UP*0.19,0.097,SAGE.darkened(0.26),0.134)
+		rod(jug+Vector3.UP*0.19,jug+Vector3.UP*0.34,0.134,SAGE,0.054)
+		rod(jug+Vector3.UP*0.34,jug+Vector3.UP*0.42,0.054,GOLD)
+		ring(jug+Vector3(edge*0.13,0.225,0),0.077,0.018,BRASS,false,Vector3.BACK,10)
 	for x in [-1.59,-0.61,0.62,1.61]:
 		for side: int in [-1,1]:
 			var plate := Vector3(x,0.987,0.37*side)
 			rod(plate,plate+Vector3.UP*0.047,0.14,BRASS,0.17)
 			rod(plate+Vector3.UP*0.047,plate+Vector3.UP*0.059,0.128,IVORY)
+			var fruit := plate+Vector3.UP*0.06
+			rod(fruit,fruit+Vector3.UP*0.07,0.045,WAX,0.081)
+			rod(fruit+Vector3.UP*0.07,fruit+Vector3.UP*0.135,0.081,WAX,0.04)
+			rod(fruit+Vector3.UP*0.13,fruit+Vector3(0.043,0.17,0),0.014,HERB)
 			var cup := plate+Vector3(0.18,0,-0.21*side)
 			rod(cup,cup+Vector3.UP*0.18,0.056,WOOD,0.085)
 			rod(cup+Vector3.UP*0.18,cup+Vector3.UP*0.21,0.087,BRASS)

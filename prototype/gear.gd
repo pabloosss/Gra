@@ -24,7 +24,7 @@ const MASTERWORKS := {
 const BASE_NAMES := {
 	"leather_armor":"Skórzana zbroja","iron_armor":"Żelazny napierśnik",
 	"leather_gloves":"Skórzane rękawice","mage_gloves":"Rękawice maga",
-	"iron_sample":"Ruda z wyrobiska",
+	"iron_sample":"Ruda z wyrobiska","portal_scroll":"Zwój teleportacji",
 	"helm":"Żelazny hełm","seer_mask":"Maska jasnowidza","pants":"Skórzane spodnie",
 	"runner_legs":"Nogawice gońca","power":"Amulet siły","magic":"Amulet magii",
 	"ember_ring":"Pierścień żaru","iron_ring":"Sygnet zbrojmistrza",
@@ -87,6 +87,7 @@ static func ui_texture(item: String) -> Texture2D:
 static func texture_path(item: String) -> String:
 	if item.is_empty(): return "res://art/shop/starter_weapon.png"
 	var icon := base(item)
+	if icon == "portal_scroll": return "res://art/shop/portal_scroll.svg"
 	if icon == "iron_sample": return "res://art/mine/iron_sample.png"
 	if MASTERWORKS.has(icon): icon = MASTERWORKS[icon].icon
 	if not BASE_NAMES.has(icon) and not WeaponData.STATS.has(icon): return ""

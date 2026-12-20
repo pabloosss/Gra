@@ -9,6 +9,8 @@ const Journey := preload("res://journey.gd")
 const Style := preload("res://crypt_theme.gd")
 const Cell := preload("res://item_cell.gd")
 const Emblems := preload("res://stat_emblems.gd")
+const Report := preload("res://inventory_report.gd")
+const Stats := preload("res://character_stats.gd")
 const Inspector := preload("res://item_inspector.gd")
 const DEFAULT_HINT := "Klik przypina · PPM używa"
 const SIDES := [["head","armor","melee_weapon","legs"],["charm","gloves","offhand","ring"]]
@@ -43,6 +45,10 @@ var grid := GridContainer.new()
 var capacity := Label.new()
 var actions := VBoxContainer.new()
 var detail := ScrollContainer.new()
+var controls := HBoxContainer.new()
+var meters := {}
+var expand := Button.new()
+var report := Report.new()
 var use := Button.new()
 var sell := Button.new()
 var shop := Button.new()
@@ -78,6 +84,28 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 		var progress := 1.0 if xp.y == 0 else float(xp.x)/xp.y
 		top.draw_rect(Rect2(0,top.size.y+1,top.size.x,2),Style.BORDER)
 		top.draw_rect(Rect2(0,top.size.y+1,top.size.x*progress,2),Color("#82c7bd")))
+	var resources := HBoxContainer.new()
+	resources.add_theme_constant_override("separation",6)
+	character.add_child(resources)
+	for key in ["max_hp","max_mana","stamina"]:
+		var group := HBoxContainer.new()
+		group.size_flags_horizontal = SIZE_EXPAND_FILL
+		group.add_theme_constant_override("separation",2)
+		resources.add_child(group)
+		group.add_child(Stats.symbol(key,16))
+		var meter := Stats.Meter.new()
+		meters[key] = meter
+		meter.tint = Color(Emblems.PAINT[key][1])
+		meter.size_flags_horizontal = SIZE_EXPAND_FILL
+		meter.custom_minimum_size.y = 19
+		meter.tooltip_text = L.t(Economy.NAMES[key])
+		group.add_child(meter)
+		meter.add_child(meter.amount)
+		meter.amount.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		meter.amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		meter.amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		meter.amount.add_theme_constant_override("outline_size",3)
+		meter.amount.add_theme_font_size_override("font_size",12)
 	stage.clip_contents = true
 	stage.size_flags_vertical = SIZE_EXPAND_FILL
 	character.add_child(stage)
@@ -108,7 +136,7 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 		for i in range(1,3):
 			var x := roundf(values.size.x*i/3.0)
 			values.draw_line(Vector2(x,5),Vector2(x,values.size.y-4),Style.BORDER))
-	for text in ["Broń","Obrona","Kula ognia"]:
+	for text in ["Obrażenia","Obrona","Kula ognia"]:
 		var meter := VBoxContainer.new()
 		meter.add_theme_constant_override("separation",0)
 		meter.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -177,10 +205,15 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 		button.pressed.connect(requested.emit.bind("sort/type" if button == sort_type else "sort/rarity"))
 		sorting.add_child(button)
 
+	expand.toggle_mode = true
+	expand.add_theme_font_size_override("font_size",13)
+	expand.toggled.connect(show_report)
+	actions.add_child(expand)
+	actions.add_child(report)
+	show_report(false)
 	detail.size_flags_vertical = SIZE_EXPAND_FILL
 	detail.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	actions.add_child(detail)
-	var controls := HBoxContainer.new()
 	actions.add_child(controls)
 	use.size_flags_horizontal = SIZE_EXPAND_FILL
 	use.pressed.connect(activate_selected)
@@ -230,11 +263,13 @@ func add_cell(parent: Control, key: String):
 	cells[key] = cell
 	cell.moved.connect(func(source,target,item,displaced):
 		requested.emit("move/%s/%s/%s/%s" % [source,target,item,displaced]))
-	cell.consumed.connect(requested.emit.bind("potion"))
+	cell.consumed.connect(requested.emit)
 	cell.bag_full.connect(notify.bind(L.t("Zwolnij pole w plecaku.")))
 	cell.mouse_entered.connect(inspect.bind(key))
 	cell.focus_entered.connect(pin.bind(key))
-	cell.pressed.connect(pin.bind(key))
+	cell.pressed.connect(func():
+		if not cell.item.is_empty() or key == "melee_weapon": expand.button_pressed = false
+		pin(key))
 	cell.mouse_exited.connect(restore_pin)
 
 func portrait_accepts(_position: Vector2, data: Variant) -> bool:
@@ -294,6 +329,16 @@ func inspect(key: String):
 	cells[key].selected = true
 	show_details()
 
+func show_report(open: bool):
+	expand.text = L.t("−   Zwiń statystyki") if open else L.t("+   Statystyki i modyfikatory")
+	detail.visible = not open
+	controls.visible = not open
+	report.visible = open
+	for cell in cells.values(): cell.embedded = not open
+	if open and not hero.is_empty():
+		report.refresh(hero)
+		report.scroll_vertical = 0
+
 func show_details():
 	for child in detail.get_children():
 		detail.remove_child(child)
@@ -312,9 +357,10 @@ func show_details():
 	var full: bool = potion and hero.hp >= hero.get("max_hp",hero.hp)
 	use.text = L.t("Zdejmij") if not packed else L.t("Załóż")
 	if cell.item.is_empty(): use.text = L.t("Broń podstawowa")
+	elif cell.item == "portal_scroll": use.text = L.t("Do osady")
 	elif potion: use.text = L.t("Pełne zdrowie") if full else L.t("Wypij")
 	elif Gear.slot(cell.item).is_empty(): use.text = L.t("Materiał")
-	use.disabled = full or hero.hp <= 0 or not warning.is_empty() or (not potion and Gear.slot(cell.item).is_empty())
+	use.disabled = full or hero.hp <= 0 or not warning.is_empty() or (cell.item not in Bag.STACKS and Gear.slot(cell.item).is_empty())
 	use.tooltip_text = warning
 	sell.visible = shop.visible and not training and packed and Economy.sell_price(cell.item) > 0
 	sell.disabled = hero.hp <= 0
@@ -324,13 +370,18 @@ func activate_selected():
 
 func refresh(p: Dictionary):
 	hero = p
+	meters.max_hp.set_amount(p.hp,p.get("max_hp",p.hp))
+	meters.max_mana.set_amount(p.get("mana",0),p.get("max_mana",0))
+	var limit := int(p.get("max_stamina",Economy.BASE_STAMINA))
+	meters.stamina.set_amount(p.get("stamina",limit),limit)
 	if hint_until and Time.get_ticks_msec() >= hint_until:
 		hint_until = 0
 		hint.text = L.t(DEFAULT_HINT)
 		hint.tooltip_text = ""
 		hint.add_theme_color_override("font_color",Style.MUTED)
 	var near: bool = p.has("p") and p.p.distance_to(Economy.CHEST if training else Economy.SHOP) <= Economy.REACH
-	var state := [p.bag,p.potions,p.strength,p.get("dexterity",2),p.spell_power,p.oath,p.get("name",""),p.xp,near,p.hp > 0,p.hp >= p.get("max_hp",p.hp)]
+	var state := [p.bag,p.potions,p.get("scrolls",0),p.strength,p.get("dexterity",2),p.spell_power,p.oath,p.get("name",""),p.xp,near,p.hp > 0,p.hp >= p.get("max_hp",p.hp)]
+	state.append_array([p.get("class_id",""),p.get("talents",[]),p.get("talent_training",false)])
 	for key in Bag.NAMES: state.append(p.get(key,""))
 	var model := People.portrait(p)
 	if model != model_state:
@@ -338,6 +389,7 @@ func refresh(p: Dictionary):
 		preview_model.callv(model)
 	if state == last_state: return
 	last_state = state.duplicate(true)
+	if report.visible: report.refresh(p)
 	shop.visible = near
 	shop.text = L.t("Skrzynia") if training else L.t("Kram")
 	identity.text = p.get("name",L.t("Postać"))
@@ -349,7 +401,7 @@ func refresh(p: Dictionary):
 	capacity.add_theme_color_override("font_color",Style.EMBER if p.bag.size() >= Bag.SIZE else Style.GOLD)
 	var attribute := Gear.WeaponData.scaling(p.get("melee_weapon",""))
 	attack_icon.texture = Emblems.icon(attribute)
-	attack_icon.tooltip_text = L.t("Skalowanie · ") + L.t(Economy.NAMES[attribute])
+	attack_icon.tooltip_text = Gear.title(p.get("melee_weapon","")) + "\n" + L.t("Skalowanie · ") + L.t(Economy.NAMES[attribute])
 	numbers[0].add_theme_color_override("font_color",Emblems.tint(attribute))
 	numbers[0].text = str(Economy.main_damage(p))
 	numbers[1].text = str(Economy.defense(p))
@@ -362,7 +414,7 @@ func refresh(p: Dictionary):
 		var cell: Cell = cells[key]
 		var item := Bag.item_at(p,key)
 		cell.wearer = p
-		cell.show_item(item,p.potions if item == "potion" else 1)
+		cell.show_item(item,Bag.quantity(p,item))
 		cell.selected = false
 		if not tracked.is_empty() and item == tracked: pinned = key
 	if cells.has(pinned) and cells[pinned].item != tracked: pinned = ""

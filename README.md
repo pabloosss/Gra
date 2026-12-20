@@ -10,7 +10,9 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 ![Rozstaje i przebudzony kamień podróży](reference/screenshots/rozstaje.webp)
 
-**[Akt I · Zepsucie](prototype/README.md#zlecenia-mieszkańców)** obejmuje osiem zadań i epilog. Zacznij u Dobromira w osadzie. **J** otwiera dziennik i odkryte rozmowy, **M** pokazuje cel, a **K** [rozświetla szlak pod stopami](reference/screenshots/szlak.webp).
+**[Akt I · Zepsucie](prototype/README.md#zlecenia-mieszkańców)** obejmuje osiem zadań i epilog. Zacznij u Dobromira w osadzie. **J** otwiera dziennik i odkryte rozmowy, **M** pokazuje cel, a **K** [rozświetla szlak pod stopami](reference/screenshots/szlak.webp) na sześć sekund.
+
+W **[plecaku](prototype/README.md#zwój-teleportacji-i-statystyki)** pod **I** sprawdzisz obrażenia, kondycję i premie ze sprzętu. Poza osadą możesz użyć zwoju teleportacji. Na powrót przez portal masz 90 sekund.
 
 **[Kostek, gadająca czaszka](prototype/README.md#kostek-gadająca-czaszka)** · Usłyszysz go w drugim zadaniu. W trzecim zerwij pieczęcie i wybierz **Zabierz Kostka**. Potem **5** wyjmuje czaszkę, a **E** lub **LPM** otwiera rozmowę. Zapytaj, co myśli o twoim zadaniu, co można kupić u Dobromira albo gdzie szukać Ruty. Wskazówki z gry działają również bez pobierania modelu.
 

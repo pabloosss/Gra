@@ -11,6 +11,8 @@ const HALF_WIDTH := 0.54
 const REACH := 27.0
 const SPACING := 0.34
 
+const DURATION := 6.0
+var remaining := 0.0
 var enabled := false
 var chart: Chart
 var _world: Node3D
@@ -22,6 +24,7 @@ var _forward := Vector2.ZERO
 var _phase := 0.0
 
 func _init():
+	set_process(false)
 	hide()
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 0.6
@@ -35,6 +38,9 @@ func toggle(panel) -> bool:
 		clear()
 		return false
 	enabled = true
+	remaining = DURATION
+	material_override.set_shader_parameter("strength_scale",1.0)
+	set_process(true)
 	_hero = panel.journal_owner
 	if _world != panel.map_world:
 		if chart: chart.queue_free()
@@ -48,7 +54,16 @@ func toggle(panel) -> bool:
 		chart.route_changed.connect(func(_label): _dirty = true)
 	return true
 
+func _process(dt: float):
+	remaining -= dt
+	if remaining <= 0.0:
+		clear()
+	elif remaining < 1.0:
+		material_override.set_shader_parameter("strength_scale",smoothstep(0.0,1.0,remaining))
+
 func clear():
+	set_process(false)
+	remaining = 0.0
 	enabled = false
 	hide()
 	_ribbon.clear_surfaces()

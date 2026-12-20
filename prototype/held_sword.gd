@@ -326,10 +326,11 @@ func bow_pose(t: float, draw: float, heavy: bool, guard: float, recoil: float, e
 	# The bow arm stays extended after the cord snaps. Keep the drawing
 	# hand on the nock until release, then reach for the next shaft.
 	var aim := tension if t == 1.0 else tension*(1.0-smoothstep(0.42,0.93,t))
-	left.position = Vector3(-0.218,-0.157,-0.526) + Vector3(0.156,0.052,-0.109)*aim
-	left.rotation_degrees = Vector3(6,46,-12) + Vector3(-4,-39,-9)*aim
-	left.position += Vector3(-0.035,-0.10 if evade else 0.085,0.045)*guard + Vector3(0,-0.025,0.05)*recoil
-	left.rotation_degrees.z += (24 if evade else -28)*guard
+	# Keep the bow in the left hand, below and right of the reticle.
+	left.position = Vector3(0.271,-0.205,-0.545).lerp(Vector3(0.185,-0.154,-0.637),aim)
+	left.rotation_degrees = Vector3(5,11,16).lerp(Vector3(5,15,-3),aim)
+	left.position += Vector3(0.035,-0.10 if evade else 0.085,0.045)*guard + Vector3(0,-0.025,0.05)*recoil
+	left.rotation_degrees.z += (-19 if evade else 12)*guard
 	Bow.draw(equipped_mesh,pull,nocked)
 	var nock := Bow.nock_position(weapon_id,fingers)
 	right.rotation_degrees = Vector3(14,7,-9*aim+15*release)

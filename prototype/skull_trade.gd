@@ -12,7 +12,7 @@ const English := preload("res://en_items.gd").TEXT
 # Prefixes for inflections, common typos and families with more than one name.
 # The values select titles, not prices, stock or character data.
 const FAMILIES := {
-	"helm helem chelm":"helm", "mikstur mikstr potk potion":"mikstur",
+	"zwoj scroll":"zwoj", "helm helem chelm":"helm", "mikstur mikstr potk potion":"mikstur",
 	"miecz sword greatsword":"miecz", "topor axe":"topor", "mlot hammer":"mlot",
 	"luk bow":"luk", "tarcz shield":"tarcz puklerz pawez",
 	"puklerz buckler":"puklerz", "pawez pavise":"pawez", "rapier":"rapier",
@@ -174,7 +174,7 @@ static func _list(p: Dictionary, items: Array) -> String:
 		var id := Gear.base(item)
 		if not Gear.BASE_NAMES.has(id) and not E.WeaponData.STATS.has(id): continue
 		var title := Gear.title(item)
-		if item == "potion": title += " ×%d" % p.get("potions",0)
+		if item in Bag.STACKS: title += " ×%d" % Bag.quantity(p,item)
 		names.append(title)
 	return ", ".join(names) if not names.is_empty() else _t("pusto","empty")
 
@@ -282,8 +282,8 @@ static func answer(game: Node, question: String, previous_question := "") -> Str
 		if items.size() == 1:
 			var id: String = items.front()
 			if _has(q,"porown lepsz zmieni compare better") and not Gear.slot(id).is_empty(): return _compare(p,id)
-			if id == "potion" and _has(q,"mam have many left") and not price:
-				return L.t("W plecaku  %d") % p.get("potions",0) + ". " + _stats(p,id)
+			if id in Bag.STACKS and _has(q,"mam have many left") and not price:
+				return L.t("W plecaku  %d") % Bag.quantity(p,id) + ". " + _stats(p,id)
 			return _quote(p,id)
 		return _overview(p,items)
 	if advice and (shop or buy or afford):

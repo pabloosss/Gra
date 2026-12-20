@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+const L := preload("res://language.gd")
 const Style := preload("res://crypt_theme.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 
@@ -20,6 +21,7 @@ var frozen := Label.new()
 var interrupted := Label.new()
 var staggered := Label.new()
 var area_attack := Label.new()
+var royal_cue: Label
 var gauge := ProgressBar.new()
 var windup_ticks := 0
 var windup_total := 1
@@ -106,6 +108,24 @@ func add_status(label: Label, words: String, tint: Color):
 	label.add_theme_color_override("font_color",tint)
 	label.hide()
 
+func update_command(state: Dictionary):
+	var words := ""
+	if state.get("channel",false):
+		words = "Rise!  ·  Strike the crown" if L.english() else "Powstać!  ·  Uderz w koronę"
+	elif state.get("guarding",false):
+		words = "Shield up  ·  Flank" if L.english() else "Tarcza  ·  Zajdź od tyłu"
+	elif state.get("story_step",0) == 72 and not state.get("raised",false) and staggered.visible:
+		words = "Summon stopped" if L.english() else "Wezwanie przerwane"
+		staggered.hide()
+	if words.is_empty():
+		if royal_cue: royal_cue.hide()
+		return
+	if not royal_cue:
+		royal_cue = Label.new()
+		add_status(royal_cue,words,Color("#ffe084"))
+	royal_cue.text = words
+	royal_cue.show()
+
 func update_statuses(state: Dictionary):
 	bleeding.visible = state.get("bleeding",false)
 	poisoned.visible = state.get("poisoned",false)
@@ -115,7 +135,8 @@ func update_statuses(state: Dictionary):
 	chilled.visible = not frozen.visible and state.get("chilled",false)
 	staggered.visible = state.get("stagger_ticks",0) > 0
 	interrupted.visible = not staggered.visible and state.get("interrupted",false)
-	var ticks: int = 0 if staggered.visible else state.get("windup_ticks",0)
+	var ticks: int = 0 if staggered.visible or state.get("channel",false) else state.get("windup_ticks",0)
+	if state.has("story_step") or royal_cue: update_command(state)
 	area_attack.visible = ticks > 0 and (state.get("overseer",false) or state.get("kind","") == "warden")
 	if ticks != windup_ticks:
 		windup_ticks = ticks

@@ -64,6 +64,8 @@ var feedback: Label
 const GameSettings := preload("res://game_settings.gd")
 var prefs := GameSettings.new()
 var quest_audio := preload("res://quest_audio.gd").new(prefs)
+var completion := preload("res://quest_completion.gd").new()
+var fresh_seal := ""
 var pointer := preload("res://menu_cursor.gd").new()
 var page := VBoxContainer.new()
 var lobby := VBoxContainer.new()
@@ -200,6 +202,8 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	stack.add_child(status)
 	add_child(sample)
 	add_child(quest_audio)
+	add_child(completion)
+	visibility_changed.connect(func(): completion.present(in_session and not visible))
 	preferences_changed.connect(quest_audio.apply_settings)
 	add_child(languages)
 	languages.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
@@ -906,6 +910,7 @@ func map_heading(at: Vector2) -> String:
 
 func update_map(p: Dictionary, angle: float):
 	if not map_open: return
+	chart.return_seconds = p.get("return_seconds",0)
 	chart.locate(p.p,angle,p.chapel,p.get("waystones",[]))
 	if not chart.town_plan: heading.text = map_heading(p.p)
 
@@ -1257,7 +1262,10 @@ func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {},
 		journal_entries.erase(Quests.STORY)
 		if states.trakt_step < 80: journal_entries[Journal.TRACK] = Journal.entry(states)
 	if not same_owner:
+		if map_open and is_instance_valid(chart): chart.return_seconds = 0
 		journal_owner = owner
+		fresh_seal = ""
+		completion.clear()
 		tracked_npc = prefs.get_value("journal",owner,"")
 		if tracked_npc == "off": tracked_npc = ""
 		elif not journal_entries.has(tracked_npc): tracked_npc = first_active()
@@ -1268,7 +1276,14 @@ func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {},
 			if id == Journal.TRACK:
 				var previous_step: int = previous[id].checkpoint
 				if states.trakt_step > previous_step and in_session and not owner.is_empty():
-					quest_audio.advance(Journal.chapter(states.trakt_step) != Journal.chapter(previous_step))
+					var old := Journal.chapter(previous_step)
+					var complete := Journal.chapter(states.trakt_step) > old
+					quest_audio.advance(complete)
+					if complete:
+						# Mark the previous chapter, never the incoming active one.
+						fresh_seal = "Z%02d" % (old+1)
+						completion.queue_seal(Journal.entry(states,old))
+						completion.present(not visible)
 				break
 			var now := quest_entry(id)
 			if now.index > previous[id].index:
@@ -1536,6 +1551,9 @@ func open_journal():
 	var book := Chronicle.new()
 	page.add_child(book)
 	book.setup(card,pages,initial,tracked_npc)
+	if book.tabs.has(fresh_seal):
+		book.tabs[fresh_seal].stamp.imprint()
+		fresh_seal = ""
 	book.turned.connect(quest_audio.turn)
 	book.map_requested.connect(map_for_quest)
 	book.close_requested.connect(resume_requested.emit)
@@ -1580,7 +1598,7 @@ func open_vault():
 		rows.size_flags_horizontal = SIZE_EXPAND_FILL
 		scroll.add_child(rows)
 		vault_lists.append(rows)
-	caption(page,L.t("Kliknij przedmiot, aby przenieść go na drugą stronę. Mikstury zostają w plecaku."))
+	caption(page,L.t("Kliknij przedmiot, aby przenieść go na drugą stronę. Mikstury i zwoje zostają w plecaku."))
 	action(page,L.t("Wróć do gry  [Esc]"),"back",func(): resume_requested.emit())
 	if wearer.has_all(["vault","bag"]): refresh_vault(wearer)
 
@@ -1592,7 +1610,7 @@ func refresh_vault(p: Dictionary):
 			rows.remove_child(row)
 			row.queue_free()
 	for key in p.bag:
-		if p.bag[key] != "potion": vault_row(vault_lists[0],key,p.bag[key],p.vault.size() >= Bag.SIZE,p)
+		if p.bag[key] not in Bag.STACKS: vault_row(vault_lists[0],key,p.bag[key],p.vault.size() >= Bag.SIZE,p)
 	for item in p.vault:
 		vault_row(vault_lists[1],"take",item,Bag.first_free(p.bag).is_empty(),p)
 	for rows in vault_lists:

@@ -6,10 +6,10 @@ const CHEST := Vector2(-19, 12)
 const REACH := 2.0
 const WeaponData := preload("res://weapon_data.gd")
 const SUPPLIES := ["helm","pants","power","magic","seer_mask","runner_legs","ember_ring","iron_ring","well_ring",
-	"leather_armor","iron_armor","leather_gloves","mage_gloves","potion"]
+	"leather_armor","iron_armor","leather_gloves","mage_gloves","potion","portal_scroll"]
 const SUPPLY_PRICES := {
 	"leather_armor":14, "iron_armor":36, "leather_gloves":15, "mage_gloves":24,
-	"potion":3, "pants":7, "helm":10,
+	"potion":3, "portal_scroll":5, "pants":7, "helm":10,
 	"power":16, "magic":16, "runner_legs":26, "seer_mask":28,
 	"well_ring":32, "iron_ring":38, "ember_ring":38,
 	"seam_signet":120, "slag_ring":120, "miners_knot":190
@@ -44,6 +44,7 @@ static func stocked_items() -> Array:
 static func category(item: String) -> String:
 	var id := Gear.base(item)
 	if WeaponData.STATS.has(id): return CATEGORIES[WeaponData.stats(id).kind]
+	if id == "portal_scroll": return "Zwoje"
 	if id == "potion": return "Mikstury"
 	return TYPES.get(Gear.slot(id),"Materiały")
 
@@ -170,7 +171,7 @@ static func _item_type(id: String) -> String:
 		var kind: String = {"melee":"Broń biała","bow":"Łuk","magic":"Broń magiczna"}[weapon.kind]
 		return L.t(kind) + (L.t("  ·  Oburącz") if weapon.two_handed else L.t("  ·  Jedna ręka"))
 	if id == "iron_sample": return L.t("Towar")
-	if id == "potion": return L.t("Do użycia")
+	if id in Bag.STACKS: return L.t("Do użycia")
 	return L.t(Bag.NAMES.get(Gear.slot(id),"Przedmiot"))
 
 static func _attack_cost(weapon: Dictionary) -> String:
@@ -223,6 +224,10 @@ static func item_lines(item: String, p: Dictionary = {}) -> Array[Dictionary]:
 		if spec.has("cinder"): lines.append(_line("bonus",L.t("+%d do obrażeń magicznych") % spec.cinder))
 		if spec.has("herb"): lines.append(_line("bonus",L.t("+%d do leczenia miksturą") % spec.herb))
 		lines.append(_line("requirement",L.t("Zakup po rozliczeniu głębi %d.") % spec.depth))
+	elif id == "portal_scroll":
+		lines.append(_line("bonus",L.t("Przenosi cię do osady.")))
+		lines.append(_line("note",L.t("Poza osadą użyj PPM lub dwukliku. Masz 90 s, by wrócić przez swój portal [E].")))
+		lines.append(_line("note",L.t("Kolejny zwój zadziała po zamknięciu portalu.")))
 	elif id == "potion":
 		var heal := potion_heal(p) if p.has("oath") else 3
 		lines.append(_line("bonus",L.t("Przywraca %d pkt życia.") % heal))
@@ -316,7 +321,7 @@ static func _stock_status(p: Dictionary, item: String, chest: bool) -> String:
 static func item_status(p: Dictionary, item: String, chest: bool) -> String:
 	var reason := _stock_status(p,item,chest)
 	if not reason.is_empty(): return reason
-	if (item != "potion" or p.potions == 0) and Bag.first_free(p.bag).is_empty():
+	if (item not in Bag.STACKS or Bag.quantity(p,item) == 0) and Bag.first_free(p.bag).is_empty():
 		return "Pełny plecak"
 	return ""
 
@@ -378,9 +383,11 @@ static func sell_from_bag(p: Dictionary, key: String, item: String) -> bool:
 	if SHOP.distance_to(p.p) > REACH: return false
 	var price := sell_price(item)
 	if price <= 0: return false
-	if item == "potion": p.potions -= 1
-	else: p.owned.erase(item)
-	if item != "potion" or p.potions == 0: p.bag.erase(key)
+	if item in Bag.STACKS:
+		if not Bag.consume(p,item): return false
+	else:
+		p.owned.erase(item)
+		p.bag.erase(key)
 	p.gold += price
 	return true
 
@@ -390,10 +397,10 @@ static func buy_product(p: Dictionary, item: String, chest: bool) -> bool:
 	elif not _for_sale(item): return false
 	var station := CHEST if chest else SHOP
 	if station.distance_to(p.p) > REACH or not item_status(p,item,chest).is_empty(): return false
-	if item != "potion" or p.potions == 0:
+	if item not in Bag.STACKS or Bag.quantity(p,item) == 0:
 		p.bag[Bag.first_free(p.bag)] = item
 	if chest: p.chest_claimed.append(item)
 	else: p.gold -= PRICES[item]
-	if item == "potion": p.potions += 1
+	if item in Bag.STACKS: p[Bag.STACKS[item]] = Bag.quantity(p,item) + 1
 	else: p.owned.append(item)
 	return true

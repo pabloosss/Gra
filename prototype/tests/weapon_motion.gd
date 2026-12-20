@@ -59,7 +59,14 @@ func check_bows():
 		var bow := hand.equipped_mesh
 		var string: MeshInstance3D = bow.get_meta("bow_string")
 		var arrow: Node3D = bow.get_meta("bow_arrow")
-		hand.combat_pose(1,1,0,false,false,0,"ranger")
+		for tension in [0.0,0.5,1.0]:
+			hand.combat_pose(1,tension,0,false,false,0,"ranger")
+			# Check the limb at the reticle's height in camera space.
+			var stave := hand.left.transform * bow.transform
+			var axis := stave.basis.x
+			var point := stave.origin - axis * (stave.origin.y / axis.y)
+			verify(point.z < 0 and point.x > -point.z * 0.2,id+" · łuk po prawej stronie celownika")
+			verify(hand.right.position.z > hand.left.position.z,id+" · dłoń z cięciwą bliżej gracza")
 		var palm := hand.right.position
 		verify(is_equal_approx(string.get_blend_shape_value(0),1.0) and arrow.visible,id+" · pełny naciąg")
 		hand.combat_pose(0.33,0,0,true,false,0,"ranger")

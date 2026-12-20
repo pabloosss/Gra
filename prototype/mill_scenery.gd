@@ -2,6 +2,7 @@ extends "res://pilgrim_trail.gd"
 ## Batch static pieces with the same timber, lantern and shadow pass as the Trakt.
 ## Separate meshes only where an individual chain or seal can break.
 
+const Layout := preload("res://mill_layout.gd")
 const COPPER := Color("#ac6c36")
 const TEAL := Color("#61e9e2")
 const RUBY := Color("#ff3921")
@@ -143,12 +144,13 @@ func _fetters():
 		return
 	var edge := -1.0 if index == 0 else 1.0
 	var a := hub + Vector3.RIGHT*edge*0.44
-	var b := Vector3(edge*5.6,1.39,-4)
+	var b := Vector3(edge*Layout.SIDE_X,1.39,-4)
 	var axis := a.direction_to(b)
 	var side := axis.cross(Vector3.UP)
 	# Alternating links drape between the two machine heads and the collar.
-	for link in 43:
-		var t := float(link)/42
+	var intervals := ceili(a.distance_to(b)/0.156)
+	for link in intervals+1:
+		var t := float(link)/intervals
 		var at := a.lerp(b,t) - Vector3.UP*sin(t*PI)*0.47
 		var across := side if link%2 == 0 else Vector3.UP
 		var prev := at+axis*0.119
@@ -161,38 +163,38 @@ func _fetters():
 func _interior():
 	_floor()
 	for side: int in [-1,1]:
-		_wall(Vector3(0,0,10*side),0.0 if side < 0 else PI,14)
-		_wall(Vector3(side*7,0,0),-side*PI/2,20)
+		_wall(Vector3(0,0,10*side),0.0 if side < 0 else PI,int(Layout.WIDTH))
+		_wall(Vector3(side*Layout.HALF_WIDTH,0,0),-side*PI/2,20)
 		for z in [-6.4,0.0,5.9]:
-			var at := Vector3(6.39*side,2.23,z)
+			var at := Vector3((Layout.HALF_WIDTH-0.61)*side,2.23,z)
 			beacon(at,AMBER)
 			_flare(at,1.23,AMBER)
-			if z != -6.4: glow(at-Vector3.RIGHT*side*0.42,AMBER,6.6,1.67)
+			if z != -6.4: glow(at-Vector3.RIGHT*side*0.42,AMBER,8.6,1.88)
 		for j in [0,2,3,4]:
-			var at := Vector3(side*6.38,0,-8.6+j*3.86+rng.randf_range(-0.5,0.5))
+			var at := Vector3(side*(Layout.HALF_WIDTH-0.62),0,-8.6+j*3.86+rng.randf_range(-0.5,0.5))
 			supply(preload("res://art/props/barrel.glb") if j%2 else preload("res://art/props/bag.glb"),at,rng.randf()*TAU,1.12)
 			supply(preload("res://art/props/bag.glb"),at+Vector3(0,0,0.65),rng.randf()*TAU,0.82)
 	for j in 6:
 		var z := -9.0 + j*3.6
-		timber(Vector3(0,4.52,z),Vector3(14,0.41,0.41),WOOD)
+		timber(Vector3(0,4.52,z),Vector3(Layout.WIDTH,0.41,0.41),WOOD)
 		for side: int in [-1,1]:
-			var x := 6.72*side
+			var x := (Layout.HALF_WIDTH-0.28)*side
 			timber(Vector3(x,2.24,z),Vector3(0.34,4.52,0.4),WOOD)
-			timber(Vector3(5.77*side,3.59,z),Vector3(0.26,2.52,0.26),WOOD.darkened(0.21),side*0.84)
+			timber(Vector3((Layout.HALF_WIDTH-1.23)*side,3.59,z),Vector3(0.26,2.52,0.26),WOOD.darkened(0.21),side*0.84)
 			for y in [0.22,2.76,4.18]:
 				timber(Vector3(x,y,z),Vector3(0.39,0.16,0.45),IRON)
 				timber(Vector3(x,y,z),Vector3(0.42,0.052,0.48),COPPER)
-	for j in 22: timber(Vector3(0,4.86,-9.6+0.91*j),Vector3(14,0.29,0.89),ASH.darkened(rng.randf()*0.26))
+	for j in 22: timber(Vector3(0,4.86,-9.6+0.91*j),Vector3(Layout.WIDTH,0.29,0.89),ASH.darkened(rng.randf()*0.26))
 	_exit()
 	_machines()
 	_altar()
 	for j in 186:
-		_flare(Vector3(rng.randf_range(-6,6),rng.randf_range(0,4.4),rng.randf_range(-9.7,9.7)),rng.randf_range(0.009,0.029),TWINE)
+		_flare(Vector3(rng.randf_range(-Layout.SIDE_X,Layout.SIDE_X),rng.randf_range(0,4.4),rng.randf_range(-9.7,9.7)),rng.randf_range(0.009,0.029),TWINE)
 
 func _floor():
 	var floor_mesh := MeshInstance3D.new()
 	var slab := PlaneMesh.new()
-	slab.size = Vector2(14,20)
+	slab.size = Vector2(Layout.WIDTH,20)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://art/skull/mill_floor.gdshader")
 	mat.set_shader_parameter("grain",preload("res://art/trakt/grain.png"))
@@ -234,14 +236,14 @@ func _exit():
 	glow(at+Vector3(0,2.33,-0.79),Color("#96d2fa"),6.8,2.44)
 
 func _machines():
-	var millstone := Vector3(-5.96,0,-4.40)
+	var millstone := Layout.MILLSTONE
 	rod(millstone,millstone+Vector3.UP*0.75,0.90,SLATE,0.76)
 	rod(millstone+Vector3.UP*0.79,millstone+Vector3.UP*1.12,0.83,STONE)
 	rod(millstone+Vector3.UP*1.105,millstone+Vector3.UP*4.68,0.144,WOOD)
 	for i in 5:
 		var p := millstone+Vector3.UP*(1.71+0.32*i)
 		rod(p,p+Vector3.UP*0.11,0.19,BRASS)
-	var pipe := Vector3(5.81,0.67,-4.33)
+	var pipe := Layout.SLUICE
 	rod(pipe,pipe+Vector3.RIGHT*1.4,0.53,IRON)
 	for j in 3:
 		var p := pipe+Vector3.RIGHT*(j*0.54)
@@ -256,7 +258,7 @@ func _machines():
 			rod(spout,stream,0.049,tone,0.049,true)
 			spout = stream
 	for j in 16:
-		var spray := Vector3(rng.randf_range(4.89,5.32),0.02,rng.randf_range(-4.65,-4.05))
+		var spray := Vector3(pipe.x-rng.randf_range(0.49,0.92),0.02,rng.randf_range(-4.65,-4.05))
 		rod(spray,spray+Vector3(-0.056,rng.randf_range(0.06,0.19),0),0.036,Color("#7db9c6"),0.0,true)
 	for side: int in [-1,1]:
 		var place := Vector3(side*4.18,0,-9.36)

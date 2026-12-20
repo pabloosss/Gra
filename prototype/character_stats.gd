@@ -173,7 +173,7 @@ func fit_name():
 		pixels -= 1
 	identity.add_theme_font_size_override("font_size",pixels)
 
-func symbol(key: String, extent: int) -> TextureRect:
+static func symbol(key: String, extent: int) -> TextureRect:
 	var icon := TextureRect.new()
 	icon.custom_minimum_size = Vector2.ONE*extent
 	icon.size_flags_vertical = SIZE_SHRINK_CENTER

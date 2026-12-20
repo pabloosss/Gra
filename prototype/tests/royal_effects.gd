@@ -28,11 +28,15 @@ func run():
 	guardian._process(0.3)
 	check(guardian.tension == 0.0, "Interrupt releases the chain.")
 	actor.configure(false)
+	Royal.sync(actor, {"story_step": 50})
+	var sentinel: Royal = actor.get_meta("royal_effects")
+	check(sentinel.has_node("RoyalShield") and not actor.shield.visible, "Cemetery sentry bears the seal on his shield.")
 	Royal.sync(actor, {"story_step": 62, "role": "Chorąży"})
 	var bearer: Royal = actor.get_meta("royal_effects")
 	check(bearer.has_node("Standard") and actor.blade.visible and not actor.shield.visible, "The banner replaces the shield.")
 	Royal.sync(actor, {"story_step": 62, "role": "Sługa korony"})
 	check(actor.shield.visible and not bearer.is_inside_tree(), "Reused slot can lose the banner.")
+	check(actor.get_meta("royal_effects").has_node("CrownSeal"), "Raiders share the standard's heraldry.")
 	Royal.sync(actor, {"story_step": 71})
 	var guard: Royal = actor.get_meta("royal_effects")
 	var low := guard.prop.position
@@ -42,6 +46,7 @@ func run():
 	actor.configure(true)
 	Royal.sync(actor, {"story_step": 72})
 	var king: Royal = actor.get_meta("royal_effects")
+	check(king.has_node("RoyalBuckler") and not actor.shield.visible, "The Dead King carries the small crowned shield.")
 	var dim := king.fire.light_energy
 	Royal.sync(actor, {"story_step": 72, "channel": true})
 	king._process(0.1)
@@ -54,7 +59,7 @@ func run():
 	check(not king.prop.visible, "The crown leaves the dying king.")
 	actor.configure(false)
 	Royal.sync(actor, {"story_step": 72, "raised": true})
-	check(actor.helmet.visible and not king.is_inside_tree(), "Raised skeleton never inherits the crown.")
+	check(actor.helmet.visible and actor.shield.visible and not king.is_inside_tree(), "Raised skeleton never inherits royal gear.")
 	actor.queue_free()
 	await process_frame
 	for error in failures: printerr(error)

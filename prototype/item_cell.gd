@@ -9,7 +9,7 @@ const GOLD := Color("#f3cc83")
 const RUNES := {"edge":Color("#ff7460"),"cinder":Color("#7bdcff"),"herb":Color("#91e680")}
 
 signal moved(source: String, target: String, item: String, displaced: String)
-signal consumed
+signal consumed(item: String)
 signal bag_full
 var wearer := {}
 var key := ""
@@ -75,7 +75,7 @@ func _draw():
 		elif not Bag.is_bag(key): draw_emblem(center,side)
 	if occupied_by_weapon:
 		stamp(L.t("2R"),center,13)
-	if item == "potion":
+	if item in Bag.STACKS:
 		var font := get_theme_font("font")
 		var pos := Vector2(0,size.y-5)
 		draw_string_outline(font,pos,str(count),HORIZONTAL_ALIGNMENT_RIGHT,size.x-5,13,4,Color.BLACK)
@@ -181,8 +181,9 @@ func usable() -> bool:
 
 func activate():
 	if not usable(): return
-	if item == "potion":
-		if wearer.get("potions",0) > 0 and wearer.hp < wearer.get("max_hp",0): consumed.emit()
+	if item in Bag.STACKS:
+		if Bag.quantity(wearer,item) > 0 and (item != "potion" or wearer.hp < wearer.get("max_hp",0)):
+			consumed.emit(item)
 		return
 	var target := Gear.slot(item) if Bag.is_bag(key) else Bag.first_free(wearer.bag)
 	if target.is_empty() and Bag.is_bag(key): return

@@ -12,6 +12,13 @@ Uruchamiaj klienta i serwer z tej samej wersji. Aktywny bohater na Trakcie otrzy
 
 Dawne zapisy `quests` nadal korzystają z migracji 1 → 2. Żadna dawna misja nie zastępuje nowego odkrycia. Ekwipunek, talenty, waluty, statystyki, skrzynie i zdobyty dostęp do wyrobiska zostają u bohatera. Stanu treningowego `practice_skull` nie zapisujemy na Trakcie.
 
+### Dziennik, teren i powrót do osady
+
+- Pieczęcie ukończonych zadań i etapów wynikają z postępu bohatera. Po wczytaniu zapisu dziennik odtwarza oznaczenia bez ponownego odgrywania nagrody. Szlak pod **K** gaśnie po sześciu sekundach.
+- W Z02 i Z06 serwer wskazuje do polowania tych samych przeciwników, których pokonanie zalicza. Decyduje miejsce pojawienia się przeciwnika. W Z03 piwnica ma 18 × 20 m. Położenia maszyn, obu bocznych pieczęci, kolizji i ścian na mapie wynikają z `mill_layout.gd`.
+- Po rozbiciu korony znikają łańcuchy przy kaplicy. Widać naprawy młyna, dostawę ziarna i przygotowania do uczty. Widok zależy od postępu konkretnej postaci.
+- Pole `scrolls` przechowuje liczbę zwojów. Nowy bohater otrzymuje jeden zwój, a przy braku pola w starszym zapisie stan wynosi zero. Serwer przechowuje jednorazowe przejście tylko w bieżącej sesji przez 90 sekund. Powrót do wyrobiska wymaga zgodności identyfikatora wyprawy. Plan osady i mapa pokazują prywatny licznik gracza.
+
 ### Punkty kontrolne dla dialogów
 
 | Zatwierdzony stan | Co wolno pokazać |
@@ -99,7 +106,7 @@ W Godocie 4.7.2 na Linuksie sprawdzono przejście kampanii na serwerze testowym 
 ```bash
 cd prototype
 godot --headless --import || exit 1
-for test in corruption_campaign corruption_client corruption_script corruption_journal corruption_sites mill_cellar royal_effects skull_companion skull_context skull_dialogue skull_events skull_lore skull_field skull_places skull_trade skull_view npc_quests quest_interface quest_path atlas controls language language_notices cave_expedition
+for test in corruption_campaign corruption_client corruption_script corruption_journal corruption_sites mill_cellar royal_effects skull_companion skull_context skull_dialogue skull_events skull_lore skull_field skull_places skull_trade skull_view npc_quests quest_interface quest_completion quest_path portal_travel loadout_view atlas controls language language_notices cave_expedition
 do
   godot --headless --script "res://tests/$test.gd" || exit 1
 done

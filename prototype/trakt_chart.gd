@@ -6,6 +6,7 @@ signal route_changed(description: String)
 
 const Cave := preload("res://cave.gd")
 const Cellar := preload("res://mill_layout.gd")
+const Portal := preload("res://town_portal.gd")
 const Town := preload("res://town.gd")
 const Training := preload("res://training_stone.gd")
 const CryptTheme := preload("res://crypt_theme.gd")
@@ -45,6 +46,13 @@ var town_plan := false:
 		reset_view()
 		rebuild_route()
 var routed_goal := Vector2.INF
+var portal_badge := Rect2()
+var return_seconds := 0:
+	set(value):
+		if return_seconds == value: return
+		return_seconds = value
+		if value <= 0: portal_badge = Rect2()
+		queue_redraw()
 var cellar_seals := 0:
 	set(value):
 		if cellar_seals == value: return
@@ -134,6 +142,8 @@ func camp_name(id: String) -> String:
 	return Backroads.CAMPS[id][2 if L.english() else 1]
 
 func _get_tooltip(at: Vector2) -> String:
+	if return_seconds > 0 and portal_badge.has_point(at):
+		return L.t("Wróć przez portal · %d s") % return_seconds
 	if town_plan or Cave.inside(pos) or Cellar.inside(pos) or at.y >= size.y-KEY_HEIGHT: return ""
 	for id in Backroads.CAMPS:
 		if at.distance_to(to_page(Backroads.CAMPS[id][0])) < 16: return camp_name(id)
@@ -423,6 +433,7 @@ func project(point: Vector2) -> Vector2:
 	return cave_page(point) if Cave.inside(pos) else to_page(point)
 
 func _draw():
+	portal_badge = Rect2()
 	if not is_instance_valid(cave) or size.x < 120 or size.y < 90: return
 	var sheet := Rect2(Vector2.ZERO,size)
 	var below := (Cave.inside(pos) or Cellar.inside(pos)) and not town_plan
@@ -684,6 +695,7 @@ func draw_sites(font: Font):
 		var at := to_page(waystones[id])
 		draw_waystone(at,id in known_waystones)
 		occupied.append(Rect2(at-Vector2(6,8),Vector2(12,16)))
+	if return_seconds > 0: draw_portal(get_theme_default_font(),occupied)
 	for id in places:
 		var left: bool = id in ["Mlyn","Nagrobek1","Rynek/Ognisko"]
 		var point := to_page(places[id])
@@ -846,7 +858,43 @@ func draw_town(font: Font):
 			draw_circle(stone,2.4,site.color)
 		label_place(town_page(Vector2(-23,2)),"Polana",false,font)
 	draw_target()
+	if return_seconds > 0:
+		var occupied: Array[Rect2] = []
+		for marker in services.values():
+			occupied.append(Rect2(town_page(marker)-Vector2(12,12),Vector2(24,24)))
+		if on_town_plan(pos): occupied.append(Rect2(town_page(pos)-Vector2(13,13),Vector2(26,26)))
+		draw_portal(font,occupied)
 	if on_town_plan(pos): draw_player(town_page(pos))
+
+# At the landing the player can cover the portal entirely on the regional
+# map. Pin a compact caption to its location, keeping the arrow unobstructed.
+func draw_portal(font: Font, occupied: Array[Rect2]):
+	var at := project(Portal.CENTER)
+	var sheet := Rect2(Vector2(3,3),size-Vector2(6,KEY_HEIGHT+6))
+	if not sheet.has_point(at): return
+	var text := ("Return · %d s" if L.english() else "Powrót · %d s") % return_seconds
+	var width := ceilf(font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x)+29
+	for dy: int in ([23,0,45,-23] if town_plan else [0,-23,23,-45]):
+		for side in [1,-1]:
+			var x := at.x+20 if side == 1 else at.x-20-width
+			var box := Rect2(Vector2(x,at.y+dy-11).round(),Vector2(width,22))
+			if not sheet.encloses(box) or occupied.any(func(other): return other.intersects(box)): continue
+			portal_badge = box
+			occupied.append(box.grow(3))
+			var blue := Color("#6edbff")
+			var pin := box.get_center()-Vector2(side*width*0.5,0)
+			draw_line(at,pin,INK,4,true)
+			draw_line(at,pin,blue,1.5,true)
+			draw_circle(at,3.5,INK,true,-1,true)
+			draw_circle(at,2.2,blue,true,-1,true)
+			draw_rect(box,Color("#0d2038"))
+			draw_rect(box,Color("#397dad"),false,1)
+			var ring := box.position+Vector2(12,11)
+			draw_circle(ring,7,Color("#2055a5"),true,-1,true)
+			draw_circle(ring,6,blue,false,1.8,true)
+			draw_circle(ring,2,Color.WHITE,true,-1,true)
+			draw_string(font,box.position+Vector2(23,16),text,HORIZONTAL_ALIGNMENT_LEFT,-1,13,blue)
+			return
 
 func draw_job(at: Vector2, status: String, font: Font):
 	var tint := Town.IN_PROGRESS if status == "active" else GOLD
@@ -907,7 +955,7 @@ func draw_cave(font: Font):
 
 func cellar_page(point: Vector2) -> Vector2:
 	var span := size-Vector2(0,KEY_HEIGHT)
-	var scale_px := minf((span.x-38)/14.0,(span.y-32)/20.0)
+	var scale_px := minf((span.x-38)/Cellar.WIDTH,(span.y-32)/20.0)
 	return pan + (span*0.5+(point-Cellar.CENTER)*scale_px)*zoom
 
 func cellar_title(at: Vector2) -> String:
@@ -918,7 +966,7 @@ func cellar_title(at: Vector2) -> String:
 	return L.t("Najbliższy wróg")
 
 func draw_cellar(font: Font):
-	var corner := Vector2(7,10)
+	var corner := Vector2(Cellar.HALF_WIDTH,10)
 	var nw := cellar_page(Cellar.CENTER-corner)
 	var se := cellar_page(Cellar.CENTER+corner)
 	var room := Rect2(nw,se-nw)

@@ -20,6 +20,7 @@ const ICONS := [
 	preload("res://art/chronicle/icons_02.webp"),
 	preload("res://art/chronicle/icons_03.webp")
 ]
+const Stamp := preload("res://quest_stamp.gd")
 const FRAME := preload("res://art/chronicle/slate.webp")
 const MONO := preload("res://chronicle_ink.gdshader")
 
@@ -29,6 +30,7 @@ class Seal extends Button:
 	var chosen := false
 	var lit := false
 	var tab := false
+	var stamp: Stamp
 
 	func _init():
 		flat = true
@@ -42,10 +44,24 @@ class Seal extends Button:
 		resized.connect(arrange)
 
 	func arrange():
+		if stamp:
+			if tab:
+				stamp.size = Vector2.ONE*clampf(size.x*.37,14,24)
+				stamp.position = size - stamp.size*.91
+			else:
+				stamp.size = Vector2.ONE*clampf(size.x*.31,20,46)
+				stamp.position = size - stamp.size*.87
 		if not art: return
 		var gap := roundf(size.x*0.058)
 		art.position = Vector2(gap,gap)
 		art.size = (size-Vector2.ONE*gap*2).max(Vector2.ZERO)
+
+	func set_complete(complete: bool):
+		if complete and not stamp:
+			stamp = Stamp.new()
+			add_child(stamp)
+			arrange()
+		if stamp: stamp.visible = complete
 
 	func setup_tile():
 		art = TextureRect.new()
@@ -93,7 +109,7 @@ class Seal extends Button:
 			draw_string(font,Vector2(0,baseline-1),text,HORIZONTAL_ALIGNMENT_CENTER,size.x,height,get_theme_color("font_color"))
 			if chosen:
 				draw_rect(Rect2(3,size.y-5,size.x-6,3),GOLD)
-			if state in ["ready","active","offered","done"]:
+			if not stamp and state in ["ready","active","offered","done"]:
 				gem(self,Vector2(size.x/2,size.y-2),6.5,JADE if state == "done" else GOLD)
 			return
 		var rim := maxf(2,roundf(size.x*0.023))
@@ -203,7 +219,10 @@ func setup(parent: PanelContainer, entries: Dictionary, initial_id: String, watc
 			tab.disabled = true
 			tab.mouse_default_cursor_shape = CURSOR_ARROW
 		if campaign and id == Expedition.TRACK: tab.text = "II"
-		tab.tooltip_text = cards[id].title
+		if campaign and tab.state == "done":
+			tab.set_complete(true)
+			tab.tooltip_text = cards[id].title + "   ·   " + ("Complete" if L.english() else "Ukończone")
+		if tab.tooltip_text.is_empty(): tab.tooltip_text = cards[id].title
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
 		tab.add_theme_font_override("font",Style.heading_font())
 		tab.pressed.connect(choose.bind(id))
@@ -349,6 +368,7 @@ func choose(id: String):
 		var illustration: int = act*6+i if act >= 0 else 30+i
 		if data.has("art"): illustration = data.art[i]
 		tile.picture(illustration,mode)
+		if campaign: tile.set_complete(mode == "done")
 	inspect(mini(data.index,data.steps.size()-1))
 	fit()
 
@@ -362,6 +382,9 @@ func inspect(index: int):
 	var locked := current.state == "locked"
 	var done := current.state == "done"
 	var states := {"locked":"Zablokowane","done":"Ukończony etap","offered":"Dostępne","ready":"Do odbioru","active":"Obecny cel"}
+	if data.has("art") and data.status == "done":
+		states.done = "Quest complete" if L.english() else "Ukończono zadanie"
+		if data.tab == "E": states.done = "Epilogue complete" if L.english() else "Ukończono epilog"
 	status.text = (L.t("Etap %d z %d") % [index+1,data.steps.size()]) + "   ·   " + L.t(states[current.state]) + "   ·   " + data.giver
 	status.add_theme_color_override("font_color",JADE if done else SILVER if locked else GOLD)
 	nameplate.visible = data.has("names")

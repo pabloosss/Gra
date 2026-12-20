@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="vellum">
+      <stop stop-color="#b97536"/><stop offset=".18" stop-color="#ffdc8c"/>
+      <stop offset=".38" stop-color="#fff5c3"/><stop offset=".75" stop-color="#d89a4e"/><stop offset="1" stop-color="#915133"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#fff9d1"/><stop offset=".4" stop-color="#ffda79"/><stop offset=".7" stop-color="#b56420"/><stop offset="1" stop-color="#ffbc59"/>
+    </linearGradient>
+    <linearGradient id="seal" x2=".6" y2="1">
+      <stop stop-color="#e4ffff"/><stop offset=".3" stop-color="#58deff"/><stop offset=".65" stop-color="#1f73cd"/><stop offset="1" stop-color="#132559"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#28192a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(39 50 50)">
+      <path d="M29 9H71V24L68 27L71 28V88Q51 101 29 88V76L33 73L29 72Z" fill="url(#vellum)"/>
+      <ellipse cx="50" cy="10" rx="21" ry="7" fill="#6f3928" stroke="#ffce71"/>
+      <path d="M50 10C29 8 61 2 65 10Q66 14 54 15M33 21Q50 27 67 21M33 83Q50 90 67 83" fill="none" stroke="#ffde8e"/>
+      <path d="M29 39Q50 48 71 39V57Q50 65 29 57Z" fill="#16386e"/>
+      <path d="M29 42Q50 50 71 42M29 54Q50 62 71 54" fill="none" stroke="#6bdeff"/>
+      <path d="M44 58L39 79L47 74L51 81L54 58M51 58L56 76L60 71L67 72L59 54" fill="#2463a5"/>
+    </g>
+    <path d="M50 30L68 51L50 72L32 51Z" fill="url(#gold)"/>
+    <path d="M50 36L62 51L50 66L38 51Z" fill="url(#seal)"/>
+  </g>
+  <path d="M50 40L52 49L59 51L52 53L50 61L48 53L41 51L48 49Z M21 18L23 25L30 27L23 29L21 36L19 29L12 27L19 25Z M81 56L83 62L89 64L83 66L81 72L79 66L73 64L79 62Z" fill="#f3ffff"/>
+</svg>

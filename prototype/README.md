@@ -65,7 +65,7 @@ Zaktualizuj klienta i serwer razem. Jeśli własny serwer już działa, uruchom 
 
 ## Pierwsza wyprawa
 
-Zaczynasz w obozie pod Dzwonnicą z jedną miksturą bez przyjętych zadań. Otwórz dziennik klawiszem **J** i poszukaj Dobromira przy stojaku z bronią. Złoty **!** nad mieszkańcem oznacza dostępne zadanie. Podejdź do niego i naciśnij **E**. Przy ognisku możesz odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Dalej droga przez cmentarz i droga przez wypaloną wieś prowadzą do Kaplicy Popiołu.
+Zaczynasz w obozie pod Dzwonnicą z miksturą i zwojem teleportacji, bez przyjętych zadań. Otwórz dziennik klawiszem **J** i poszukaj Dobromira przy stojaku z bronią. Złoty **!** nad mieszkańcem oznacza dostępne zadanie. Podejdź do niego i naciśnij **E**. Przy ognisku możesz odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Dalej droga przez cmentarz i droga przez wypaloną wieś prowadzą do Kaplicy Popiołu.
 
 | Przeciwnik | Życie | PD | Jak walczy |
 | --- | ---: | ---: | --- |
@@ -122,7 +122,7 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 - Dobromira poznasz po czerwonym berecie, siwej brodzie i złotej zapince. Kiedy podejdziesz do lady z tarczami, kupiec skinie głową i uniesie dłoń. Naciśnij **E** i wybierz **Pokaż towary**, żeby kupić lub sprzedać sprzęt.
 - [Ruta przy szałasie](../reference/screenshots/powitanie-ruty.webp) nosi zielony kaptur z rumiankiem i fiolkę przy pasie. Na powitanie kłania się i wyciąga dłonie. Wybierz **Poproś o leczenie**, żeby bezpłatnie odnowić życie i manę.
 - [Warta przy bramie](../reference/screenshots/powitanie-warty.webp) ma stalowy hełm, jasny warkocz i granatowy płaszcz z dzwonem. Czuwa ze skrzyżowanymi rękami, a na powitanie przykłada pięść do serca. W trakcie śledztwa opowie ci, co dzieje się z załogą bramy.
-- Kufer obok szałasu Ruty przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
+- Kufer obok szałasu Ruty przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury i zwoje zostają w plecaku.
 - Kamień w obozie jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Turkusowe runy i poświata oznaczają odkryty kamień. Uśpiony kamień ma miedziane runy i pusty znacznik na mapie. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
 
 ![Dobromir wita gracza przy swoim stoisku](../reference/screenshots/dobromir.webp)
@@ -137,15 +137,19 @@ Modele [Warty](art/characters/adventurers/Warta.glb), [Ruty](art/characters/adve
 
 Pod **J** zobaczysz postęp, wskazówkę i rozmowy, które masz już za sobą. Wszystkie osiem zadań należy do pierwszego aktu. Następne odkrycia zapisują się na serwerze osobno dla każdego bohatera.
 
+Po ukończeniu zadania zobaczysz animowaną pieczęć, nazwę zadania i nagrodę. Jeśli trwa rozmowa, komunikat poczeka na jej zakończenie. W dzienniku znaki przy numerach zadań i ikonach etapów zostają po ponownym zalogowaniu.
+
+![Ukończone zadania i etapy w dzienniku](../reference/screenshots/zepsucie-dziennik.webp)
+
 **Powrót ze starszej wersji.** Uruchom serwer i klienta z tego samego wydania. Bohater z „Chleba dla umarłych” zaczyna nową historię u Dobromira. Zachowuje poziom, statystyki, złoto, przedmioty i już otwarte wyprawy. Kostka trzeba zdobyć w nowym trzecim zadaniu. Na arenie treningowej jest dostępny od razu.
 
-**Szlak pod stopami**. W dzienniku **J** wybierz przyjęte zadanie i kliknij **Śledź na mapie**. Wróć do gry i naciśnij **K**. Złote strzałki wyznaczą najbliższy odcinek drogi na powierzchni albo w wyrobisku. Szlak zmienia kierunek wraz z celem, a po wykonaniu zadania prowadzi po nagrodę. Drugie naciśnięcie **K** ukrywa drogę. Skrót zmienisz w **Ustawienia → Sterowanie → Szlak do celu**.
+**Szlak pod stopami** prowadzi do aktualnego celu. W dzienniku **J** wybierz zadanie do śledzenia. Wróć do gry i naciśnij **K**. Na ziemi na **6 sekund** pojawią się złote strzałki. W ostatniej sekundzie powoli gasną. Możesz ukryć je wcześniej tym samym klawiszem albo wywołać ponownie po zgaśnięciu. Skrót zmienisz w **Ustawienia → Sterowanie → Szlak do celu**.
 
 ![Szlak z osady do Spalonego Młyna](../reference/screenshots/szlak.webp)
 
 Naciśnij **M** lub wybierz **Mapa** w dzienniku. Złota linia prowadzi do celu, a obok nazwy miejsca zobaczysz, ile metrów zostało. Na powierzchni trasa jest orientacyjna. Uwzględnia drogi, drzewa i główne mury, ale drobne przeszkody trzeba czasem obejść. Przy śledzeniu wyprawy [plan wyrobiska](../reference/screenshots/atlas_wyrobiska.webp) poprowadzi korytarzami do najbliższego wroga, a po oczyszczeniu sal do wyjścia.
 
-Czerwone plamy wskazują tereny patroli. Od powiększenia 150% zobaczysz również ślady pazurów i nazwy bocznych miejsc. Gdy tropisz konkretnego przeciwnika, złoty romb przesuwa się za nim. Jeżeli ktoś pokona twojego szczura, popielnika lub szkielet, mapa poszuka następnego w tym samym rejonie.
+Czerwone plamy wskazują tereny patroli. Od powiększenia 150% zobaczysz również ślady pazurów i nazwy bocznych miejsc. Gdy tropisz konkretnego przeciwnika, złoty romb przesuwa się za nim. W trakcie polowania przy młynie i na cmentarzu mapa pokazuje najbliższego żywego przeciwnika, który liczy się do zadania. Nawet jeśli podczas pościgu przekroczy granicę rejonu, jego pokonanie wciąż się liczy.
 
 Rolką myszy powiększysz widok pod kursorem do 4×. Przytrzymaj lewy przycisk i przeciągnij, żeby przesunąć mapę. Prawy przycisk przywraca pełny widok.
 
@@ -160,7 +164,23 @@ Rolką myszy powiększysz widok pod kursorem do 4×. Przytrzymaj lewy przycisk i
 | 7 · Oblężenie | Gdy będziesz gotów, daj znać Warcie. Opuść kratę, odeprzyj atak i złam sztandar. | 16 złota, 15 PD |
 | 8 · Martwy Król | Otwórz kryptę przy kaplicy. Po walce zbadaj koronę i wróć do Warty. Zostaw miejsce na amulet. | 15 złota, 18 PD i Głos Popiołu |
 
+W piwnicy możesz obejść straż bokiem. Mapa pod **M** pokazuje obie maszyny, stan pieczęci, postument i drogę do wyjścia.
+
 Kostek nie zajmuje miejsca w plecaku. Możesz odejść od postumentu i wrócić po niego później. Zerwanych pieczęci nie trzeba niszczyć ponownie. Jeśli zginiesz lub rozłączysz się w trakcie obrony, wróć do Warty i ponownie zgłoś gotowość.
+
+Przy kaplicy wypatruj łańcuchów i czerwonej pieczęci. Podczas walki z królewską strażą obserwuj tarcze. Zajdź strażników od tyłu lub zaczekaj, aż opuszczą gardę. Po zwycięstwie wróć przez młyn i zajrzyj na plac w osadzie.
+
+![Krużganki i pieczęć przy kaplicy](../reference/screenshots/zepsucie-kaplica.webp)
+
+### Zwój teleportacji i statystyki
+
+Każda nowa postać dostaje jeden zwój. Dobromir sprzedaje kolejne za **5 złota** od sztuki. U niego kupisz też pierwszy zwój dla starszej postaci. Poza osadą otwórz **I** i użyj zwoju prawym przyciskiem albo wybierz **Do osady**. Postać wraca na plac. Niebieski portal przy miejscu startu widzi tylko jego właściciel. Masz **90 sekund** na zakupy i powrót. Niebieski znacznik pod **M** pokazuje, gdzie jest portal i ile zostało czasu. Podejdź do wiru i naciśnij **E**. Portal działa raz i znika po wylogowaniu. Nie przeniesie cię do innej wyprawy, jeśli drużyna rozpoczęła kolejną.
+
+![Portal w osadzie z licznikiem czasu](../reference/screenshots/zepsucie-portal.webp)
+
+Pod **I** przy postaci widać życie, manę, kondycję, obrażenia, obronę i moc kuli ognia. Rozwiń statystyki, by zobaczyć, ile do ataku wnosi broń, sprzęt, przysięga i atrybut postaci. Sprawdzisz też zasięg, koszt ciosu i działanie talentów.
+
+![Rozwinięte statystyki w plecaku](../reference/screenshots/zepsucie-plecak.webp)
 
 ### Wyrobisko Głuchych Żył
 
@@ -220,7 +240,7 @@ U Dobromira wybierz **Pokaż towary**. W zakładce **Kup** zobaczysz całą ofer
 
 ### Ekwipunek
 
-Otwórz ekwipunek klawiszem **I**. Kliknij przedmiot, żeby przypiąć jego opis. Prawy przycisk myszy, dwuklik lub **Enter** zakłada sprzęt, zdejmuje go albo wypija miksturę. Możesz też przeciągać przedmioty między polami lub na model postaci. Pasujące miejsca podświetlają się na zielono. Przeciągnij sylwetkę, żeby ją obrócić. Kółko myszy przybliża i oddala postać, a dwuklik na modelu przywraca początkowy widok. Tak samo obejrzysz wyposażenie na karcie postaci oraz podczas zmiany wyglądu.
+Otwórz ekwipunek klawiszem **I**. Kliknij przedmiot, żeby przypiąć jego opis. Prawy przycisk myszy, dwuklik lub **Enter** zakłada sprzęt, zdejmuje go, wypija miksturę lub aktywuje zwój. Możesz też przeciągać przedmioty między polami lub na model postaci. Pasujące miejsca podświetlają się na zielono. Przeciągnij sylwetkę, żeby ją obrócić. Kółko myszy przybliża i oddala postać, a dwuklik na modelu przywraca początkowy widok. Tak samo obejrzysz wyposażenie na karcie postaci oraz podczas zmiany wyglądu.
 
 Wśród ośmiu pól wyposażenia znajdziesz **Zbroję** po lewej i **Rękawice** po prawej. W starszych zapisach oba pola zaczynają puste. Możesz mieszać elementy obu zestawów. Każda klasa może nosić wszystkie cztery przedmioty.
 
@@ -460,7 +480,7 @@ Przycisk **Jak grać** otwiera krótki przewodnik po pierwszym zadaniu, walce, r
 | **Dźwięk** | Głośność całej gry, walki, otoczenia i szeptu Kostka. Odsłuchaj próbki lub włącz wyciszanie po przełączeniu do innej aplikacji. |
 | **Gra** | Czułość i oś Y myszy, pole widzenia, przełączanie sprintu, drgania kamery, pauzę broni po ciosie, znacznik trafienia, liczby obrażeń i kręgi wykrycia. |
 | [**Interfejs**](../reference/screenshots/settings_en.webp) | Skalę menu i HUD, kursor, licznik FPS, śledzenie zadań oraz kształt, kolor i rozmiar celownika z podglądem. |
-| [**Sterowanie**](../reference/screenshots/sterowanie.webp) | Dwanaście klawiszy ruchu, walki i nawigacji. Domyślnie **W, S, A, D** odpowiadają za ruch, **Shift** za sprint, **1, 2, 3** za broń, kulę ognia i zdolność klasy, **E** za interakcję, **Q** za miksturę, **5** za czaszkę, a **K** za szlak. |
+| [**Sterowanie**](../reference/screenshots/sterowanie.webp) | Dwanaście klawiszy ruchu, walki i nawigacji. Domyślnie **W, S, A, D** odpowiadają za ruch, **Shift** za sprint, **1, 2, 3** za broń, kulę ognia i zdolność klasy, **E** za interakcję, **Q** za miksturę, **5** za czaszkę, a **K** za sześć sekund podświetlenia szlaku. |
 
 Aby zmienić klawisz, kliknij jego nazwę i wciśnij nowy. **Esc** anuluje przypisanie. Gra sygnalizuje zajęte i zarezerwowane klawisze. Podpowiedzi pokazują aktualne przypisania.
 

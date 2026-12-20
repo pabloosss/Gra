@@ -166,6 +166,47 @@ func check_armor():
 	expect("move/gloves/bag0/mage_gloves/")
 	menu.update_inventory(hero)
 
+func check_scrolls_and_stats():
+	var view := menu.loadout
+	var state := hero.duplicate(true)
+	state.merge({"scrolls":3,"mana":4,"max_mana":9,"stamina":13.6,"max_stamina":22})
+	state.bag.bag2 = "portal_scroll"
+	menu.update_inventory(state)
+	var scroll: Button = menu.cells.bag2
+	check(scroll.art != null and scroll.count == 3 and "90 s" in scroll.tooltip_text,"Zwój ma ikonę, licznik i czas powrotu.")
+	click(scroll,MOUSE_BUTTON_RIGHT)
+	expect("portal_scroll")
+	click(scroll,MOUSE_BUTTON_LEFT,true)
+	expect("portal_scroll")
+	click(scroll)
+	click(view.use)
+	expect("portal_scroll")
+	state.scrolls = 2
+	menu.update_inventory(state)
+	check(scroll.count == 2 and view.meters.stamina.amount.text == "13 / 22","Licznik i kondycja zmieniają się bez przenoszenia przedmiotu.")
+	click(view.expand)
+	for i in 4: await process_frame
+	check(view.report.visible and not view.detail.visible and not scroll.embedded,"Modyfikatory zostawiają podpowiedzi po najechaniu.")
+	var first := view.report.rows.get_child(0)
+	state.hp -= 1
+	state.mana += 1
+	state.stamina = 20.25
+	menu.update_inventory(state)
+	check(view.meters.max_hp.amount.text == "4 / 8" and view.meters.max_mana.amount.text == "5 / 9"
+		and view.meters.stamina.amount.text == "20 / 22" and view.report.rows.get_child(0) == first,
+		"Regeneracja odświeża paski bez przebudowy tabeli.")
+	for profession in view.report.Classes.IDS:
+		state.class_id = profession
+		state.melee_weapon = view.report.Classes.INFO[profession][2]
+		if state.melee_weapon == "buckler": state.melee_weapon = "guard_sword"
+		menu.update_inventory(state)
+		var heading := view.report.rows.get_child(0)
+		check(heading.get_child(2).text == str(Economy.main_damage(state)),
+			"Tabela wylicza obrażenia założonej broni · "+profession)
+	click(menu.cells.bag3)
+	check(not view.report.visible and view.detail.visible and scroll.embedded,"Wybór przedmiotu wraca do porównania.")
+	menu.update_inventory(hero)
+
 func check_actions():
 	var view := menu.loadout
 	var cells := menu.cells
@@ -221,7 +262,7 @@ func check_actions():
 	expect("move/%s/melee_weapon/war_bow/guard_sword" % hero.bag.find_key("war_bow"))
 	for item in Economy.STORE_ITEMS:
 		if hero.bag.size() == Bag.SIZE: break
-		if item in hero.owned or item == "potion": continue
+		if item in hero.owned or item in Bag.STACKS: continue
 		hero.bag[Bag.first_free(hero.bag)] = item
 		hero.owned.append(item)
 	menu.update_inventory(hero)
@@ -246,6 +287,7 @@ func run():
 	await check_outfit()
 	check_scaling()
 	check_armor()
+	await check_scrolls_and_stats()
 	await check_actions()
 	menu.queue_free()
 	await process_frame

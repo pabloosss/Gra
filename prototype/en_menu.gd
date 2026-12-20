@@ -100,7 +100,7 @@ const TEXT := {
 
 	"Akt I  ·  Zepsucie":"Act I  ·  Corruption",
 	"Walka i mikstury":"Combat and potions",
-	"Zacznij u Dobromira przy stojaku z bronią [E]. [K] pokazuje szlak do celu, [M] otwiera mapę. W dzienniku [J] wybierz ukończony etap, by przeczytać rozmowę.":"Start with Dobromir by the weapon rack [E]. [K] shows the trail to your goal, [M] opens the map. Select a completed step in your journal [J] to read the conversation again.",
+	"Zacznij u Dobromira przy stojaku z bronią [E]. [K] pokazuje szlak na 6 sekund, [M] otwiera mapę. W dzienniku [J] wybierz ukończony etap, by przeczytać rozmowę.":"Start with Dobromir by the weapon rack [E]. [K] shows the trail for 6 seconds, [M] opens the map. Select a completed step in your journal [J] to read the conversation again.",
 	"Po trzecim zadaniu wyjmij czaszkę [5]. Na arenie możesz to zrobić od razu. Naciśnij [E] lub LPM i zapytaj o trop albo sprzęt. [Esc] kończy rozmowę, [5] chowa czaszkę.":"Draw the skull [5] after the third quest, or right away in the arena. Press [E] or left-click to ask about clues or gear. [Esc] ends the conversation, [5] puts the skull away.",
 	"Poza osadą wybierz broń [%s] lub kulę ognia [%s]. Kliknij LPM, aby zaatakować, lub przytrzymaj, by wzmocnić atak. Broń się PPM. Zdolność klasy [3]  ·  Mikstura [Q].":"Outside the village, select your weapon [%s] or fireball [%s]. Click LMB to strike, hold to charge, and use RMB to defend. Class ability [3]  ·  Healing potion [Q].",
 	"Rozwój postaci":"Character progression",

@@ -182,7 +182,10 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool, stream
 	for i in encounters.size():
 		var entry: Dictionary = encounters[i]
 		var foe: Node3D = enemy_nodes.get(i)
-		if foe and (foe.get_meta("species") != entry.kind or foe.get_meta("story_step",0) != entry.get("story_step",0)):
+		# A hunt marker does not change a rat's model. Let the last victim
+		# finish its death animation when the player's task advances.
+		var change_role: bool = entry.kind != "rat" and entry.hp > 0
+		if foe and (foe.get_meta("species") != entry.kind or (change_role and foe.get_meta("story_step",0) != entry.get("story_step",0))):
 			remove_enemy_node(i)
 			foe = null
 		var margin := 8.0 if foe and foe.visible else 4.0
@@ -228,7 +231,9 @@ func present(i: int, entry: Dictionary, foe: Node3D, show_ranges: bool, distant:
 	foe.get_node("Wykrycie").visible = show_ranges
 	foe.get_node("Poscig").visible = show_ranges
 	if entry.has("story_step"): preload("res://royal_effects.gd").sync(foe,entry)
-	var winding: bool = entry.motion == "windup" and not entry.get("stagger_ticks",0)
+	# The king raises his arm for both a swing and a resurrection.
+	# Only a swing hits the ground and calls for a dodge.
+	var winding: bool = entry.motion == "windup" and not entry.get("stagger_ticks",0) and not entry.get("channel",false)
 	if foe.has_node("Uderzenie"):
 		foe.get_node("Uderzenie").visible = (entry.kind == "warden" or overseer) and winding
 	var marker := foe.get_node_or_null("Kierunek") as Node3D

@@ -15,7 +15,7 @@ func reject(p: Dictionary, request: String):
 
 func check_purchase():
 	var p := {"p":Economy.SHOP,"gold":500,"hp":5,"bag":{},"owned":[],"potions":0,"expedition":{"clears":0}}
-	for key in ["","potion","bellheart","helm~edge","strength","unknown","helm/0","miners_knot"]:
+	for key in ["","potion","portal_scroll","bellheart","helm~edge","strength","unknown","helm/0","miners_knot"]:
 		reject(p,"buy_equip/"+key)
 	p.p += Vector2.RIGHT*(Economy.REACH+0.1)
 	reject(p,"buy_equip/helm")
@@ -36,7 +36,7 @@ func check_purchase():
 	p.offhand = "guard_shield~cinder"
 	p.owned.append_array([p.melee_weapon,p.offhand])
 	for id in Economy.STORE_ITEMS:
-		if id in ["helm","potion","war_bow","buckler"] or id in p.owned: continue
+		if id in Bag.STACKS or id in ["helm","war_bow","buckler"] or id in p.owned: continue
 		p.bag[Bag.first_free(p.bag)] = id
 		p.owned.append(id)
 		if p.bag.size() == Bag.SIZE: break
@@ -59,6 +59,36 @@ func check_purchase():
 	check(Economy.trade(p,"sell/bag3/guard_sword",false) and Economy.trade(p,"buy_equip/buckler",false)
 		and p.bag.bag3 == "war_bow" and p.melee_weapon == "" and p.offhand == "buckler",
 		"Zakup tarczy do łuku przywraca broń podstawową.")
+
+func check_scrolls():
+	var p := {"p":Economy.SHOP,"gold":80,"hp":5,"bag":{"bag15":"potion"},"owned":[],"potions":2,"vault":[]}
+	for item in Economy.STORE_ITEMS:
+		if p.bag.size() == Bag.SIZE: break
+		if item in Bag.STACKS: continue
+		p.bag[Bag.first_free(p.bag)] = item
+		p.owned.append(item)
+	var old: Dictionary = p.bag.duplicate()
+	Bag.restore(p,old)
+	check(p.bag == old and p.vault.is_empty(),"Pełny plecak ze starego zapisu nie traci przedmiotów.")
+	reject(p,"buy/portal_scroll")
+	var spare: String = p.bag.bag1
+	p.bag.erase("bag1")
+	p.owned.erase(spare)
+	for count in [1,2]:
+		check(Economy.trade(p,"buy/portal_scroll",false) and p.scrolls == count and p.potions == 2
+			and p.bag.size() == Bag.SIZE and p.bag.bag1 == "portal_scroll" and p.gold == 80-count*5,
+			"Zwoje tworzą osobny stos, także przy pełnym plecaku.")
+	check(not Bag.store_or_take(p,"bag1","portal_scroll"),"Kufra nie można użyć do rozdzielenia zwojów.")
+	p.owned.append(spare)
+	Bag.restore(p,old)
+	check(p.bag.bag15 == "potion" and p.bag.values().count("portal_scroll") == 1 and p.vault.size() == 1
+		and p.vault[0] not in Bag.STACKS,"Odzyskanie obu stosów po niezgodnym zapisie.")
+	var key: String = p.bag.find_key("portal_scroll")
+	check(Economy.trade(p,"sell/"+key+"/portal_scroll",false) and p.scrolls == 1 and p.bag.has(key),
+		"Sprzedaż jednego zwoju pozostawia drugi w tym samym polu.")
+	check(Bag.consume(p,"portal_scroll") and not Bag.consume(p,"portal_scroll") and not p.bag.has(key)
+		and p.scrolls == 0 and p.potions == 2,"Zużycie ostatniego zwoju zwalnia tylko jego pole.")
+	reject(p,"sell/"+key+"/portal_scroll")
 
 func check_save():
 	var game = load("res://crypt.tscn").instantiate()
@@ -110,6 +140,7 @@ func check_save():
 
 func run():
 	check_purchase()
+	check_scrolls()
 	check_save()
 	for message in failures: printerr(message)
 	if failures.is_empty(): print("OK · Zakup z założeniem, sortowanie i wycofywanie zmian")

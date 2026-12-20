@@ -6,7 +6,7 @@ const Style := preload("res://crypt_theme.gd")
 func _init():
 	custom_minimum_size.x = 656
 	add_theme_constant_override("separation",4)
-	row("journal","Akt I  ·  Zepsucie","Zacznij u Dobromira przy stojaku z bronią [E]. [K] pokazuje szlak do celu, [M] otwiera mapę. W dzienniku [J] wybierz ukończony etap, by przeczytać rozmowę.")
+	row("journal","Akt I  ·  Zepsucie","Zacznij u Dobromira przy stojaku z bronią [E]. [K] pokazuje szlak na 6 sekund, [M] otwiera mapę. W dzienniku [J] wybierz ukończony etap, by przeczytać rozmowę.")
 	row("skull","Gadająca czaszka","Po trzecim zadaniu wyjmij czaszkę [5]. Na arenie możesz to zrobić od razu. Naciśnij [E] lub LPM i zapytaj o trop albo sprzęt. [Esc] kończy rozmowę, [5] chowa czaszkę.")
 	row("bag","Walka i mikstury","Poza osadą wybierz broń [%s] lub kulę ognia [%s]. Kliknij LPM, aby zaatakować, lub przytrzymaj, by wzmocnić atak. Broń się PPM. Zdolność klasy [3]  ·  Mikstura [Q].")
 	row("talents","Rozwój postaci","Porównaj przedmioty w ekwipunku [I]. Na karcie postaci [C] trenuj statystyki. Od 2. poziomu rozwijaj talenty [T]. W azylu możesz odzyskać punkty.")

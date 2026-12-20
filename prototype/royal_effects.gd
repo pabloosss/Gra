@@ -19,6 +19,8 @@ var tension := 0.0
 var time := 0.0
 var prop: MeshInstance3D
 var chain: MultiMesh
+var buckler: MeshInstance3D
+var left_hand: Node3D
 var shard: MeshInstance3D
 var flare: MeshInstance3D
 var fire: OmniLight3D
@@ -28,6 +30,7 @@ static func sync(foe: Node3D, entry: Dictionary):
 	var tag: String
 	match entry.get("story_step", 0):
 		22: tag = "hook"
+		50: tag = "sentinel"
 		62: tag = "standard" if entry.get("role", "") == "Chorąży" else "raider"
 		71: tag = "guard"
 		72: tag = "raised" if entry.get("raised", false) else "king"
@@ -45,7 +48,7 @@ static func sync(foe: Node3D, entry: Dictionary):
 		foe.set_meta("royal_effects", fx)
 		fx.rig.add_child(fx)
 	fx.casting = entry.get("channel", false)
-	if tag == "guard":
+	if tag in ["guard","sentinel"]:
 		fx.windup = entry.get("guarding", false)
 	else:
 		fx.windup = entry.get("motion", "") == "windup" and not entry.get("stagger_ticks", 0)
@@ -66,14 +69,17 @@ func _ready():
 	eyes.albedo_color = Color("#ff7041") if role != "raised" else Color("#dc76ff")
 	actor.eyes.material_override = eyes
 	var iron := actor.helmet.get_active_material(0).duplicate() as StandardMaterial3D
-	iron.albedo_color = Color("#8d596d") if role == "guard" else Color("#68445f")
+	iron.albedo_color = Color("#8d596d") if role in ["guard","sentinel"] else Color("#68445f")
 	if role != "hook":
 		actor.helmet.material_override = iron
 		actor.shield.material_override = iron
 	match role:
 		"hook": _hook()
-		"king": _crown()
-		"guard": _shield()
+		"king":
+			_crown()
+			_buckler()
+		"guard","sentinel": _shield()
+		"raider": _medallion()
 		"standard": _banner()
 		_:
 			set_process(false)
@@ -215,6 +221,35 @@ func _shield():
 	rod(Vector3.FORWARD * 0.25, Vector3.ZERO, 0.061, IRON)
 	prop = _finish("RoyalShield")
 
+# In the assault, only the standard-bearer carries the banner. Give the
+# other two thralls its insignia without suggesting that they can block.
+func _medallion():
+	mount = actor.helmet.get_parent()
+	_begin()
+	rod(Vector3.FORWARD * 0.045, Vector3.ZERO, 0.128, BRASS)
+	rod(Vector3.ZERO, Vector3.BACK * 0.012, 0.106, DARK)
+	_crest(Vector3.BACK * 0.017, 0.075)
+	prop = _finish("CrownSeal")
+
+# The dead king never performs the royal guards' shield block. His smaller
+# round shield stays by his side, leaving the crystal visible during casting.
+func _buckler():
+	left_hand = rig.get_node("Shield")
+	actor.shield.hide()
+	_begin()
+	var axis := Vector3.BACK
+	for i in 12:
+		var a := Vector3.UP.rotated(axis, TAU*i/12.0)
+		var b := Vector3.UP.rotated(axis, TAU*(i+1)/12.0)
+		facet(DARK if i%2 else IRON, a*0.387, b*0.387, axis*0.085)
+		rod(a*0.38, b*0.38, 0.032, BRASS)
+		rod(a*0.305 + axis*0.012, a*0.305 + axis*0.049, 0.026, GOLD, 0.012)
+	rod(axis*-0.21, Vector3.ZERO, 0.064, IRON)
+	rod(axis*0.038, axis*0.084, 0.244, BRASS)
+	rod(axis*0.084, axis*0.099, 0.216, BLOOD.darkened(0.52))
+	_crest(axis*0.108, 0.157)
+	buckler = _finish("RoyalBuckler")
+
 func _banner():
 	mount = rig.get_node("Shield")
 	actor.shield.hide()
@@ -241,6 +276,9 @@ func _process(delta: float):
 	match role:
 		"hook": _swing()
 		"king":
+			buckler.position = left_hand.position + Vector3(0.15,0.07,0.26)
+			buckler.rotation = Vector3(0.07,0.32,0.06)
+			if fallen: buckler.transform = left_hand.transform
 			prop.visible = not fallen
 			prop.transform = mount.transform.translated_local(Vector3(0, 0.681, 0))
 			var light := 0.94 + 0.16 * sin(time * 18) if casting else 0.12 + 0.03 * sin(time * 3)
@@ -251,7 +289,9 @@ func _process(delta: float):
 			mat.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
 			mat.emission = RUBY.lerp(Color("#ffd481"), light * 0.56)
 			mat.emission_energy_multiplier = light * 2.5
-		"guard":
+		"raider":
+			prop.transform = mount.transform.translated_local(Vector3(0,-0.153,0.407))
+		"guard","sentinel":
 			prop.position = mount.position + Vector3(-0.265 * tension, 0.175 + 0.29 * tension, 0.345 + 0.12 * tension)
 			prop.rotation = Vector3(-0.13 * tension, 0.41 - 0.41 * tension, 0.06 + 0.1 * tension)
 			if fallen: prop.transform = mount.transform

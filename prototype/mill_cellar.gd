@@ -41,15 +41,15 @@ func _ready():
 	var body := StaticBody3D.new()
 	body.position = point(CENTER)
 	add_child(body)
-	_wall(body,Vector3(0,-0.23,0),Vector3(14,0.4,20))
+	_wall(body,Vector3(0,-0.23,0),Vector3(Layout.WIDTH,0.4,20))
 	for side in [-1,1]:
-		_wall(body,Vector3(7.25*side,2.4,0),Vector3(0.5,5,21))
-		_wall(body,Vector3(0,2.4,10.25*side),Vector3(14,5,0.5))
+		_wall(body,Vector3((Layout.HALF_WIDTH+0.25)*side,2.4,0),Vector3(0.5,5,21))
+		_wall(body,Vector3(0,2.4,10.25*side),Vector3(Layout.WIDTH,5,0.5))
 	# Keep the middle of the room open for the two waves. Only the solid
 	# cores of the three props block movement near the edges.
 	_wall(body,Vector3(0,0.64,-8),Vector3(1.17,1.3,1.17))
-	_wall(body,Vector3(-5.96,0.55,-4.40),Vector3(1.21,1.09,1.21))
-	_wall(body,Vector3(6.41,0.58,-4.33),Vector3(1.07,1.12,0.81))
+	_wall(body,Layout.MILLSTONE + Vector3.UP*0.55,Vector3(1.21,1.09,1.21))
+	_wall(body,Layout.SLUICE + Vector3(0.6,-0.09,0),Vector3(1.07,1.12,0.81))
 	add_to_group("localized_signs")
 
 func _wall(body: StaticBody3D, at: Vector3, size: Vector3):

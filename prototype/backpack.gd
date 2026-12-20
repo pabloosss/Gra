@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SIZE := 16
+const STACKS := {"potion":"potions","portal_scroll":"scrolls"}
 const Gear := preload("res://gear.gd")
 const NAMES := {"melee_weapon":"Broń", "offhand":"Tarcza", "head":"Głowa", "armor":"Zbroja", "gloves":"Rękawice", "legs":"Nogi", "charm":"Amulet","ring":"Pierścień"}
 
@@ -16,6 +17,18 @@ static func first_free(bag: Dictionary) -> String:
 		if not bag.has(bag_key(i)): return bag_key(i)
 	return ""
 
+static func quantity(p: Dictionary, item: String) -> int:
+	return int(p.get(STACKS[item],0)) if item in STACKS else 1
+
+static func consume(p: Dictionary, item: String) -> bool:
+	if item not in STACKS or quantity(p,item) <= 0: return false
+	var key = p.bag.find_key(item)
+	if key == null: return false
+	var left := quantity(p,item) - 1
+	p[STACKS[item]] = left
+	if left == 0: p.bag.erase(key)
+	return true
+
 static func restore(p: Dictionary, saved: Dictionary):
 	p.bag = {}
 	var remaining: Array = p.owned.duplicate()
@@ -27,7 +40,8 @@ static func restore(p: Dictionary, saved: Dictionary):
 		if item in remaining and Gear.slot(item) == slot: remaining.erase(item)
 		else: p[slot] = ""
 	for stored in p.get("vault",[]): remaining.erase(stored)
-	if p.potions > 0: remaining.append("potion")
+	for item in STACKS:
+		if quantity(p,item) > 0: remaining.append(item)
 	for key in saved:
 		if is_bag(key) and saved[key] in remaining:
 			p.bag[key] = saved[key]
@@ -39,10 +53,13 @@ static func restore(p: Dictionary, saved: Dictionary):
 		else:
 			# Recover an incompatible saved loadout even when the backpack was already full.
 			if not p.has("vault"): p.vault = []
-			if item == "potion":
-				var last := bag_key(SIZE-1)
-				p.vault.append(p.bag[last])
-				p.bag[last] = item
+			if item in STACKS:
+				for i in range(SIZE-1,-1,-1):
+					var last := bag_key(i)
+					if p.bag[last] in STACKS: continue
+					p.vault.append(p.bag[last])
+					p.bag[last] = item
+					break
 			else: p.vault.append(item)
 
 static func item_at(p: Dictionary, key: String) -> String:
@@ -96,7 +113,7 @@ static func _finish_change(p: Dictionary, next: Dictionary, preview: bool) -> bo
 
 # Equipment stays owned while a character keeps it in the town vault.
 static func store_or_take(p: Dictionary, source: String, item: String) -> bool:
-	if item.is_empty() or item == "potion" or item not in p.owned: return false
+	if item.is_empty() or item in STACKS or item not in p.owned: return false
 	if source == "take":
 		var free := first_free(p.bag)
 		if item not in p.vault or free.is_empty(): return false
