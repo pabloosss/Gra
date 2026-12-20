@@ -171,9 +171,28 @@ Po oczyszczeniu wyrobiska możesz zabrać **Rudę z wyrobiska**. Podejdź do ży
 
 Po odebraniu pierwszej zapłaty i uruchomieniu dzwonu Warta otwiera kolejno **głębie 1–5**. Każda próba wymaga ponownego oczyszczenia komór. Przeciwnicy mają więcej życia i zadają większe obrażenia. Od głębi 3 przy błękitnej żyle czeka **Nadzorca Żyły**. Kiedy wokół niego zapłonie krąg, masz 1,2 sekundy, żeby z niego wybiec. Każda postać, która pozostanie w zasięgu ciosu, może oberwać. Za pierwszą głębię dostajesz 15 złota, 13 PD i przedmiot z dwoma rytami. Na piątej jest to 24 złota, 25 PD i przedmiot. Jeśli plecak jest pełny, Warta zaczeka z wydaniem nowego przedmiotu. Głębię 5 możesz powtarzać.
 
+### Skrzynie ze skarbami
+
+Szukaj połyskujących zamków. Podejdź do skrzyni na odległość dwóch kroków i naciśnij **E**. Pierwszą znajdziesz przy ścianie **Spalonego Młyna** od strony traktu. Każda postać może otworzyć każdą skrzynię raz. Pozostali gracze nadal widzą własne skarby.
+
+| Miejsce | Zawartość poza złotem |
+| --- | --- |
+| Spalony Młyn | Dwie mikstury zdrowia |
+| Rozbity wóz na zachodzie | Hełm, skórzane rękawice albo zbroja |
+| Kostnica | Rzadki przedmiot z Bylicą |
+| Wypalona wieś | Sprzęt z Bylicą i dwie mikstury |
+| Obóz orków | Rzadka broń dla twojej klasy |
+| Zachodnia odnoga wyrobiska | Rzadki element stroju i mikstura |
+| Ostatnia komora wyrobiska | Epicka broń dla twojej klasy po oczyszczeniu obu odnóg |
+| Kaplica Popiołu | Epicki pierścień po pokonaniu Dzwonnika w zadaniu *Milczący dzwon* |
+
+Złoto od razu trafia do sakiewki, a sprzęt i mikstury do plecaka. Za identyczny przedmiot z tymi samymi rytami dostaniesz jego wartość w złocie. Jeśli zabraknie miejsca, skrzynia zaczeka z całą zawartością. Zajrzyj do plecaka pod **I**, żeby porównać zdobycz z założonym sprzętem.
+
+![Skarb grabarza przy kostnicy](../reference/screenshots/skrzynie.webp)
+
 ### Łup i zakupy
 
-Skieruj celownik na ikonę lub nazwę łupu na ziemi. W plecaku, schowku, sklepie, skrzyni i przy nagrodach za zadania najedź kursorem na przedmiot. Karta pokazuje rzadkość, działanie, cenę sprzedaży i zmiany po założeniu sprzętu. Zielone liczby oznaczają poprawę, czerwone pogorszenie. W przypadku broni dwuręcznej porównanie uwzględnia też zdjęcie tarczy i utratę jej premii.
+Skieruj celownik na ikonę lub nazwę łupu na ziemi. W plecaku, schowku, sklepie, skrzyni treningowej i przy nagrodach za zadania najedź kursorem na przedmiot. Karta pokazuje rzadkość, działanie, cenę sprzedaży i zmiany po założeniu sprzętu. Zielone liczby oznaczają poprawę, czerwone pogorszenie. W przypadku broni dwuręcznej porównanie uwzględnia też zdjęcie tarczy i utratę jej premii.
 
 | Rzadkość | Kolor | Przykład |
 | --- | --- | --- |
@@ -435,6 +454,8 @@ Uruchom `godot --headless --script res://tests/talent_progression.gd`, żeby spr
 Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wybór bohatera myszą i klawiaturą, animację, ostrość podglądu przy zmianie skali interfejsu oraz przejścia między obozem a innymi ekranami.
 
 Uruchom `godot --headless --script res://tests/headgear.gd`, a następnie analogicznie `tests/legwear.gd`, `tests/pendants.gd`, `tests/body_armor.gd` i `tests/gloves.gd`. Testy obejmują 24 sylwetki, wymianę przedmiotów oraz powrót do pierwotnego stroju. Test `tests/armor_inventory.gd` sprawdza zakupy, premie i modele dłoni w pierwszej osobie. Test `tests/loadout_view.gd` sprawdza także przybliżanie i zmianę stroju w otwartym plecaku.
+
+Test `godot --headless --script res://tests/treasure.gd` sprawdza dojście do zamków, łup sześciu klas, pełny plecak, zapis i ponowne wejście do gry. Testy `treasure_model.gd`, `treasure_fx.gd`, `treasure_audio.gd` i `treasure_toast.gd` sprawdzają animację, efekty, dźwięk i powiadomienia.
 
 Test `godot --headless --script res://tests/merchant.gd` sprawdza filtry, podgląd ofert, zakup, potwierdzanie sprzedaży i odbiór ze skrzyni. Uruchom w ten sam sposób `tests/loadout_view.gd` dla obsługi plecaka i skalowania interfejsu oraz `tests/trade_actions.gd` dla zakupu z założeniem, sortowania i cofania zmian po błędzie zapisu. Uruchom `godot --headless --script res://tests/item_descriptions.gd`, aby porównać opisy z efektami po założeniu przedmiotów.
 

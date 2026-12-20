@@ -1,6 +1,23 @@
 extends RefCounted
 
 const TEXT := {
+	# Personal treasure chests
+	"Kufer młynarza": "Miller’s Chest",
+	"Zapasy karawany": "Caravan Supplies",
+	"Skarb grabarza": "Gravedigger’s Hoard",
+	"Kufer ocalałych": "Survivors’ Chest",
+	"Łup wodza": "Chieftain’s Spoils",
+	"Skrytka sztygara": "Foreman’s Cache",
+	"Skarb Głuchych Żył": "Hoard of the Hollow Veins",
+	"Relikwiarz Popiołu": "Reliquary of Ash",
+	"Pieczęć · %s": "Sealed · %s",
+	"Otwórz · %s": "Open · %s",
+	"Przyjmij zadanie u Warty": "Accept Warta’s quest",
+	"Oczyść wyrobisko": "Clear the mine",
+	"Zwolnij jedno miejsce w plecaku na łup.": "Free one bag slot for the loot.",
+	"Zwolnij dwa miejsca w plecaku na łup.": "Free two bag slots for the loot.",
+	"Nie udało się zapisać łupu. Skrzynia pozostała zamknięta.": "Could not save your loot. The chest is still closed.",
+
 	# Oaths, progress and locations
 	"Źródło": "Spring",
 	"Mikstura odnawia dodatkowe 2 życia.": "Potions restore 2 extra health.",

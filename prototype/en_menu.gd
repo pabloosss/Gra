@@ -6,7 +6,7 @@ const TEXT := {
 	"Poprzednia ilustracja":"Previous illustration",
 	"Następna ilustracja":"Next illustration",
 	"Gdy Dzwonnik unosi broń, wyjdź poza ognisty krąg.":"When the Bellkeeper raises his weapon, step out of the ring of fire.",
-	"Za młynem skręć na zachód. Przy rozbitym wozie znajdziesz kolejne szczury.":"Turn west past the mill. More rats gather around the broken cart.",
+	"Na zachód od młyna szczury pilnują skrzyni przy rozbitym wozie.":"West of the mill, rats guard a chest by the broken cart.",
 	"Gdy wartownik bierze zamach, zajdź go od tyłu. Nie zdąży się odwrócić.":"When a sentry winds up, step behind him. He won’t turn in time.",
 	"W kopalni otwórz mapę [M], żeby sprawdzić, gdzie zostali przeciwnicy.":"Open the mine map [M] to see where the remaining enemies are.",
 	"Gotowe":"Ready",

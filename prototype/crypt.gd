@@ -17,6 +17,11 @@ var cave_run := {}
 const Quests := preload("res://quests.gd")
 const QuestSites := preload("res://quest_relics.gd")
 var quest_sites: QuestSites
+const Treasure := preload("res://treasure.gd")
+const TreasureChest := preload("res://treasure_chest.gd")
+const TreasureToast := preload("res://treasure_toast.gd")
+var chests := {}
+var treasure_toast: TreasureToast
 const Journey := preload("res://journey.gd")
 const Classes := preload("res://hero_classes.gd")
 const Talents := preload("res://talents.gd")
@@ -206,6 +211,10 @@ func _ready():
 	add_child(bell_audio)
 	hud = FieldHUD.new()
 	add_child(hud)
+	treasure_toast = TreasureToast.new()
+	hud.add_child(treasure_toast)
+	hud.top_cards.append(treasure_toast)
+	for chest: TreasureChest in chests.values(): chest.revealed.connect(treasure_toast.reveal)
 	loot_inspector = ItemInspector.new()
 	hud.add_child(loot_inspector)
 	enemy_view = EnemyView.new(destinations, hud.make_plate)
@@ -369,6 +378,10 @@ func clear_world_view():
 	skill_hint = false
 	bell_audio.stop()
 	battle_audio.stop_all()
+	treasure_toast.clear()
+	for chest: TreasureChest in chests.values():
+		chest.hide()
+		chest.restore(false)
 	notice_until = 0
 	notice.text = ""
 	entering_character = ""
@@ -534,6 +547,7 @@ func login_failed(message:String):
 func receive_roster(list:Array, preferred := "", practice := false, deleted_id := ""):
 	training_server = practice
 	training_ground.visible = practice
+	for chest: TreasureChest in chests.values(): chest.collision_layer = 0 if practice else 1
 	panel.training = practice
 	entering_character = ""
 	if panel.in_session: clear_world_view()
@@ -777,6 +791,7 @@ func add_player(id:int,entry:Dictionary):
 	p.rest_until = 0
 	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
 	p.chest_claimed = lives.get_value(entry.id,"chest_claimed",[])
+	p.treasures = lives.get_value(entry.id,"treasures",[]).duplicate()
 	p.melee_weapon = lives.get_value(entry.id,"melee_weapon","")
 	p.offhand = lives.get_value(entry.id,"offhand","")
 	p.ring = lives.get_value(entry.id,"ring","")
@@ -1004,6 +1019,7 @@ func record_cave_death(enemy: Enemy):
 
 func cache_gear(id: int):
 	lives.set_value(tokens[id],"talent_schema",Talents.SCHEMA)
+	lives.set_value(tokens[id],"treasures",players[id].get("treasures",[]))
 	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","dexterity","spell_power","max_hp","max_mana","mana","owned","head","armor","gloves","legs","ring","melee_weapon","offhand","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
@@ -1611,6 +1627,43 @@ func equip(slot: Weapon):
 	held_fire.visible = alive and not in_refuge and slot == Weapon.FIREBALL
 	hud.set_weapon(slot,in_refuge,alive,held_item,shown_stamina,shown_mana)
 
+func nearby_treasure(p: Dictionary) -> String:
+	if training_server or not p.has("treasures"): return ""
+	for key in chests:
+		if key not in p.treasures and chests[key].in_reach(p.p): return key
+	return ""
+
+# As with other stations the client sends only the interaction, never a reward or position.
+func open_treasure(id: int):
+	var p: Dictionary = players[id]
+	var key := nearby_treasure(p)
+	if key.is_empty(): return
+	var loot := Treasure.prepare(key,p)
+	if loot.is_empty(): return
+	if loot.has("error"):
+		tell_player(id,loot.error)
+		return
+	var previous := {}
+	for field in loot.progress: previous[field] = p[field]
+	p.merge(loot.progress,true)
+	cache_gear(id)
+	if replace_character_save() != OK:
+		p.merge(previous,true)
+		cache_gear(id)
+		tell_player(id,"Nie udało się zapisać łupu. Skrzynia pozostała zamknięta.")
+		return
+	# Send the animation and receipt only to the owner, once the save is durable.
+	loot.erase("progress")
+	if id == 1: receive_treasure(p.character_id,key,loot)
+	elif id in multiplayer.get_peers(): receive_treasure.rpc_id(id,p.character_id,key,loot)
+
+@rpc("authority","reliable")
+func receive_treasure(character: String, key: String, loot: Dictionary):
+	if server_only or not panel.in_session or panel.wearer.get("character_id","") != character: return
+	if not chests.has(key) or training_server: return
+	chests[key].play(loot)
+	battle_audio.play_at("treasure",Treasure.SITES[key].p)
+
 @rpc("any_peer","reliable")
 func press_station():
 	if not server_only: return
@@ -1631,7 +1684,7 @@ func activate_station(id: int):
 		walkers[id].position = Vector3(arrival.x,start_marker.global_position.y + BODY_CENTER,arrival.y)
 		inputs[id] = Vector2.ZERO
 		return
-	if cave.near_ore(actor.p):
+	if cave.near_ore(actor.p) and Expedition.sample_available(actor.expedition,actor.get("cave_run_id","")):
 		collect_ore(id)
 		return
 	var found := quest_sites.nearby(actor.quests,actor.p)
@@ -1660,7 +1713,10 @@ func activate_station(id: int):
 	if bell_site.distance_to(players[id].p) <= Journey.BELL_REACH:
 		ring_chapel_bell(id)
 		return
-	if not training_server or tick < spawn_lock: return
+	if not training_server:
+		open_treasure(id)
+		return
+	if tick < spawn_lock: return
 	var site_data := Training.nearby(actor.p)
 	if site_data.is_empty(): return
 	var origin := Vector2(training_marker.global_position.x,training_marker.global_position.z)
@@ -2187,6 +2243,11 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	var below := Cave.inside(p.p)
 	var leaving_mine := Cave.inside(Vector2(camera.position.x,camera.position.z)) and not below and cave.point("Wejscie").distance_to(p.p) < 5
 	cave.present(camera,below)
+	if not training_server and p.has("treasures"):
+		for key in chests:
+			var chest: TreasureChest = chests[key]
+			if entering: chest.restore(key in p.treasures)
+			chest.present(p.p,below)
 	var eye := Vector3(p.p.x,start_marker.global_position.y + EYE_HEIGHT,p.p.y)
 	if entering or (not alive and p.hp > 0) or camera.position.distance_squared_to(eye) > 400:
 		camera.position = eye
@@ -2369,6 +2430,11 @@ func world_action(p: Dictionary) -> String:
 		return L.t(str(Town.PROMPTS[nearby_site]).trim_prefix("[E] "))
 	if hearth_site.distance_to(p.p) <= Economy.REACH: return L.t("Odpocznij przy ogniu")
 	if p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH: return L.t("Pociągnij za linę dzwonu")
+	var treasure := nearby_treasure(p)
+	if not treasure.is_empty():
+		var seal := Treasure.seal(treasure,p)
+		if not seal.is_empty(): return L.t("Pieczęć · %s") % L.t(seal)
+		return L.t("Otwórz · %s") % L.t(Treasure.SITES[treasure].title)
 	if training_server:
 		if Economy.CHEST.distance_to(p.p) <= Economy.REACH: return L.t("Otwórz skrzynię treningową")
 		var summoning := Training.nearby(p.p)
@@ -2480,6 +2546,12 @@ func load_world():
 	start_marker = world.get_node("PunktyStartowe/Gracz")
 	training_entry = world.get_node("PunktyStartowe/WejscieNaPolane")
 	training_marker = world.get_node("PunktyStartowe/Trening")
+	if not training_server:
+		for key in Treasure.SITES:
+			var chest := TreasureChest.new(key,server_only)
+			chests[key] = chest
+			chest.hide()
+			add_child(chest)
 	if server_only:
 		if training_server: Training.add_colliders(world)
 		for group in [world.get_node("PunktyStartowe/Potwory"),cave.get_node("Potwory")]:

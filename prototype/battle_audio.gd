@@ -14,6 +14,7 @@ const CLIPS := {
 	"magic_hit":["magic_hit"],
 	"block":["block"],
 	"chest":["chest"],
+	"treasure":["treasure"],
 	"mine":["mine"]
 }
 
@@ -33,10 +34,14 @@ var next_voice := 0
 var gain_db := -4.0
 var world_db := -4.0
 
+static func clip_path(clip: String) -> String:
+	if clip == "treasure": return "res://art/audio/treasure.ogg"
+	return FOLDER + clip + ".res"
+
 static func clip_paths() -> Array[String]:
 	var paths: Array[String] = []
 	for choices in CLIPS.values():
-		for clip in choices: paths.append(FOLDER + clip + ".res")
+		for clip in choices: paths.append(clip_path(clip))
 	return paths
 
 func prepare():
@@ -75,7 +80,7 @@ func play_at(cue: String, place: Vector2):
 	var choices: Array = CLIPS[cue]
 	var clip: String = choices[random.randi_range(0,choices.size()-1)]
 	if not streams.has(clip):
-		streams[clip] = load(FOLDER + clip + ".res")
+		streams[clip] = load(clip_path(clip))
 	var voice: AudioStreamPlayer3D
 	for candidate in voices:
 		if not candidate.playing:
@@ -88,10 +93,11 @@ func play_at(cue: String, place: Vector2):
 			voice = voices[next_voice]
 			next_voice = (next_voice+1) % MAX_VOICES
 	voice.global_position = Vector3(place.x,1.3,place.y)
-	var ambient := cue in ["chest","mine"]
+	var ambient := cue in ["chest","treasure","mine"]
 	voice.set_meta("ambient",ambient)
 	voice.set_meta("trim",technique.trim)
 	voice.volume_db = world_db if ambient else gain_db+technique.trim
 	voice.stream = streams[clip]
-	voice.pitch_scale = random.randf_range(0.95,1.04)*technique.pitch
+	# Keep the latch, lid stop and falling coins in sync with the animation.
+	voice.pitch_scale = 1.0 if cue == "treasure" else random.randf_range(0.95,1.04)*technique.pitch
 	voice.play()
