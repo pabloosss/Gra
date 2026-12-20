@@ -93,6 +93,42 @@ static func _bearing(game: Node, target: Vector2, reach: float) -> String:
 	return prefix + _t("Około %d m %s w linii prostej. [M] pokaże mapę.",
 		"About %d m %s as the crow flies. [M] opens the map.") % [roundi(delta.length()),_direction(delta)]
 
+# Use the actual target projected by the current world snapshot.
+static func goal_direction(game: Node) -> String:
+	var p := _hero(game)
+	if p.is_empty() or p.get("practice_skull",false) or p.trakt_step >= 80: return ""
+	if game.panel.tracked_npc == Expedition.TRACK or Cave.inside(p.p): return ""
+	if Cellar.inside(p.p): return _cellar_exit(game)
+	if p.trakt_step == 30: return ""
+	var marker: Vector3 = game.goal_marker.position
+	var goal := Vector2(marker.x,marker.z)
+	if not goal.is_finite(): return ""
+	var bearing := _bearing(game,goal,Chapter.REACH).get_slice(" [M]",0)
+	if p.trakt_step == 50:
+		return _t("Szukaj wartownika wśród grobów za młynem. ","Look for the sentry among the graves past the mill. ") + bearing
+	return bearing
+
+# Short reply for a pronoun follow-up. Omit the list of controls.
+static func to_person(game: Node, key: String) -> String:
+	var name_key: String = {"ruta":"Zielarka","warta":"Strazniczka","dobromir":"Kupiec"}.get(key,"")
+	if name_key.is_empty(): return ""
+	var p := _hero(game)
+	if p.is_empty() or Cellar.inside(p.p) or Cave.inside(p.p): return ""
+	var lead: String = {"ruta":_t("Ruta jest przy ziołach.","Ruta is by the herbs."),
+		"warta":_t("Warta jest przy bramie.","Warta is by the gate."),
+		"dobromir":_t("Dobromir stoi przy broni.","Dobromir is by the weapons.")}[key]
+	var reach := Economy.REACH if name_key == "Kupiec" else Town.REACH
+	return lead + " " + _bearing(game,game.town.point(name_key),reach).get_slice(" [M]",0)
+
+static func landmark(key: String) -> String:
+	match key:
+		"ruta": return _t("Ruta ma stoisko z ziołami w osadzie, blisko schowka.","Ruta’s herb stall is near the village stash.")
+		"dobromir": return _t("Wypatruj stojaka z bronią w osadzie. Tam handluje Dobromir.","Look for the weapon rack in the village. That’s where Dobromir trades.")
+		"warta": return _t("Idź w stronę bramy osady. Warta pilnuje przejścia.","Make for the village gate. Warta watches the entrance.")
+		"kostnica": return _t("Za młynem trzymaj się zachodniej drogi. Między grobami szukaj kraty kostnicy.","Take the western road past the mill. Look for the mortuary grate among the graves.")
+		"cmentarz","wartownik": return _t("Za Spalonym Młynem skręć na zachód, w stronę nagrobków.","Past the burnt mill, turn west towards the gravestones.")
+	return ""
+
 static func _interact() -> String:
 	return L.Bindings.format(_t("Zamknij rozmowę [Esc], schowaj mnie [5] i użyj [E].",
 		"Close chat [Esc], put me away [5] and press [E]."))
@@ -313,7 +349,7 @@ static func answer(game: Node, question: String) -> String:
 	if location and step >= 50 and _has(q,["kostnic","mortuary","morgue"]):
 		return _t("Kostnica jest na cmentarzu przy rozstajach. ","The mortuary is in the crossroads cemetery. ") + _bearing(game,Clues.SITES[51],Chapter.REACH)
 	if step == 50 and ((location and _has(q,["wartowni","sentry "])) or _has(q,["co robic na cmentarzu","what to do at the cemetery"])):
-		return _t("Szukamy kościanego wartownika na cmentarzu. ","Look for a bone sentry in the cemetery. ") + _bearing(game,Chapter.HUNT[50],Chapter.REACH)
+		return _t("Szukamy królewskiego wartownika na cmentarzu. ","Look for a royal sentry in the cemetery. ") + _bearing(game,Chapter.HUNT[50],Chapter.REACH)
 	if location and _has(q,["osada pod dzwonnic","osady pod dzwonnic","bell tower village"]):
 		return L.t(Chart.PLACES["Rynek/Ognisko"]) + ". " + _bearing(game,game.hearth_site,4.0)
 	if _has(q,["dzwonnic","dzwonic","dzwon ","dzwonu ","dzwonem ","bell ","tower "]):

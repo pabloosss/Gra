@@ -57,6 +57,26 @@ func run():
 	for text in ["co u ciebie?","kim jesteś?","pomóż z zadaniem","wyjaśnij fabułę","co ma w sklepie?","czy jesteś zły?",
 			"co słychać u Ruty?","kim była ta czaszka?","jak otworzyć bramę?","how many villagers live here?"]:
 		check(Field.answer(game,text).is_empty() and Field.facts(game,text).is_empty(),"Unrelated question: "+text)
+	for text in ["Ile HP ma smok?","Ile życia ma Dobromir?","Ile masz HP?","Jakie staty ma żelazny hełm?",
+			"ile kosztuje mikstura","Co mam na sobie?","Co mam w plecaku?","Gdzie jest mój hełm?",
+			"Ile HP ma wartownik?","Jak szybko zabierzesz mnie do młyna?", "Ile kosztuje skill?", "Jaką masz klasę?"]:
+		check(Field.status(game,text).is_empty(),"Foreign subject in early personal response: "+text)
+	for text in ["Ile HP ma smok?","Ile życia ma Dobromir?","Ile masz HP?","Jakie staty ma żelazny hełm?",
+			"Kto zabiera mąkę?","Jak zginęła Ruta?", "Jaką masz klasę?", "Czy to jest ciężkie?", "Czy jestem mocny?"]:
+		check(Field.answer(game,text).is_empty(),"Used hero's stats for someone else: "+text)
+	ask("ile mam hp many i staminy",["3/11 HP","4/7 many","17/20 kondycji"])
+	ask("Ile mam potek?",["2"])
+	ask("Ile leczy mikstura?",["5 HP"])
+	ask("Ile mam siły?",["Siła 3","broni białej"])
+	ask("co daje zrecznosc",["Zręczność 5","łuków"])
+	ask("Ile mam mocy zaklęć?",["Moc zaklęć 4"])
+	ask("jaka gram klasa",["Rycerz","Święta tarcza","[F]"])
+	ask("ile mam pancerza",["0 pkt obrony"])
+	ask("ile bije",["broni","kuli ognia"])
+	ask("ile many kosztuje kula ognia",["[2]","2 many"])
+	ask("ile bije fireball",["4 pkt obrażeń"])
+	ask("ile expa do lvl",["8 PD"])
+	ask("ktory mam poizom",["Poziom 1"])
 	ask("Kostek, jak się wyleczyć?",["3/11 HP","[P]","5 HP"])
 	ask("Ile mam many?",["4/7","2 pkt co 3 s"])
 	ask("Jakie mam staty?",["Rycerz","Siła 3","zręczność 5","moc zaklęć 4","[C]"])
@@ -68,12 +88,23 @@ func run():
 	ask("Kiedy następny poziom?",["Poziom 1","8 PD"])
 	ask("Który talnet?",["[T]","8 PD"])
 	check(before == p,"Reading field advice must leave the character unchanged")
+	p.gold = 9
+	p.training_ranks = {"strength":3}
+	ask("jak zwiększyć obrażenia?",["Siła","32 złota","z 3 do 4","23 złota"])
+	p.melee_weapon = "hunting_bow"
+	ask("jak podbić dmg",["Zręczność","10 złota","z 5 do 6"])
+	ask("jak ulepszyć zdrowie",["Zdrowie","10 złota","z 11 do 13"])
+	check(p.gold == 9 and p.max_hp == 11,"Advice never spends gold or trains")
+	p.melee_weapon = ""
+	p.xp = 10
+	ask("ile mam xp",["Poziom 2","2 z 16 PD","14 PD"])
+	ask("ile mam pd łącznie",["10 PD"])
 	p.hp = 10
 	ask("mało hp",["1 HP"])
 	p.potions = 0
 	ask("Ratuj!",["[9]","[R]","Rutę"])
 	p.hp = p.max_hp
-	ask("ulecz mnie",["11/11","Wszystko na miejscu"])
+	ask("ulecz mnie",["nie uleczę","11/11","Wszystko na miejscu"])
 	p.xp = 8
 	for id in Classes.IDS:
 		p.class_id = id
@@ -84,6 +115,9 @@ func run():
 		ask("Który talent?",["[T]",Talents.trees(p)[0].title,"4"])
 	p.class_id = "mage"
 	p.talents = ["twin"]
+	ask("Jakie mam talenty?",["Dwie kule","1/3"])
+	ask("Ile mam punktów talentów?",["3","4"])
+	ask("Co daje Dwie kule?",["Dwie kule","2/3"])
 	ask("Co daje talent Dwie kule?",["Dwie kule","2/3",Talents.describe(p,"twin",2)])
 	ask("Jak zresetować talenty?",["Zwróć punkty","azylu"])
 	p.talents = []
@@ -93,6 +127,7 @@ func run():
 	p.mana = 1
 	ask("Czemu nie działa umiejetnosc?",["Brakuje ci 3 pkt"])
 	ask("mana?",["Iskrę"])
+	ask("czemu nie mogę puścić kuli ognia",["2 many","Iskrę"])
 	p.p = Vector2(0,12)
 	ask("mój skill",["azyl"])
 	p.p = Vector2(12,-12)
@@ -117,6 +152,15 @@ func run():
 	p.practice_skull = false
 	guard.set_meta("dead",false)
 	ask("Co mnie bije?",["Kościany wartownik","2 m","1,5 m","5/7 HP"])
+	ask("Ile życia zostało szkieletowi?",["5/7 HP"])
+	ask("Ile HP zabiera szkielet?",["2 pkt obrażeń"])
+	ask("Ile bije szkielet?",["Kościany wartownik","2 pkt obrażeń"])
+	guard.set_meta("tier",3)
+	p.armor = "iron_armor"
+	ask("Ile obrażeń zadaje szkielet?",["4 pkt obrażeń","zostaje 2"])
+	guard.set_meta("tier",0)
+	p.armor = ""
+	ask("Ile bije szczur?",["nie ocenię"])
 	plate.update_health(2,7)
 	ask("Jak go zabić?",["2/7 HP"])
 	guard.set_meta("overseer",true)
@@ -155,6 +199,9 @@ func run():
 	fx.casting = true
 	ask("Jak go zabić?",["Teraz","ogłuszysz"])
 	L.apply("en")
+	ask("How much damage does the king deal?",["The Dead King","4 damage"])
+	ask("How much strength do I have?",["Strength 3"])
+	ask("How much hp and mana do I have?",["11/11 HP","1/7 mana"])
 	ask("How do I defeat the king?",["The Dead King","Now!","29/48 HP","resurrection"])
 	facts = Field.facts(game,"How to fight?")
 	check("The Dead King" in facts and "resurrection" in facts and "Bellkeeper" not in facts,"Correct enemy and live action in context")

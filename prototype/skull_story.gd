@@ -466,16 +466,30 @@ static func reward(panel: Node) -> String:
 		return _t("Nikt nam za to nie obiecywał zapłaty.","Nobody promised us payment for that.")
 	return tile.title + " · " + tile.reward
 
+# Greetings are specific to a moment in the plot. A story about the world
+# must never send a player back to a task they already finished.
 static func tales(panel: Node) -> Array[String]:
 	var p: Dictionary = panel.wearer
-	var lines: Array[String] = [Lore.recap(p,L.english())]
-	if not p.get("practice_skull",false):
-		for step in Lore.WELCOME:
-			if step > p.trakt_step: break
-			if step >= 30: lines.append(Lore.WELCOME[step][int(L.english())])
-	lines.reverse()
-	lines.append(_t("To Popielny Trakt. Tu nawet umarli chodzą do pracy. Odkąd ruszyłem z tobą, zaczynam ich rozumieć.","This is the Ashen Trail. Even the dead go to work here. Travelling with you, I’m beginning to understand them."))
-	lines.append(_t("Na rozstajach jedna droga prowadzi na cmentarz, druga do spalonej wsi. Piękny wybór na spacer we dwoje.","At the crossroads one path leads to the cemetery, the other to the burnt village. Delightful choices for a stroll together."))
-	lines.append(_t("Dobromir liczy monety, Ruta odmierza zioła, Warta pilnuje bramy. Zauważyłeś, że każde z nich woli pytać, niż odpowiadać?","Dobromir counts coins, Ruta measures herbs and Warta guards the gate. Have you noticed they all prefer asking to answering?"))
-	lines.append(_t("Najgorsze w cmentarzu są te wszystkie daty. Kiedyś znałem własną. Dziś wolę obchodzić dzień, w którym mnie podniosłeś.","The worst thing about a cemetery is all those dates. I used to know my own. Now I celebrate the day you picked me up."))
+	var lines: Array[String] = []
+	if p.get("practice_skull",false):
+		lines.append(_t("Na tej polanie możesz wybrać sobie przeciwnika. Na Trakcie to przeważnie on wybiera ciebie.",
+			"Here you get to choose your opponent. On the trail they usually choose you."))
+	else:
+		if p.trakt_step >= 76:
+			lines.append(_t("Od uczty myślę o tej jednej kropli krwi na palcu Dobromira. Ileż to trzeba przeżyć, żeby ucieszyć się ze skaleczenia.",
+				"I keep thinking of that drop of blood on Dobromir’s finger at supper. Imagine living through enough to be glad of a cut."))
+		if p.trakt_step >= 44:
+			lines.append(_t("Warta oddała ci klucz do bramy. Spróbuj sobie wyobrazić strażnika, który boi się własnych rąk.",
+				"Warta gave you the gate key. Imagine a guard who fears her own hands."))
+		if p.trakt_step >= 41:
+			lines.append(_t("Dobromir zaznaczał w księdze listkiem każdego, kto dostał napar. Zawsze uważałem, że o ludziach najwięcej mówią dopiski na marginesie.",
+				"Dobromir drew a leaf beside each person given the brew. I’ve always thought the margins tell you most about a man."))
+		lines.append(_t("Pod deskami młyna najpierw słyszałem kroki, potem zobaczyłem but. Gdybyś wtedy poszedł dalej, wciąż bym tam leżał.",
+			"I heard footsteps through the mill floor. Then I saw a boot. If you’d walked on, I’d still be there."))
+	lines.append(_t("Na rozstajach jedna droga prowadzi na cmentarz, druga do spalonej wsi. Piękny wybór na spacer we dwoje.",
+		"At the crossroads one path leads to the cemetery, the other to the burnt village. Delightful choices for a stroll together."))
+	lines.append(_t("Zauważ, co stoi pośrodku osady. Ognisko. Przy ogniu od razu widać, kto nie wrócił na noc.",
+		"Look at the middle of the village. A fire. One look around it tells you who didn’t come home for the night."))
+	lines.append(_t("Najgorsze w cmentarzu są te wszystkie daty. Kiedyś znałem własną. Dziś wolę obchodzić dzień, w którym mnie podniosłeś.",
+		"The worst thing about a cemetery is all those dates. I used to know my own. Now I celebrate the day you picked me up."))
 	return lines

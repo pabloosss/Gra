@@ -83,7 +83,7 @@ Przyciski w grze
 | Przycisk | Co gracz otrzymuje |
 | --- | --- |
 | **Pomóż mi z zadaniem** | Jeden następny krok i rozpoznawalny punkt w terenie. Po wykonaniu celów wskaż osobę, do której trzeba wrócić. |
-| **Co o tym wszystkim myślisz?** | Krótkie przypomnienie odkrytej historii powiązane z aktualnym celem. Przy braku aktywnej misji podsumuj ostatnie poznane wydarzenie. |
+| **Co o tym wszystkim myślisz?** | Opinia Kostka o ostatnim odkryciu, obawa o konkretną osobę albo coś, do czego trudno mu się przyznać. Każda kolejna kwestia wnosi inną myśl. |
 | **Opowiedz mi o świecie** | Zmieniaj temat. Łącz spostrzeżenia Kostka z faktami, które ta postać już odkryła. |
 | **Co widzisz w pobliżu?** i inne pytania zależne od sytuacji | Podpowiedz pytanie o zagrożenie, leczenie, pobliskie miejsce, zakupy, ostatnią śmierć lub samą czaszkę. Nie wskazuj sprawcy śmierci na podstawie samej odległości. |
 
@@ -98,6 +98,16 @@ Oddzielaj rzeczy wypowiedziane przez gracza od potwierdzonych odkryć. Kostek mo
 Gracz sam wybiera przezwisko, ton rozmowy, długość wskazówek i częstotliwość uwag. Pamiętaj, jak często prosił o drogę, i przy kolejnym pytaniu podaj szczegół. Przy zakupach wykorzystaj jego upodobania, ale sprawdź stan sakiewki, zapasy i sprzęt. Powitanie po imieniu może poczekać, gdy graczowi grozi śmierć.
 
 [Ustawienia i zakres lokalnego zapisu](../../prototype/README.md#pamięć-na-tym-komputerze) · [Kwestie osobiste](../../prototype/skull_banter.gd) · [Wspomnienia gracza](../../prototype/skull_recall.gd)
+
+## Jak prowadzić dalszą rozmowę
+
+Po pytaniu „Kim jest Ruta?” słowo „ona” oznacza Rutę. Sprawdź odległość od gracza w chwili dopytania. Po zmianie etapu ustal temat od nowa. Kiedy gracz pyta „A czemu?” po podpowiedzi, wyjaśnij motywację. Po pytaniu o zaufanie wróć do tego, dlaczego Kostek chce, żeby gracz sprawdzał jego słowa.
+
+Przy ogniu przed wyprawą na cmentarz Kostek może powiedzieć „Warta usłyszała rozkaz chwilę po mnie. Jeśli znów go usłyszę, może zdążę ją ostrzec”. Kolejną myśl poświęca komuś innemu albo przyznaje „Boję się tego, co znajdziemy w kostnicy. Jeszcze bardziej się boję, że nic tam nie znajdziemy”.
+
+Do opowieści o świecie wybieraj wspomnienia, które pozostają prawdziwe po wykonaniu zadania. Powitanie przy postumencie zawiera prośbę o pokazanie kwitu. Przywołanie go po wejściu do osady wprowadzałoby gracza w błąd.
+
+[Opinie i powody wyprawy](../../prototype/skull_opinion.gd) · [Dalszy ciąg rozmowy](../../prototype/skull_thread.gd)
 
 ## Gdy gracz pyta poza scenariuszem
 

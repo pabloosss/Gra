@@ -12,7 +12,7 @@ const English := preload("res://en_items.gd").TEXT
 # Prefixes for inflections, common typos and families with more than one name.
 # The values select titles, not prices, stock or character data.
 const FAMILIES := {
-	"zwoj scroll":"zwoj", "helm helem chelm":"helm", "mikstur mikstr potk potion":"mikstur",
+	"zwoj scroll":"zwoj", "helm helem chelm":"helm", "mikstur mikstr mikstru miksutr potk potion":"mikstur",
 	"miecz sword greatsword":"miecz", "topor axe":"topor", "mlot hammer":"mlot",
 	"luk bow":"luk", "tarcz shield":"tarcz puklerz pawez",
 	"puklerz buckler":"puklerz", "pawez pavise":"pawez", "rapier":"rapier",
@@ -26,7 +26,7 @@ const FAMILIES := {
 	"sygnet signet":"sygnet", "wezel wezla knot":"wezel"
 }
 const SHOP := "sklep sklp skleip sklpe skelp kram stragan asortyment towary towaru towarow towarem ofer shop store stock goods wares"
-const PRICE := "kosztuj koszuj kosztow cena cene ceny cenie cennik drogo price cost"
+const PRICE := "kosztuj koszuj kosztow kosztyj kosztje kosztue kosztjue cena cene ceny cenie cennik drogo price cost"
 const SELL := "sprzed odkup skupuj sell resale"
 const ADVICE := "polec doradz radz oplac warto recommend suggest afford"
 const BAG := "plecak pleck backpack"
@@ -60,9 +60,10 @@ static func _bag(q: String) -> bool:
 static func _title(id: String) -> String:
 	return Gear.BASE_NAMES[id] if Gear.BASE_NAMES.has(id) else E.WeaponData.stats(id).name
 
-static func _items(q: String) -> Array:
+static func _items(q: String, compare := false) -> Array:
 	var families := []
 	for roots in FAMILIES:
+		if FAMILIES[roots] == "luk" and not _has(q,"bow") and not Words.contains_any(q,[" luk "," luku "," lukowi "," lukiem "," luki "," lukom "," lukow "," lukami "," lukach "]): continue
 		if _has(q,roots): families.append(FAMILIES[roots])
 	var candidates := []
 	var exact := []
@@ -72,7 +73,7 @@ static func _items(q: String) -> Array:
 		var pl := _text(title)
 		if pl in q or _text(English.get(title,title)) in q:
 			exact.append(id)
-			continue
+			if not compare: continue
 		if id == "" or id == "bellheart": continue
 		if id == "iron_sample":
 			if _has(q,"ruda rude rudy rudzie") or " ore " in q: candidates.append(id)
@@ -84,7 +85,8 @@ static func _items(q: String) -> Array:
 			if _has(pl,family):
 				candidates.append(id)
 				break
-	if not exact.is_empty(): return exact
+	# In "łuk myśliwski czy wojenny" the noun only appears once.
+	if not exact.is_empty() and (not compare or exact.size() >= 2 or candidates.size() < 2): return exact
 	if candidates.size() < 2: return candidates
 	# "miecz runiczny", "łuku wojennego" and similar reordered/declined names.
 	var specific := []
@@ -94,6 +96,7 @@ static func _items(q: String) -> Array:
 		for word in _text(title).split(" ",false):
 			if word.length() >= 3 and _has(q,word.left(5)): hits += 1
 		if hits >= 2: specific.append(id)
+	if not exact.is_empty() and specific.size() != 2: return exact
 	return candidates if specific.is_empty() else specific
 
 static func _money(n: int) -> String:
@@ -145,7 +148,7 @@ static func _compare(p: Dictionary, id: String) -> String:
 static func _quote(p: Dictionary, id: String) -> String:
 	if not E.PRICES.has(id):
 		return _t("%s nie jest na sprzedaż. ","%s isn't for sale. ") % Gear.title(id) + _stats(p,id)
-	var quote := "%s — %s. " % [Gear.title(id),_money(E.PRICES[id])]
+	var quote := _t("%s u Dobromira? %s. ","%s at Dobromir’s? %s. ") % [Gear.title(id),_money(E.PRICES[id])]
 	return (quote + _availability(p,id) + " " + _stats(p,id)).strip_edges()
 
 static func _sell(p: Dictionary, items: Array) -> String:
@@ -267,7 +270,125 @@ static func _follow_up(q: String) -> bool:
 	var words := q.strip_edges().trim_prefix("a ").trim_prefix("and ").trim_prefix("czy ")
 	return words in ["ile kosztuje","ile to kosztuje","za ile","jaka cena","cena","co daje","co to daje",
 		"stac mnie","mnie stac","stac mnie na to","mnie na to stac","za ile sprzedam","za ile to sprzedam",
-		"how much","how much is it","what does it cost","how much does it cost","what does it do","can i afford it"]
+		"ile mi brakuje","ile brakuje","ile mi zostanie","ile zostanie","co lepsze","ktory lepszy","oplaca sie",
+		"how much","how much is it","what does it cost","how much does it cost","what does it do","can i afford it",
+		"how much am i short","how much will i have left","which is better"]
+
+static func _budget(q: String) -> int:
+	# A number of potions is not a spending limit.
+	var words := q.split(" ",false)
+	for i in range(1,words.size()):
+		var amount := words[i].trim_suffix("g").trim_suffix("zl").trim_suffix("zlota")
+		if not amount.is_valid_int() or amount.length() > 9: continue
+		var prev := words[i-1]
+		if prev in ["za","do","max","maks","for","under","ponizej","budget","budzet"]:
+			return maxi(0,amount.to_int() - int(prev in ["under","ponizej"]))
+		if prev in ["mam","have","mi"] and (amount != words[i] or (i+1 < words.size() and words[i+1] in ["zl","zlota","gold","g"])):
+			return amount.to_int()
+	return -1
+
+static func _unknown() -> String:
+	return _t("Nie rozpoznaję takiego towaru. Jak się nazywa u Dobromira?","I can't place that. What does Dobromir call it?")
+
+static func _quantity(q: String) -> int:
+	# Numbers after "za", "do", "for" etc. belong to the budget, not the stack.
+	var words := q.split(" ",false)
+	var numbers := {"dwa":2,"dwie":2,"trzy":3,"cztery":4,"piec":5,"two":2,"three":3,"four":4,"five":5}
+	for i in range(1,words.size()):
+		if not _has(" " + words[i],"mikstur mikstr mikstru miksutr potk potion zwoj scroll"): continue
+		var token := words[i-1]
+		if token.is_valid_int() and token.length() <= 9: return token.to_int()
+		return numbers.get(token,1)
+	return 1
+
+static func _stack_quote(p: Dictionary, id: String, n: int, budget: int) -> String:
+	var total: int = n * E.PRICES[id]
+	var line := _t("%s × %d to razem %s. ","%s × %d comes to %s. ") % [Gear.title(id),n,_money(total)]
+	if not p.has("gold"): return line.strip_edges()
+	var limit: int = mini(budget,p.gold) if budget >= 0 else p.gold
+	if total > limit: return line + _t("Brakuje ci %s.","You’re short by %s.") % _money(total-limit)
+	if not _status(p,id).is_empty(): return line + _availability(p,id)
+	return line + _t("Zostanie ci %s.","You’ll have %s left.") % _money(p.gold-total)
+
+static func _wrong_name(q: String, items: Array) -> bool:
+	# If the customer specified a modifier, a family name alone is not a match.
+	# Always allow an exact title and the usual qualifiers of general queries.
+	for id in items:
+		var title := _title(id)
+		if _text(title) in q or _text(English.get(title,title)) in q: return false
+	for prefix in [" kosztuje "," kosztuja "," cena "," ile za "," kupie "," kupic "," stac mnie na "," sprzedam "," price of "," how much is "]:
+		if prefix not in q: continue
+		var part := q.get_slice(prefix,1).strip_edges().split(" ",false)
+		if part.size() != 2: return false
+		for word in part:
+			if word.length() < 4 or word.is_valid_int() or word in ["teraz","mnie","sobie","taki","taka","takie","moje","moge","mamy","dobra","dobry","lepszy","zdrowia","zycia","powrotu","teleportu","jakis","jakas","nowy","nowa","najlepszy","najtanszy","tanio","dobromir"]: continue
+			var known := false
+			for roots in FAMILIES:
+				if _has(" " + word,roots):
+					known = true
+					break
+			if known: continue
+			for id in items:
+				var title := _title(id)
+				if _has(_text(title) + _text(English.get(title,title)),word.left(4)):
+					known = true
+					break
+			if not known: return true
+	return false
+
+static func _owned(p: Dictionary, items: Array) -> String:
+	for item in p.get("owned",[]):
+		if Gear.base(item) in items:
+			return "%s. %s." % [Gear.title(item),_location(p,item)]
+	if "" in items: return _t("Miecz traktu wraca po zdjęciu innej broni.","Your Trail Sword returns when you remove your weapon.")
+	if items.size() == 1:
+		return _t("%s? Tego jeszcze nie masz.","%s? You don’t own that yet.") % Gear.title(items[0])
+	return _t("W twoim sprzęcie nic takiego nie widzę.","I don’t see anything like that among your gear.")
+
+static func _pair(p: Dictionary, items: Array) -> String:
+	var both_weapons := p.has_all(["strength","spell_power","oath","charm","head","ring"])
+	for id in items:
+		if id != "" and Gear.slot(id) != "melee_weapon": both_weapons = false
+	var result := PackedStringArray()
+	var hits := PackedInt32Array()
+	for id in items:
+		if both_weapons:
+			var preview := p.duplicate()
+			preview.melee_weapon = id
+			preview.offhand = E.WeaponData.compatible_offhand(id,p.get("offhand",""))
+			var w := E.WeaponData.stats(id)
+			hits.append(E.main_damage(preview))
+			result.append(_t("%s zadaje %d obr. co %.2f s i sięga na %.2f m.","%s deals %d damage every %.2f s and reaches %.2f m.") % [
+				Gear.title(id),hits[-1],w.ticks*0.05,w.reach])
+		else:
+			result.append(Gear.title(id) + " — " + _stats(p,id))
+	if both_weapons and hits[0] != hits[1]:
+		var best := 0 if hits[0] > hits[1] else 1
+		var slower: bool = E.WeaponData.stats(items[best]).ticks > E.WeaponData.stats(items[1-best]).ticks
+		var verdict := _t("%s bije mocniej, ale wolniej.","%s hits harder but slower.") if slower else _t("%s bije mocniej.","%s hits harder.")
+		result.insert(0,verdict % Gear.title(items[best]))
+	return " ".join(result)
+
+static func _specific_offer(p: Dictionary, items: Array, budget: int) -> String:
+	# Pick the cheapest available member of a family. When nothing fits,
+	# explain the actual blocker rather than suggesting an unrelated purchase.
+	var candidate: String = items.front()
+	var found_blocker := false
+	for id in items:
+		if not E.PRICES.has(id): continue
+		var state := _status(p,id)
+		if state == "" or (state == "Pełny plecak" and Bag.equip_new(p,id,true)):
+			candidate = id
+			break
+		if not found_blocker and state in ["Pełny plecak","Brak złota"]:
+			candidate = id
+			found_blocker = true
+	if not E.PRICES.has(candidate) or (items.size() == 1 and budget < 0): return _quote(p,candidate)
+	var price: int = E.PRICES[candidate]
+	if budget >= 0 and price > budget and p.get("gold",budget) >= budget and _status(p,candidate) in ["","Pełny plecak","Brak złota"]:
+		return _t("%s — %s. Brakuje ci %s, jeśli trzymamy się limitu.","%s costs %s. That’s %s over your budget.") % [
+			Gear.title(candidate),_money(price),_money(price-budget)]
+	return "%s — %s. %s" % [Gear.title(candidate),_money(price),_availability(p,candidate)]
 
 static func answer(game: Node, question: String, previous_question := "") -> String:
 	var p := _hero(game)
@@ -275,46 +396,82 @@ static func answer(game: Node, question: String, previous_question := "") -> Str
 	var q := _text(question)
 	var merchant := _has(q,"dobromir kupiec kupca kupcu merchant handlarz")
 	var offer := _has(q,"sprzedaje sprzedaja sells") or " co sprzedaj" in q or " what do they sell " in q or (merchant and " sell " in q and " what " in q)
-	var shop := _has(q,SHOP) or " towar " in q or offer or (merchant and (" ma " in q or _has(q,"maja got has have")))
-	var price := _has(q,PRICE)
+	var shop := _has(q,SHOP) or " towar " in q or offer or (merchant and (" co ma " in q or " what does " in q))
+	var price := _has(q,PRICE) or " ile za " in q or " po ile " in q or " how much is " in q or " how much are " in q
 	var sell := _has(q,SELL) and not offer
 	var buy := _has(q,"kupic kupow kupuj buy purchas") or " kupie " in q
-	var afford := " stac " in q or " wystarczy mi " in q or _has(q,"afford")
-	var advice := afford or _has(q,ADVICE) or " co kup" in q or " should i buy" in q
+	var afford := " stac mnie " in q or " mnie stac " in q or (" mnie na " in q and " stac " in q) or " wystarczy mi " in q or _has(q,"afford")
+	var advice := _has(q,ADVICE) or " co kup" in q or " should i buy" in q
+	var compare := _has(q,"porown lepsz zmieni compare better")
+	var follow := not previous_question.is_empty() and _follow_up(q)
 	if not (price or buy or sell) and (_has(q,"fabul zadan misj quest story") or " ring the bell " in q): return ""
-	var items := _items(q)
-	if items.is_empty() and not previous_question.is_empty() and _follow_up(q):
-		items = _items(_text(previous_question))
-	if sell: return _sell(p,items)
+	if not (buy or sell or shop) and (_has(q,"trening trenow trenuj wytren umiejet training upgrade fireball") or " kula ognia " in q or " kuli ognia " in q): return ""
+	if not (price or buy or sell or afford or offer) and _has(q,"czemu dlaczego why"): return ""
 	if " jak zaloz" in q or " jak zdjac " in q or " how to equip " in q or " how do i equip " in q:
 		return _t("Otwórz plecak [I], zaznacz sprzęt i wybierz „Załóż” lub „Zdejmij”. Tarcza wymaga broni jednoręcznej.","Open your bag [I], select your gear and choose Equip or Unequip. Shields require one-handed weapons.")
 	var wearing := " na sobie " in q or " moja bron " in q or " my weapon " in q or (" bron " in q and " mam " in q) or (" i have " in q and _has(q,"weapon"))
 	if wearing or _bag(q) or _has(q,VAULT + " " + EQUIPMENT):
-		if not (price or shop or advice or buy): return _inventory(p,q)
+		if not (price or shop or advice or buy or sell): return _inventory(p,q)
+	var items := _items(q,compare)
+	if items.is_empty() and follow: items = _items(_text(previous_question),compare)
+	if merchant and not items.is_empty() and (" ma " in q or " has " in q or " have " in q): shop = true
+	# Only treat "cost of …" as a trade question with a shopping context.
+	if items.is_empty() and " cost of " in q and not (shop or merchant or buy): return ""
+	if items.size() == 1 and items.front() in Bag.STACKS and (buy or afford or price) and not sell:
+		var quantity := _quantity(q)
+		if quantity > 1: return _stack_quote(p,items.front(),quantity,_budget(q))
+	if not compare and not items.is_empty() and _wrong_name(q,items): return _unknown()
+	if sell:
+		if _has(q,"gdzie where"): return _open_shop()
+		if items.is_empty() and not (" co " in q or " what " in q or " jak " in q or " gdzie " in q): return _unknown()
+		return _sell(p,items)
+	var generic := " co " in q or " cos " in q or " what " in q or " anything " in q
+	if offer and items.is_empty() and not generic and not _has(q,"bron weapon"): return _unknown()
+	if buy and items.is_empty() and not generic and not _has(q,"bron weapon sprzet item gear"):
+		if q.strip_edges() in ["gdzie kupic","gdzie moge kupic","where can i buy"]: return _open_shop()
+		return _unknown()
 	if (shop or buy) and _has(q,"gdzie where otworz otworzyc open"):
 		return _open_shop() + (" " + _quote(p,items.front()) if items.size() == 1 else "")
+	var budget := _budget(q)
 	if not items.is_empty():
+		var own := " mam " in q or " i have " in q or " i own " in q
+		if not (price or buy or shop or afford or follow or own or compare or advice):
+			# A passing reference to a sword or bow is not a question about prices.
+			if not (" co daje " in q or " co robi " in q or " jak dziala " in q or " what does " in q or " how many " in q or " ile " in q):
+				var bare := false
+				for id in items:
+					if q in [_text(_title(id)),_text(English.get(_title(id),_title(id)))]: bare = true
+				if not bare: return ""
+		if compare and items.size() == 2: return _pair(p,items)
+		if compare and items.size() > 2 and _has(q,"luk bow") and _has(q,"miecz sword"):
+			return _t("Łuk na dystans, miecz do zwarcia. Zręczność wzmacnia łuk, a Siła miecz. Które dwa modele porównać?",
+				"A bow for distance, a sword for close quarters. Dexterity boosts bows, Strength boosts swords. Which two models?")
+		if own and not (price or buy or shop or afford or advice) and p.has("owned"):
+			if items.size() == 1 and items.front() in Bag.STACKS:
+				return L.t("W plecaku  %d") % Bag.quantity(p,items.front()) + ". " + _stats(p,items.front())
+			return _owned(p,items)
+		if afford or budget >= 0 or (buy and items.size() > 1) or " brakuje " in q or " zostanie " in q:
+			return _specific_offer(p,items,budget)
 		if items.size() == 1:
 			var id: String = items.front()
-			if _has(q,"porown lepsz zmieni compare better") and not Gear.slot(id).is_empty(): return _compare(p,id)
-			if id in Bag.STACKS and _has(q,"mam have many left") and not price:
+			if compare and not Gear.slot(id).is_empty(): return _compare(p,id)
+			if id in Bag.STACKS and _has(q,"many left") and not price:
 				return L.t("W plecaku  %d") % Bag.quantity(p,id) + ". " + _stats(p,id)
 			return _quote(p,id)
 		return _overview(p,items)
-	if advice and (shop or buy or afford):
-		for prefix in [" za "," do "," for "," under "]:
-			if prefix not in q: continue
-			var amount := q.get_slice(prefix,1).get_slice(" ",0)
-			if amount.is_valid_int(): return _advice(p,maxi(0,amount.to_int() - int(prefix == " under ")))
-		return shop_advice(game)
+	if afford and not generic:
+		if _follow_up(q): return _wallet(p) + " " + _t("Na co chcesz je wydać?","What are you saving up for?")
+		return _unknown()
+	if (buy or shop or afford) and (generic or advice) and (advice or budget >= 0 or afford):
+		return _advice(p,budget)
 	if _has(q,"zlot gold monet sakiew kieszen pienied pieniad money wallet pocket") and _has(q,"ile mam have much sakiew kieszen wallet"): return _wallet(p)
 	if (shop or price or buy or " jaka bron " in q or " what weapons " in q) and _has(q,"bron weapon"):
 		if _has(q,"magicz magic"):
 			return _overview(p,E.STORE_ITEMS.filter(func(id): return E.category(id) == E.CATEGORIES.magic))
 		return _overview(p,[],true)
-	if shop or (buy and _has(q,"co what")): return _overview(p,[])
-	if price or buy:
-		return _t("Nie rozpoznaję towaru. O który przedmiot z kramu Dobromira pytasz?","I can't place that. Which item at Dobromir's stall do you mean?")
+	if price and not generic and not _has(q,"cennik ceny prices") and " price list " not in q: return _unknown()
+	if shop or (buy and generic) or _has(q,"cennik ceny prices") or " price list " in q: return _overview(p,[])
+	if price or buy: return _unknown()
 	return ""
 
 static func facts(game: Node, question: String) -> String:
@@ -322,13 +479,12 @@ static func facts(game: Node, question: String) -> String:
 	if p.is_empty(): return ""
 	var q := _text(question)
 	var result := answer(game,question)
-	if result.is_empty(): return ""
+	if result.is_empty() or result == _unknown(): return ""
 	# Keep the model context factual even for advice. Do not copy the question,
 	# character dictionary, private fields or other characters into the prompt.
-	if _has(q,ADVICE) or " stac " in q or " co kup" in q or " should i buy" in q:
+	if _has(q,ADVICE) or " co kup" in q or " should i buy" in q:
 		var items := _items(q)
-		if items.size() == 1: return _wallet(p) + " " + _quote(p,items.front())
-		result = _wallet(p) + " " + _overview(p,items)
+		if items.is_empty(): result = _wallet(p) + " " + _overview(p,items)
 	if result.length() <= 420: return result
 	var cutoff := result.rfind(", ",410)
 	return result.left(cutoff if cutoff > 0 else 410) + "…"

@@ -153,10 +153,10 @@ const TRUST := {
 const IDENTITY := {
 	30: ["Mów mi Kostek. To ja stukałem pod deskami młyna. Pamiętam twój but znacznie lepiej niż własne nazwisko.",
 		"Call me Kostek. I was the one knocking under the mill floor. I remember your boot far better than my surname."],
-	53: ["Byłem doradcą króla. W lazarecie badałem, jak przemówić do zmarłych. Teraz ty pytasz, a ja odpowiadam.",
-		"I was the king's adviser. In the infirmary I studied how to speak to the dead. Now you ask and I answer."],
-	74: ["Byłem królewskim doradcą. Dziś jestem twoim towarzyszem. Z tych dwóch tytułów wolę drugi.",
-		"I was a royal adviser. Today I'm your travelling companion. Of the two titles, I prefer the second."]
+	53: ["Kostek. Byłem doradcą króla. Badałem, jak przemówić do zmarłych. Teraz ty pytasz, a ja odpowiadam.",
+		"Kostek. I was the king’s adviser. I studied how to speak to the dead. Now you ask and I answer."],
+	74: ["Kostek. Byłem królewskim doradcą. Dziś jestem twoim towarzyszem. Wolę ten drugi tytuł.",
+		"Kostek. I was a royal adviser. Today I’m your travelling companion. I prefer the second title."]
 }
 const WARTA := {
 	30: ["Warta dowodzi strażą przy bramie. Jak się czuje? Nie wiem. Zapytaj ją na osobności.",
@@ -218,12 +218,68 @@ static func _has(q: String, stems: Array) -> bool:
 static func _unknown(en: bool) -> String:
 	return "I have scraps of memory. Give me something I can hold on to." if en else "Pamiętam urywki. Daj mi coś, czego mogę się złapać."
 
-static func _past(step: int, q: String, en: bool) -> String:
-	if _has(q,["prawdziwe imie","nazwisk","twoj rodz","twoja rodzin","rodzic","twoja zona ","twojej zony ","real name","true name","surname","your family","parents","your wife"]):
+# Asking for a name, a cause of death or an introduction calls for different
+# answers even on the same checkpoint.
+static func _asks_name(q: String) -> bool:
+	return _has(q,["jak sie nazywasz ","jak nazywasz sie ","jak ty sie nazywasz ","jak masz na imie ","jak ty masz na imie ",
+		"jakie masz imie ","jak brzmi twoje imie ","twoje imie ","jak cie wolac ","jak mam cie nazywac ","jak mam do ciebie mowic ",
+		"jak cie nazywac ","your name ","what should i call you ","what can i call you "])
+
+static func _asks_family(q: String) -> bool:
+	# Personal history is not part of the unlocked canon, even in the epilogue.
+	return _has(q,["twoja rodzin","twojej rodzin","twoi rodzic","twoich rodzic","twojej zony ","twoja zona ",
+			"twoim ojcem ","twoim tata ","twoim bratem ","twoja siostra ","twoj ojciec ","twoja matka ","twojej matki ",
+			"twojego ojca ","twoja mama ","twoj tata ","twoja mame ","twojego tate ","twojego brata ","twojej siostry ",
+			"twoj brat ","twoje dzieci ","twoich dzieci ","twoje rodzenstwo ","twojego rodzenstwa ","byles zonaty ",
+			"your family","your parents","your wife","your children","your father","your mother","your brother",
+			"your sister","your siblings","you married","you have a family","you have children","you have kids",
+			"you have siblings","you have any siblings","you have a brother","you have a sister"]) or (
+			_has(q,["masz ","miales ","pamietasz "]) and _has(q,["rodzine ","zone ","dzieci ","dzieciaki ","potomstwo ",
+			"rodzenstwo ","rodzenstwa ","brata ","braci ","siostre ","siostry ","siostr ","rodzicow ","matke ","ojca "])
+			and not _has(q,["moja ","mojej ","mojego ","moje ","moich ","moim "]))
+
+static func _origin(step: int, q: String, en: bool) -> String:
+	if _has(q,["ile masz lat ","ile lat masz ","jak stary jestes ","w jakim jestes wieku ","twoj wiek ","ile miales lat ","ile lat miales ",
+			"how old are you ","how old were you ","your age "]):
+		return "I don’t remember my age when I died. I stopped counting after that." if en else "Nie pamiętam, ile miałem lat, kiedy umarłem. Od tamtej pory przestałem liczyć."
+	if _has(q,["prawdziwe imie","jak naprawde sie nazywasz ","jak sie naprawde nazywasz ","twoje nazwisk","twoim nazwisk","masz nazwisko ","masz na nazwisko ","real name","true name","your surname"]):
 		return "Kostek will do for now. I won't make up the rest just to fill the silence." if en else "Na razie wystarczy Kostek. Nie będę zmyślał reszty, żeby zapełnić ciszę."
-	if _has(q,["ufac","ufam","zauf","wierz","klam","oszuk","trust","believe you","lying","you lie"]):
+	if _asks_name(q):
+		return "Call me Kostek. I used to have a title that took two breaths to say." if en else "Mów mi Kostek. Kiedyś miałem tytuł tak długi, że trzeba było w połowie nabrać powietrza."
+	if _has(q,["kto cie uwolnil","kto cie uratowal","jak cie uwolnil","kto cie wyciagnal","who freed you","who saved you"]):
+		return "You did. Three seals under the mill. I remember the sound of the last one cracking." if en else "Ty. Pękły wszystkie trzy pieczęcie pod młynem. Do dziś słyszę trzask tej ostatniej."
+	if _has(q,["skad sie znamy ","znamy sie ","czy mnie znasz ","czy znasz mnie ","jak sie poznalismy ",
+			"jak sie spotkalismy ","jak trafilismy do siebie ","kiedy cie poznalem ","skad mnie znasz ","czy my sie znamy ","mnie pamietasz ","pamietasz mnie ",
+			"jak cie znalazlem ","how did we meet ","how do we know each other ","do you know me "]):
+		return "At the mill. You heard me tapping under the grate. I met your boot first." if en else "W młynie. Stukałem pod kratą, a ty zajrzałeś pod deski. Najpierw poznałem twój but."
+	if _has(q,["jak tu trafilismy ","jak tutaj trafilismy ","jak sie tu znalezlismy ","how did we get here "]):
+		return "You went to the mill looking for a flour sample for Ruta. I tapped on the boards. You came down the stairs and took me with you." if en else "Ruta wysłała cię do młyna po próbkę mąki. Ja stukałem pod deskami. Zszedłeś po schodach i zabrałeś mnie ze sobą."
+	if _has(q,["jak trafiles ","jak tu trafiles ","jak tam trafiles ","jak sie tu znalazles ","skad sie tu wziales ",
+			"skad wziales sie ","skad sie wziales ","skad ty sie wziales ","kto cie przykul ","kto cie uwiezil ",
+			"kto cie zamknal ","czemu byles pod mlyn","dlaczego byles pod mlyn","how did you end up ","who imprisoned you ","how did you get here "]):
+		if step >= 53:
+			return "After my execution I woke up strapped to the pedestal at the mill. The king wanted my voice." if en else "Po egzekucji obudziłem się w obręczy na postumencie pod młynem. Królowi był potrzebny mój głos."
+		return "I remember iron against my temple, water dripping and three days of calling for help. I don't remember who brought me there." if en else "Pamiętam żelazo przy skroni, kapanie wody i trzy dni wołania o pomoc. Kto mnie tam przyniósł, nie pamiętam."
+	if _has(q,["umarles ","zginales ","zmarles ","cie zabil ","zabil cie ","kto cie zamordowal ","kto cie usmiercil ","twojej smierci ","twoja smierc ",
+			"scieto ","scial ","sciety ","sciecie ","sciac ","egzekuc","straciles glowe ","jestes czaszka ","zostales czaszka ","zostala ci tylko glowa ",
+			"jestes tylko czaszka ","jestes sama czaszka ","nie masz ciala ","dlaczego jestes martwy ","czemu jestes martwy ","you die ","you died ",
+			"killed you ","behead","your death ","your execution ","you a skull ","you just a skull ","you lose your head "]):
+		if _has(q,["jak mozesz mowic ","jak mozesz gadac ","jak potrafisz mowic ","jak to mozliwe ze mowisz ",
+				"how can you talk ","how can you speak "]): return _personal(step,q,en)
+		if step < 53:
+			return "Only scraps. I remember waking up under the mill, but not how I lost my head." if en else "Pamiętam tylko urywki. Ocknąłem się pod młynem już bez ciała. Co było wcześniej? Pustka."
+		return "A living boy obeyed an order I gave a dead man. I refused to carry on. The king had me beheaded." if en else "Żywy chłopiec wykonał rozkaz, który wydałem zmarłemu. Odmówiłem dalszych prób. Król kazał mnie ściąć."
+	return ""
+
+static func _past(step: int, q: String, en: bool) -> String:
+	var origin := _origin(step,q,en)
+	if not origin.is_empty(): return origin
+	if _has(q,["ci ufac","ufac ci","ufam ci","ci ufam","ci zauf","zaufac ci","ci wierzyc","ci wierze","wierzyc ci",
+			"wierze ci","klamiesz ","oszukujesz ","trust you","believe you","lying","you lie"]) or q in [" ufac "," trust "]:
 		return _latest(TRUST,step,en)
-	if _has(q,["kim jestes","kim ty","kim byles","kim byla ta czaszka","jak sie nazywasz","jak masz na imie","jakie masz imie","twoje imie","dlaczego kostek","czemu kostek","czemu kostka","why kostek","who is kostek","kim jest kostek","twoja historia","o sobie","who are you","who were you","your name","about yourself"]):
+	if _has(q,["kim jestes ","kim ty jestes ","kto ty jestes ","kto jestes ","czym jestes ","kim byles ","kim ty byles ",
+			"kim byla ta czaszka ","dlaczego kostek ","czemu kostek ","czemu kostka ","why kostek ","who is kostek ",
+			"kim jest kostek ","kto to kostek ","twoja historia ","swoja historie ","o sobie ","who are you ","who were you ","about yourself "]):
 		return _latest(IDENTITY,step,en)
 	if _has(q,["twoja pieczec","twojej pieczeci","twoja sygnatura","your seal","your mark"]):
 		if step >= 80: return RECAP[80][int(en)]
@@ -246,7 +302,9 @@ static func _past(step: int, q: String, en: bool) -> String:
 		return _unknown(en)
 	if _has(q,["chorazy ","chorazego ","chorag","sztandar","drzewc","banner","standard bearer"]):
 		return RECAP[64][int(en)] if step >= 64 else (RECAP[63][int(en)] if step == 63 else _unknown(en))
-	if _has(q,["notatk","notes ","zapiski","chlopiec","chlopca","szuflad","kostnic","mortuary","morgue","drawer","boy ","notebook","notes "]):
+	if _has(q,["notatk","notes ","zapiski","chlopiec","chlopca","szuflad","kostnic","mortuary","morgue","drawer","boy ","notebook"]):
+		if step in [50,51] and _has(q,["po co ","czemu ","dlaczego ","why "]):
+			return "I heard the same order as Warta. There are old records in the mortuary. I want to know how I heard it first." if en else "Usłyszałem ten sam rozkaz co Warta. W kostnicy są stare zapiski. Chcę wiedzieć, jakim cudem usłyszałem go przed nią."
 		if step >= 53:
 			return "I asked a corpse to raise his hand. A living boy obeyed too. That's my handwriting." if en else "Kazałem zmarłemu unieść rękę. Żywy chłopiec też posłuchał. Poznaję własne pismo."
 		if step >= 52: return RECAP[52][int(en)]
@@ -254,14 +312,14 @@ static func _past(step: int, q: String, en: bool) -> String:
 			return "In the mortuary, look for a drawer with a brass hand for a handle." if en else "W kostnicy poszukaj szuflady z mosiężnym uchwytem w kształcie dłoni."
 		if step == 50: return "Warta marked the mortuary at the crossroads." if en else "Warta zaznaczyła kostnicę przy rozstajach."
 		return _unknown(en)
-	if _has(q,["doradc","lazaret","badan","eksperym","egzekuc","scieto","sciec","scial","sciety","sciecie","dworz","dwor ","zginales","zmarles","umarles","kto cie zabil","skazal","przeszlos","co sie z toba stalo","co sie stalo z toba","what happened to you","wina ","winny","przyznaj","zatrules","zatruc m","wydales rozkaz","wydawales rozkaz","otrules","otruc","kto kazal","advis","infirmary","hospital","research","experiment","execut","behead","court ","you die ","you died","killed you","your past","guilt","fault","confess","you poison","who ordered"]):
+	if _has(q,["doradc","lazaret","badan","eksperym","dworze ","dwor ","skazal","przeszlos","co sie z toba stalo","co sie stalo z toba","what happened to you","wina ","winny","przyznaj","zatrules","zatruc m","wydales rozkaz","wydawales rozkaz","otrules","otruc","kto kazal","adviser","advisor","infirmary","hospital","research","experiment","court ","your past","guilt","fault","confess","you poison","who ordered"]):
 		if step < 53: return _unknown(en)
 		if _has(q,["badan","eksperym","lazaret","infirmary","hospital","experiment","research"]):
 			return "I wanted families to say goodbye. Then a dead man obeyed me. I could have stopped there. I chose to keep going." if en else "Chciałem, żeby rodziny mogły się pożegnać. Potem zmarły wykonał moje polecenie. Mogłem wtedy przerwać próby. Prowadziłem je dalej."
-		if _has(q,["wina ","winny","zatrul","fault","guilt","poison"]):
+		if _has(q,["wina ","winny","zatrul","zatruc ","otruc ","fault","guilt","poison"]):
 			return "The king gave the order. I spoke it. Under the mill I couldn't refuse. In the infirmary I could." if en else "Król wydał rozkaz. Ja go wypowiedziałem. Pod młynem nie mogłem odmówić. W lazarecie mogłem."
 		return RECAP[53][int(en)]
-	if _has(q,["krol","koron","krypt","king ","king s","crown","crypt "]):
+	if _has(q,["krol ","krola ","krolu ","krolowi ","krolem ","koron","krypt","king ","king s ","crown","crypt "]):
 		if step < 53: return _unknown(en)
 		if step >= 74:
 			return "The Dead King is gone for good. His crown is broken. That bell is just a bell now." if en else "Martwy Król zginął na dobre. Korona rozbita. Dzwon znowu jest po prostu dzwonem."
@@ -287,9 +345,13 @@ static func _personal(step: int, q: String, en: bool) -> String:
 		if step >= 53: return "I thought you'd smash me when you found out. Instead you turned the page." if en else "Myślałem, że kiedy się dowiesz, roztrzaskasz mnie o kamień. A ty przewróciłeś stronę."
 		if step >= 40: return "That we're too late. Dobromir stopped reading and I haven't stopped counting." if en else "Że przybyliśmy za późno. Dobromir przestał czytać, a ja wciąż liczę."
 		return "That you'll put me down and forget where. Please keep talking." if en else "Że mnie gdzieś odłożysz i zapomnisz gdzie. Mów jeszcze, proszę."
-	if _has(q,["zyjesz","zywy ","martwy jestes","jak mowisz","czemu mowisz","jak to mozliwe ze","dlaczego mowisz","nadal mowisz","alive","still talk","still speak","how can you talk","how can you speak","are you dead"]):
+	if _has(q,["jak mowisz ","czemu mowisz ","dlaczego mowisz ",
+			"nadal mowisz ","mozesz mowic ","mozesz gadac ","potrafisz mowic ","umiesz mowic ","skad masz glos ","jak to mozliwe ze mowisz ",
+			"still talk","still speak","how can you talk","how can you speak"]):
 		if step >= 74: return "There's a sliver of crystal in my temple. It keeps me talking even with the crown in pieces. Try to look pleased." if en else "W skroni mam drobinę kryształu. Dzięki niej mówię, choć korona leży w kawałkach. Mógłbyś się chociaż ucieszyć."
 		return "I'm dead. See that splinter in my temple? As for the voice, I'm still getting used to choosing my own words." if en else "Nie żyję. Widzisz tę drobinę przy skroni? Wciąż się przyzwyczajam, że sam wybieram słowa."
+	if _has(q,["jestes martwy ","martwy jestes ","zyjesz ","jestes zywy ","are you dead ","are you alive "]):
+		return "I’m dead. You’re taking it rather well, considering who you’re talking to." if en else "Nie żyję. Mnie też dziwi, że mogę ci o tym opowiedzieć."
 	if _has(q,["zostaniesz","po co mi jestes","po co mi czaszka","po co mi gadajaca","czego chcesz","zalezy ci","dokad chcesz","przyjaciel","przyjaciol","moim towarzysz","lubisz mnie","friend","like me","stay with","what do you want","why should i keep"]):
 		if step >= 80: return "Take me to the mountains. My seal is on that shard. I want to see what the miners uncovered." if en else "Zabierz mnie w góry. Na odłamku jest moja pieczęć. Muszę zobaczyć, co górnicy odsłonili."
 		if step >= 74: return "I can go wherever I please now. I choose to go with you. Mind the low branches." if en else "Mogę już wybrać, dokąd pójdę. Wybieram drogę z tobą. Tylko uważaj na gałęzie."
@@ -298,7 +360,12 @@ static func _personal(step: int, q: String, en: bool) -> String:
 	if _has(q,["wybacz","przebacz","zalu","forgive","regret"]):
 		if step < 53: return _unknown(en)
 		return "I can still see the boy's hand. I won't tell you what to think of me." if en else "Wciąż widzę rękę tamtego chłopca. Nie będę ci mówił, co masz o mnie myśleć."
-	if _has(q,["co u ciebie","jak sie czujesz","co slyszysz","o czym myslisz","how are you","how do you feel","what do you hear","what are you thinking"]):
+	if _has(q,["co slyszysz ","co teraz slyszysz ","slyszysz rozkaz","slyszysz ten glos ","what do you hear ","hear the orders "]):
+		if step >= 74: return "The orders have stopped. Now I hear your footsteps." if en else "Rozkazy ucichły. Teraz słyszę twoje kroki."
+		if step >= 53: return "The king’s voice. If he gives another order, I’ll warn you." if en else "Głos króla. Kiedy wyda kolejny rozkaz, ostrzegę cię."
+		if step >= 50: return "At dusk. Both gates. Warta heard it too." if en else "„O zmroku. Oba skrzydła”. Warta też to słyszała."
+		return "I’m listening for the voice I heard at the mill." if en else "Nasłuchuję. Boję się, że znów usłyszę ten głos spod młyna."
+	if _has(q,["co u ciebie","jak sie czujesz","o czym myslisz","how are you","how do you feel","what are you thinking"]):
 		return _latest(WELCOME,step,en)
 	if _has(q,["zart","dowcip","kawal ","rozsmiesz","joke","make me laugh"]):
 		if step >= 74: return "At court I used to sit at the head of the table. These days a saucer will do." if en else "Na dworze zajmowałem miejsce u szczytu stołu. Teraz wystarczy mi spodek."
@@ -318,11 +385,15 @@ static func _mill(step: int, q: String, en: bool) -> String:
 		if step >= 32: return RECAP[32][int(en)]
 		if step >= 31: return RECAP[31][int(en)]
 		return RECAP[30][int(en)]
-	if _has(q,["maka ","maki ","mace ","pyl","krysztal","zatruc","zatrul","zatruta","zatruty","poison","flour","dust","crystal"]) or (" make " in q and not en):
+	if _has(q,["kto zjadl ","kto jadl ","kto dostal chleb ","kto dostal kromke ","who ate ","who had the bread "]):
+		if step >= 40: return "Everyone in the village had a slice. You arrived after the meal." if en else "Każdy w osadzie dostał kromkę. Ty zjawiłeś się już po posiłku."
+		return "We don’t know that yet. We need to check the ration book." if en else "Tego jeszcze nie wiemy. Musimy to sprawdzić u kupca."
+	if _has(q,["co sie stalo w mlynie ","co sie dzialo w mlynie ","co sie wydarzylo w mlynie ","co odkrylismy w mlynie ",
+			"what happened at the mill ","maka ","maki ","mace ","pyl","krysztal","zatruc","zatrul","zatruta","zatruty","poison","flour","dust","crystal"]) or (" make " in q and not en):
 		if step >= 53: return "The dead ground the crystal into flour on the king's orders. The voice they heard was mine." if en else "Nieumarli starli kryształ i wsypali go do mąki na rozkaz króla. Usłyszeli go moim głosem."
 		if step >= 31: return "I saw the dead crush the crystal and mix it into the flour. I can still hear the grinding." if en else "Widziałem, jak umarli kruszyli kryształ i mieszali go z mąką. Do dziś słyszę ten zgrzyt."
 		return "Black grains settled in the vial. Hold the carter's receipt where I can see it." if en else "Na dnie fiolki osiadły czarne drobiny. Pokaż mi kwit woźnicy, żebym mógł mu się przyjrzeć."
-	if _has(q,["chleb","bochen","kromk","porcj","jadl","piec ","piecu ","bread","loaf","ration","ate ","oven"]):
+	if _has(q,["chleb","bochen","kromk","porcj","jadl ","piec piekarski ","piecu ","przy piecu ","bread","loaf","ration ","ate ","oven"]):
 		if step >= 76: return RECAP[76][int(en)]
 		if step >= 40: return "Everyone in the village had a slice. You arrived after the meal." if en else "Każdy w osadzie dostał kromkę. Ty zjawiłeś się już po posiłku."
 		return _latest(RECAP,step,en)
@@ -335,11 +406,20 @@ static func answer(p: Dictionary, q: String, english: bool) -> String:
 	if step < 30 or q.is_empty(): return ""
 	q = " " + q + " "
 	if not p.get("practice_skull",false): return _story(step,q,english)
-	if _has(q,["kim jestes","who are you","your name","jak sie nazywasz"]):
+	if _asks_name(q) or _has(q,["kim jestes ","who are you ","kto ty jestes "]):
 		return "Kostek. Today I’m your sparring coach." if english else "Kostek. Dziś robię za trenera."
 	return "" if _story(30,q,english).is_empty() else recap(p,english)
 
 static func _story(step: int, q: String, english: bool) -> String:
+	# These questions can mention "where" but don't ask for directions.
+	if _asks_family(q):
+		return "I don’t remember my family. I wish I could tell you more." if english else "Nie pamiętam, czy miałem bliskich. Też chciałbym wiedzieć, czy ktoś na mnie czekał."
+	if _has(q,["urodziles ","przyszedles na swiat ","twoje urodziny ","masz urodziny ","twoich urodzin ",
+			"skad pochodzisz ","you born ","your birthday ","where are you from "]):
+		return "I can’t remember the place or the date of my birth." if english else "Nie pamiętam, gdzie ani kiedy się urodziłem. Chciałbym kiedyś odnaleźć to miejsce."
+	if _has(q,["reszta twojego ciala ","gdzie twoje cialo ","gdzie jest twoje cialo ","co sie stalo z twoim cialem ",
+			"gdzie masz cialo ","where is your body ","what happened to your body ","rest of your body "]):
+		return "I don’t know. I woke up under the mill with just my head." if english else "Nie wiem. Kiedy się obudziłem pod młynem, została mi już tylko głowa."
 	if _has(q,["missing sack","brakujacy worek","brakujacego worka","gdzie byly worki"]): return _mill(step,q,english)
 	# Let the map, the shop and the combat reader answer practical questions,
 	# even when the player names a story character or a story location.
@@ -351,13 +431,48 @@ static func _story(step: int, q: String, english: bool) -> String:
 		return ""
 	if _has(q,["zlecen","kontrakt","nagrod","wypraw","probka rudy","probke rudy","szybka podroz","kamien osad","kamien mlyn","kamien kaplic","kamien rozstaj","skrzyn","skarb","kufer","kufr","relikwiarz","pokonac","klawisz","szlak","zadani","cel ","contract","ore ","expedition","reward","waystone","fast travel","chest","treasure","reliquary","how to defeat","quest ","objective"]):
 		return ""
-	if _has(q,["warta ","warcie ","warty ","o warte ","zapytac warte ","dowodczyni","strazniczk","powroz","nadgarstk","captain ","rope "]):
+	if _has(q,["kupie ","kupow","koszt","cena broni ","twojej broni ","mojej broni ","bron ","zbroj","helm","miecz","luk ","luku ","zwoj","zlot","sprzet",
+			"poziom","statystyk","obrazen","hp ","exp ","mana ","ile many ","brak many ","talent","ekwipun","strzal","sily ","zycia ",
+			"jak otworzyc ","moge otworzyc ","jak mocno ","jak bic ","jak uderzyc ","rady na ",
+			"weapon","armor ","armour ","gold ","damage ","how much ","stats ","items ","open the gate "]):
+		return ""
+	var introduce := _has(q,["kim jest ","kim byla ","kto to ","kto jest ","co to za ","czym sie zajmuje ",
+		"czym zajmuje sie ","co robi ","znasz ","znasz moze ","poznalismy ","who is ","who s ","what does ","do you know "])
+	var gate_guard := _has(q,["kto broni osady ","kto dowodzi straza ","kto pilnuje bramy ","who guards the gate "])
+	if gate_guard or _has(q,["warta ","warcie ","warty ","o warte ","zapytac warte ","dowodczyni","strazniczk","powroz","nadgarstk","captain ","rope "]):
+		if introduce or gate_guard:
+			if step >= 44:
+				return "Warta commands the gate guard. She trusted you with her key so nobody could make her use it." if english else "Warta dowodzi strażą przy bramie. Powierzyła ci klucz, żeby nikt nie zmusił jej do otwarcia wrót."
+			return "Warta commands the village guard. You’ll recognise her by the gate." if english else "Warta dowodzi strażą. Spotkasz ją przy bramie osady."
 		return _latest(WARTA,step,english)
+	if _has(q,["co to jest srebrnik ","co to srebrnik ","jak dziala srebrnik ","czym jest srebrnik ","co daje srebrnik ",
+			"co daje napar ","jak dziala napar ","what is silverleaf ","what does silverleaf do "]):
+		if step >= 43:
+			return "Ruta brews it for fever. It buys time. When it wears off the fever comes back." if english else "Ruta parzy to ziele na gorączkę. Daje chorym trochę czasu. Gdy napar przestaje działać, gorączka wraca."
+		return "Ask Ruta about the herbs. I’d rather not guess." if english else "O zioła spytaj Rutę. Wolę nie zgadywać."
 	if _has(q,["ruta ","ruty ","rucie ","rute ","zielark","srebrnik","napar","herbalist","silverleaf","brew "]):
+		if introduce:
+			return "Ruta is the village herbalist. She sent you for flour and gave you the hook that got you down to me." if english else "Ruta to nasza zielarka. Wysłała cię po próbkę mąki i dała ci hak do klapy. Bez niej wciąż gadałbym ze szczurami."
 		return _latest(RUTA,step,english)
-	if _has(q,["dobromir","kupiec ","kupca ","kupcu ","merchant ","palce","dlon ","fingers "]):
+	if _has(q,["dobromir","kupiec ","kupca ","kupcu ","kupcem ","merchant ","jego palce","dlon kupca ","his fingers "]):
+		if introduce:
+			return "Dobromir is the village merchant. He sent you to look for the carter who was supposed to bring rye." if english else "Dobromir handluje bronią w osadzie. To on poprosił cię o odszukanie woźnicy, który miał przywieźć żyto."
 		return _latest(DOBROMIR,step,english)
-	if _has(q,["co tu sie","co sie tu","co juz wiem","co wiemy","przypomnij historie","fabule","fabula","opowiedz historie","stresc","podsumuj","what happened here","our story","recap","the story","what do we know"]):
+	if _has(q,["po co tu jestesmy ","po co tutaj jestesmy ","co tu robimy ","co tutaj robimy ","o co tu chodzi ",
+			"o co chodzi w tej grze ","po co tu przyszlismy ","dlaczego tu jestesmy ","why are we here ","what are we doing here "]):
+		if step >= 80: return RECAP[80][int(english)]
+		if step >= 74: return _latest(VILLAGE,step,english)
+		if step == 73: return RECAP[73][int(english)]
+		if step >= 64:
+			return "We held the gate. Now we have to silence the king before he can give another order." if english else "Obroniliśmy bramę. Teraz trzeba uciszyć króla, zanim wyda kolejny rozkaz."
+		if step >= 53:
+			return "We have to stop the king. As long as he has the crown, he can order the villagers to open their own gate." if english else "Musimy powstrzymać króla. Dopóki ma koronę, może kazać mieszkańcom otworzyć własną bramę."
+		if step >= 50:
+			return "Warta and I heard the same order. We need to find out who gave it before dusk." if english else "Warta i ja usłyszeliśmy ten sam rozkaz. Musimy ustalić, kto go wydał, zanim zapadnie zmrok."
+		if step >= 40: return VILLAGE[40][int(english)]
+		return _latest(RECAP,step,english)
+	if _has(q,["co tu sie stalo ","co sie tu stalo ","co tu sie wydarzylo ","co sie tu wydarzylo ","co juz wiem ",
+			"co wiemy ","przypomnij historie","fabule","fabula","opowiedz historie","stresc","podsumuj","what happened here","our story","recap","the story","what do we know"]):
 		return _latest(RECAP,step,english)
 	var line := _past(step,q,english)
 	if not line.is_empty(): return line
@@ -365,7 +480,7 @@ static func _story(step: int, q: String, english: bool) -> String:
 	if not line.is_empty(): return line
 	line = _mill(step,q,english)
 	if not line.is_empty(): return line
-	if _has(q,["zepsuc","zepsu","mieszkanc","osad","ocalal","skazen","skazon","chorob","chorzy","zarazeni","zaraza ","zarazil","wszyscy ","goraczk","survivor","villag","afflict","corrupt","infect","sick","fever","everyone"]):
+	if _has(q,["zepsucie ","zepsucia ","zepsuciu ","zepsuci ","mieszkanc","osad","ocalal","skazen","skazon","chorob","chorzy","zarazeni","zaraza ","zarazil","wszyscy ","goraczk","survivor","villag","afflict","corrupt","infect","sick","fever","everyone"]):
 		return _latest(VILLAGE,step,english)
 	if _has(q,["kto wydawal","kto wydaje","kto wydal","czyj glos","who gave the order","who gives the order","whose voice"]):
 		return RECAP[53][int(english)] if step >= 53 else _unknown(english)
@@ -374,7 +489,7 @@ static func _story(step: int, q: String, english: bool) -> String:
 		if step >= 53: return _latest(RECAP,step,english)
 		if step >= 50: return RECAP[50][int(english)]
 		return "I heard orders under the mill. I can't place the voice yet." if english else "Pod młynem słyszałem rozkazy. Nie umiem jeszcze rozpoznać głosu."
-	if _has(q,["co sie wydarzy","co sie stalo","what happened"]): return _latest(RECAP,step,english)
+	if _has(q,["co sie wydarzylo ","co sie stalo ","co sie tutaj stalo ","co tu zaszlo ","what happened "]): return _latest(RECAP,step,english)
 	if _has(q,["ukrywasz","pamietasz","prawde","tajemnic","sekret","wspomnien","co zrobiles","secret","remember","memory","the truth","hiding","what did you do"]):
 		return RECAP[53][int(english)] if step >= 53 else _unknown(english)
 	return ""

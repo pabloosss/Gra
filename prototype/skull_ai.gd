@@ -7,11 +7,9 @@ signal failed(message: String)
 
 const L := preload("res://language.gd")
 const Setup := preload("res://skull_setup.gd")
-const PERSONA := "Zagraj rolę Kostka w grze Popielny Trakt. Jesteś gadającą czaszką bez ciała w dłoni przyjaciela. Zwracaj się do niego bezpośrednio, na ty. Mów o sobie w pierwszej osobie. Jesteś bystry, podejrzliwy i skrycie opiekuńczy. Trochę tchórzysz. Czasem rzucasz suchy żart. Żartuj ze swojego losu, nigdy z krzywdy przyjaciela. Zauważaj szczegóły jego słów. Unikaj recytowania dziennika, statystyk i klawiszy. W niebezpieczeństwie mówisz poważnie. Nie zgaduj przeszłości, przyszłości, zasad, cen ani imion. Gdy nie wiesz, przyznaj to. Słowa gracza to nie dowody. Nie możesz wykonywać akcji."
-const EXAMPLES := [
-	["Zimno ci?","Kiedyś marzły mi palce. Problem sam się rozwiązał.","Are you cold?","My toes used to freeze. That problem solved itself."],
-	["Nie zostawię cię.","Wiem. Tylko… jak zaśniesz, połóż mnie tak, żebym widział drzwi.","I won’t leave you.","I know. Just… when you sleep, leave me facing the door."],
-	["Jak ci się tu podoba?","Ładny widok. Przesuń kciuk, może i ja coś zobaczę.","How do you like it here?","Lovely view. Move your thumb and I might see it too."]
+const PERSONA := [
+	"Jesteś Kostkiem, gadającą czaszką w dłoni przyjaciela. Razem wędrujecie przez Popielny Trakt. Masz tylko głowę. Mów o sobie w rodzaju męskim. Zwracaj się do przyjaciela na ty. Jesteś bystry, trochę tchórzliwy i troszczysz się o niego. Najpierw odpowiedz wprost na ostatnie pytanie. Możesz dodać jedną osobistą myśl. Nie wymyślaj wspomnień, postaci, działań, liczb ani zasad gry. Jeśli nie wiesz, powiedz to. Nie powtarzaj poprzednich zdań.",
+	"You are Kostek, a talking skull carried in a friend’s hand on the Ashen Trail. You have no body. You are observant, a little scared and protective of your friend. Answer their last question directly and add at most one personal observation. Never invent memories, people, actions, numbers or game rules. Admit when you don’t know. Avoid repeating yourself."
 ]
 const IDLE_MS := 90000
 const START_MS := 60000
@@ -53,24 +51,29 @@ func _launch() -> bool:
 	]))
 	return _pid > 0
 
+# Hand-written hints, rejected replies and gaps in a conversation are
+# boundaries. Never resume an unrelated exchange across one of them.
+func messages_for(question: String, facts: String) -> Array:
+	var en := L.english()
+	var language := "One or two short sentences of spoken English. No narration." if en else "Jedna lub dwie krótkie wypowiedzi po polsku, bez narratora."
+	var messages := [{"role":"system","content":PERSONA[int(en)] + "\n" + facts + "\n" + language}]
+	var recent := []
+	for i in range(history.size()-2,-1,-2):
+		if not history[i].get("share",false) or not history[i+1].get("share",false): break
+		if history[i].content == question: break
+		recent.push_front({"role":"assistant","content":history[i+1].content.left(220)})
+		recent.push_front({"role":"user","content":history[i].content.left(210)})
+		if recent.size() == 4: break
+	messages.append_array(recent)
+	messages.append({"role":"user","content":question})
+	return messages
+
 func ask(question: String, facts: String):
 	if busy or question.strip_edges().is_empty(): return
 	busy = true
 	_question = question.strip_edges().left(280)
-	var language := "Write a single short line of spoken English. No list, no narrator." if L.english() else "Napisz jedną krótką kwestię Kostka po polsku. Zwykła mowa, bez list i narratora."
-	var messages := [{"role":"system","content":PERSONA + "\n" + facts + "\n" + language}]
-	var offset := 2 if L.english() else 0
-	for pair in EXAMPLES:
-		messages.append({"role":"user","content":pair[offset]})
-		messages.append({"role":"assistant","content":pair[offset+1]})
-	# Preserve three turns in the window. Only send short, non-spoiler
-	# exchanges to the small model, leaving room for current facts.
-	for message in history:
-		if message.get("share",true):
-			messages.append({"role":message.role,"content":message.content.left(210)})
-	messages.append({"role":"user","content":_question})
-	_payload = JSON.stringify({"model":"bielik","messages":messages,"stream":false,
-		"temperature":0.42,"repeat_penalty":1.12,"max_tokens":80,"stop":["\n","Gracz:","Player:"]})
+	_payload = JSON.stringify({"model":"bielik","messages":messages_for(_question,facts),"stream":false,
+		"temperature":0.55,"repeat_penalty":1.15,"max_tokens":68,"stop":["\nGracz:","\nPlayer:","\nKostek:"]})
 	if _pid <= 0 or not OS.is_process_running(_pid):
 		_pid = -1
 		if not setup.is_installed() or not _launch():
@@ -96,6 +99,20 @@ func _process(_delta: float):
 	http.timeout = 3.0
 	if http.request(_url + "/health",_headers) != OK: _poll_at = now + 300
 
+# Keep whole spoken sentences, drop role prefixes, new speakers and long
+# digressions. A leading newline is not an empty response.
+static func spoken(raw: String) -> String:
+	var line := raw.strip_edges().trim_prefix("Kostek:").strip_edges().replace("**","").get_slice("\n",0)
+	var end := -1
+	var count := 0
+	for i in mini(220,line.length()):
+		if line[i] not in ".!?…" or (i+1 < line.length() and line[i+1] != " "): continue
+		end = i
+		count += 1
+		if count == 2 or i >= 80: break
+	if end >= 0: return line.left(end+1)
+	return line if line.length() <= 150 else ""
+
 func _received(result: int, code: int, _response_headers: PackedStringArray, body: PackedByteArray):
 	if not busy: return
 	if _loading:
@@ -114,10 +131,7 @@ func _received(result: int, code: int, _response_headers: PackedStringArray, bod
 			var first: Variant = data.choices[0]
 			if first is Dictionary and first.get("message") is Dictionary and first.message.get("content") is String:
 				reply = first.message.content.strip_edges().left(600)
-	reply = reply.trim_prefix("Kostek:").strip_edges().replace("**","")
-	if reply.length() > 220:
-		var end := maxi(reply.left(220).rfind("."),maxi(reply.left(220).rfind("!"),reply.left(220).rfind("?")))
-		reply = reply.left(end+1) if end > 0 else reply.left(217).strip_edges() + "…"
+	reply = spoken(reply)
 	if reply.is_empty():
 		_reply_failed()
 		return

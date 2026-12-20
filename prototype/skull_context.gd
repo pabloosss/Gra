@@ -24,6 +24,21 @@ const LANDMARKS := {
 	"Jaskinia/Wejscie": "wejście do wyrobiska",
 }
 
+# The model handles personal conversation. The dialogue system already
+# answers factual questions from the world, inventory and quest journal.
+static func for_chat(game: Node) -> String:
+	var p: Dictionary = game.panel.wearer
+	var en := L.english()
+	var location := L.t(Journey.region(p.p))
+	if p.get("practice_skull",false): location = "training arena" if en else "arena treningowa"
+	elif p.p.distance_to(game.hearth_site) < 4: location = "by the village fire" if en else "przy ognisku w osadzie"
+	var lines := PackedStringArray([("Your surroundings: " if en else "Otoczenie: ") + location + "."])
+	if p.hp * 3 <= p.max_hp or not Field.threat(game).is_empty():
+		lines.append("Your friend is in danger. Be serious." if en else "Przyjaciel jest w niebezpieczeństwie. Mów poważnie.")
+	var guidance: String = game.skull_memory.guidance()
+	if not guidance.is_empty(): lines.append(guidance)
+	return "\n".join(lines)
+
 # Read only the local hero's current HUD snapshot. Never serialize the player
 # dictionary, identity, other players' names or chat into the model prompt.
 static func describe(game: Node, question := "") -> String:

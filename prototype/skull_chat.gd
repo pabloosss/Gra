@@ -24,7 +24,7 @@ var memory_button := Button.new()
 var memories := preload("res://skull_memory_panel.gd").new()
 var _owner := ""
 var _topic := ""
-var _last_safe_hint := ""
+var _asked_step := -1
 var _taps := 0
 var _tap_delay := 0
 var dismiss := Button.new()
@@ -161,7 +161,7 @@ func _change_memory(key: String, value: Variant):
 	if key in ["clear","enabled"]:
 		entry.clear()
 		_pending = ""
-		_last_safe_hint = ""
+		_asked_step = -1
 		_topic = ""
 		dialogue = Dialogue.new()
 		memory.restore_chat(ai,get_parent().panel.wearer.trakt_step)
@@ -295,16 +295,14 @@ func _send(value: String, intent := ""):
 		return
 	if not _installed_ai:
 		line = dialogue.fallback(get_parent())
+		_topic = dialogue.topic
 		ai.remember(text,line,false)
 		_speak(line)
 		return
 	_set_busy(true)
 	status.text = "Kostek is thinking…" if L.english() else "Kostek zbiera myśli…"
-	var facts := Context.describe(get_parent(),text)
-	facts += "\n" + get_parent().skull_memory.guidance()
-	if not _last_safe_hint.is_empty():
-		facts += "\nOstatnia wskazówka z gry: " + _last_safe_hint.left(230)
-	ai.ask(text,facts)
+	_asked_step = get_parent().panel.wearer.trakt_step
+	ai.ask(text,Context.for_chat(get_parent()))
 
 # The face is a physical target in screen space, independent of resolution
 # and FOV. A tap never interrupts an answer or sends a game input.
@@ -328,12 +326,21 @@ func _input(event: InputEvent):
 func _generated(text: String):
 	# A creative reply must not invent a hidden revelation or a price.
 	# Replace the corresponding transcript record too, including on reopen.
-	var checked := dialogue.review(get_parent(),text)
+	var checked := dialogue.review(get_parent(),text,_pending)
+	if _asked_step >= 0 and _asked_step != get_parent().panel.wearer.trakt_step:
+		# The player may have completed a quest while the model was running.
+		# Retain a harmless social answer without carrying it into the new stage.
+		if ai.history.size() >= 2:
+			ai.history[-1].share = false
+			ai.history[-2].share = false
 	if checked != text and ai.history.size() >= 2:
 		ai.history[-1].content = checked
 		ai.history[-1].share = false
 		ai.history[-2].share = false
-	_speak(checked,checked == text)
+	if checked != text:
+		_topic = dialogue.topic
+		dialogue.thread.last = _topic
+	_speak(checked,checked == text and _asked_step == get_parent().panel.wearer.trakt_step)
 
 func _speak(text: String, free := false):
 	if not visible: return
@@ -344,7 +351,7 @@ func _speak(text: String, free := false):
 	if not _pending.is_empty():
 		var memory: Memory = get_parent().skull_memory
 		memory.remember(_pending,text,get_parent().panel.wearer.trakt_step,free,_topic)
-		_last_safe_hint = text if _topic in ["help","trade","combat","here"] else ""
+	_asked_step = -1
 	dialogue.heard(text)
 	_pending = ""
 	_speaker(false)
@@ -421,7 +428,7 @@ func reset():
 	ai.stop()
 	ai.history.clear()
 	_owner = ""
-	_last_safe_hint = ""
+	_asked_step = -1
 	_topic = ""
 	_taps = 0
 	_tap_delay = 0

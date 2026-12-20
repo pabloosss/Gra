@@ -31,6 +31,32 @@ func _initialize():
 	for text in ["kim jesteś?","co słychać u Ruty?","opowiedz fabułę zadania kupca","pomoc z zadaniem","gdzie jestem?","jak cię schować?","schowaj czaszkę","kim jest kupiec?","jesteś moim towarzyszem?","o czym jest rozdział?","gdzie są bagna?","How do I ring the bell?"]:
 		check(Trade.answer(game,text).is_empty(),"Unexpected trade answer for " + text)
 		check(Trade.facts(game,text).is_empty(),"Unrelated facts for " + text)
+	for text in ["Gdzie mam stać?","Ile kosztuje kula ognia?", "Ile kosztuje trening siły?", "Mam kumpla Łukasza","Trzeba stać przy bramie?","To mój kolega Łukasz", "Znasz Łukasza?",
+			"Pogadamy o tym, co nas czeka?", "Opowiedz o strażniku z tarczą", "Boję się łuczników",
+			"Zgubiłem się przy łuku mostu","Zaśpiewasz mi coś?", "Lubię strzelać z łuku", "Walka z mieczem w dłoni",
+			"Dobromir ma coś do ukrycia?", "Czemu zamknął sklep?", "Can you bow to me?", "What’s the cost of freedom?"]:
+		check(Trade.answer(game,text).is_empty(),"Trade hijacked " + text)
+	ask("czy stać mnie na smocze buty?",["Nie rozpoznaję"],"Ile kosztuje hełm?")
+	ask("Za ile sprzedam banana?",["Nie rozpoznaję"])
+	ask("Czy Dobromir sprzedaje banany?",["Nie rozpoznaję"])
+	ask("Ile kosztuje smoczy hełm?",["Nie rozpoznaję"])
+	ask("co kupie za 4g",["Mikstura zdrowia","3 złota"])
+	ask("Czy coś kupię za 2 złota?",["W tym budżecie nic"])
+	ask("co mogę kupić za 2?",["W tym budżecie nic"])
+	ask("Czy warto kupić banana?",["Nie rozpoznaję"])
+	ask("Ile kosztuje w sklepie banan?",["Nie rozpoznaję"])
+	ask("Za ile kupię trzy mikstury?",["9 złota","Zostanie ci 0"])
+	ask("Czy stać mnie na 2 zwoje?",["10 złota","Brakuje ci 1"])
+	ask("Po ile są potki?",["3 złota"])
+	ask("ile koszuje helm?",["Żelazny hełm","10 złota"])
+	ask("Ile kosztyje miecz runicnzy?",["Runiczny miecz","34 złota"])
+	ask("Czy wystarczy mi na łuk?",["Łuk myśliwski","18 złota","Brakuje ci 9 złota"])
+	ask("Czy Dobromir ma hełm?",["Żelazny hełm","10 złota"])
+	ask("Ile mi brakuje?",["Brakuje ci 1 złota"],"ile kosztuje hełm")
+	ask("czy mam już spodnie?",["Skórzane spodnie","W schowku"])
+	ask("Mam już hełm?",["Żelazny hełm","nie masz"])
+	ask("Co lepsze, łuk myśliwski czy wojenny?",["Łuk myśliwski","Łuk wojenny bije mocniej, ale wolniej","18","24"])
+	ask("Co lepsze, łuk czy miecz?",["Łuk","Zręczność","Siła"])
 	ask("co maja w sklpie?",["Dobromir","Łuki","Mikstury","Zbroje","mistrzowskie"])
 	ask("Ile kosztuje hełm?",["Żelazny hełm","10 złota","Obrona +1","Brakuje ci 1 złota"])
 	ask("A stać mnie?",["Żelazny hełm","Brakuje ci 1 złota"],"ile kosztuje hełm?")
@@ -61,6 +87,10 @@ func _initialize():
 	check("SECRET" not in Trade.facts(game,"Ile kosztuje dwuręczny miecz?"),"Unknown equipment IDs do not reach the prompt")
 	p.offhand = "buckler"
 	p.gold = 200
+	ask("czy za 8 złota kupię hełm?",["10 złota","Brakuje","2 złota"])
+	ask("co kupię za 3g",["Mikstura zdrowia"])
+	ask("stać mnie na łuk do 20 złota?",["Łuk myśliwski","18 złota"])
+	ask("jaki miecz kupić za 12 złota?",["14 złota","2 złota"])
 	ask("Stać mnie?",["Stać cię","190 złota"],"Ile kosztuje hełm?")
 	p.expedition.clears = 4
 	ask("Czy stać mnie na Węzeł Głębi?",["Stać cię","10 złota"])
@@ -92,6 +122,8 @@ func _initialize():
 			var question := ("How much is " if L.english() else "Ile kosztuje ") + title + "?"
 			ask(question,[title,"%d %s" % [E.PRICES[id],"gold" if L.english() else "złota"]])
 	ask("What does Dobromir sell?",["Dobromir","Potions","Bows"])
+	ask("Can I afford a unicorn?",["I can't place"])
+	ask("What can I buy for 2 gold?",["Nothing on that budget"])
 	ask("Can I afford a helm?",["Iron Helm","10 gold","Defense +1"])
 	ask("What is in my stash?",["Leather Trousers","1/16"])
 	ask("how many potions do I have?",["In bag","0"])
