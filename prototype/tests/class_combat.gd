@@ -76,11 +76,11 @@ func check_daggers():
 	var enemy := foe("warden")
 	enemy.next_attack = game.tick + 500
 	game.attack(1,0)
-	check(enemy.hp == 22 and enemy.snapshot().has_all(["poisoned","bleeding"]),"Sztylet podwaja pierwszy cios i nakłada dwie rany.")
+	check(enemy.hp == enemy.max_health()-6 and enemy.snapshot().has_all(["poisoned","bleeding"]),"Sztylet podwaja pierwszy cios i nakłada dwie rany.")
 	for i in 4:
 		game.tick += 20
 		game.advance_enemy(enemy)
-	check(enemy.hp == 15 and enemy.bleeds.is_empty() and enemy.poisons.is_empty(),"Trucizna i krwawienie wygasają niezależnie.")
+	check(enemy.hp == enemy.max_health()-13 and enemy.bleeds.is_empty() and enemy.poisons.is_empty(),"Trucizna i krwawienie wygasają niezależnie.")
 	p.flicker_until = 0
 	p.dodge_ready = 0
 	p.veil_until = 0
@@ -92,7 +92,7 @@ func check_daggers():
 	p.melee_weapon = "duelist_rapier"
 	game.tick += 20
 	game.attack(1,0)
-	check(enemy.hp == 25 and enemy.poisons.is_empty(),"Rapier nie korzysta z talentów sztyletu.")
+	check(enemy.hp == enemy.max_health()-3 and enemy.poisons.is_empty(),"Rapier nie korzysta z talentów sztyletu.")
 
 func check_warriors():
 	var p := hero("barbarian",["bleed","leech","frenzy","rage","reap"])

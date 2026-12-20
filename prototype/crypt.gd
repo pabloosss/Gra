@@ -20,6 +20,10 @@ var quest_sites: QuestSites
 const Journey := preload("res://journey.gd")
 const Classes := preload("res://hero_classes.gd")
 const Talents := preload("res://talents.gd")
+const Style := preload("res://combat_style.gd")
+const Duel := preload("res://duel.gd")
+const CombatFx := preload("res://combat_fx.gd")
+var combat := Duel.new(self)
 const TalentCombat := preload("res://talent_combat.gd")
 var effects := TalentCombat.new(self)
 const ClassSkills := preload("res://class_skills.gd")
@@ -78,6 +82,19 @@ var held_item := ""
 var held_offhand := ""
 var swing_seconds: float = WeaponData.stats("").ticks * STEP
 var strike_pending := false
+var drawing := false
+var guard_down := false
+var charge := 0.0
+var guard_pose := 0.0
+var power_swing := false
+var reverse_swing := false
+var power_hit := false
+var profession := "knight"
+var reaction := 0.0
+var flinch := 0.0
+var previous_hp := 0
+var charge_delay := 0.0
+var step_pose := 0.0
 var impact_pause := 0.0
 enum Weapon { SWORD, FIREBALL }
 var equipped := Weapon.SWORD
@@ -92,6 +109,7 @@ var shown_stamina := 20.0
 var shown_mana := 0
 var figures := {}
 var shots := {}
+var visible_shots := {}
 var shot_number := 0
 
 var drops := {}
@@ -238,6 +256,7 @@ func update_world_overlays():
 	var playing := panel.in_session and not panel.visible
 	hud.visible = playing
 	if not playing:
+		cancel_combat()
 		sprint_latched = false
 		loot_inspector.hide()
 	camera.set_cull_mask_value(TOWN_LABEL_LAYER,playing)
@@ -302,7 +321,9 @@ func update_mute(focused: bool):
 
 func _notification(what: int):
 	if server_only or not is_instance_valid(panel): return
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: update_mute(false)
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		cancel_combat()
+		update_mute(false)
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: update_mute(true)
 
 func resume_game():
@@ -693,6 +714,7 @@ func player_spawn(id: int) -> Vector3:
 	return origin
 
 func add_player(id:int,entry:Dictionary):
+	combat.clear_actor(id)
 	var walker := CharacterBody3D.new()
 	walker.collision_layer = 0
 	var collider := CollisionShape3D.new()
@@ -820,6 +842,8 @@ func apply_item(id: int, item: String):
 				changed = fields.size() == 3 and town.nearby(p.p) == "Schowek" and Bag.store_or_take(p,fields[1],fields[2])
 			_:
 				changed = Economy.trade(p,item,training_server)
+		if changed and (p.get("melee_weapon","") != previous.get("melee_weapon","") or p.get("offhand","") != previous.get("offhand","")):
+			combat.cancel(id)
 		if changed and save_gear(id) != OK:
 			p.assign(previous)
 			cache_gear(id)
@@ -853,6 +877,7 @@ func change_talents(id: int, request: String):
 	if p.talents.size() < previous.size():
 		effects.clear_actor(id)
 		skills.clear_actor(id)
+		combat.clear_actor(id)
 		necromancy.dismiss(id)
 
 func cave_contract_action(id: int, request: String):
@@ -1001,6 +1026,7 @@ func leave_world(id:int):
 		save_gear(id)
 		necromancy.dismiss(id)
 		skills.clear_actor(id)
+		combat.clear_actor(id)
 		effects.clear_actor(id)
 	for enemy in enemies:
 		if enemy.target == id: enemy.target = 0
@@ -1027,25 +1053,34 @@ func move(direction:Vector2, sprint:bool = false, look_yaw:float = NAN, fireball
 		elif not direction.is_zero_approx():
 			players[id].facing = atan2(direction.x,direction.y)
 
+enum Action { DRAW, SPELL, QUICK, POWER, DEFEND, LOWER, CANCEL }
+
 @rpc("any_peer","reliable")
-func strike(angle: float, vertical := 0.0):
-	if multiplayer.is_server(): attack(multiplayer.get_remote_sender_id(),angle,vertical)
+func combat_input(action: int, angle: float, vertical: float, direction: Vector2):
+	if server_only: perform_input(multiplayer.get_remote_sender_id(),action,angle,vertical,direction)
+
+func perform_input(id: int, action: int, angle: float, vertical: float, direction: Vector2):
+	if not players.has(id) or not is_finite(angle) or not is_finite(vertical) or not direction.is_finite(): return
+	match action:
+		Action.DRAW,Action.SPELL: combat.begin(id,action == Action.SPELL)
+		Action.QUICK,Action.POWER: combat.release(id,angle,vertical,action == Action.POWER)
+		Action.DEFEND,Action.LOWER: combat.defend(id,action == Action.DEFEND,angle,direction)
+		Action.CANCEL: combat.cancel(id)
 
 func may_attack(id: int) -> bool:
 	if not players.has(id): return false
 	var p: Dictionary = players[id]
 	return p.hp > 0 and not Town.safe(p.p) and tick >= maxi(p.next,p.cast)
 
-func attack(id: int, angle: float, vertical := 0.0):
+func attack(id: int, angle: float, vertical := 0.0, heavy := false):
 	if not is_finite(angle) or not is_finite(vertical) or not may_attack(id): return
 	var p: Dictionary = players[id]
 	var item := Gear.base(p.get("melee_weapon",""))
 	var stats := WeaponData.stats(item)
-	if stats.kind == "shield" or p.stamina < stats.stamina or p.mana < stats.mana: return
+	if stats.kind == "shield": return
+	var move_data := combat.spend(id,p,stats.stamina,stats.mana,heavy)
+	if move_data.is_empty(): return
 	var direction := -Basis.from_euler(Vector3(clampf(vertical,-1.2,1.2),angle,0.0)).z
-	p.stamina -= stats.stamina
-	if stats.stamina > 0: p.rest_until = tick + 20
-	p.mana -= stats.mana
 	p.next = tick + stats.ticks
 	p.attack_serial += 1
 	p.fireball_in_hand = false
@@ -1055,27 +1090,43 @@ func attack(id: int, angle: float, vertical := 0.0):
 		var bow: bool = stats.kind == "bow"
 		p.gesture = &"shoot" if bow else &"cast"
 		p.gesture_until = tick + mini(10,stats.ticks)
+		if move_data.spark: damage = maxi(1,ceili(Economy.spell_damage(p)*0.65))
 		var shot := add_shot(id,direction,damage,"arrow" if bow else "arcane",stats.reach,item)
-		effects.launch_weapon(shot,p)
+		if not move_data.spark: effects.launch_weapon(shot,p)
+		move_data.bow = bow
+		shot.technique = move_data
+		if bow and move_data.power: shot.v *= 1.45
 		emit_battle_sound("bow" if bow else "spell",p.p)
 		return
 	p.gesture = &"melee"
 	p.gesture_until = tick + mini(8,stats.ticks)
-	var sound := "heavy_swing" if stats.ticks >= 14 else ("quick_swing" if stats.ticks <= 8 else "swing")
+	var sound := "heavy_swing" if move_data.power or stats.ticks >= 14 else ("quick_swing" if stats.ticks <= 8 else "swing")
 	emit_battle_sound(sound,p.p)
-	var closest: float = stats.reach
-	var victim: Enemy
-	var origin: Vector2 = p.p
+	var victim := melee_target(p.p,angle,stats.reach,stats.grip)
+	if victim:
+		var extra := combat.bonus(move_data,victim,damage)
+		effects.physical_hit(id,victim,damage,"power_hit" if move_data.power else "hit",item,extra)
+		combat.landed(id,victim,move_data,damage+extra)
+
+# Prefer the aimed-at body to a nearer bystander. Thrusting weapons have
+# a narrower arc. No point-blank hits behind the player or through walls.
+func melee_target(origin: Vector2, angle: float, reach: float, grip: String) -> Enemy:
 	var forward := Vector2(-sin(angle),-cos(angle))
+	var best := INF
+	var victim: Enemy
 	for enemy in enemies:
-		var offset := enemy.pos - origin
+		var offset := enemy.pos-origin
 		var distance := offset.length()
-		if enemy.hp == 0 or distance > closest: continue
-		if distance >= 0.7 and forward.dot(offset.normalized()) <= 0.25: continue
-		if not clear_path(origin,enemy.pos): continue
-		victim = enemy
-		closest = distance
-	if victim: effects.physical_hit(id,victim,damage,"hit",item)
+		if enemy.hp <= 0 or distance > reach: continue
+		var alignment := forward.dot(offset.normalized()) if distance > 0.01 else 1.0
+		if alignment <= 0.0: continue
+		var narrow := grip == "thrust"
+		if alignment < (0.66 if narrow else 0.38) and absf(forward.cross(offset)) > 0.45: continue
+		var score := 1.0-alignment + distance*0.095
+		if score < best and clear_path(origin,enemy.pos):
+			victim = enemy
+			best = score
+	return victim
 
 func clear_path(start: Vector2, end: Vector2) -> bool:
 	if start.is_equal_approx(end): return true
@@ -1340,11 +1391,13 @@ func sync_drops(visible_drops: Dictionary, underground: bool):
 
 @rpc("any_peer","reliable")
 func summon_guard():
-	if multiplayer.is_server(): necromancy.cast(multiplayer.get_remote_sender_id())
+	var id := multiplayer.get_remote_sender_id()
+	if server_only and not combat.busy(id): necromancy.cast(id)
 
 @rpc("any_peer","reliable")
 func use_class_skill(angle: float, vertical: float):
-	if multiplayer.is_server(): skills.cast(multiplayer.get_remote_sender_id(),angle,vertical)
+	var id := multiplayer.get_remote_sender_id()
+	if server_only and not combat.busy(id): skills.cast(id,angle,vertical)
 
 func request_skill():
 	var p := panel.wearer
@@ -1357,10 +1410,22 @@ func request_skill():
 	elif cooldown > 0: receive_notice(L.t("%s  ·  Odnowienie za %d s") % [L.t(data.name),ceili(cooldown*STEP)],true)
 	elif (shown_mana if magic else shown_stamina) < data.cost:
 		receive_notice(L.t("%s  ·  Potrzebujesz %d pkt %s.") % [L.t(data.name),data.cost,L.t("many" if magic else "kondycji")],true)
-	elif strike_pending or p.get("recovery_ticks",0) > 0: return
+	elif strike_pending or drawing or guard_down or p.get("recovery_ticks",0) > 0: return
 	elif multiplayer.is_server(): skills.cast(1,yaw,pitch)
 	elif kind == "necromancer": summon_guard.rpc_id(1)
 	else: use_class_skill.rpc_id(1,yaw,pitch)
+
+func emit_combat_fx(kind: String, origin: Vector2, target: Vector2, profession: String):
+	var peers := multiplayer.get_peers()
+	for id in players:
+		var observer: Vector2 = players[id].p
+		if observer.distance_squared_to(target) > 24.0*24.0 or Cave.inside(observer) != Cave.inside(target): continue
+		if id == 1: show_combat_fx(kind,origin,target,profession)
+		elif id in peers: show_combat_fx.rpc_id(id,kind,origin,target,profession)
+
+@rpc("authority","unreliable")
+func show_combat_fx(kind: String, origin: Vector2, target: Vector2, profession: String):
+	if panel.in_session: CombatFx.play(self,kind,origin,target,profession)
 
 func emit_skill(kind: String, points: PackedVector2Array, radius := 0.0, pulses := 3):
 	var peers := multiplayer.get_peers()
@@ -1374,26 +1439,25 @@ func emit_skill(kind: String, points: PackedVector2Array, radius := 0.0, pulses 
 func show_skill(kind: String, points: PackedVector2Array, radius := 0.0, pulses := 3):
 	if panel.in_session: SkillVisual.play(self,kind,points,radius,pulses)
 
-@rpc("any_peer","reliable")
-func cast(direction:Vector3):
-	if multiplayer.is_server(): launch(multiplayer.get_remote_sender_id(),direction)
-
-func launch(id: int, direction: Vector3):
+func launch(id: int, direction: Vector3, heavy := false):
 	if not may_attack(id): return
 	var magnitude := direction.length_squared()
 	if not is_finite(magnitude) or magnitude < 0.5: return
 	var p: Dictionary = players[id]
-	if p.mana < Economy.CAST_COST: return
+	var move_data := combat.spend(id,p,0,Economy.CAST_COST,heavy)
+	if move_data.is_empty(): return
 	p.fireball_in_hand = true
-	p.mana -= Economy.CAST_COST
 	p.cast = tick + 12
 	p.attack_serial += 1
 	p.gesture = &"cast"
 	p.gesture_until = tick + 10
 	if Vector2(direction.x,direction.z).length_squared() > 0.0001:
 		p.facing = atan2(direction.x,direction.z)
-	var shot := add_shot(id,direction.normalized(),Economy.spell_damage(p),"fireball",INF)
-	effects.cast_fireball(shot,p.talents)
+	var damage := Economy.spell_damage(p)
+	if move_data.spark: damage = maxi(1,ceili(damage*0.65))
+	var shot := add_shot(id,direction.normalized(),damage,"arcane" if move_data.spark else "fireball",INF)
+	if not move_data.spark: effects.cast_fireball(shot,p.talents)
+	shot.technique = move_data
 	emit_battle_sound("spell",p.p)
 
 func add_shot(id: int, direction: Vector3, damage: int, kind: String, reach: float, item := "") -> Dictionary:
@@ -1450,7 +1514,8 @@ func enemy_shot_hit(shot: Dictionary, start: Vector3, end: Vector3) -> bool:
 		victim = id
 		closest = t
 	if victim == 0: return false
-	receive_enemy_hit(victim,enemy)
+	var actor := combatant(victim)
+	receive_enemy_hit(victim,enemy,actor.p-(b-a).normalized())
 	return true
 
 func emit_blast(point: Vector2, kind: String):
@@ -1464,12 +1529,12 @@ func emit_blast(point: Vector2, kind: String):
 func show_blast(point: Vector2, kind: String):
 	if panel.in_session: ProjectileVisual.blast(self,point,TalentCombat.RADIUS,kind)
 
-func projectile_target(start: Vector3, end: Vector3) -> Enemy:
+func projectile_target(start: Vector3, end: Vector3, ignore: Enemy = null) -> Enemy:
 	const HIT_RADIUS := 0.85
 	var victim: Enemy
 	var closest := INF
 	for enemy in enemies:
-		if enemy.hp <= 0: continue
+		if enemy == ignore or enemy.hp <= 0: continue
 		var center := Vector3(enemy.pos.x,0.42 if enemy.kind == "rat" else 1.25,enemy.pos.y)
 		var nearest: Vector3
 		if Enemy.uses_skeleton_model(enemy.kind) or Enemy.is_orc(enemy.kind):
@@ -1504,12 +1569,17 @@ func advance_shots():
 		var contact_sound := "arrow_hit" if shot.get("kind","fireball") in ["arrow","orc_arrow"] else "magic_hit"
 		var victim: Enemy = null if hostile else projectile_target(start,end)
 		if victim:
+			var technique: Dictionary = shot.get("technique",{})
+			if not technique.is_empty():
+				shot.damage += combat.bonus(technique,victim,shot.damage)
+				if technique.power: emit_battle_sound("power_hit",victim.pos)
 			match shot.get("kind","fireball"):
 				"fireball": effects.fire_impact(shot,victim)
 				"arrow": effects.arrow_impact(shot,victim)
 				"arcane": effects.magic_hit(shot,victim)
 				"ghost": deal_damage(shot.owner,victim,shot.damage,contact_sound,true)
 				_: deal_damage(shot.owner,victim,shot.damage,contact_sound)
+			if not technique.is_empty(): combat.landed(shot.owner,victim,technique,shot.damage,shot)
 			shots.erase(key)
 		elif (hostile and enemy_shot_hit(shot,start,end)) or not wall.is_empty():
 			emit_battle_sound(contact_sound,Vector2(end.x,end.z))
@@ -1528,6 +1598,7 @@ func projectile_in_world(point: Vector3) -> bool:
 
 func equip(slot: Weapon):
 	if equipped != slot:
+		cancel_combat()
 		swing = 0
 		impact_pause = 0
 		strike_pending = false
@@ -1550,6 +1621,7 @@ func activate_station(id: int):
 		if gate == "Wejscie" and not join_cave_run(id): return
 		var arrival := cave.point("Powrot") + Vector2(0,-3) if gate == "Wejscie" else cave.point("Wejscie") + Vector2(0,3)
 		skills.clear_actor(id)
+		combat.clear_actor(id)
 		actor.p = arrival
 		actor.travel_after = tick + 12
 		walkers[id].position = Vector3(arrival.x,start_marker.global_position.y + BODY_CENTER,arrival.y)
@@ -1673,11 +1745,75 @@ func travel_stone(id: int, site: String, destination := ""):
 			return
 		destination = options.front()
 	skills.clear_actor(id)
+	combat.clear_actor(id)
 	p.p = town.point(destination) + Vector2(0,1.45)
 	walkers[id].position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
 	inputs[id] = Vector2.ZERO
 	p.travel_after = tick + 24
 	tell_player(id,Town.WAYSTONES[destination])
+
+func submit_action(action: Action, direction := Vector2.ZERO):
+	if not multiplayer.has_multiplayer_peer(): return
+	if multiplayer.is_server():
+		perform_input(1,action,yaw,pitch,direction)
+	elif multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		combat_input.rpc_id(1,action,yaw,pitch,direction)
+
+func cancel_combat():
+	if drawing or guard_down or strike_pending:
+		submit_action(Action.CANCEL)
+		swing = 0
+	drawing = false
+	strike_pending = false
+	guard_down = false
+	charge = 0.0
+	guard_pose = 0.0
+	step_pose = 0.0
+	power_swing = false
+	reaction = 0.0
+
+func move_input() -> Vector2:
+	return Vector2(
+		int(Input.is_key_pressed(Bindings.active.right))-int(Input.is_key_pressed(Bindings.active.left)),
+		int(Input.is_key_pressed(Bindings.active.backward))-int(Input.is_key_pressed(Bindings.active.forward))
+	).limit_length().rotated(-yaw)
+
+func combat_mouse(event: InputEventMouseButton):
+	if event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]: return
+	if event.pressed: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if in_refuge: return
+	if event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			if guard_down or panel.wearer.get("defense_ticks",0) > 0: return
+			if shown_stamina < Style.defense_cost(profession):
+				receive_notice(Style.note(profession,"stamina"),true)
+				return
+			cancel_combat()
+			swing = 0
+			guard_down = true
+			if profession in ["rogue","ranger"]: step_pose = 0.25
+			submit_action(Action.DEFEND,move_input())
+		elif guard_down:
+			guard_down = false
+			submit_action(Action.LOWER)
+		return
+	if event.pressed:
+		if drawing or strike_pending or swing*swing_seconds > 0.19: return
+		if guard_down:
+			guard_down = false
+			submit_action(Action.LOWER)
+		drawing = true
+		charge = 0.0
+		charge_delay = maxf(swing*swing_seconds,panel.wearer.get("recovery_ticks",0)*STEP)
+		submit_action(Action.SPELL if equipped == Weapon.FIREBALL else Action.DRAW)
+	elif drawing:
+		drawing = false
+		power_swing = charge >= 1.0
+		charge = 0.0
+		swing_seconds = (12 if equipped == Weapon.FIREBALL else WeaponData.stats(held_item).ticks)*STEP
+		swing = 1.0
+		reverse_swing = not reverse_swing
+		strike_pending = true
 
 func _input(event):
 	if server_only: return
@@ -1753,19 +1889,7 @@ func _input(event):
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		yaw-=event.relative.x*sensitivity
 		pitch=clampf(pitch-event.relative.y*sensitivity*y_sign,-1.2,1.2)
-	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-		if Town.safe(Vector2(camera.position.x,camera.position.z)): return
-		if equipped == Weapon.FIREBALL:
-			if shown_mana < Economy.CAST_COST: return
-			var direction := -Basis.from_euler(Vector3(pitch,yaw,0)).z
-			if multiplayer.is_server(): launch(1,direction)
-			else: cast.rpc_id(1,direction)
-			return
-		var stats := WeaponData.stats(held_item)
-		if swing > 0 or shown_stamina < stats.stamina or shown_mana < stats.mana: return
-		swing=1
-		strike_pending=true
+	if event is InputEventMouseButton: combat_mouse(event)
 
 func _physics_process(dt):
 	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED: return
@@ -1776,10 +1900,7 @@ func _physics_process(dt):
 	if elapsed<STEP: return
 	elapsed-=STEP
 	if alive:
-		var direction := Vector2(
-			int(Input.is_key_pressed(Bindings.active.right))-int(Input.is_key_pressed(Bindings.active.left)),
-			int(Input.is_key_pressed(Bindings.active.backward))-int(Input.is_key_pressed(Bindings.active.forward))
-		).limit_length().rotated(-yaw)
+		var direction := move_input()
 		if panel.visible: direction = Vector2.ZERO
 		var sprint := (sprint_latched if toggle_sprint else Input.is_key_pressed(Bindings.active.sprint)) and not panel.visible
 		if multiplayer.is_server():
@@ -1794,17 +1915,18 @@ func _physics_process(dt):
 		var p:Dictionary=players[id]
 		if p.hp<=0: continue
 		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + Economy.mana_regen(p))
-		var running: bool = p.sprint and inputs[id] != Vector2.ZERO and p.stamina >= 0.25
+		combat.advance(id,p)
+		var running: bool = p.sprint and inputs[id] != Vector2.ZERO and p.stamina >= 0.25 and combat.sprint_allowed(id)
 		if running:
 			p.stamina -= Economy.sprint_cost(p)
 			p.rest_until = tick + 20
 		elif tick >= p.rest_until and (not p.sprint or inputs[id] == Vector2.ZERO):
-			p.stamina = minf(20.0, p.stamina + 0.15)
+			p.stamina = minf(20.0, p.stamina + 0.22)
 		var speed := 4.0
 		if running: speed = Economy.sprint_speed(p)
 		var walker: CharacterBody3D = walkers[id]
 		walker.position = Vector3(p.p.x,start_marker.global_position.y + BODY_CENTER,p.p.y)
-		var step: Vector2 = inputs[id]*STEP*speed
+		var step := combat.movement(id,p,inputs[id]*STEP*speed)
 		walker.move_and_collide(Vector3(step.x,0,0))
 		walker.move_and_collide(Vector3(0,0,step.y))
 		var resolved := Vector2(walker.position.x,walker.position.z)
@@ -1822,6 +1944,13 @@ func _physics_process(dt):
 	for enemy in enemies: advance_enemy(enemy)
 	advance_shots()
 	collect_drops()
+	# Send visual data once per frame. Talent modifiers and charge metadata
+	# stay on the server even when several players share a projectile.
+	visible_shots.clear()
+	for key in shots:
+		var shot: Dictionary = shots[key]
+		visible_shots[key] = {"p":shot.p,"kind":shot.get("kind","fireball"),"v":shot.v,
+			"weapon":shot.get("weapon",""),"cursed":shot.get("cursed",false)}
 	var encounter_state := enemy_snapshot()
 	var public := public_players()
 	for id in players: send_view(id,public,encounter_state)
@@ -1856,9 +1985,10 @@ func send_view(id: int, public: Dictionary, encounters: Array):
 	effects.snapshot(view[id])
 	necromancy.private_snapshot(view[id],public[id])
 	skills.snapshot(view[id])
+	combat.snapshot(id,view[id])
 	view[id].recovery_ticks = maxi(0,maxi(actor.next,actor.cast)-tick)
-	if id == 1: draw_state(view,encounters,shots,drops)
-	else: draw_state.rpc_id(id,view,encounters,shots,drops)
+	if id == 1: draw_state(view,encounters,visible_shots,drops)
+	else: draw_state.rpc_id(id,view,encounters,visible_shots,drops)
 
 func enemy_snapshot() -> Array:
 	var result := []
@@ -1901,6 +2031,9 @@ func advance_enemy(enemy: Enemy):
 		if enemy.cave_id.is_empty() and tick >= enemy.respawn_at and (enemy.training or surface_spawn_clear(enemy)):
 			enemy.respawn()
 		return
+	if tick < enemy.stagger_until:
+		enemy.motion = "hurt"
+		return
 	if enemy.strike_at > 0:
 		if not enemy.locks_aim():
 			var victim := combatant(enemy.swing_target)
@@ -1933,6 +2066,7 @@ func advance_enemy(enemy: Enemy):
 		enemy.face(goal - enemy.pos)
 		if tick >= enemy.next_attack:
 			enemy.swing_target = target
+			combat.engage(target)
 			enemy.strike_at = tick + (Enemy.OVERSEER_WINDUP if enemy.is_overseer() else int(Enemy.WINDUP[enemy.kind]))
 			enemy.motion = "windup"
 			return
@@ -1968,14 +2102,19 @@ func resolve_enemy_strike(enemy: Enemy):
 	for id in victims:
 		var p := combatant(id)
 		if p.is_empty(): continue
-		if p.hp <= 0 or Town.safe(p.p) or enemy.pos.distance_to(p.p) > enemy.attack_reach(): continue
+		if p.hp <= 0 or Town.safe(p.p): continue
+		if enemy.pos.distance_to(p.p) > enemy.attack_reach():
+			if id == enemy.swing_target: combat.avoided(id,enemy)
+			continue
 		if enemy.locks_aim() and not enemy.is_overseer():
 			var forward := Vector2(sin(enemy.facing),cos(enemy.facing))
-			if forward.dot(p.p - enemy.pos) < 0: continue
+			if forward.dot(p.p - enemy.pos) < 0:
+				combat.avoided(id,enemy)
+				continue
 		if not clear_path(enemy.pos,p.p): continue
 		receive_enemy_hit(id,enemy)
 
-func receive_enemy_hit(id: int, enemy: Enemy):
+func receive_enemy_hit(id: int, enemy: Enemy, origin := Vector2.INF):
 	var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
 	if id < 0:
 		necromancy.hit(id,raw)
@@ -1985,14 +2124,16 @@ func receive_enemy_hit(id: int, enemy: Enemy):
 		skills.shield_hit(id,p,enemy)
 		emit_battle_sound("block",p.p)
 		return
-	if effects.evaded(id,enemy): return
-	var damage := maxi(1,raw - Economy.defense(p))
-	if damage < maxi(1,raw - Economy.armor_defense(p)):
+	var incoming := maxi(1,raw - Economy.defense(p))
+	var damage := combat.mitigate(id,p,enemy.pos if origin == Vector2.INF else origin,incoming)
+	if damage <= 0 or effects.evaded(id,enemy): return
+	if damage == incoming and damage < maxi(1,raw - Economy.armor_defense(p)):
 		emit_battle_sound("block",p.p)
 	if not effects.survive(id,p,damage): p.hp = maxi(0,p.hp-damage)
 	if p.hp == 0:
 		necromancy.dismiss(id)
 		skills.clear_actor(id)
+		combat.clear_actor(id)
 		effects.clear_actor(id)
 	save_gear(id)
 
@@ -2036,18 +2177,28 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		skill_hint = false
 		notice_until = 0
 		notice.text = ""
-	if int(p.hits) > last_hits:
+	profession = Classes.id(p)
+	power_hit = p.get("power_hit",false)
+	reaction = float(p.get("reaction_ticks",0))/6.0
+	if not entering and p.hp < previous_hp: flinch = 0.21
+	previous_hp = p.hp
+	if not entering and int(p.hits) > last_hits:
 		flash = 0.23
-		if hit_stop and swing > 0 and WeaponData.stats(held_item).kind == "melee": impact_pause = 0.035
+		if hit_stop and swing > 0 and equipped == Weapon.SWORD and WeaponData.stats(held_item).kind == "melee":
+			impact_pause = 0.065 if power_hit else 0.035
 	last_hits = p.hits
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
+	if not alive or in_refuge: cancel_combat()
+	elif guard_down and p.get("combat_note","") in ["break","stamina"] and not p.get("guarding",false):
+		guard_down = false
 	shown_stamina = p.stamina
 	shown_mana = p.mana
 	var item := Gear.base(p.get("melee_weapon",""))
 	var offhand := WeaponData.compatible_offhand(item,p.get("offhand",""))
 	sword.set_gloves(Gear.base(p.get("gloves","")))
 	if held_item != item or held_offhand != offhand:
+		cancel_combat()
 		held_item = item
 		held_offhand = offhand
 		sword.set_weapon(item,offhand)
@@ -2153,6 +2304,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		zone = L.t("%s   ·   Pozostali wrogowie %d/%d") % [stratum,p.cave_remaining,p.cave_size]
 		if p.cave_remaining == 0: zone = L.t("Oczyszczone   ·   Wyjście przy torach [E]")
 	hud.refresh(p,L.t(Journey.region(p.p)),zone,L.t(title),objective,state.size(),in_refuge)
+	hud.combat(p,charge,guard_pose,Style.accent(profession),Style.note(profession,p.get("combat_note","")))
 	if alive:
 		hud.set_action(Bindings.keycap("interact"),world_action(p))
 	else:
@@ -2238,7 +2390,15 @@ func _process(dt):
 	if not alive:
 		sprint_latched = false
 		swing = 0
-		strike_pending = false
+	if drawing:
+		charge_delay = maxf(0,charge_delay-dt)
+		if charge_delay == 0.0 and charge < 1 and not hud.spark:
+			charge = minf(1,charge + dt/(Style.charge_ticks(profession)*STEP))
+			if charge == 1: play_battle_sound("power_draw",Vector2(camera.position.x,camera.position.z))
+	step_pose = maxf(0,step_pose-dt)
+	var guarding := step_pose > 0 if profession in ["rogue","ranger"] else guard_down
+	guard_pose = move_toward(guard_pose,1.0 if guarding else 0.0,dt*11.0)
+	aim.combat(charge,guard_pose,Style.accent(profession),power_hit)
 	if impact_pause > 0:
 		impact_pause = maxf(0,impact_pause-dt)
 	else:
@@ -2246,12 +2406,14 @@ func _process(dt):
 	var phase := 1.0-swing
 	if strike_pending and phase >= 0.34:
 		strike_pending = false
-		if multiplayer.is_server(): attack(1,yaw,pitch)
-		else: strike.rpc_id(1,yaw,pitch)
-	if sword.visible: sword.pose(phase)
-	# A camera transform also dirties every visible hand and weapon mesh.
-	var roll := 0.012 * sin(PI*flash/0.23) if camera_shake and flash > 0 else 0.0
-	var rotation_goal := Vector3(pitch,yaw,roll)
+		submit_action(Action.POWER if power_swing else Action.QUICK)
+	if sword.visible: sword.combat_pose(phase,charge,guard_pose,power_swing,reverse_swing,reaction,profession)
+	if held_fire.visible: sword.casting_pose(phase,charge,guard_pose,power_swing,reaction,profession)
+	# Kick and roll only affect presentation, never the direction sent to the server.
+	flinch = maxf(0,flinch-dt)
+	var roll := (0.024 if power_hit else 0.012)*sin(PI*flash/0.23) if camera_shake and flash > 0 else 0.0
+	var kick := 0.026*sin(PI*flinch/0.21) if camera_shake and flinch > 0 else 0.0
+	var rotation_goal := Vector3(pitch+kick,yaw,roll+kick*0.4)
 	if camera.rotation != rotation_goal: camera.rotation = rotation_goal
 
 

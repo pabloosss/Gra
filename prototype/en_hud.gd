@@ -37,6 +37,8 @@ const TEXT := {
 	"Nadzorca Żyły":"Vein Overseer",
 	" · głębia %d":" · depth %d",
 	"Przerwano!":"Interrupted!",
+	"Zachwianie":"Staggered",
+	"Atak obszarowy":"Area attack",
 	"Zamrożenie":"Frozen",
 	"Spowolnienie":"Slowed",
 	"Trucizna":"Poison",

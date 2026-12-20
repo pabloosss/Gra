@@ -318,11 +318,11 @@ func nearby(victim: Enemy, other: Enemy, radius := RADIUS) -> bool:
 	return other != victim and other.hp > 0 and victim.pos.distance_squared_to(other.pos) <= radius*radius \
 		and world.clear_path(victim.pos,other.pos)
 
-func physical_hit(id: int, victim: Enemy, damage: int, sound: String, item := ""):
+func physical_hit(id: int, victim: Enemy, damage: int, sound: String, item := "", extra := 0):
 	var p: Dictionary = world.players[id]
 	var learned: Array = p.talents
 	if p.hp <= 0 or learned.is_empty():
-		world.deal_damage(id,victim,damage,sound)
+		world.deal_damage(id,victim,damage+extra,sound)
 		return
 	var melee: bool = Weapons.stats(item).kind == "melee"
 	var dagger := melee and Weapons.scaling(item) == "dexterity"
@@ -363,12 +363,12 @@ func physical_hit(id: int, victim: Enemy, damage: int, sound: String, item := ""
 		p.interrupt_ready = world.tick + (7-learned.count("interrupt"))*SECOND
 		world.emit_battle_sound("block",victim.pos)
 	# Keep the finishing blow out of cleave and shockwave damage.
-	var left := victim.hp - damage
+	var left := victim.hp - damage - extra
 	var execute := vulnerable and "execute" in learned and left > 0 and left*100 <= victim.max_health()*(20+5*learned.count("execute"))
 	if execute: p.stamina = minf(20.0,p.stamina+5.0)
 	var kill := melee and (execute or left <= 0)
 	if kill: melee_kill(p,learned,dagger,bleeding,poisoned)
-	world.deal_damage(id,victim,victim.hp if execute else damage,sound)
+	world.deal_damage(id,victim,victim.hp if execute else damage+extra,sound)
 	if victim.hp > 0:
 		# Wounds retain the longest duration and the time of the next tick.
 		if dagger and "venom" in learned: victim.wound(victim.poisons,id,world.tick,3+learned.count("venom"))

@@ -41,6 +41,8 @@ func update_facing(follow: float) -> void:
 			turning.erase(foe)
 			angle = target
 		foe.rotation.y = angle
+		var marker := foe.get_node_or_null("Kierunek") as Node3D
+		if marker and marker.visible: marker.rotation.y = target - angle
 
 func remove_enemy_node(index: int):
 	var foe: Node3D = enemy_nodes.get(index)
@@ -53,6 +55,7 @@ func remove_enemy_node(index: int):
 
 func suspend_enemy(foe: Node3D):
 	turning.erase(foe)
+	reset_recoil(foe)
 	foe.hide()
 	destinations.erase(foe)
 	if foe is AnimatedSprite3D: foe.pause()
@@ -64,11 +67,13 @@ func finish_enemy_death(foe: Node3D):
 
 func start_enemy_death(foe: Node3D, entry: Dictionary):
 	if foe.get_meta("dead",false): return
+	reset_recoil(foe)
 	foe.set_meta("dead",true)
 	destinations[foe] = Vector3(entry.p.x,0,entry.p.y)
 	foe.get_node("Wykrycie").hide()
 	foe.get_node("Poscig").hide()
 	if foe.has_node("Uderzenie"): foe.get_node("Uderzenie").hide()
+	if foe.has_node("Kierunek"): foe.get_node("Kierunek").hide()
 	var plate = foe.get_meta("plate")
 	plate.update_health(0,entry.get("max_hp",Enemy.HEALTH[entry.kind]))
 	plate.set_process(false)
@@ -103,6 +108,10 @@ func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
 		label_height = OrcFoe.body_height(entry.kind) + 0.20
 	foe.set_meta("plate_offset",label_height)
 	add_child(foe)
+	if not foe is AnimatedSprite3D:
+		foe.set_meta("rest_rotation",foe.get_child(0).rotation)
+	if entry.kind == "skeleton" or Enemy.is_orc(entry.kind):
+		add_aim_marker(foe,entry.kind)
 	var notice_ring := add_range_ring(foe,Enemy.notice_radius(entry.kind),Color("#e3aa5b88"))
 	notice_ring.name = "Wykrycie"
 	notice_ring.position.y = 0.035 - height
@@ -164,16 +173,23 @@ func present(i: int, entry: Dictionary, foe: Node3D, show_ranges: bool, distant:
 	if reappeared:
 		foe.position = pos
 		foe.set_meta("dead",false)
+		foe.set_meta("hit_serial",entry.get("hit_serial",0))
 		foe.process_mode = Node.PROCESS_MODE_INHERIT
 		foe.show()
 	if foe.position != pos: destinations[foe] = pos
 	else: destinations.erase(foe)
 	update_identity(foe, entry, height)
 	update_motion(foe, entry, reappeared, overseer)
+	update_recoil(foe,entry,distant)
 	foe.get_node("Wykrycie").visible = show_ranges
 	foe.get_node("Poscig").visible = show_ranges
+	var winding: bool = entry.motion == "windup" and not entry.get("stagger_ticks",0)
 	if foe.has_node("Uderzenie"):
-		foe.get_node("Uderzenie").visible = (entry.kind == "warden" or overseer) and entry.motion == "windup"
+		foe.get_node("Uderzenie").visible = (entry.kind == "warden" or overseer) and winding
+	var marker := foe.get_node_or_null("Kierunek") as Node3D
+	if marker:
+		marker.visible = winding and not overseer and not distant
+		if marker.visible: marker.rotation.y = entry.get("facing",foe.rotation.y) - foe.rotation.y
 	var plate = foe.get_meta("plate")
 	if distant:
 		if plate.is_processing():
@@ -214,6 +230,7 @@ func update_identity(foe: Node3D, entry: Dictionary, height: float) -> void:
 
 func update_motion(foe: Node3D, entry: Dictionary, reappeared: bool, overseer: bool):
 	var windup: bool = entry.motion == "windup"
+	var staggered: bool = entry.get("stagger_ticks",0) > 0
 	if not foe is AnimatedSprite3D:
 		var heading: float = entry.get("facing",foe.rotation.y)
 		if reappeared:
@@ -223,14 +240,54 @@ func update_motion(foe: Node3D, entry: Dictionary, reappeared: bool, overseer: b
 			turning[foe] = heading
 		else:
 			turning.erase(foe)
-		foe.set_motion(entry.motion)
+		var started: bool = windup and not staggered and (reappeared or foe.motion != &"windup")
+		foe.set_motion("hurt" if staggered else entry.motion)
+		# Enter a windup already in progress at the correct point in its clip.
+		# Later snapshots must not restart the animation.
+		if started and entry.has("windup_ticks"):
+			var progress := 1.0 - float(entry.windup_ticks)/Enemy.windup_duration(entry)
+			var player: AnimationPlayer = foe.player
+			player.seek(player.current_animation_length * clampf(progress,0.0,1.0),true)
 	else:
 		var sprite := foe as AnimatedSprite3D
 		var animation: StringName = "idle" if windup else entry.motion
 		if sprite.animation != animation or not sprite.is_playing(): sprite.play(animation)
 		sprite.modulate = Color("#ebbc80") if overseer else Color.WHITE
-		if windup: sprite.modulate = Color("#ffad55")
+		if staggered: sprite.modulate = Color("#ffea98")
+		elif windup: sprite.modulate = Color("#ffad55")
 		elif entry.motion == "hurt": sprite.modulate = Color("#ff7355")
+
+# Tilt only the rig. The collision origin, nameplate and attack direction
+# remain stable even when several hits interrupt one another.
+func reset_recoil(foe: Node3D):
+	if not foe.has_meta("recoil"): return
+	var tween: Tween = foe.get_meta("recoil")
+	tween.kill()
+	foe.remove_meta("recoil")
+	foe.get_child(0).rotation = foe.get_meta("rest_rotation")
+	foe.set_meta("staggered",false)
+
+func update_recoil(foe: Node3D, entry: Dictionary, distant: bool):
+	if foe is AnimatedSprite3D: return
+	var serial: int = entry.get("hit_serial",0)
+	var fresh: bool = serial > 0 and serial != foe.get_meta("hit_serial",0)
+	if fresh: foe.set_meta("hit_serial",serial)
+	if distant: return
+	var staggered: bool = entry.get("stagger_ticks",0) > 0
+	if not fresh and staggered == foe.get_meta("staggered",false): return
+	foe.set_meta("staggered",staggered)
+	if foe.has_meta("recoil"): foe.get_meta("recoil").kill()
+	var body := foe.get_child(0) as Node3D
+	var rest: Vector3 = foe.get_meta("rest_rotation")
+	var tween := body.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	foe.set_meta("recoil",tween)
+	if fresh or staggered:
+		var force := 0.18 if staggered else 0.085
+		if entry.kind == "warden" or entry.get("overseer",false) or entry.motion == "windup": force *= 0.45
+		var tilt := Vector3(-force,0,force * (0.46 if serial % 2 else -0.46))
+		tween.tween_property(body,"rotation",rest + tilt,0.055)
+	if staggered: rest.x += 0.12
+	tween.tween_property(body,"rotation",rest,0.14)
 
 func create_rat_frames() -> SpriteFrames:
 	var result := SpriteFrames.new()
@@ -246,9 +303,32 @@ func create_rat_frames() -> SpriteFrames:
 			result.add_frame(anim,cell)
 	return result
 
+# A locked melee swing only covers the forward semicircle. Two arrowheads
+# point along a projectile lane without predicting impacts behind walls.
+func add_aim_marker(foe: Node3D, species: String):
+	var ranged := Enemy.PROJECTILES.has(species)
+	var reach: float = Enemy.REACH[species]
+	var key := "ranged" if ranged else "arc@" + str(reach)
+	if not range_meshes.has(key):
+		var vertices := PackedVector3Array()
+		if not ranged:
+			for i in 36:
+				var a := PI*i/36.0
+				var b := PI*(i+1)/36.0
+				var u := Vector3(cos(a),0,sin(a))
+				var v := Vector3(cos(b),0,sin(b))
+				var inset := reach-0.045
+				vertices.append_array([u*reach,u*inset,v*reach,v*reach,u*inset,v*inset])
+		for tip in ([1.22,1.84] if ranged else [reach-0.18]):
+			for side in [-1,1]:
+				vertices.append_array([Vector3(0,0,tip),Vector3(side*0.25,0,tip-0.32),Vector3(0,0,tip-0.14)])
+		cache_mark(key,vertices,Mesh.PRIMITIVE_TRIANGLES,Color("#ffc067dc") if ranged else Color("#ff904eba"))
+	var marker := ground_mark(foe,key)
+	marker.name = "Kierunek"
+	marker.position.y = 0.057
+	marker.hide()
+
 func add_range_ring(foe: Node3D, radius: float, color: Color) -> MeshInstance3D:
-	var ring := MeshInstance3D.new()
-	# Share unlit ground markings by radius and color.
 	var key := "%s@%s" % [radius,color.to_html()]
 	if not range_meshes.has(key):
 		var vertices := PackedVector3Array()
@@ -258,18 +338,25 @@ func add_range_ring(foe: Node3D, radius: float, color: Color) -> MeshInstance3D:
 			var direction := Vector3(cos(angle),0,sin(angle))
 			vertices.append(direction * (radius - 0.035))
 			vertices.append(direction * (radius + 0.035))
-		var surface := []
-		surface.resize(Mesh.ARRAY_MAX)
-		surface[Mesh.ARRAY_VERTEX] = vertices
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP,surface)
-		var paint := StandardMaterial3D.new()
-		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-		paint.albedo_color = color
-		if color.a < 1.0: paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mesh.surface_set_material(0,paint)
-		range_meshes[key] = mesh
+		cache_mark(key,vertices,Mesh.PRIMITIVE_TRIANGLE_STRIP,color)
+	return ground_mark(foe,key)
+
+func cache_mark(key: String, vertices: PackedVector3Array, primitive: Mesh.PrimitiveType, color: Color):
+	var surface := []
+	surface.resize(Mesh.ARRAY_MAX)
+	surface[Mesh.ARRAY_VERTEX] = vertices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(primitive,surface)
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.albedo_color = color
+	if color.a < 1.0: paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.surface_set_material(0,paint)
+	range_meshes[key] = mesh
+
+func ground_mark(foe: Node3D, key: String) -> MeshInstance3D:
+	var ring := MeshInstance3D.new()
 	ring.mesh = range_meshes[key]
 	ring.visibility_range_end = 24.0
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

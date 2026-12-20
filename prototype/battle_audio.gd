@@ -17,6 +17,15 @@ const CLIPS := {
 	"mine":["mine"]
 }
 
+# Reuse warmed clips and the normal voice budget for class techniques.
+const NORMAL := {"pitch":1.0,"trim":0.0}
+const TECHNIQUES := {
+	"parry":{"cue":"block","pitch":1.29,"trim":-1.0},
+	"evade":{"cue":"quick_swing","pitch":1.22,"trim":-3.0},
+	"power_hit":{"cue":"hit","pitch":0.78,"trim":0.0},
+	"power_draw":{"cue":"heavy_swing","pitch":0.83,"trim":-5.0}
+}
+
 var streams := {}
 var voices: Array[AudioStreamPlayer3D] = []
 var random := RandomNumberGenerator.new()
@@ -47,7 +56,8 @@ func add_voice() -> AudioStreamPlayer3D:
 func set_gain(level: float, world_level := 1.0):
 	gain_db = -4.0 + linear_to_db(maxf(level,0.00001))
 	world_db = -4.0 + linear_to_db(maxf(world_level,0.00001))
-	for voice in voices: voice.volume_db = world_db if voice.get_meta("ambient",false) else gain_db
+	for voice in voices:
+		voice.volume_db = world_db if voice.get_meta("ambient",false) else gain_db+voice.get_meta("trim",0.0)
 
 func stop_all():
 	for voice in voices:
@@ -59,6 +69,8 @@ func _exit_tree():
 	streams.clear()
 
 func play_at(cue: String, place: Vector2):
+	var technique: Dictionary = TECHNIQUES.get(cue,NORMAL)
+	cue = technique.get("cue",cue)
 	if not CLIPS.has(cue): return
 	var choices: Array = CLIPS[cue]
 	var clip: String = choices[random.randi_range(0,choices.size()-1)]
@@ -78,7 +90,8 @@ func play_at(cue: String, place: Vector2):
 	voice.global_position = Vector3(place.x,1.3,place.y)
 	var ambient := cue in ["chest","mine"]
 	voice.set_meta("ambient",ambient)
-	voice.volume_db = world_db if ambient else gain_db
+	voice.set_meta("trim",technique.trim)
+	voice.volume_db = world_db if ambient else gain_db+technique.trim
 	voice.stream = streams[clip]
-	voice.pitch_scale = random.randf_range(0.95,1.04)
+	voice.pitch_scale = random.randf_range(0.95,1.04)*technique.pitch
 	voice.play()

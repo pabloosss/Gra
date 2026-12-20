@@ -10,6 +10,8 @@ W [ustawieniach](prototype/README.md#ustawienia) możesz zmienić [klawisze](ref
 
 Wybierz zadanie pod **J** i wciśnij **M**, żeby zobaczyć [trasę i dystans do celu](reference/screenshots/atlas_traktu.webp). Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy. Po oddaniu księgi z cmentarza zapytaj Wartę o [Czerwony rozkaz](reference/screenshots/czerwony_rozkaz.webp).
 
+**Walka** · Kliknij **LPM** lub przytrzymaj go do wypełnienia łuku i puść. Naciśnij **PPM** tuż przed trafieniem, żeby zyskać 1,8 s na kontrę. Każda klasa ma własny [mocny atak i obronę](prototype/README.md#walka-i-kontrataki). W grze otwórz **Jak grać → Walka**.
+
 Pod **T** znajdziesz trzy gałęzie talentów i 60 punktów do zdobycia. [Nekromanta](reference/screenshots/talenty.webp) może poprowadzić pięciu kościanych strażników. [Zobacz drzewka wszystkich klas](prototype/README.md#klasa-i-wygląd-bohatera).
 
 **Nowe assety wrzucaj do [moje assety/](moje%20assety/).** Możesz przesyłać całe paczki ZIP.
@@ -33,6 +35,7 @@ Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuj
 | Domyślne ustawienia i profile grafiki | [game_settings.gd](prototype/game_settings.gd) przechowuje wartości domyślne i profile. [crypt_menu.gd](prototype/crypt_menu.gd) buduje kontrolki. | `settings_sliders.gd` |
 | Język i klawisze | [language.gd](prototype/language.gd) korzysta ze słowników `en_*.gd`. [bindings.gd](prototype/bindings.gd) łączy klawisze z podpowiedziami. | `language.gd`, `language_notices.gd`, `controls.gd` |
 | Ceny i zakupy | [economy.gd](prototype/economy.gd) zawiera reguły handlu. | `economy_balance.gd` |
+| Mocne ataki, garda, uniki i kontry | [duel.gd](prototype/duel.gd) rozstrzyga walkę na serwerze. [combat_style.gd](prototype/combat_style.gd) zawiera czasy, koszty, kolory oraz opisy klas. | `duel.gd`, `combat_input.gd`, `sparring.gd` |
 | Zdolności klas na klawiszu 3 | [class_skills.gd](prototype/class_skills.gd) obsługuje celowanie, koszty i obrażenia, [necromancy.gd](prototype/necromancy.gd) przywołania, a [skill_visual.gd](prototype/skill_visual.gd) efekty walki. | `class_skills.gd`, `necromancy.gd`, `skill_visual.gd` |
 | Szlaki i plan świata | [pilgrim_trail.gd](prototype/pilgrim_trail.gd) tworzy dekoracje, a [trakt_chart.gd](prototype/trakt_chart.gd) wytycza i rysuje trasę. | `atlas.gd`, `trail_scenery.gd`, `prop_routes.gd` |
 | Zlecenia mieszkańców | [quests.gd](prototype/quests.gd) opisuje zadania, a [quest_folio.gd](prototype/quest_folio.gd) odpowiada za ich prezentację. | `npc_quests.gd`, `quest_interface.gd` |

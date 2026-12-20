@@ -141,7 +141,7 @@ func check_frost():
 	var shot := {"owner":1,"damage":3}
 	game.effects.cast_fireball(shot,["frost","frostbite","shatter","blast","chain"])
 	game.effects.fire_impact(shot,target)
-	check(target.hp == 18 and nearby.hp == 24 and target.freeze_until == 0 and target.chill_until == 0,
+	check(target.hp == target.max_health()-10 and nearby.hp == nearby.max_health()-4 and target.freeze_until == 0 and target.chill_until == 0,
 		"Rozbicie lodu zużywa oba efekty, zadaje 2 dodatkowe obrażenia celowi i jeden raz rani sąsiada.")
 	game.tick = start+98
 	game.effects.fire_impact(shot,target)

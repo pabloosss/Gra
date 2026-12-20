@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 const Style := preload("res://crypt_theme.gd")
+const Enemy := preload("res://trakt_enemy.gd")
 
 var actor_name := "":
 	set(value):
@@ -17,7 +18,13 @@ var pinned := Label.new()
 var chilled := Label.new()
 var frozen := Label.new()
 var interrupted := Label.new()
+var staggered := Label.new()
+var area_attack := Label.new()
 var gauge := ProgressBar.new()
+var windup_ticks := 0
+var windup_total := 1
+var damage_trail := 0.0
+var trail_hold := 0.0
 
 func setup(actor: Node3D, tint: Color):
 	target = actor
@@ -44,6 +51,8 @@ func setup(actor: Node3D, tint: Color):
 	statuses.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	statuses.add_theme_constant_override("separation",2)
 	statuses.minimum_size_changed.connect(statuses.reset_size)
+	add_status(area_attack,"Atak obszarowy",Color("#ff9d71"))
+	add_status(staggered,"Zachwianie",Color("#ffdc8d"))
 	add_status(interrupted,"Przerwano!",Color("#ffcd68"))
 	add_status(frozen,"Zamrożenie",Color("#bcf7ff"))
 	add_status(chilled,"Spowolnienie",Color("#82baff"))
@@ -61,9 +70,30 @@ func setup(actor: Node3D, tint: Color):
 	gauge.add_theme_stylebox_override("background",trough)
 	gauge.add_theme_stylebox_override("fill",fill)
 	gauge.draw.connect(func():
+		if damage_trail > gauge.ratio:
+			gauge.draw_rect(Rect2(gauge.size.x*gauge.ratio,1,gauge.size.x*(damage_trail-gauge.ratio),gauge.size.y-2),Color("#ffd694"))
 		if gauge.ratio > 0.0:
-			gauge.draw_line(Vector2(1,1.5),Vector2(gauge.size.x*gauge.ratio,1.5),tint.lightened(0.48),1.0))
+			gauge.draw_line(Vector2(1,1.5),Vector2(gauge.size.x*gauge.ratio,1.5),tint.lightened(0.48),1.0)
+		if windup_ticks > 0: draw_windup())
 	add_child(gauge)
+
+# The two ends meet at impact. Progress comes from the same clock that
+# resolves the hit, even on late entry or after a skipped state packet.
+func draw_windup():
+	var half := floorf(gauge.size.x * 0.5)
+	var y := gauge.size.y+4
+	var remaining := clampf(float(windup_ticks)/windup_total,0.0,1.0)
+	var offset := (half-3)*remaining
+	var edge := Color("#201419")
+	var tint := Color("#ff7946") if area_attack.visible else Color("#ffbd58")
+	if windup_ticks <= 3: tint = Color("#fff1ba")
+	gauge.draw_rect(Rect2(0,y-3,half*2,6),edge)
+	for side in [-1,1]:
+		gauge.draw_line(Vector2(half+side*(half-1),y),Vector2(half+side*offset,y),tint,3.0)
+		gauge.draw_line(Vector2(half+side*offset,y-2),Vector2(half+side*offset,y+2),Color.WHITE,1.5)
+	var center := Vector2(half,y)
+	gauge.draw_rect(Rect2(center-Vector2(3,3),Vector2(6,6)),edge)
+	gauge.draw_rect(Rect2(center-Vector2(2,2),Vector2(4,4)),tint)
 
 func add_status(label: Label, words: String, tint: Color):
 	statuses.add_child(label)
@@ -83,11 +113,23 @@ func update_statuses(state: Dictionary):
 	pinned.visible = state.get("pinned",false)
 	frozen.visible = state.get("frozen",false)
 	chilled.visible = not frozen.visible and state.get("chilled",false)
-	interrupted.visible = state.get("interrupted",false)
+	staggered.visible = state.get("stagger_ticks",0) > 0
+	interrupted.visible = not staggered.visible and state.get("interrupted",false)
+	var ticks: int = 0 if staggered.visible else state.get("windup_ticks",0)
+	area_attack.visible = ticks > 0 and (state.get("overseer",false) or state.get("kind","") == "warden")
+	if ticks != windup_ticks:
+		windup_ticks = ticks
+		windup_total = Enemy.windup_duration(state) if ticks > 0 else 1
+		gauge.queue_redraw()
 
 func update_health(hp: int, maximum := 5, state := {}):
 	update_statuses(state if hp > 0 else {})
 	if caption.text.is_empty() or gauge.value != hp or gauge.max_value != maximum:
+		if hp > 0 and state.has("hit_serial") and hp < gauge.value and maximum == gauge.max_value:
+			damage_trail = maxf(damage_trail,gauge.ratio)
+			trail_hold = 0.09
+		else:
+			damage_trail = 0.0
 		gauge.max_value = maximum
 		gauge.value = hp
 		refresh_caption()
@@ -99,22 +141,32 @@ func update_visibility():
 	set_process(target.is_visible_in_tree())
 	if not is_processing():
 		update_statuses({})
+		damage_trail = 0.0
 		hide()
 
-func _process(_delta):
+func _process(delta):
 	if not is_instance_valid(target):
 		queue_free()
 		return
 	var camera := get_viewport().get_camera_3d()
 	var head := target.global_position + Vector3.UP * float(target.get_meta("plate_offset", 1.18))
-	visible = target.is_visible_in_tree() and camera != null and camera.global_position.distance_squared_to(head) <= 16.0 * 16.0 and camera.is_position_in_frustum(head)
+	if damage_trail > gauge.ratio:
+		trail_hold -= delta
+		if trail_hold <= 0.0:
+			damage_trail = move_toward(damage_trail,gauge.ratio,delta*2.7)
+			gauge.queue_redraw()
+	# A nearby Warden's head can be above the player's field of view.
+	visible = target.is_visible_in_tree() and camera != null and camera.global_position.distance_squared_to(head) <= 16.0 * 16.0 and (
+		camera.is_position_in_frustum(head) or (target.has_meta("species") and camera.is_position_in_frustum(target.global_position.lerp(head,0.45))))
 	if visible:
 		var at := camera.unproject_position(head) - Vector2(size.x * 0.5, size.y)
 		# A nearby foe can project into the quest or map panel. Keep its
 		# active debuffs readable together with the health bar.
-		var top := statuses.size.y + 2.0
+		var top := statuses.size.y + 7.0
 		var width := maxf(size.x,statuses.size.x)
-		var left := at.x - (width-size.x)*0.5
+		var margin := (width-size.x)*0.5
+		var left := clampf(at.x-margin,4,maxf(4,get_viewport_rect().size.x-width-4))
+		at.x = left + margin
 		for card in top_cards:
 			if card.visible and left < card.position.x+card.size.x and left+width > card.position.x:
 				top = maxf(top,card.position.y+card.size.y+statuses.size.y+4)

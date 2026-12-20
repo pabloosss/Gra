@@ -8,6 +8,8 @@ const Gear := preload("res://gear.gd")
 const Economy := preload("res://economy.gd")
 const WeaponData := preload("res://weapon_data.gd")
 const Vitals := preload("res://vitals.gd")
+const Combat := preload("res://combat_style.gd")
+const CombatBar := preload("res://combat_bar.gd")
 const Classes := preload("res://hero_classes.gd")
 const Skills := preload("res://class_skills.gd")
 const Necromancy := preload("res://necromancy.gd")
@@ -88,6 +90,12 @@ var last_xp := -1
 var fps := Label.new()
 var online := Label.new()
 var reward_notice := Label.new()
+var maneuvers := CombatBar.new()
+var combat_note := Label.new()
+var top_cards: Array[Control] = [location_card,quest_card]
+var in_refuge := true
+var spark := false
+var weapon_cost := 0
 var prompt := PanelContainer.new()
 var prompt_key := Label.new()
 var prompt_text := Label.new()
@@ -133,12 +141,21 @@ func _ready():
 	effects.minimum_size_changed.connect(func(): effects.size.y = 0)
 	for badge in [protection,dodge,parry,bone,grave,lich,rage,barrage,flicker,nova,drain,leech,frenzy,interrupt]:
 		effects.add_child(badge)
+	add_child(maneuvers)
+	add_child(combat_note)
+	label(combat_note,14,Color.WHITE)
+	combat_note.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	combat_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	combat_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	combat_note.add_theme_constant_override("outline_size",5)
+	combat_note.hide()
 	add_child(reward_notice)
 	label(reward_notice,14,CryptTheme.GOLD)
 	reward_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	reward_notice.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	reward_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	reward_notice.add_theme_constant_override("outline_size",5)
+	effects.resized.connect(align_prompt)
 	resized.connect(place_panels)
 	place_panels()
 	hide()
@@ -414,17 +431,58 @@ func place_panels():
 	belt.position = Vector2(size.x-inset-belt.size.x,size.y-inset-belt.size.y)
 	# Wrap above the bottom edge when the HUD scale leaves less room between panels.
 	var left := vitals.position.x + vitals.size.x + 8
-	effects.size = Vector2(belt.position.x-left-8,0)
-	effects.position = Vector2(left,size.y-inset-effects.size.y)
-	align_prompt()
-	reward_notice.position = Vector2(inset,size.y-198)
+	var room := maxf(0,belt.position.x-left-8)
+	maneuvers.size = Vector2(minf(CombatBar.WIDTH,room),CombatBar.HEIGHT)
+	maneuvers.position = Vector2(left+floorf((room-maneuvers.size.x)*0.5),size.y-inset-CombatBar.HEIGHT)
+	effects.size = Vector2(room,0)
+	effects.position.x = left
 	reward_notice.size = Vector2(size.x-inset*2,47)
+	reward_notice.position.x = inset
+	# Keep space between the map and quest cards for feedback at high UI scales.
+	combat_note.size = Vector2(clampf(quest_card.position.x-location_card.get_rect().end.x-8,148,260),24)
+	align_effects()
+
+func align_effects():
+	var offset := 4 if maneuvers.visible else -CombatBar.HEIGHT
+	effects.position.y = maneuvers.position.y-offset-effects.size.y
+	align_prompt()
 
 func align_prompt():
 	prompt.size = prompt.get_combined_minimum_size()
-	prompt.position = Vector2((size.x-prompt.size.x)*0.5,size.y-(144 if size.x < 760 else 132))
+	var top := minf(size.y-(144 if size.x < 760 else 132),effects.position.y-prompt.size.y-4)
+	prompt.position = Vector2((size.x-prompt.size.x)*0.5,top)
+	reward_notice.position.y = minf(size.y-198,top-reward_notice.size.y-4)
+	align_note()
+
+func align_note():
+	# Aim low, clear of enemy labels. With a reward and a full row of effects
+	# use the gap between the top cards and reserve it for the same frames.
+	var y := size.y*0.5+30
+	var compact := not reward_notice.text.is_empty() and y+combat_note.size.y > reward_notice.position.y
+	if compact != (combat_note in top_cards):
+		if compact: top_cards.append(combat_note)
+		else: top_cards.erase(combat_note)
+	var x := size.x*0.5
+	if compact:
+		y = location_card.position.y
+		x = (quest_card.position.x+location_card.get_rect().end.x)*0.5
+	combat_note.position = Vector2(x-combat_note.size.x*0.5,y)
+
+func combat(p: Dictionary, charge: float, guard: float, accent: Color, note: String):
+	var was_shown := maneuvers.visible
+	if in_refuge or p.get("hp",0) <= 0:
+		maneuvers.hide()
+		combat_note.hide()
+	else:
+		maneuvers.show_actions(Classes.id(p),p,charge,guard,accent,spark,weapon_cost)
+		combat_note.visible = not note.is_empty()
+		if combat_note.text != note: combat_note.text = note
+		combat_note.self_modulate = accent.lightened(0.35)
+	if was_shown != maneuvers.visible: align_effects()
+	elif combat_note.visible: align_note()
 
 func refresh(p: Dictionary, region: String, zone: String, title: String, task: String, peers: int, safe: bool):
+	in_refuge = safe
 	vitals.refresh(p)
 	refresh_keys()
 	refresh_talents(p)
@@ -459,6 +517,7 @@ func refresh_skill(p: Dictionary, safe: bool):
 	var mana: bool = spec.resource == "mana"
 	if skill_class != id:
 		skill_class = id
+		if chosen_weapon >= 0: refresh_hand(safe,p.get("stamina",0),p.get("mana",0))
 		var art := "skill_" + id
 		var accent := Emblems.tint(art)
 		skill_icon.texture = Emblems.icon(art)
@@ -564,16 +623,30 @@ func set_weapon(code: int, safe: bool, alive: bool, item_id := "", stamina := IN
 			slots[i].add_theme_stylebox_override("panel",amber_frame if i == code else plain_frame)
 		chosen_weapon = code
 	belt.visible = alive
+	refresh_hand(safe,stamina,mana)
+
+func refresh_hand(safe: bool, stamina: float, mana: float):
 	var stats := WeaponData.stats(melee_item)
-	slots[0].modulate = Color.WHITE if stamina >= stats.stamina and mana >= stats.mana else MUTED.darkened(0.35)
-	slots[1].modulate = Color.WHITE if mana >= Economy.CAST_COST else MUTED.darkened(0.35)
-	var text := L.t("Broń schowana" if safe else (str(stats.name) if code == 0 else "Kula ognia"))
+	var caster := not safe and skill_class in ["mage","necromancer"]
+	var exhausted: bool = caster and stats.kind == "magic" and mana < stats.mana
+	var empty := caster and mana < Economy.CAST_COST
+	spark = exhausted if chosen_weapon == 0 else empty
+	weapon_cost = stats.stamina if chosen_weapon == 0 else 0
+	var ready := stamina >= Combat.SPARK_COST
+	var main_ready: bool = ready if exhausted else stamina >= stats.stamina and mana >= stats.mana
+	var fire_ready := ready if empty else mana >= Economy.CAST_COST
+	slots[0].modulate = Color.WHITE if main_ready else MUTED.darkened(0.35)
+	slots[1].modulate = Color.WHITE if fire_ready else MUTED.darkened(0.35)
+	var text := L.t("Broń schowana" if safe else (str(stats.name) if chosen_weapon == 0 else "Kula ognia"))
+	if spark:
+		text = ("Spark · %d stamina · +2 mana on hit" if L.english() else "Iskra · %d kondycji · trafienie +2 many") % Combat.SPARK_COST
+	belt_title.self_modulate = (Color("#bfeec1") if ready else Color("#ff8676")) if spark else Color.WHITE
 	if belt_title.text != text: belt_title.text = text
 
 func make_plate(actor:Node3D, tint:Color):
 	var plate := preload("res://health_plate.gd").new()
 	plate.z_index = -1
 	add_child(plate)
-	plate.top_cards.assign([location_card,quest_card])
+	plate.top_cards = top_cards
 	plate.setup(actor,tint)
 	actor.set_meta("plate",plate)

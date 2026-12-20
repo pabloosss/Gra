@@ -76,6 +76,7 @@ const Controls := preload("res://controls.gd")
 const Reticle := preload("res://reticle.gd")
 const LanguagePicker := preload("res://language_picker.gd")
 const Guide := preload("res://menu_guide.gd")
+const CombatGuide := preload("res://combat_guide.gd")
 var languages := LanguagePicker.new()
 var sample := AudioStreamPlayer.new()
 var save_status: Label
@@ -863,20 +864,31 @@ func change_language(code: String):
 		home()
 
 func show_guide():
+	guide_page(false)
+
+func guide_page(combat: bool):
 	front_card()
 	clear_page()
 	lobby.hide()
 	feedback.hide()
 	settings_open = true
 	placement.alignment = BoxContainer.ALIGNMENT_CENTER
-	heading.text = L.t("Jak grać")
+	heading.text = L.t("Walka" if combat else "Jak grać")
 	title_rule.hide()
-	page.add_child(Guide.new())
 	var line := HBoxContainer.new()
+	if combat:
+		var hero := wearer if in_session else {}
+		var guide := CombatGuide.new(hero,header)
+		page.add_child(guide)
+		action(line,"Wstecz","back",show_guide)
+		focus_when_shown.call_deferred(guide.tabs.get_node(Classes.id(hero)))
+	else:
+		page.add_child(Guide.new())
+		var back := action(line,"Wstecz","back",home)
+		action(line,"Walka","arena",guide_page.bind(true))
+		focus_when_shown.call_deferred(back)
 	page.add_child(line)
-	var back := action(line,"Wstecz","back",home)
 	action(line,"Sterowanie","settings",settings.bind(4))
-	focus_when_shown.call_deferred(back)
 
 func options_group(container: Control, title: String) -> VBoxContainer:
 	var panel := PanelContainer.new()

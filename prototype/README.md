@@ -75,7 +75,7 @@ Zaczynasz w obozie pod Dzwonnicą z jedną miksturą i pustym dziennikiem **J**.
 | Ork wojownik | 14 | 11 | Unosi topór na 0,7 s. Odsuń się lub wejdź mu za plecy. |
 | Ork łucznik | 9 | 9 | Naciąga cięciwę przez 1 s. Gdy grot rozbłyśnie na bursztynowo, zrób krok w bok. |
 | Ork mag | 8 | 10 | Przez 1,2 s ładuje kryształ kostura, po czym wypuszcza wolniejszą fioletową kulę. |
-| Dzwonnik z Pogorzeliska | 28 | 18 | Pomarańczowy krąg zapowiada uderzenie obszarowe. Poniżej połowy życia częściej ponawia atak. |
+| Dzwonnik z Pogorzeliska | 56 | 18 | Pomarańczowy krąg zapowiada uderzenie obszarowe. Poniżej połowy życia częściej ponawia atak. |
 
 Od bramy prowadzi droga przez sad do młyna. Za rozstajami rozpoznasz drogę na cmentarz po sosnach, obumarłych pniach i zwalonych kłodach. Na mapie pod **M** drzewa zaznaczono tam, gdzie rosną na Trakcie.
 
@@ -250,6 +250,27 @@ W plecaku (**I**) przeciągnij przedmiot na pole broni lub tarczy. Przy zmianie 
 
 Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słychać je też u pobliskich graczy. Nagrania z zestawu **Free Fantasy SFX Pack by TomMusic** towarzyszą również podniesieniu rudy i otwieraniu kufra.
 
+### Walka i kontrataki
+
+**Kliknij LPM** na szybki atak. Przytrzymaj LPM do zapełnienia łuku przy celowniku, potem puść. Mocny atak kosztuje o 2 pkt kondycji więcej. Trafienie następuje w chwili cięcia lub wypuszczenia pocisku. Zmiana broni przed trafieniem przerywa zamach.
+
+**Obserwuj pasek pod życiem przeciwnika.** Pokazuje czas do uderzenia albo wystrzelenia pocisku. Przed ciosem ustaw się przodem do wroga i naciśnij **PPM**. Przeciwko łucznikowi czekaj, aż strzała doleci do ciebie. Idealna obrona zwraca koszt, odnawia dodatkowe 4 pkt kondycji i otwiera okno na kontrę. Masz 1,8 s na następny atak. Jeśli spudłujesz, premia przepada.
+
+| Klasa | Mocny atak | Obrona i sposób gry |
+| --- | --- | --- |
+| Barbarzyńca | **Rozłupanie** rani też do dwóch pobliskich wrogów. | Dwa szybkie trafienia albo idealna garda napełniają furię. Pełne Rozłupanie przerywa zamach zwykłego przeciwnika. |
+| Rycerz | **Przełamanie** przerywa zamach. Tarcza wydłuża zachwianie. | Sparuj, zadaj podwójną kontrę i dopiero potem użyj Świętej tarczy. Przytrzymana tarcza zatrzymuje frontalne ciosy kosztem kondycji. |
+| Mag | **Wyładowanie** razi cele dookoła trafionego wroga. | Szybkie trafienia ładują wybuch. Idealna Aegida daje oba ładunki i 2 pkt many. |
+| Tropiciel | **Przeszycie** z łuku trafia drugiego wroga w linii strzału. | Odskocz w kierunku ruchu lub w tył. Po udanym uniku wykorzystaj dystans na kontrę. |
+| Łotrzyk | **Zasadzka** zadaje dodatkowe obrażenia po uniku albo od tyłu. | Przeskocz w kierunku ruchu lub w bok. Zabicie Zasadzką odnawia Przeskok. |
+| Nekromanta | **Żniwa** przyspieszają ciosy szkieletów i leczą cię o 1 pkt najwyżej raz na 5 s. | Idealny Całun odnawia 2 pkt many i leczy każdego szkieleta o 1 pkt. |
+
+Mag i nekromanta odzyskują manę za celne trafienia magią. Gdy zabraknie many na różdżkę, kostur lub kulę ognia, kliknij LPM. **Iskra** kosztuje 3 pkt kondycji, a trafienie odnawia 2 pkt many.
+
+Przećwicz ruchy na **Arenie testowej**. W menu **Jak grać → Walka** możesz porównać klasy i sprawdzić, ile trwa ładowanie ataku. W trakcie gry przewodnik otwiera się na klasie twojej postaci.
+
+![Ruchy rycerza, czas parady i sterowanie](../reference/screenshots/walka_klas.webp)
+
 ### Zdolności klasowe
 
 Od pierwszego poziomu naciśnij **3** poza azylem. Umiejętność działa od razu i zachowujesz wybraną broń lub kulę ognia. Kolorowa ikona pokazuje gotowość, obok nazwy widać koszt. Na karcie **C** najedź na nazwę zdolności pod postacią, żeby sprawdzić efekt i aktualne obrażenia. Bez wymaganego celu zachowasz zarówno zasoby, jak i gotowość zdolności.
@@ -332,13 +353,16 @@ W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i 
 | Klawisz | Działanie |
 | --- | --- |
 | WASD, mysz, Shift | Ruch, rozglądanie się i sprint |
-| 1, 2, LPM | Wybór założonej broni lub kuli ognia i atak |
+| 1, 2 | Wybór założonej broni lub kuli ognia |
+| LPM | Kliknij, aby zaatakować. Przytrzymaj i puść, aby wykonać mocny atak. |
+| PPM | Garda, parada lub unik zależnie od klasy. Użyj tuż przed trafieniem, żeby skontrować. |
 | 3 | Natychmiastowe użycie zdolności klasowej |
 | E, Q | Interakcja ze światem i wypicie mikstury |
 | I, C, T, M, J | Plecak, rozwój postaci, talenty, mapa, dziennik zadań |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |
 
 Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu.
+
 ## Ustawienia
 
 Przed wyświetleniem menu klient przygotowuje modele, ikony, odgłosy walki i grafikę osady oraz kopalni. Pierwsze uruchomienie może potrwać dłużej. Serwer pomija ten etap.
@@ -362,6 +386,8 @@ Aby zmienić klawisz, kliknij jego nazwę i wciśnij nowy. **Esc** anuluje przyp
 Zmiany zapisują się automatycznie na tym urządzeniu. **Domyślne klawisze** przywracają samo sterowanie. **Domyślne** po potwierdzeniu resetują pięć zakładek, zachowując język, adres serwera, klucz konta, ostatnią postać i śledzone zadania.
 
 ## Testy gry
+
+Uruchom `godot --headless --script res://tests/sparring.gd`, żeby porównać sześć klas w 48 starciach. Każda zaczyna 4 m od przeciwnika ze sprzętem startowym, bez talentów i mikstur. Test sprawdza orka na 1. poziomie postaci oraz Dzwonnika na 4. poziomie po dwóch treningach głównej cechy. Symulacja korzysta z zegara serwera i zaprogramowanych reakcji. Testy `duel.gd` i `combat_input.gd` sprawdzają zasady walki oraz sterowanie myszą.
 
 `tests/language.gd` sprawdza zmianę języka, zapis, układ menu, opisy talentów oraz wpływ opcji na rozgrywkę. `tests/language_notices.gd` weryfikuje komunikaty serwera i świata. `tests/controls.gd` sprawdza zmianę klawiszy, konflikty i podpowiedzi w obu językach.
 

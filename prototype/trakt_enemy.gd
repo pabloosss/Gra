@@ -1,6 +1,6 @@
 extends RefCounted
 
-const HEALTH := {"rat":3, "skeleton":7, "zombie":10, "warden":28, "orc":14, "orc_archer":9, "orc_mage":8}
+const HEALTH := {"rat":3, "skeleton":7, "zombie":10, "warden":56, "orc":14, "orc_archer":9, "orc_mage":8}
 const SPEED := {"rat":1.85, "skeleton":1.25, "zombie":0.83, "warden":1.55, "orc":1.4, "orc_archer":1.15, "orc_mage":1.0}
 const NAMES := {
 	"rat":"Szczur młynarza","skeleton":"Kościany wartownik","zombie":"Popielnik","warden":"Dzwonnik z Pogorzeliska",
@@ -36,6 +36,9 @@ var next_attack := 0
 var strike_at := 0
 var swing_target := 0
 var hurt_until := 0
+var hit_serial := 0
+var stagger_until := 0
+var stagger_ready := 0
 var attack_until := 0
 var respawn_at := 0
 var motion := "idle"
@@ -75,6 +78,8 @@ func clear_effects():
 	freeze_until = 0
 	freeze_ready = 0
 	interrupted_until = 0
+	stagger_until = 0
+	stagger_ready = 0
 
 func respawn():
 	pos = home
@@ -86,6 +91,7 @@ func respawn():
 	strike_at = 0
 	swing_target = 0
 	hurt_until = 0
+	hit_serial = 0
 	contributors.clear()
 	clear_effects()
 	motion = "idle"
@@ -116,8 +122,16 @@ func is_overseer() -> bool:
 func attack_reach() -> float:
 	return OVERSEER_REACH if is_overseer() else float(REACH[kind])
 
+static func windup_duration(state: Dictionary) -> int:
+	return OVERSEER_WINDUP if state.get("overseer",false) else WINDUP[state.kind]
+
 func snapshot(tick := 0) -> Dictionary:
 	var state := {"kind":kind,"p":pos,"hp":hp,"max_hp":max_health(),"tier":expedition_tier,"motion":motion}
+	# These are short-lived hints, not separate RPCs. Keep idle snapshots small.
+	if tick < hurt_until and hp > 0: state.hit_serial = hit_serial
+	if tick < stagger_until: state.stagger_ticks = stagger_until - tick
+	elif strike_at > tick: state.windup_ticks = strike_at - tick
+	elif motion == "windup" and tick < interrupted_until: state.motion = "hurt"
 	if not bleeds.is_empty(): state.bleeding = true
 	if not poisons.is_empty(): state.poisoned = true
 	if tick < pinned_until: state.pinned = true
@@ -135,6 +149,7 @@ func snapshot(tick := 0) -> Dictionary:
 func hit(amount: int, tick: int) -> int:
 	var dealt := mini(hp,amount)
 	hp -= dealt
+	if dealt > 0: hit_serial += 1
 	hurt_until = tick + 4
 	if strike_at == 0: motion = "hurt"
 	if hp == 0:
