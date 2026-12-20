@@ -52,6 +52,9 @@ const Menu := preload("res://crypt_menu.gd")
 const PORT := 9080
 const TRAINING_PORT := 9081
 const STEP := 0.05
+const Snapshot := preload("res://world_snapshot.gd")
+var compact_server := false
+var compact_peers := {}
 var save_path := "user://crypt_lives.cfg"
 var training_server := false
 var training_ground: Node3D
@@ -155,8 +158,10 @@ var drop_nodes := {}
 var newest_drop_seen := 0
 var drop_serial := 0
 const PICKUP_RADIUS := 1.0
+const LOOT_RANGE := 64.0
 var shot_nodes := {}
 var destinations := {}
+var motion_steps: Dictionary[Node3D,MotionStep] = {}
 var last_hits := 0
 var flash := 0.0
 const Reticle := preload("res://reticle.gd")
@@ -460,7 +465,6 @@ func clear_world_view():
 	aim.hide()
 	last_hits = 0
 	for body in figures.values():
-		destinations.erase(body)
 		body.queue_free()
 	figures.clear()
 	for projectile in shot_nodes.values():
@@ -470,6 +474,7 @@ func clear_world_view():
 	drop_nodes.clear()
 	newest_drop_seen = 0
 	destinations.clear()
+	motion_steps.clear()
 	swing = 0
 	strike_pending = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -569,7 +574,8 @@ func request_entry(character_id: String):
 	connect_deadline = Time.get_ticks_msec() + 8000
 	entering_character = character_id
 	panel.show_loading(L.t("Wchodzenie na Trakt…"))
-	if rpc_id(1,"enter_world",character_id) != OK:
+	var result := rpc_id(1,"enter_world",character_id,true) if compact_server else rpc_id(1,"enter_world",character_id)
+	if result != OK:
 		reset_menu("Utracono połączenie. Zaloguj się ponownie.")
 
 func request_deletion(character_id: String):
@@ -611,6 +617,9 @@ func load_quests(character_id: String, bell_accepted: bool) -> Dictionary:
 
 func send_roster(id:int, preferred := "", deleted_id := ""):
 	var list: Array = lives.get_value(sessions[id],"roster",[]).duplicate(true)
+	# Advertise on the wire only. Older clients ignore unknown roster fields
+	# and keep getting the original four arguments until they opt in.
+	if not list.is_empty(): list[0].snapshot_codec = Snapshot.CODEC
 	for entry in list:
 		Classes.upgrade(entry)
 		entry.gold = lives.get_value(entry.id,"gold",0)
@@ -630,6 +639,8 @@ func login_failed(message:String):
 
 @rpc("authority","reliable")
 func receive_roster(list:Array, preferred := "", practice := false, deleted_id := ""):
+	compact_server = not list.is_empty() and list[0].get("snapshot_codec","") == Snapshot.CODEC
+	if not list.is_empty(): list[0].erase("snapshot_codec")
 	training_server = practice
 	training_ground.visible = practice
 	for chest: TreasureChest in chests.values(): chest.collision_layer = 0 if practice else 1
@@ -807,7 +818,7 @@ func recover_character_save() -> Error:
 	return OK
 
 @rpc("any_peer","reliable")
-func enter_world(character_id:String):
+func enter_world(character_id:String, compact := false):
 	var id := multiplayer.get_remote_sender_id()
 	if not server_only or not sessions.has(id) or players.has(id): return
 	for entry in lives.get_value(sessions[id],"roster",[]):
@@ -815,6 +826,7 @@ func enter_world(character_id:String):
 			var hero: Dictionary = entry.duplicate()
 			Classes.upgrade(hero)
 			add_player(id,hero)
+			if compact: compact_peers[id] = true
 			chapter.enter(id)
 			send_view(id,public_players(),enemy_snapshot())
 			return
@@ -1149,6 +1161,7 @@ func remove_player(id:int):
 	leave_world(id)
 
 func leave_world(id:int):
+	compact_peers.erase(id)
 	portals.tickets.erase(id)
 	chapter.discard(id)
 	if players.has(id):
@@ -1469,6 +1482,8 @@ func show_damage(point: Vector3, amount: int):
 	flight.chain().tween_callback(recycle_damage.bind(number))
 
 func collect_drops():
+	if drops.is_empty() or players.is_empty(): return
+	var changed := {}
 	for key in drops.keys():
 		var drop: Dictionary = drops[key]
 		if tick < drop.ready: continue
@@ -1495,19 +1510,35 @@ func collect_drops():
 			p.bag[Bag.first_free(p.bag)] = item
 			p.owned.append(item)
 			tell_player(winner,"Do plecaka: " + Gear.title(item))
-		save_gear(winner)
+		changed[winner] = true
 		drops.erase(key)
+	# Coins and items often land together. Persist each winner once this tick.
+	for winner in changed: save_gear(winner)
+
+func nearby_drops(at: Vector2) -> Dictionary:
+	var nearby := {}
+	for key in drops:
+		var drop: Dictionary = drops[key]
+		if at.distance_squared_to(drop.p) <= LOOT_RANGE * LOOT_RANGE:
+			nearby[key] = drop
+	return nearby
+
+func drop_in_range(point: Vector2, eye: Vector2, underground: bool) -> bool:
+	return Cave.inside(point) == underground and eye.distance_squared_to(point) <= LOOT_RANGE * LOOT_RANGE
 
 func sync_drops(visible_drops: Dictionary, underground: bool):
+	if visible_drops.is_empty() and drop_nodes.is_empty(): return
 	var previous_drop := newest_drop_seen
+	var eye := Vector2(camera.position.x,camera.position.z) if camera else Vector2.ZERO
 	for key in drop_nodes.keys():
-		if not visible_drops.has(key) or Cave.inside(visible_drops[key].p) != underground:
+		if not visible_drops.has(key) or not drop_in_range(visible_drops[key].p,eye,underground):
+			drop_nodes[key].hide()
 			drop_nodes[key].queue_free()
 			drop_nodes.erase(key)
 	for key in visible_drops:
 		newest_drop_seen = maxi(newest_drop_seen,key)
 		var point: Vector2 = visible_drops[key].p
-		if drop_nodes.has(key) or Cave.inside(point) != underground: continue
+		if drop_nodes.has(key) or not drop_in_range(point,eye,underground): continue
 		var sprite := Sprite3D.new()
 		var item: String = visible_drops[key].get("item","")
 		if item.is_empty():
@@ -2277,6 +2308,7 @@ func _physics_process(dt):
 	for enemy in enemies: advance_enemy(enemy)
 	advance_shots()
 	collect_drops()
+	if players.is_empty(): return
 	# Send visual data once per frame. Talent modifiers and charge metadata
 	# stay on the server even when several players share a projectile.
 	visible_shots.clear()
@@ -2321,10 +2353,20 @@ func send_view(id: int, public: Dictionary, encounters: Array):
 	skills.snapshot(view[id])
 	combat.snapshot(id,view[id])
 	view[id].recovery_ticks = maxi(0,maxi(actor.next,actor.cast)-tick)
+	# Keep the spawn watermark even when a far-away pile is omitted.
+	view[id].drop_serial = drop_serial
 	if Chapter.campaign(actor):
 		encounters = chapter.for_viewer(id,encounters)
-	if id == 1: draw_state(view,encounters,visible_shots,drops)
-	else: draw_state.rpc_id(id,view,encounters,visible_shots,drops)
+	var loot := nearby_drops(actor.p)
+	if id == 1:
+		draw_state(view,encounters,visible_shots,loot)
+		return
+	if compact_peers.has(id):
+		var packet := Snapshot.pack(view,encounters,visible_shots,loot)
+		if not packet.is_empty():
+			draw_state.rpc_id(id,packet)
+			return
+	draw_state.rpc_id(id,view,encounters,visible_shots,loot)
 
 func enemy_snapshot() -> Array:
 	var result := []
@@ -2505,7 +2547,15 @@ func receive_enemy_hit(id: int, enemy: Enemy, origin := Vector2.INF):
 	save_gear(id)
 
 @rpc("authority","unreliable_ordered")
-func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible_drops:Dictionary):
+func draw_state(payload: Variant,encounters:Array = [],projectiles:Dictionary = {},visible_drops:Dictionary = {}):
+	if payload is PackedByteArray:
+		var parts := Snapshot.unpack(payload)
+		if parts.is_empty(): return
+		apply_view(parts[0],parts[1],parts[2],parts[3])
+	elif payload is Dictionary:
+		apply_view(payload,encounters,projectiles,visible_drops)
+
+func apply_view(state:Dictionary,encounters:Array,projectiles:Dictionary,visible_drops:Dictionary):
 	var me:int=multiplayer.get_unique_id()
 	if not state.has(me): return
 	var p: Dictionary = state[me]
@@ -2542,16 +2592,18 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			if entering: chest.restore(key in p.treasures)
 			chest.present(p.p,below)
 	var eye := Vector3(p.p.x,start_marker.global_position.y + EYE_HEIGHT,p.p.y)
-	if entering or (not alive and p.hp > 0) or camera.position.distance_squared_to(eye) > 400:
-		camera.position = eye
+	var snap: bool = entering or (not alive and p.hp > 0) or camera.position.distance_squared_to(eye) > 400
+	track_motion(camera,eye,snap)
+	if snap:
 		camera.reset_physics_interpolation()
 		yaw = 2.55 if leaving_mine else 0.0
 		pitch = 0.0
 		camera.rotation = Vector3.ZERO
 		if entering or (not panel.visible and not chatting()):
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if p.hp > 0 else Input.MOUSE_MODE_VISIBLE
-	destinations[camera] = eye
+	if entering: newest_drop_seen = p.get("drop_serial",0)
 	sync_drops(visible_drops,below)
+	newest_drop_seen = maxi(newest_drop_seen,p.get("drop_serial",0))
 	enemy_view.sync_enemies(encounters,camera,show_ranges,true)
 	summon_view.sync(state,camera,me)
 	if entering:
@@ -2622,16 +2674,16 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			add_child(visual)
 			visual.position = point
 			shot_nodes[key] = visual
-		destinations[shot_nodes[key]] = projectiles[key].p
+		track_motion(shot_nodes[key],point)
 	for key in shot_nodes.keys():
 		if not local_shots.has(key):
-			destinations.erase(shot_nodes[key])
+			motion_steps.erase(shot_nodes[key])
 			shot_nodes[key].queue_free()
 			shot_nodes.erase(key)
 	for id in figures.keys():
 		# A peer may re-enter with a different appearance between snapshots.
 		if not state.has(id) or Cave.inside(state[id].p) != below or figures[id].get_meta("model") != state[id].model:
-			destinations.erase(figures[id])
+			motion_steps.erase(figures[id])
 			figures[id].queue_free()
 			figures.erase(id)
 	for id in state:
@@ -2650,8 +2702,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			add_child(body)
 			figures[id] = body
 			hud.make_plate(body,Color("#69ab8c"))
-		if body.position.distance_squared_to(at) > 400: body.position = at
-		destinations[body] = at
+		track_motion(body,at,body.position.distance_squared_to(at) > 400)
 		body.set_meta("facing",heading)
 		var living: bool = other.hp > 0
 		if body.visible != living:
@@ -2782,6 +2833,36 @@ func new_life(id:int):
 		walkers[id].position = origin + Vector3.UP * BODY_CENTER
 		save_gear(id)
 
+# Render each 20 Hz movement step at a steady speed. A duplicate snapshot must
+# not restart the blend. Brief bursts can leave at most half a step of backlog.
+class MotionStep:
+	var target: Vector3
+	var remaining := 0.0
+
+	func _init(at: Vector3):
+		target = at
+
+	func advance(node: Node3D, dt: float):
+		if remaining <= 0.0: return
+		if dt >= remaining or is_equal_approx(dt,remaining):
+			node.position = target
+			remaining = 0.0
+		else:
+			node.position = node.position.lerp(target,dt/remaining)
+			remaining -= dt
+
+func track_motion(node: Node3D, target: Vector3, snap := false):
+	var step := motion_steps.get(node) as MotionStep
+	if not step:
+		step = MotionStep.new(node.position)
+		motion_steps[node] = step
+	if snap:
+		node.position = target
+		step.remaining = 0.0
+	elif target != step.target:
+		step.remaining = minf(step.remaining + STEP,1.5 * STEP)
+	step.target = target
+
 func _process(dt):
 	if server_only:
 		if local_server and multiplayer.has_multiplayer_peer():
@@ -2795,6 +2876,7 @@ func _process(dt):
 	if connect_deadline > 0 and Time.get_ticks_msec() >= connect_deadline:
 		reset_menu(L.t("Serwer %s nie odpowiedział na czas.") % endpoint)
 	if not panel.in_session and enemy_nodes.is_empty() and figures.is_empty(): return
+	for node in motion_steps: motion_steps[node].advance(node,dt)
 	var follow := 1.0-exp(-25.0*dt)
 	for id in figures:
 		var body: Node3D = figures[id]

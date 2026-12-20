@@ -603,7 +603,17 @@ Aby zmienić klawisz, kliknij jego nazwę i wciśnij nowy. **Esc** anuluje przyp
 
 Zmiany zapisują się automatycznie na tym urządzeniu. **Domyślne klawisze** przywracają samo sterowanie. **Domyślne** po potwierdzeniu resetują pięć zakładek, zachowując język, adres serwera, klucz konta, ostatnią postać i śledzone zadania.
 
+### Płynność ruchu i gra sieciowa
+
+Serwer aktualizuje świat 20 razy na sekundę. Między aktualizacjami gra płynnie przesuwa kamerę, innych graczy i pociski do ostatniej znanej pozycji. Obrót myszy działa niezależnie od tego ruchu. Odrodzenie i daleki teleport od razu ustawiają kamerę w miejscu docelowym.
+
+Bliscy wrogowie pozostają aktywni także za plecami. Gra wstrzymuje animacje odległych modeli poza kadrem, a serwer nadal prowadzi patrole i śledzi cele zadań. Łupy wczytują się w promieniu 64 m. Możesz po nie wrócić, jeśli w międzyczasie nikt ich nie podniósł. Skieruj celownik na ikonę lub nazwę legendarnej broni, żeby odczytać jej statystyki.
+
+Klient i serwer automatycznie uzgadniają kompresję pełnych aktualizacji świata. Każda aktualizacja jest niezależna. Poprzednia wersja gry może nadal korzystać z dotychczasowego formatu. Nie trzeba zmieniać ustawień ani plików postaci.
+
 ## Testy gry
+
+Uruchom `godot --headless --script res://tests/world_streaming.gd` z katalogu `prototype`, żeby sprawdzić ruch kamery przy 30–165 klatkach na sekundę, lot strzały, teleportację, zapisywanie łupów i odczyt skompresowanych danych. Test wypisuje rozmiary tej samej aktualizacji przed kompresją i po niej. Test `tests/patrol_view.gd` sprawdza także usypianie i wznawianie modeli po obrocie kamery.
 
 Podział punktów, wczytywanie postaci, ceny treningu i dawne przysięgi sprawdzisz poleceniem `godot --headless --script res://tests/starting_stats.gd` w katalogu `prototype`.
 

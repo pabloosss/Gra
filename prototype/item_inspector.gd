@@ -403,8 +403,8 @@ func aimed_item(camera: Camera3D, drops: Dictionary) -> String:
 		var half_size := sprite.texture.get_size() * sprite.pixel_size * 0.5
 		if absf(offset.x) > half_size.x + 0.06 or absf(offset.y) > half_size.y + 0.06:
 			# The floating name is often easier to point at than a small loot icon.
-			if not sprite.get_child_count(): continue
-			var label := sprite.get_child(0) as Label3D
+			# A legendary's light beam can precede its name in the scene tree.
+			var label := sprite.get_node_or_null("ItemName") as Label3D
 			if not label or not label.visible: continue
 			var title := view * label.global_position
 			if title.length_squared() > label.visibility_range_end * label.visibility_range_end: continue

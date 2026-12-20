@@ -118,6 +118,32 @@ func check_distant():
 	check(not orc.visible and view.strides.is_empty(),"Po śmierci model znika i przestaje się poruszać.")
 	view.clear()
 
+func check_offscreen():
+	var party := [patrol("orc",Vector2(0,37)),patrol("skeleton",Vector2(0,-39)),
+		patrol("rat",Vector2(0,5)),patrol("orc_archer",Vector2(0,65))]
+	camera.far = 120
+	camera.rotation.y = 0.0
+	view.sync_enemies(party,camera,false,true)
+	check(view.enemy_nodes.has(2) and view.enemy_nodes[2].visible,"Bliski wróg za plecami nadal działa.")
+	view._process(View.STEP)
+	check(view.enemy_nodes.has(1) and not view.enemy_nodes.has(0),"Widoczny patrol ma pierwszeństwo w kolejce.")
+	view._process(View.STEP)
+	var orc: Node3D = view.enemy_nodes[0]
+	check(not orc.visible and not orc.can_process() and not view.enemy_nodes.has(3),
+		"Za plecami tylko bliższa grupa czeka w pamięci.")
+	camera.rotation.y = PI
+	party[0].p.x += 2
+	view.sync_enemies(party,camera,false,true)
+	check(orc == view.enemy_nodes[0] and orc.visible and orc.position.x == 2,
+		"Obrót wznawia ten sam model przy aktualnej pozycji serwera.")
+	check(not view.enemy_nodes[1].visible and not view.enemy_nodes[1].can_process(),
+		"Odległy patrol poza kadrem nie animuje się.")
+	view._process(View.STEP)
+	check(view.enemy_nodes.has(3) and view.enemy_nodes[3].visible,"Odległy patrol pojawia się po obrocie.")
+	view.clear()
+	camera.rotation.y = 0.0
+	camera.far = 45
+
 func check_rat():
 	var unit := patrol("rat",Vector2(0,-6))
 	view.sync_enemies([unit],camera,false,true)
@@ -144,6 +170,7 @@ func run():
 	camera.far = 45
 	check_strides()
 	check_distant()
+	check_offscreen()
 	check_rat()
 	check(view.strides.is_empty() and not view.is_processing() and destinations.is_empty(),"Sprzątanie ruchu po zmianie świata.")
 	view.queue_free()

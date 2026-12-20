@@ -10,6 +10,7 @@ const OrcFoe := preload("res://orc_visual.gd")
 
 # Show every actor inside the combat and health plate radii immediately.
 const NEAR_DISTANCE := 20.0
+const PREPARE_DISTANCE := 44.0
 const RANGE_DISTANCE := Enemy.CHASE_RADIUS + 2.0
 const STEP := 1.0 / 20.0
 
@@ -160,7 +161,12 @@ func _process(delta: float):
 		strides[foe].advance(foe,delta)
 	if not pending.is_empty():
 		var next: Dictionary = pending.pop_back()
-		present(next.index,next.entry,null,false,true)
+		if next.get("standby",false):
+			var foe := create_enemy_node(next.entry)
+			enemy_nodes[next.index] = foe
+			suspend_enemy(foe)
+		else:
+			present(next.index,next.entry,null,false,true)
 	set_process(not pending.is_empty() or not strides.is_empty())
 
 # Camera.far is the depth of a plane, not a radius. A patrol at the edge
@@ -194,11 +200,19 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool, stream
 		if Cave.inside(entry.p) != underground or (distance_squared > cutoff * cutoff and not in_view(planes,entry.p,margin)):
 			if foe and foe.visible: suspend_enemy(foe)
 			continue
+		var distant := stream_distant and distance_squared > NEAR_DISTANCE * NEAR_DISTANCE
+		# Keep nearby threats awake behind the player. Further out, allow a
+		# turn margin and hysteresis so a patrol near the edge won't flicker.
+		if distant and not planes.is_empty() and not in_view(planes,entry.p,margin + sqrt(distance_squared)*0.20):
+			if foe and foe.visible: suspend_enemy(foe)
+			elif not foe and entry.hp > 0 and distance_squared <= PREPARE_DISTANCE * PREPARE_DISTANCE:
+				# Use spare frames to prepare the next group without animating it.
+				pending.append({"index":i,"entry":entry,"distance_squared":INF,"standby":true})
+			continue
 		if entry.hp <= 0:
 			if foe and foe.visible:
 				start_enemy_death(foe,entry)
 			continue
-		var distant := stream_distant and distance_squared > NEAR_DISTANCE * NEAR_DISTANCE
 		if not foe and distant:
 			pending.append({"index":i,"entry":entry,"distance_squared":distance_squared})
 			continue
