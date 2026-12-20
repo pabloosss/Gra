@@ -75,12 +75,12 @@ const CLUES := {
 		 "Tend to Dobromir’s hand at the stall."]
 	],
 	41: [
-		["Przynieś Rucie srebrnik z suszarni za jej stoiskiem. Tyle listków w księdze… starczy jej ziela?",
-		 "Odszukaj szałas zielarki. Z tyłu stoją suszarki z ziołami. Weź stamtąd zapas srebrnika do naparu.",
-		 "Weź srebrnik z suszarni za Rutą."],
-		["Fetch silverleaf from the racks behind Ruta’s stall. So many leaf marks in that ledger… does she have enough?",
-		 "Find the herbalist’s shelter. Look behind it for the drying racks and take the silverleaf for her brew.",
-		 "Take silverleaf from the racks behind Ruta."]
+		["Rucie trzeba dwóch gałązek srebrnika. Skręć za bramą w prawo, w stary sad. Ja popatrzę, ty zrywaj.",
+		 "Na pierwszym zakręcie odbij na wschód. Szukaj dwóch kęp przy ścieżce przez sad. Zerwij po gałązce z każdej.",
+		 "Zbierz srebrnik w dwóch miejscach w sadzie."],
+		["Ruta needs two sprigs of silverleaf. Take the right fork into the old orchard. I’ll look, you pick.",
+		 "Turn east at the first bend. Look for two patches along the orchard path. Pick one sprig from each.",
+		 "Gather silverleaf from both patches in the orchard."]
 	],
 	42: [
 		["Zanieś Rucie zioła i pomóż jej rozlać napar. Przytrzymaj księgę, ja przeczytam nazwiska.",
@@ -131,19 +131,19 @@ const CLUES := {
 		 "Open the drawer with the brass hand at the mortuary."]
 	],
 	52: [
-		["Przy kracie kostnicy przyłóż pieczęć z kartki do mojej obręczy. Tylko… powoli.",
-		 "Przy szufladzie w kostnicy przyłóż pieczęć do odcisku na mojej obręczy. Chcę wiedzieć, czy pasuje.",
-		 "Przy kracie kostnicy dopasuj pieczęć do mojej obręczy."],
-		["By the mortuary grate, press the seal on the page against my iron band. Slowly… please.",
-		 "By the drawer at the mortuary, hold the seal against the impression on my band. I need to know if it fits.",
-		 "Match the seal to my band by the mortuary grate."]
+		["Wosk pękł. Zanieś go do lazaretu w Wypalonej wsi. Sprawdźmy, czy znak z matrycy pasuje do mojej obręczy.",
+		 "Z cmentarza idź ścieżką na wschód. Na stole przy ruinach lazaretu poszukaj mosiężnej matrycy. Przyłóż do niej pieczęć.",
+		 "Sprawdź pieczęć w lazarecie w Wypalonej wsi."],
+		["The wax split. Take it to the infirmary in the burnt hamlet. Let’s see whether the die matches my band.",
+		 "Follow the east path out of the cemetery. Find the brass die on the infirmary table by the ruins. Match the seal against it.",
+		 "Check the seal at the infirmary in the burnt hamlet."]
 	],
 	53: [
 		["Ostrzeż Wartę przy bramie osady. Powiedz jej, co zrobiłem. Wszystko.",
-		 "Wróć z cmentarza przez młyn do osady. Warta musi wiedzieć, że król może rozkazać ludziom otworzyć bramę.",
+		 "Wróć z lazaretu do osady. Możesz użyć kamienia wsi. Warta musi wiedzieć, że król może rozkazać ludziom otworzyć bramę.",
 		 "Ostrzeż Wartę przy bramie osady."],
 		["Warn Warta at the village gate. Tell her what I did. All of it.",
-		 "Head back past the mill to the village. Warta needs to know the king can order her people to open the gate.",
+		 "Return to the village from the infirmary. You can use the hamlet waystone. Warta needs to know the king can order her people to open the gate.",
 		 "Warn Warta at the village gate."]
 	],
 	60: [
@@ -163,12 +163,12 @@ const CLUES := {
 		 "Left gatepost! Drop the portcullis!"]
 	],
 	62: [
-		["Trzech nieumarłych przed bramą! Trzymaj przejście. Oszczędź ludzi, też słyszą ten rozkaz!",
-		 "Wyjdź obok kraty na przedpole. Wywabiaj nieumarłych pojedynczo, żeby nie dostać z trzech stron. Oszczędź mieszkańców.",
-		 "Pokonaj trzech nieumarłych przed bramą."],
-		["Three undead outside the gate! Hold the passage. Spare the villagers, they hear that order too!",
-		 "Step past the portcullis to the outer gate. Draw the undead out one at a time so they can’t surround you. Spare the villagers.",
-		 "Defeat three undead outside the gate."]
+		["Dwóch przy kracie! Za nimi idzie chorąży z obstawą. Oszczędź ludzi, też słyszą ten rozkaz!",
+		 "Przepuść pierwszych dwóch przez przewężenie i odetnij im drogę do osady. Potem uważaj na trójkę ze sztandarem.",
+		 "Odeprzyj dwie fale nieumarłych przed bramą."],
+		["Two at the gate! The standard-bearer and his escort are behind them. Spare the villagers, they hear the order too!",
+		 "Let the first two through the narrow gap and cut them off. Watch for the three behind the banner.",
+		 "Repel both waves of undead at the gate."]
 	],
 	63: [
 		["Złam drzewce sztandaru przed bramą. Im bliżej tej chorągwi, tym głośniej go słyszę!",
@@ -318,8 +318,8 @@ const AT_SITE := {
 		"Here by the low wall. Count the sacks in each stack. I’ll count again to be sure."],
 	33:["Zajrzyj pod tę ławę. Potem przyświeć mi w głębi pieca. Oby był pusty.",
 		"Look under this bench. Then give me some light at the back of the oven. I hope it’s empty."],
-	41:["Weź z suszarni srebrnik dla Ruty. Kiedyś poznałbym go po zapachu.",
-		"Take the silverleaf off this rack for Ruta. I could’ve picked it out by smell… once."],
+	41:["Zerwij tu gałązkę srebrnika dla Ruty. Kiedyś poznałbym go po zapachu.",
+		"Pick a sprig of silverleaf here for Ruta. I could’ve picked it out by smell… once."],
 	44:["Pociągnij za tę przeciwwagę przy słupie. Posłuchaj, czy krata o coś nie haczy.",
 		"Pull this counterweight by the post. Listen for the portcullis catching on something."],
 	51:["Widzisz tę mosiężną dłoń przy kracie? Pociągnij za nią. Chcę zobaczyć pismo na tych kartkach.",
@@ -338,7 +338,7 @@ const AT_SITE := {
 
 static func _local(panel: Node, step: int, detail: int) -> String:
 	var p: Dictionary = panel.wearer
-	if detail == 0 and AT_SITE.has(step) and p.p.distance_to(Chapter.Sites.SITES[step]) <= Chapter.REACH:
+	if detail == 0 and AT_SITE.has(step) and p.p.distance_to(Chapter.Sites.target(step,p.p,p.get("count",0))) <= Chapter.REACH:
 		return AT_SITE[step][int(L.english())]
 	match step:
 		31:
@@ -371,16 +371,13 @@ static func _local(panel: Node, step: int, detail: int) -> String:
 					"Buy a potion from Dobromir before you report to Warta at the gate. We’re all out.")
 		62:
 			match p.get("count",0):
-				1:
-					if detail == 2: return _t("Jeszcze dwóch przed bramą!","Two more outside the gate!")
-					if detail == 1: return _t("Dwóch nieumarłych zostało przed bramą. Cofnij się pod kratę i daj im podejść po kolei.",
-						"Two undead left outside the gate. Fall back to the portcullis and let them come one at a time.")
-					return _t("Jeszcze dwóch nieumarłych przed bramą. Trzymaj przejście. Ludzi oszczędź!","Two more undead at the gate. Hold the passage. Spare the villagers!")
-				2:
-					if detail == 2: return _t("Ostatni nieumarły przed bramą!","Last undead outside the gate!")
-					if detail == 1: return _t("Wyjdź obok wewnętrznej kraty i znajdź ostatniego nieumarłego na przedpolu. Zakończmy to.",
-						"Step past the inner portcullis and find the last undead outside the gate. Let’s finish this.")
-					return _t("Przed bramą został jeden. Pokonaj go, zanim znów usłyszą rozkaz!","One left outside the gate. Bring him down before they hear another order!")
+				1: return _t("Jeszcze jeden przy kracie. Potem nadciągnie chorąży z obstawą.","One more at the gate. Then the standard-bearer and his escort.")
+				2: return _t("Druga fala! Trzech pod sztandarem. Cofnij się pod kratę, żeby cię nie obeszli.","Second wave! Three by the banner. Fall back to the gate so they can’t flank you.")
+				3: return _t("Jeszcze dwóch przed bramą!","Two more outside the gate!")
+				4: return _t("Przed bramą został jeden. Pokonaj go, zanim znów usłyszą rozkaz!","One left outside the gate. Bring him down before they hear another order!")
+		41:
+			if p.get("count",0) == 1: return _t("Jedna gałązka jest. Po drugą idź w głąb sadu na północny wschód.","One sprig in hand. Look deeper in the orchard to the northeast for the other.")
+			if p.get("count",0) == 2: return _t("Brakuje nam jednej gałązki. Wróć ścieżką ku osadzie do pierwszej kępy.","We need one more sprig. Follow the path back towards the village to the first patch.")
 		71:
 			if p.get("count",0) == 1:
 				if detail == 2: return _t("Obejdź ostatniego strażnika przy krypcie.","Flank the last guard at the crypt.")

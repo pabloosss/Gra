@@ -4,6 +4,7 @@ const Menu := preload("res://crypt_menu.gd")
 const Cave := preload("res://cave.gd")
 const Expedition := preload("res://expedition.gd")
 const Quests := preload("res://quests.gd")
+const L := preload("res://language.gd")
 
 var menu := Menu.new()
 var failures := PackedStringArray()
@@ -51,6 +52,38 @@ func check_controls():
 		check(chart.zoom == 1.0 and chart.pan == Vector2.ZERO,"PPM nie przywraca pełnego widoku.")
 		check(not chart.mouse_force_pass_scroll_events,"Rolka przewija również okno menu.")
 
+func check_valley(world: Node3D):
+	var chart := menu.chart
+	var field := chart.FIELD
+	var ground := world.get_node("Ziemia") as MeshInstance3D
+	var span := (ground.mesh as BoxMesh).size
+	check(Vector2(field.size) == Vector2(span.x,span.z),"Granice szlaku i świata nie pokrywają się.")
+	check(field.size.x >= 170 and field.size.y >= 270,"Brakuje przestrzeni za rozstajami.")
+	var sheet := Rect2(Vector2.ZERO,chart.size-Vector2(0,chart.KEY_HEIGHT))
+	for point in [field.position,field.end]:
+		check(sheet.has_point(chart.to_page(point)),"Skraj świata znajduje się poza arkuszem.")
+	var target := Marker3D.new()
+	world.add_child(target)
+	var captions := PackedStringArray()
+	chart.route_changed.connect(func(title): captions.append(title))
+	for step in chart.Sites.SITES:
+		var at: Vector2 = chart.Sites.SITES[step]
+		target.position = Vector3(at.x,0,at.y)
+		target.set_meta(&"trakt_step",step)
+		chart.target = target
+		check(points_to(at) and chart.routed_step == step,"Brak drogi z osady do celu %d." % step)
+		check(sheet.has_point(chart.to_page(at)),"Cel %d poza mapą." % step)
+		check(captions[-1].begins_with(chart.Sites.SIGNS[step][0]),"Niewłaściwa nazwa celu na etapie %d." % step)
+	L.apply("en")
+	for bush: Vector2 in chart.Sites.HERBS:
+		target.position = Vector3(bush.x,0,bush.y)
+		target.set_meta(&"trakt_step",41)
+		chart.target = target
+		check(points_to(bush) and captions[-1].begins_with(chart.Sites.SIGNS[41][1]),"Missing herb on the orchard fork.")
+	L.apply("pl")
+	chart.target = null
+	target.free()
+
 func run():
 	var world := load("res://popielny_trakt.tscn").instantiate() as Node3D
 	root.add_child(world)
@@ -66,18 +99,22 @@ func run():
 	var start := Vector2(0,23.5)
 	menu.update_map({"p":start,"chapel":0,"waystones":["KamienOsady"]},0)
 	check(menu.tracked_npc.is_empty() and points_to(chart.services.Kupiec),"Mapa pokazuje Dobromira bez automatycznego przyjmowania zadania.")
-	check(chart.known_waystones == ["KamienOsady"] and chart.waystones.size() == 4,"Niepoprawne kamienie podróży.")
+	check(chart.known_waystones == ["KamienOsady"] and chart.waystones.size() == chart.Town.WAYSTONES.size() and chart.waystones.size() >= 6,"Niepoprawne kamienie podróży.")
 	menu.update_map({"p":start,"chapel":0,"return_seconds":90},0)
 	check(chart.return_seconds == 90,"Prywatny portal nie pojawił się na mapie.")
 	menu.update_map({"p":start,"chapel":0,"return_seconds":89},0)
 	check(chart.return_seconds == 89 and points_to(chart.services.Kupiec),"Odliczanie bez ruchu i zmiany celu.")
 	menu.sync_quests({Quests.STORY:2},0,"dzwon",{},0,true)
 	check(chart.return_seconds == 0,"Portal innej postaci pozostał na mapie.")
-	var boss := Vector2(0,-95)
+	var bell_keeper := world.get_node("PunktyStartowe/Potwory/DzwonnikPrzyKaplicy") as Node3D
+	var boss := Vector2(bell_keeper.global_position.x,bell_keeper.global_position.z)
 	check(menu.tracked_npc == Quests.STORY and chart.trail.size() >= 3 and chart.trail[0] == start
 		and points_to(boss) and chart.distance > start.distance_to(boss),"Droga z osady do Dzwonnika nie prowadzi przez rozstaje.")
 	root.size = Vector2i(1920,1080)
 	await check_controls()
+	var boss_target := chart.target
+	check_valley(world)
+	chart.target = boss_target
 	chart.town_plan = true
 	menu.update_map({"p":start,"chapel":0,"return_seconds":7},0)
 	check(chart.return_seconds == 7,"Brak portalu na planie osady.")
@@ -125,7 +162,7 @@ func run():
 	contract.state = "ready"
 	menu.sync_quests(completed,2,"zapłata",contract,2)
 	check(points_to(chart.cave.point("Powrot")),"Brak drogi powrotnej do wyjścia.")
-	menu.update_map({"p":Vector2(5,-48),"chapel":2},0)
+	menu.update_map({"p":chart.cave.point("Wejscie"),"chapel":2},0)
 	check(chart.cave_foes.is_empty() and points_to(chart.services["Strazniczka"]),"Złe wskazanie po wyjściu z kopalni.")
 	menu.journal_owner = ""
 	menu.select_track("")

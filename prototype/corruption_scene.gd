@@ -4,6 +4,7 @@ signal finished(step: int, confirmed: bool)
 const Story := preload("res://corruption_script.gd")
 const Style := preload("res://crypt_theme.gd")
 const L := preload("res://language.gd")
+var evidence := preload("res://evidence_board.gd").new()
 var speaker := Label.new()
 var words := Label.new()
 var next := Button.new()
@@ -43,6 +44,8 @@ func _ready():
 	words.custom_minimum_size.y = 56
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	box.add_child(words)
+	box.add_child(evidence)
+	evidence.examined.connect(_finding)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	box.add_child(buttons)
@@ -70,8 +73,27 @@ func start(code: int, actor: Node, volume: float):
 	voice.set_volume(volume)
 	show()
 	layout()
-	_line()
+	evidence.open(code)
+	if evidence.visible: _finding()
+	else: _line()
 	next.grab_focus()
+
+func _finding():
+	speaker.text = Story.title(step)
+	speaker.add_theme_color_override("font_color",Style.GOLD)
+	page.text = evidence.progress()
+	words.text = evidence.finding
+	back.text = "Leave  Esc" if L.english() else "Odejdź  Esc"
+	back.show()
+	if evidence.seen.size() < 3:
+		match step:
+			32: next.text = "Count next stack" if L.english() else "Policz kolejny stos"
+			52: next.text = "Next step" if L.english() else "Następny krok"
+			_: next.text = "Examine next" if L.english() else "Zbadaj kolejny trop"
+	elif step == 2: next.text = "Follow the tracks" if L.english() else "Idź za śladami"
+	elif step == 32: next.text = "Compare receipt" if L.english() else "Porównaj z kwitem"
+	else: next.text = "Look closer" if L.english() else "Przyjrzyj się"
+	layout()
 
 func _line():
 	_stop_voice()
@@ -119,6 +141,18 @@ func _stop_voice():
 
 func advance():
 	if not visible: return
+	if evidence.visible:
+		if evidence.seen.size() < 3:
+			evidence.inspect_next()
+			return
+		evidence.hide()
+		if step == 2:
+			end(true)
+			return
+		# The die's impression was just shown. Start with the memory itself.
+		index = 1 if step == 52 else 0
+		_line()
+		return
 	if index+1 == lines.size(): end(true)
 	else:
 		index += 1
@@ -132,6 +166,7 @@ func end(accept: bool):
 	var code := step
 	_stop_voice()
 	relic = null
+	evidence.hide()
 	hide()
 	step = -1
 	finished.emit(code,accept)

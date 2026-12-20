@@ -35,11 +35,25 @@ func check_routes(world: Node3D, ground: MeshInstance3D):
 					break
 	for site: Array in Backroads.CAMPS.values():
 		check(sample_at(field,bounds,site[0]).b > 0.94,"Brak polany przy %s." % site[1])
-	for i in 7:
-		var path := world.get_node("Droga%d" % i) as MeshInstance3D
-		var point := Vector2(path.position.x,path.position.z)
-		check(sample_at(field,bounds,point).r > 0.93,"Brakuje bruku przy %s." % point)
+	var count := 0
+	for path in world.get_children():
+		if not path is MeshInstance3D or not path.name.begins_with("Droga"): continue
+		var length := (path.mesh as BoxMesh).size.z
+		var steps := ceili(length*4)
+		for j in steps+1:
+			var sample: Vector3 = path.to_global(Vector3.BACK*length*(float(j)/steps-0.5))
+			var point := Vector2(sample.x,sample.z)
+			if sample_at(field,bounds,point).r < 0.93:
+				failures.append("Brakuje bruku na %s przy %s." % [path.name,point])
+				break
 		check(not path.visible and path.material_override == road,"Druga powierzchnia bruku na %s." % path.name)
+		count += 1
+	check(count >= 19,"Brak rozwidlenia prowadzącego od rozstajów do kaplicy.")
+	var ford: Vector4 = road.get_shader_parameter("ford")
+	var deck := world.get_node("Droga3") as MeshInstance3D
+	check(Vector2(ford.x,ford.y).is_equal_approx(Vector2(deck.position.x,deck.position.z)),"Bród pod pomostem.")
+	var direction := Vector2(deck.basis.z.x,deck.basis.z.z)
+	check(is_equal_approx(absf(Vector2(ford.z,ford.w).dot(direction)),1.0),"Pomost nie jest równoległy do drogi.")
 	check(not world.get_node("Dziedziniec").visible,"Dziedziniec ma nałożone powierzchnie.")
 	var verge := ground.get_node_or_null("Pobocza") as MultiMeshInstance3D
 	check(verge != null and verge.multimesh.instance_count > 0,"Brakuje traw na poboczach.")

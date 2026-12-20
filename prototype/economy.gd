@@ -49,6 +49,8 @@ static func category(item: String) -> String:
 	return TYPES.get(Gear.slot(id),"Materiały")
 
 const ATTRIBUTES := ["strength","dexterity","spell_power","max_hp","max_mana","max_stamina"]
+const STARTING_POINTS := 4
+const BASE_STATS := {"strength":2,"dexterity":2,"spell_power":2,"max_hp":5,"max_mana":6,"max_stamina":BASE_STAMINA}
 const NAMES := {"strength":"Siła","dexterity":"Zręczność","spell_power":"Moc zaklęć","max_hp":"Zdrowie","max_mana":"Mana","max_stamina":"Kondycja","stamina":"Kondycja"}
 const DETAILS := {
 	"strength":"Każdy punkt zwiększa obrażenia broni białej oprócz sztyletów o 1.",
@@ -97,6 +99,20 @@ static func training_price(p: Dictionary, stat: String) -> int:
 
 static func training_gain(stat: String) -> int:
 	return 2 if stat in ["max_hp","max_mana","max_stamina"] else 1
+
+# Accept ranks, never final totals from the client. A malformed request
+# (including an old client's oath) cannot assign gold or extra attributes.
+static func starting_stats(points: Variant) -> Dictionary:
+	if not points is Dictionary or points.size() > ATTRIBUTES.size(): return {}
+	var left := STARTING_POINTS
+	var stats := BASE_STATS.duplicate()
+	for key in points:
+		if typeof(key) != TYPE_STRING or key not in ATTRIBUTES: return {}
+		var rank: Variant = points[key]
+		if typeof(rank) != TYPE_INT or rank < 0 or rank > left: return {}
+		left -= rank
+		stats[key] += rank * training_gain(key)
+	return stats if left == 0 else {}
 
 static func buy_training(p: Dictionary, stat: String, quote: int) -> bool:
 	if stat not in ATTRIBUTES or p.hp <= 0 or quote != training_price(p,stat) or p.gold < quote: return false

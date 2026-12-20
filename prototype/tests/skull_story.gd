@@ -68,7 +68,7 @@ func places_and_progress():
 	p.trakt_step = 50
 	expect(["młynem","cmentarz","wartownik","kostnicy"])
 	expect(["jednego","tarcz"],1)
-	p.p = Vector2(-20,-63)
+	p.p = Vector2(-40,-135)
 	expect(["wartownika","miecz"])
 	expect(["zamachu"],2)
 	L.apply("en")
@@ -80,9 +80,9 @@ func places_and_progress():
 	p.potions = 0
 	expect(["Dobromira","miksturę"])
 	p.trakt_step = 62
-	for count in 3:
+	for count in 5:
 		p.count = count
-		expect([["Trzech","dwóch","jeden"][count]])
+		expect([["Dwóch","jeden","Druga fala","dwóch","jeden"][count]])
 	p.trakt_step = 71
 	p.count = 1
 	expect(["Ostatni","strażnik"])

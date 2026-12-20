@@ -12,6 +12,9 @@ const REGIONS := {
 	"Osada pod Dzwonnicą":"w Osadzie pod Dzwonnicą",
 	"Trakt pielgrzymów":"na Trakcie pielgrzymów",
 	"Spalony Młyn":"przy Spalonym Młynie",
+	"Rozbity wóz":"na drodze woźnicy",
+	"Rozstaje przy wyrobisku":"na rozstajach przy wyrobisku",
+	"Stary sad":"w starym sadzie",
 	"Cmentarz przy rozstajach":"na Cmentarzu przy rozstajach",
 	"Wypalona wieś":"w Wypalonej wsi",
 	"Kaplica Popiołu":"przy Kaplicy Popiołu",
@@ -19,6 +22,7 @@ const REGIONS := {
 }
 const LANDMARKS := {
 	"Dzwonnica": "dzwonnica",
+	"Sad": "stary sad",
 	"Mlyn": "Spalony Młyn",
 	"ObozOrkow": "obóz orków",
 	"Jaskinia/Wejscie": "wejście do wyrobiska",

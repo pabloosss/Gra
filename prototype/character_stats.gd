@@ -326,9 +326,13 @@ func refresh(p: Dictionary):
 	identity.text = p.name
 	fit_name()
 	identity.tooltip_text = p.name
-	oath.text = "%s  ·  %s" % [hero_class,L.t(Journey.OATHS[p.oath][0])]
-	oath.tooltip_text = L.t("%s  ·  %s\n%s\n\nPrzysięga · %s\n%s") % [
-		hero_class,Classes.specialty(p),Classes.description(p),L.t(Journey.OATHS[p.oath][0]),L.t(Journey.OATHS[p.oath][1])]
+	if Journey.OATHS.has(p.oath):
+		oath.text = "%s  ·  %s" % [hero_class,L.t(Journey.OATHS[p.oath][0])]
+		oath.tooltip_text = L.t("%s  ·  %s\n%s\n\nPrzysięga · %s\n%s") % [
+			hero_class,Classes.specialty(p),Classes.description(p),L.t(Journey.OATHS[p.oath][0]),L.t(Journey.OATHS[p.oath][1])]
+	else:
+		oath.text = hero_class
+		oath.tooltip_text = Classes.specialty(p) + "\n" + Classes.description(p)
 	var kind := Classes.id(p)
 	skill_name.text = L.t("[3] ") + L.t(Skills.SKILLS[kind].name)
 	skill_name.add_theme_color_override("font_color",Emblems.tint("skill_"+kind))

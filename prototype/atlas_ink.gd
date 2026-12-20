@@ -36,6 +36,7 @@ func landmark(canvas: Control, at: Vector2, scale: float, id: String):
 		"Nagrobek1": graves()
 		"ObozOrkow": war_camp()
 		"Ruina": ruin()
+		"Sad": orchard()
 	page.draw_set_transform(Vector2.ZERO)
 
 func stroke(a: Vector2, b: Vector2, tint: Color, width := 1.3):
@@ -109,3 +110,16 @@ func ruin():
 		page.draw_colored_polygon([ember+Vector2(-3,1),ember+Vector2(-1,-6),
 			ember+Vector2(3,-10),ember+Vector2(1,-5),ember+Vector2(3,0)],FLAME)
 		page.draw_line(ember,ember+Vector2(1,-5),LIT,1.5,true)
+
+func orchard():
+	# Tangled branches, copper fruit and a broken orchard fence.
+	for side: int in [-1,1]:
+		stroke(Vector2(side*13,5),Vector2(side*12,-1),STONE)
+		stroke(Vector2(side*14,1),Vector2(side*6,2),STONE)
+	stroke(Vector2(-2,6),Vector2(1,-9),LIT,2.4)
+	stroke(Vector2(0,-2),Vector2(-7,-8),STONE,1.8)
+	for at: Vector2 in [Vector2(-7,-9),Vector2(7,-8),Vector2(0,-14)]:
+		page.draw_circle(at,6.6,COAL,true,-1,true)
+		page.draw_circle(at,5.5,Color("#4a7257"),true,-1,true)
+		page.draw_arc(at,5.5,-PI,-0.45,12,STONE,1.2,true)
+		page.draw_circle(at+Vector2(0,1.5),1.8,FLAME,true,-1,true)

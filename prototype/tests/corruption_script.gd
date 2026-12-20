@@ -48,10 +48,12 @@ func _initialize():
 		check(Story.scene(76)[0][0] == "Kostek", "Rest is a choice before the miner arrives.")
 		check(Story.scene(76)[-1][0] in ["Górnik", "Miner"], "The miner’s last question stays open.")
 		check(Story.scene(80).is_empty(), "The mine is an available expedition, not another cutscene.")
+		check(Story.objective_with_count({"trakt_step":41,"count":2}).ends_with("(1/2)"), "The eastern patch is one sprig.")
+		check("II" in Story.objective_with_count({"trakt_step":62,"count":2}), "The escort follows the first two attackers.")
 	L.apply("pl")
 	check(Story.action(24) == "Zabierz Kostka" and Story.action(60) == "Jestem gotów", "Explicit choices at the pedestal and gate.")
-	for step in [11, 21, 62, 71]:
-		var expected := "(1/%d)" % {11: 5, 21: 2, 62: 3, 71: 2}[step]
+	for step in [11, 21, 41, 62, 71]:
+		var expected := "(1/%d)" % {11: 5, 21: 2, 41: 2, 62: 5, 71: 2}[step]
 		check(Story.objective_with_count({"trakt_step": step, "count": 1}).ends_with(expected), "Wrong kill count at %d" % step)
 	for mask in 8:
 		var expected := "(%d/3)" % [0, 1, 1, 2, 1, 2, 2, 3][mask]

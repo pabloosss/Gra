@@ -26,10 +26,11 @@ const DETAIL_ZOOM := 1.5
 const PLACES := {
 	"Rynek/Ognisko":"Osada pod Dzwonnicą", "Mlyn":"Spalony Młyn",
 	"Jaskinia/Wejscie":"Wyrobisko", "Nagrobek1":"Cmentarz", "Ruina":"Wypalona wieś", "Kaplica":"Kaplica Popiołu",
-	"ObozOrkow":"Obóz orków"
+	"ObozOrkow":"Obóz orków", "Sad":"Stary sad"
 }
 const SERVICES := {"Kupiec":"Dobromir · handel","Zielarka":"Ruta · leczenie","Strazniczka":"Warta · brama","Schowek":"Kufer","KamienOsady":"Kamień podróży"}
-const FIELD := Rect2i(-55,-127,110,160)
+const FIELD := preload("res://valley_layout.gd").BOUNDS
+const Sites := preload("res://corruption_sites.gd")
 
 var training_ground := false
 var cave: Cave
@@ -46,6 +47,7 @@ var town_plan := false:
 		reset_view()
 		rebuild_route()
 var routed_goal := Vector2.INF
+var routed_step := -1
 var portal_badge := Rect2()
 var return_seconds := 0:
 	set(value):
@@ -125,6 +127,9 @@ func survey(markers: Node3D):
 	surface_spawns.clear()
 	for marker in markers.get_children():
 		if not marker is EnemySpawn: continue
+		# Match the order of the server's encounter snapshots. The old
+		# bell keeper exists only on the practice server.
+		if not training_ground and marker.name == &"DzwonnikPrzyKaplicy": continue
 		surface_spawns.append(marker)
 		if marker.pack.is_empty(): continue
 		var origin := Vector2(marker.global_position.x,marker.global_position.z)
@@ -145,16 +150,31 @@ func _get_tooltip(at: Vector2) -> String:
 	if return_seconds > 0 and portal_badge.has_point(at):
 		return L.t("Wróć przez portal · %d s") % return_seconds
 	if town_plan or Cave.inside(pos) or Cellar.inside(pos) or at.y >= size.y-KEY_HEIGHT: return ""
-	for id in Backroads.CAMPS:
-		if at.distance_to(to_page(Backroads.CAMPS[id][0])) < 16: return camp_name(id)
+	var nearest := 17.0
+	var title := ""
 	for id in places:
-		if at.distance_to(to_page(places[id])) < 17: return L.t(PLACES[id])
-	return ""
+		var d := at.distance_to(to_page(places[id]))
+		if d < nearest:
+			nearest = d
+			title = L.t(PLACES[id])
+	for id in Backroads.CAMPS:
+		var d := at.distance_to(to_page(Backroads.CAMPS[id][0]))
+		if d < minf(16,nearest):
+			nearest = d
+			title = camp_name(id)
+	for id in waystones:
+		var d := at.distance_to(to_page(waystones[id]))
+		if d < minf(9,nearest):
+			nearest = d
+			var state := "Kamień aktywny" if id in known_waystones else "Uśpiony"
+			title = L.t(Town.WAYSTONES[id]) + " · " + L.t(state)
+	return title
 
 # The campaign moves a single marker between objectives. Refresh the atlas
 # and ground trail when that point moves, even if the hero stands still.
 func target_moved() -> bool:
 	if not is_instance_valid(target): return false
+	if target.get_meta(&"trakt_step",-1) != routed_step: return true
 	var at := target.global_position
 	return routed_goal.distance_squared_to(Vector2(at.x,at.z)) >= 0.25
 
@@ -246,6 +266,12 @@ func weigh_track(track: PackedVector2Array, cost: float):
 			if strip.has_area(): paths.fill_weight_scale_region(strip,cost)
 
 func build_paths():
+	# Share only the immutable terrain grid between the M window and K effect.
+	# Each atlas still tracks its own player, target, patrol and trail.
+	var world := market.get_parent()
+	if world.has_meta(&"surface_paths"):
+		paths = world.get_meta(&"surface_paths")
+		return
 	paths.region = FIELD
 	paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	paths.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
@@ -264,6 +290,7 @@ func build_paths():
 			var pose := body.global_transform * body.shape_owner_get_transform(owner_id)
 			for index in body.shape_owner_get_shape_count(owner_id):
 				block_obstacle(pose,body.shape_owner_get_shape(owner_id,index))
+	world.set_meta(&"surface_paths",paths)
 
 func block_obstacle(pose: Transform3D, shape: Shape3D):
 	var bounds: AABB
@@ -315,6 +342,13 @@ func surface_route(goal: Vector2) -> String:
 		if path[i]-path[i-1] != path[i+1]-path[i]:
 			trail.append((path[i-1]+path[i]*2+path[i+1])*0.25)
 	trail.append(goal)
+	# A clue can lie between two settlements. Its name must follow the
+	# confirmed quest stage, never the closest pin or a later revelation.
+	if Sites.SIGNS.has(routed_step) and (goal.is_equal_approx(Sites.SITES[routed_step]) \
+			or (routed_step == 41 and goal in Sites.HERBS)):
+		return Sites.SIGNS[routed_step][1 if L.english() else 0]
+	if goal.is_equal_approx(Cellar.HATCH):
+		return "Mill grate" if L.english() else "Krata pod młynem"
 	for id in services:
 		if goal.is_equal_approx(services[id]): return L.t(SERVICES[id]).get_slice(" · ",0)
 	var nearest := ""
@@ -364,6 +398,7 @@ func rebuild_route():
 	var destination := ""
 	if is_instance_valid(target):
 		routed_goal = Vector2(target.global_position.x,target.global_position.z)
+		routed_step = target.get_meta(&"trakt_step",-1)
 		var goal := routed_goal
 		if hunt_goal.is_finite(): goal = hunt_goal
 		if town_plan:
@@ -413,9 +448,11 @@ func _gui_input(event: InputEvent):
 		accept_event()
 
 func to_page(point: Vector2) -> Vector2:
-	var x := 0.5 + point.x/135.0
-	var y := 10 + (point.y+127.0)*(size.y-KEY_HEIGHT-20.0)/160.0
-	return pan + Vector2(size.x*x,y)*zoom
+	# Keep a narrow illustrated margin beyond each actual ridge.
+	var pad := Vector2(size.x*0.09,16.0)
+	var span := size-Vector2(0,KEY_HEIGHT)-pad*2
+	var uv := (point-Vector2(FIELD.position))/Vector2(FIELD.size)
+	return pan + (pad+span*uv)*zoom
 
 func town_page(point: Vector2) -> Vector2:
 	var x := (point.x+32.0)/57.0 if training_ground else (point.x+25.0)/50.0
@@ -567,15 +604,34 @@ func draw_target():
 	if trail.is_empty(): return
 	var at := project(trail[-1])
 	if not town_plan and not Cave.inside(pos) and not Cellar.inside(pos):
+		if zoom > 1.0 and not Rect2(Vector2.ZERO,size-Vector2(0,KEY_HEIGHT)).has_point(at):
+			draw_bearing(at)
+			return
 		draw_circle(at,10,Color("#302118"),true,-1,true)
 		draw_circle(at,3.8,GOLD,true,-1,true)
 	draw_goal(at,13 if size.y < 300 else 15)
+
+# Keep the destination visible at high zoom, even when panning away from
+# the road. The bearing is relative to the map window, not the camera.
+func draw_bearing(goal: Vector2):
+	var center := (size-Vector2(0,KEY_HEIGHT))*0.5
+	var span := center-Vector2.ONE*17.0
+	var axis := center.direction_to(goal)
+	var scale := (axis/span).abs()
+	var at := center+axis/maxf(scale.x,scale.y)
+	if at.y < 38 and at.x > size.x-82: at.y = 46
+	var side := axis.orthogonal()*6
+	draw_circle(at,12,INK,true,-1,true)
+	draw_circle(at,11,GOLD,false,1.3,true)
+	draw_colored_polygon([at+axis*8,at-axis*5+side,at-axis*2,at-axis*5-side],GOLD)
 
 # Etched ridges trace the impassable cliffs on both edges of the Trakt.
 func draw_ridges():
 	for side: int in [-1,1]:
 		for i in 18:
-			var base := to_page(Vector2(side*(56.8+3.8*sin(i*2.7+side)),-113+i*8.3))
+			var edge := FIELD.position.x if side < 0 else FIELD.end.x
+			var y := FIELD.position.y+(0.5+i)*FIELD.size.y/18.0
+			var base := to_page(Vector2(edge+side*(2.5+4*sin(i*2.7+side)),y))
 			if base.distance_to(Vector2(49,58)) < 60: continue
 			var h := (20+8*cos(i*4.3+side))*sqrt(zoom)
 			var peak := base-Vector2(6*sin(i+side),h)
@@ -592,10 +648,19 @@ func draw_ridges():
 				draw_line(start,start+Vector2(-2,3+sin(k*3.6)*2),Color("#615b4e"),0.8,true)
 
 func draw_forest():
+	var window := Rect2(Vector2(-20,-20),size+Vector2(40,40))
+	var density := clampf((size.y-KEY_HEIGHT)/435,0.64,1.0)*sqrt(zoom)
+	var tile := Vector2(12,13)*density
+	var visible_trees := {}
 	for tree in trees:
 		var p := to_page(tree)
-		if not Rect2(Vector2(-20,-20),size+Vector2(40,40)).has_point(p): continue
-		var h := (11.0+fposmod(tree.x,8.0))*sqrt(zoom)
+		if not window.has_point(p): continue
+		# Group dense stands on the overview. Base cells on the world rather
+		# than the viewport so the same trees remain visible while panning.
+		var cell := Vector2i(((p-pan)/tile).floor())
+		if visible_trees.has(cell): continue
+		visible_trees[cell] = true
+		var h := (11.0+fposmod(tree.x,8.0))*density
 		var crown := p-Vector2(0,h)
 		var base := p-Vector2(0,2)
 		draw_line(p,base,Color("#241f1b"),2)
@@ -604,7 +669,7 @@ func draw_forest():
 			var left := base-Vector2(h*(0.23+0.12*layer),(1-layer)*h*0.31)
 			var right := Vector2(2*p.x-left.x,left.y)
 			draw_colored_polygon(PackedVector2Array([left,top,right]),Color("#101b1c"))
-			draw_colored_polygon(PackedVector2Array([left,top,Vector2(p.x-0.65,left.y-2)]),Color("#43594a"))
+			draw_colored_polygon(PackedVector2Array([left,top,left.lerp(top,0.22).lerp(right,0.35)]),Color("#43594a"))
 			draw_line(left,top,Color("#869174"),0.72,true)
 
 func draw_flag(at: Vector2):
@@ -705,11 +770,13 @@ func draw_sites(font: Font):
 		draw_circle(glade,4,INK)
 		draw_circle(glade,2,BRASS)
 		site_title(glade,L.t("Polana treningowa"),true,font,occupied)
-	if zoom >= DETAIL_ZOOM:
-		for id in Backroads.CAMPS:
-			var at := to_page(Backroads.CAMPS[id][0])
-			site_title(at,camp_name(id),at.x < size.x/2,get_theme_default_font(),occupied)
-		draw_patrol_signs(occupied)
+	# The cart sits on a separate fork of the new route. Label it even
+	# before zooming. Keep distant optional sites compact on small screens.
+	for id in Backroads.CAMPS:
+		if id != "west" and zoom < DETAIL_ZOOM and (size.x < 750 or size.y < 380): continue
+		var at := to_page(Backroads.CAMPS[id][0])
+		site_title(at,camp_name(id),at.x < size.x/2,get_theme_default_font(),occupied)
+	if zoom >= DETAIL_ZOOM: draw_patrol_signs(occupied)
 
 func draw_patrol_signs(occupied: Array[Rect2]):
 	# Only add scratch marks where there's space between names and routes.
@@ -771,8 +838,8 @@ func draw_chapel(at: Vector2):
 	draw_polyline(PackedVector2Array([at+Vector2(-6,0),at+Vector2(0,-6),at+Vector2(6,0)]),BRASS,2,true)
 	draw_line(at+Vector2(0,-5),at+Vector2(0,-10),BRASS,1,true)
 
-func label_place(at: Vector2, title: String, left: bool, font: Font):
-	if not Rect2(Vector2.ZERO,size-Vector2(0,KEY_HEIGHT)).has_point(at): return
+func label_place(at: Vector2, title: String, left: bool, font: Font) -> Rect2:
+	if not Rect2(Vector2.ZERO,size-Vector2(0,KEY_HEIGHT)).has_point(at): return Rect2()
 	title = L.t(title)
 	var text_size := 15 if size.x >= 740 else 14
 	var width := font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x
@@ -795,6 +862,7 @@ func label_place(at: Vector2, title: String, left: bool, font: Font):
 	var start := Vector2(x,at.y+5).round()
 	draw_string_outline(font,start,title,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,5,INK)
 	draw_string(font,start,title,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,PAPER)
+	return Rect2(start-Vector2(0,text_size),Vector2(width,text_size+5))
 
 func draw_town(font: Font):
 	var nw := town_page(Vector2(-14,2))
@@ -834,6 +902,7 @@ func draw_town(font: Font):
 	draw_circle(hearth,5,Color("#dd5629"),true,-1,true)
 	draw_colored_polygon(PackedVector2Array([hearth+Vector2(-3,2),hearth+Vector2(1,-8),hearth+Vector2(3,2)]),GOLD)
 	draw_chapel(town_page(market.point("Pogorzelisko")))
+	var occupied: Array[Rect2] = []
 	for id in services:
 		var at := town_page(services[id])
 		var status: String = market.job_markers.get(id,"")
@@ -850,7 +919,7 @@ func draw_town(font: Font):
 		var title := L.t(SERVICES[id])
 		if size.x < 480: title = title.get_slice(" ",0)
 		if id == "Schowek": at.y += 10
-		label_place(at,title,id in ["Schowek","Zielarka"],font)
+		occupied.append(label_place(at,title,id in ["Schowek","Zielarka"],font))
 	if training_ground:
 		for site in Training.STATIONS:
 			var stone := town_page(site.p)
@@ -859,7 +928,7 @@ func draw_town(font: Font):
 		label_place(town_page(Vector2(-23,2)),"Polana",false,font)
 	draw_target()
 	if return_seconds > 0:
-		var occupied: Array[Rect2] = []
+		if not trail.is_empty(): occupied.append(Rect2(town_page(trail[-1])-Vector2(16,16),Vector2(32,32)))
 		for marker in services.values():
 			occupied.append(Rect2(town_page(marker)-Vector2(12,12),Vector2(24,24)))
 		if on_town_plan(pos): occupied.append(Rect2(town_page(pos)-Vector2(13,13),Vector2(26,26)))

@@ -38,8 +38,16 @@ func check_town():
 		"Ślad na ziemi musi działać niezależnie od widoczności mapy.")
 	check(chart.paths.is_point_solid(Vector2i(-3,13)) and chart.paths.is_point_solid(Vector2i(5,10)),
 		"Ognisko i wóz kupca nie powinny być dostępne dla pieszych.")
-	check(chart.paths.is_point_solid(Vector2i(-17,-53)) and chart.paths.is_point_solid(Vector2i(-20,-58)),
-		"Ślad pomija leżące pnie i głazy na zachód od rozstajów.")
+	var obstacles := 0
+	for patch in menu.map_world.get_node("Zagajniki").get_children():
+		if not patch.obstacle is ConvexPolygonShape3D: continue
+		for point: Vector4 in patch.placements:
+			var at: Vector3 = patch.to_global(Vector3(point.x,0,point.y))
+			var cell := Vector2i(Vector2(at.x,at.z).round())
+			if not chart.FIELD.has_point(cell): continue
+			check(chart.paths.is_point_solid(cell),"Ślad przechodzi przez głaz lub pień w %s." % cell)
+			obstacles += 1
+	check(obstacles > 0,"Brak leżących pni i głazów w dolinie.")
 	for p: Vector3 in route.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		check(p.y > 0 and p.y < 0.25 and Vector2(p.x,p.z).distance_to(player.p) < Path.REACH+1,
 			"Zbyt daleki albo zawieszony znak na ziemi.")
@@ -61,7 +69,8 @@ func check_town():
 	check(route.visible,"Brak śladu po odrodzeniu.")
 
 func check_hunt():
-	var foes := [{"p":Vector2(-2,-24),"hp":7,"kind":"rat"},{"p":Vector2(-8,-34),"hp":7,"kind":"rat"}]
+	var mill: Vector2 = route.chart.places.Mlyn
+	var foes := [{"p":mill+Vector2(10,7),"hp":7,"kind":"rat"},{"p":mill+Vector2(4,-3),"hp":7,"kind":"rat"}]
 	route.sync(menu,player,foes)
 	check(points_to(foes[0].p),"Ślad pomija ruch celu.")
 	foes[0].hp = 0

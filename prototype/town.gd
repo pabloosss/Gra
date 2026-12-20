@@ -13,6 +13,8 @@ const WAYSTONES := {
 	"KamienOsady":"Osada pod Dzwonnicą",
 	"KamienMlyna":"Spalony Młyn",
 	"KamienRozstajow":"Rozstaje przy wyrobisku",
+	"KamienWozu":"Rozbity wóz",
+	"KamienWsi":"Wypalona wieś",
 	"KamienKaplicy":"Kaplica Popiołu",
 }
 const FOLK := {"Kupiec":People.DOBROMIR,"Zielarka":People.RUTA,"Strazniczka":People.WARTA}
@@ -24,6 +26,8 @@ const PROMPTS := {
 	"KamienOsady":"[E] Kamień osady",
 	"KamienMlyna":"[E] Kamień młyna",
 	"KamienRozstajow":"[E] Kamień rozstajów",
+	"KamienWozu":"[E] Kamień woźnicy",
+	"KamienWsi":"[E] Kamień wsi",
 	"KamienKaplicy":"[E] Kamień kaplicy"
 }
 const BRIEFING := [
@@ -54,7 +58,7 @@ func show_waystones(known: Array):
 		title.text = PROMPTS[key].trim_prefix("[E] ") + ("" if active else " · uśpiony")
 		title.modulate = Color("#9ffff1") if active else Color("#ecd6a7")
 		stone.get_node("Blask").visible = active
-		# Override just the rune locally. All four obelisks share mesh and stone texture.
+		# Override just the rune locally. All obelisks share mesh and stone texture.
 		for mesh: MeshInstance3D in stone.find_children("*","MeshInstance3D",true,false):
 			if mesh.get_surface_override_material_count() > 1:
 				mesh.set_surface_override_material(1,null if active else sleeping)

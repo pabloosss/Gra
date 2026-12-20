@@ -287,7 +287,7 @@ func _ready():
 		sign.layers = 1 << (TOWN_LABEL_LAYER-1)
 	panel.visibility_changed.connect(update_world_overlays)
 	update_world_overlays()
-	panel.create_requested.connect(func(n: String, c: int, oath: String): create_character.rpc_id(1,n,c,oath))
+	panel.create_requested.connect(func(n: String, c: int, points: Dictionary): create_character.rpc_id(1,n,c,points))
 	panel.appearance_requested.connect(func(character_id: String, model: int): change_appearance.rpc_id(1,character_id,model))
 	panel.delete_requested.connect(request_deletion)
 	panel.enter_requested.connect(request_entry)
@@ -667,12 +667,16 @@ func show_error(message:String):
 	status.text = L.message(message)
 
 @rpc("any_peer","reliable")
-func create_character(character_name:String, model:int, oath := "spring"):
+func create_character(character_name:String, model:int, points: Variant):
 	var id := multiplayer.get_remote_sender_id()
 	if not server_only or not sessions.has(id) or players.has(id): return
 	var list: Array = lives.get_value(sessions[id],"roster",[])
 	var clean := character_name.strip_edges()
-	if not Journey.OATHS.has(oath) or list.size() >= 4 or clean.length() < 2 or clean.length() > 20 or model < People.FIRST_HERO or model >= People.COUNT or not clean.is_valid_filename():
+	var stats := Economy.starting_stats(points)
+	if stats.is_empty():
+		show_error.rpc_id(id,"Rozdaj dokładnie 4 punkty statystyk.")
+		return
+	if list.size() >= 4 or clean.length() < 2 or clean.length() > 20 or model < People.FIRST_HERO or model >= People.COUNT or not clean.is_valid_filename():
 		show_error.rpc_id(id,"Sprawdź imię i liczbę wolnych miejsc.")
 		return
 	for entry in list:
@@ -680,11 +684,12 @@ func create_character(character_name:String, model:int, oath := "spring"):
 			show_error.rpc_id(id,"Masz już postać o tym imieniu.")
 			return
 	var updated := list.duplicate()
-	var entry := {"id":Crypto.new().generate_random_bytes(16).hex_encode(),"name":clean,"model":model,"oath":oath}
+	var entry := {"id":Crypto.new().generate_random_bytes(16).hex_encode(),"name":clean,"model":model,"oath":""}
 	entry.class_id = Classes.id(entry)
 	updated.append(entry)
 	var new_id: String = entry.id
 	equip_starter(new_id,entry.class_id)
+	set_starting_stats(new_id,stats)
 	lives.set_value(new_id,"scrolls",1)
 	lives.set_value(sessions[id],"roster",updated)
 	if lives.save(save_path) != OK:
@@ -693,6 +698,17 @@ func create_character(character_name:String, model:int, oath := "spring"):
 		show_error.rpc_id(id,"Błąd zapisu postaci na serwerze.")
 		return
 	send_roster(id,updated.back().id)
+
+# Bootstrap only at creation. Training and legacy migrations must never
+# charge for the four points, even when they all went into dexterity.
+func set_starting_stats(new_id: String, stats: Dictionary):
+	var ranks := {}
+	for stat in Economy.ATTRIBUTES:
+		lives.set_value(new_id,stat,stats[stat])
+		ranks[stat] = 0
+	lives.set_value(new_id,"hp",stats.max_hp)
+	lives.set_value(new_id,"mana",stats.max_mana)
+	lives.set_value(new_id,"training_ranks",ranks)
 
 func equip_starter(new_id: String, profession: String):
 	var item: String = Classes.INFO[profession][2]
@@ -831,10 +847,11 @@ func add_player(id:int,entry:Dictionary):
 	players[id] = {"character_id":entry.id,"p":Vector2(walker.position.x,walker.position.z),"hp":hp,"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
 	var p: Dictionary = players[id]
 	p.class_id = Classes.id(entry)
-	var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6,"max_stamina":Economy.BASE_STAMINA}
-	for key in defaults: p[key] = lives.get_value(entry.id,key,defaults[key])
-	# Legacy bows and knives used strength. Preserve their damage and tuition once.
-	p.dexterity = lives.get_value(entry.id,"dexterity",p.strength)
+	p.gold = lives.get_value(entry.id,"gold",0)
+	for stat in Economy.ATTRIBUTES:
+		p[stat] = lives.get_value(entry.id,stat,Economy.BASE_STATS[stat])
+	# Legacy bows and knives used strength. New heroes always save dexterity.
+	if not lives.has_section_key(entry.id,"dexterity"): p.dexterity = p.strength
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
 	p.talent_training = training_server
@@ -1734,9 +1751,9 @@ func advance_shots():
 func projectile_in_world(point: Vector3) -> bool:
 	if point.y < 0 or point.y > 4: return false
 	var pos := Vector2(point.x,point.z)
-	if Cellar.inside(pos): return (pos-Cellar.CENTER).abs().x <= 7 and absf(pos.y-Cellar.CENTER.y) <= 10
+	if Cellar.inside(pos): return (pos-Cellar.CENTER).abs().x <= Cellar.Layout.HALF_WIDTH and absf(pos.y-Cellar.CENTER.y) <= 10
 	if Cave.inside(pos): return cave.walkable(pos)
-	return absf(pos.x) <= 54 and pos.y >= -126 and pos.y <= 32
+	return preload("res://valley_layout.gd").contains(pos)
 
 func chatting() -> bool:
 	return skull_chat != null and skull_chat.visible
@@ -2055,7 +2072,12 @@ func _input(event):
 	if scene and scene.visible:
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode == KEY_ESCAPE: scene.cancel()
-			elif event.keycode in [Bindings.active.interact,KEY_ENTER,KEY_SPACE]: scene.advance()
+			elif event.keycode == Bindings.active.interact: scene.advance()
+			elif scene.evidence.visible and event.keycode in [KEY_1,KEY_2,KEY_3]:
+				scene.evidence.inspect(event.keycode-KEY_1)
+			elif event.keycode in [KEY_ENTER,KEY_SPACE]:
+				if scene.evidence.visible and get_viewport().gui_get_focus_owner() in scene.evidence.cards: return
+				scene.advance()
 			else: return
 			get_viewport().set_input_as_handled()
 		return
@@ -2488,9 +2510,10 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if active_story:
 		sites.visible = not below and not indoors
 		cellar.present(indoors,p.trakt_step >= 13 and p.trakt_step <= 24,p.seals,Chapter.companion(p))
-		sites.present(p.trakt_step)
+		sites.present(p.trakt_step,p.count)
 		var objective_point := chapter.goal(p,encounters)
 		goal_marker.position = Vector3(objective_point.x,0,objective_point.y)
+		goal_marker.set_meta(&"trakt_step",p.trakt_step)
 	else:
 		sites.hide()
 	if not training_server and p.has("treasures"):

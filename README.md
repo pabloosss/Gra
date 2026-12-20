@@ -8,9 +8,15 @@ W [ustawieniach](prototype/README.md#ustawienia) możesz zmienić [klawisze](ref
 
 W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Traktu](reference/screenshots/ekrany-ladowania.webp). Zobacz też [zmierzch w osadzie](reference/screenshots/zmierzch.webp) i [podziemny wyciąg](reference/screenshots/wyciag.webp).
 
-![Rozstaje i przebudzony kamień podróży](reference/screenshots/rozstaje.webp)
+W [kreatorze postaci](reference/screenshots/zepsucie-kreator.webp) wybierasz klasę i rozdajesz **4 punkty**. Możesz postawić na jedną cechę albo podzielić punkty między kilka. Przed zatwierdzeniem możesz je swobodnie cofać. Starsze postacie zachowują premie z przysięgi.
+
+**Dolina Traktu** ma teraz 172 × 280 m. Na pierwszych rozstajach droga w lewo prowadzi do rozbitego wozu, [most nad strumieniem](reference/screenshots/zepsucie-most.webp) do młyna, a wschodni trakt do Starego Sadu. Po drodze obudź kamienie podróży. Jest ich sześć.
+
+![Mapa doliny i szlak z osady do wrót krypty](reference/screenshots/zepsucie-dolina.webp)
 
 **[Akt I · Zepsucie](prototype/README.md#zlecenia-mieszkańców)** obejmuje osiem zadań i epilog. Zacznij u Dobromira w osadzie. **J** otwiera dziennik i odkryte rozmowy, **M** pokazuje cel, a **K** [rozświetla szlak pod stopami](reference/screenshots/szlak.webp) na sześć sekund.
+
+Przy wozie obejrzyj dno, koleiny i postronki. Później porównasz zapasy z kwitem i [odtworzysz uszkodzoną pieczęć](reference/screenshots/zepsucie-pieczec.webp). W tych scenach klikaj przedmioty lub używaj klawiszy **1–3**.
 
 W **[plecaku](prototype/README.md#zwój-teleportacji-i-statystyki)** pod **I** sprawdzisz obrażenia, kondycję i premie ze sprzętu. Poza osadą możesz użyć zwoju teleportacji. Na powrót przez portal masz 90 sekund.
 
@@ -18,7 +24,7 @@ W **[plecaku](prototype/README.md#zwój-teleportacji-i-statystyki)** pod **I** s
 
 ![Kostek w obręczy i po uwolnieniu, render z Godota](reference/screenshots/kostek-zepsucie.webp)
 
-Na [mapie Traktu](reference/screenshots/atlas_traktu.webp) sprawdzisz trasę i dystans do celu. Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy.
+Na [mapie Traktu](reference/screenshots/zepsucie-dolina.webp) sprawdzisz trasę i dystans do celu. Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy.
 
 **[Skrzynie ze skarbami](prototype/README.md#skrzynie-ze-skarbami)** · Przy Spalonym Młynie wypatruj złotego zamka. Podejdź i naciśnij **E**. Na powierzchni znajdziesz sześć skrzyń, a pod ziemią dwie kolejne. [Zobacz otwarcie skrzyni przy kostnicy](reference/screenshots/skrzynie.webp).
 

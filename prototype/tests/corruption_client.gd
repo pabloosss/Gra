@@ -44,6 +44,49 @@ func run():
 	game.panel.in_session = true
 	game.panel.hide()
 	var p: Dictionary = game.players[1]
+	# Investigate in a different order, then leave before confirming.
+	p.trakt_step = 2
+	p.p = game.Chapter.Sites.SITES[2]
+	sync()
+	key(KEY_R)
+	var board := game.scene.evidence
+	key(KEY_3)
+	key(KEY_3)
+	check(board.seen == [2] and p.trakt_step == 2,"One clue cannot be counted twice")
+	key(KEY_ESCAPE)
+	check(p.trakt_step == 2 and not game.scene.visible,"No progress on cancel")
+	key(KEY_R)
+	check(board.seen.is_empty(),"Reopening starts with a clean inspection")
+	key(KEY_3)
+	key(KEY_1)
+	key(KEY_2)
+	key(KEY_R)
+	check(p.trakt_step == 3 and not game.scene.visible,"Player can follow the bootprints")
+	p.trakt_step = 32
+	p.p = game.Chapter.Sites.SITES[32]
+	sync()
+	key(KEY_R)
+	board.cards[1].pressed.emit()
+	board.cards[2].pressed.emit()
+	check(board.progress().contains("7 / 12"),"Two distinct stacks counted")
+	board.cards[0].pressed.emit()
+	check(board.progress().contains("11 / 12"),"Receipt and the three stacks")
+	finish_dialogue()
+	check(p.trakt_step == 33,"Missing sack leads to the oven")
+	L.apply("en")
+	p.trakt_step = 52
+	p.p = game.Chapter.Sites.SITES[52]
+	sync()
+	key(KEY_R)
+	key(KEY_1)
+	check(board.seen.is_empty() and "Loose pieces" in game.scene.words.text,"A mistake gives a hint without consuming wax")
+	key(KEY_2)
+	key(KEY_3)
+	key(KEY_1)
+	check(board.seen.size() == 3 and p.trakt_step == 52,"Memory waits for the conversation")
+	finish_dialogue()
+	check(p.trakt_step == 53,"Restored seal unlocks the confession")
+	L.apply("pl")
 	p.p = Mill.HATCH
 	p.trakt_step = 13
 	sync()
@@ -105,6 +148,20 @@ func run():
 	key(KEY_R)
 	sync()
 	check(not Mill.inside(p.p) and game.sites.visible,"The surface returns")
+	p.trakt_step = 41
+	p.count = 0
+	p.p = game.sites.HERBS[0]
+	sync()
+	check(game.sites.has_node("SrebrnikSad") and game.sites.has_node("Srebrnik"),"Two active herbs")
+	key(KEY_R)
+	sync()
+	check(p.count == 1 and game.sites.has_node("SrebrnikSad") and not game.sites.has_node("Srebrnik"),"Clicked first herb")
+	check("1/2" in str(game.panel.journal_entries.Zepsucie.steps),"Journal counter")
+	p.p = game.sites.HERBS[1]
+	sync()
+	key(KEY_R)
+	sync()
+	check(p.count == 0 and p.trakt_step == 42 and not game.sites.has_node("SrebrnikSad"),"Second herb and next step")
 	p.trakt_step = 60
 	p.p = game.town.point("Strazniczka")
 	sync()

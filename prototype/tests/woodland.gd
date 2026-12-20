@@ -2,6 +2,18 @@ extends SceneTree
 
 const Chart := preload("res://trakt_chart.gd")
 const Patch := preload("res://woodland_patch.gd")
+const Valley := preload("res://valley_layout.gd")
+const Roads := preload("res://backroads.gd")
+
+func clear_of_roads(point: Vector2, chart: Chart) -> bool:
+	for road in chart.roads:
+		if Geometry2D.get_closest_point_to_segment(point,road[0],road[1]).distance_to(point) < 3.2:
+			return false
+	for trail: Array in Roads.TRAILS.values():
+		for i in range(1,trail.size()):
+			if Geometry2D.get_closest_point_to_segment(point,trail[i-1],trail[i]).distance_to(point) < 2.4:
+				return false
+	return true
 
 func _initialize(): call_deferred("run")
 
@@ -19,6 +31,7 @@ func run():
 	var woodland := world.get_node("Zagajniki") as Node3D
 	var failures := PackedStringArray()
 	var tree_count := 0
+	var covered := {}
 	var dedicated := "--server" in OS.get_cmdline_user_args()
 	for patch: Patch in woodland.get_children():
 		if dedicated and patch.multimesh != null:
@@ -28,11 +41,18 @@ func run():
 			continue
 		for point in patch.placements:
 			var center := patch.to_global(Vector3(point.x,0,point.y))
+			var xz := Vector2(center.x,center.z)
+			if not Valley.contains(xz):
+				failures.append("Roślina lub głaz poza skarpą przy " + str(xz))
 			if patch.is_in_group("map_trees"):
 				tree_count += 1
-				if not chart.trees.has(Vector2(center.x,center.z)):
+				var unit := (xz-Vector2(Valley.BOUNDS.position))/Vector2(Valley.BOUNDS.size)
+				covered[Vector2i(unit*Vector2(4,6))] = true
+				if not chart.trees.has(xz):
 					failures.append("Drzewa brakuje na mapie przy " + str(center))
 			if patch.obstacle:
+				if not clear_of_roads(xz,chart):
+					failures.append("Pień lub głaz na szlaku przy " + str(xz))
 				query.position = center + Vector3.UP*0.16*point.w
 				var found := false
 				for hit in space.intersect_point(query):
@@ -40,8 +60,18 @@ func run():
 						found = true
 						break
 				if not found: failures.append("Brak kolizji modelu w " + str(center))
+	# Check the expanded perimeter as well as the old centre of the valley.
+	if covered.size() != 24:
+		failures.append("Las nie obejmuje wszystkich pasów poszerzonej doliny.")
 	if tree_count == 0 or tree_count != chart.trees.size():
 		failures.append("Liczba drzew na mapie różni się od liczby pni na Trakcie.")
+	var crop := woodland.find_children("Jablka","MultiMeshInstance3D",true,false)
+	if dedicated and not crop.is_empty(): failures.append("Serwer tworzy geometrię owoców.")
+	if not dedicated:
+		if crop.is_empty(): failures.append("Brak jabłek w sadzie.")
+		for row: MultiMeshInstance3D in crop:
+			if not row.multimesh or row.multimesh.instance_count == 0:
+				failures.append("Pusty rząd jabłoni.")
 	var camp := world.get_node("ObozOrkow") as Node3D
 	if dedicated and not camp.find_children("*","MeshInstance3D",true,false).is_empty():
 		failures.append("Serwer tworzy geometrię obozu orków.")

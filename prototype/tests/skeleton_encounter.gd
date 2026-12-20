@@ -72,6 +72,9 @@ func check_models():
 		check(false,"Brak przeciwnika na rzeczywistym punkcie mapy.")
 		return
 	var client := clients[0]
+	# The entire valley no longer fits inside the default draw distance.
+	var lookout := Vector3(0,1.7,-131)
+	client.camera.position = lookout
 	replicate()
 	var bone_guard: Node3D = client.enemy_nodes[surface]
 	var boss: Node3D = client.enemy_nodes[warden]
@@ -106,9 +109,10 @@ func check_models():
 	var miner: Node3D = client.enemy_nodes[cave]
 	check(miner.has_node("Motion") and miner.get_meta("plate").caption.text.ends_with("%d / %d HP" % [cavern.hp,cavern.hp]),"Model i skalowane życie w wyrobisku.")
 	check(not bone_guard.visible and not clients[1].enemy_nodes.has(cave),"Dwaj gracze widzą potwory w swoich strefach.")
-	client.camera.position = client.start_marker.global_position
+	client.camera.position = lookout
 	replicate()
 	check(not miner.visible and bone_guard.visible,"Powrót z wyrobiska przywraca wartownika.")
+	client.camera.position = client.start_marker.global_position
 
 func check_training():
 	var first := clients[0]

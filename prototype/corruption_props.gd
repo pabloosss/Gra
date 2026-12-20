@@ -19,6 +19,7 @@ func _ready():
 	match key:
 		&"Koleiny": tracks()
 		&"Pyl": flour()
+		&"SladyButow": footsteps()
 		&"Strumien": creek()
 		&"Woznica": driver()
 		&"Zarna": millstone()
@@ -30,10 +31,12 @@ func _ready():
 		&"Proporce": garlands()
 		&"Kruzganki": cloister()
 		&"Peta": royal_binding()
+		&"Srebrnik",&"SrebrnikSad": silverleaf()
 		&"Suszarnia": drying_rack()
 		&"Korba": crank()
 		&"Krata": gate()
 		&"Notatki": notes()
+		&"Lazaret": infirmary()
 		&"Choragiew": standard_bearer()
 		&"Luk": crypt_arch()
 		&"Zamek": lock()
@@ -43,7 +46,7 @@ func _ready():
 		&"Gornik": miner()
 	finish(canvas,false)
 	finish(shadows,true)
-	if key in [&"Choragiew",&"Luk",&"Korona",&"Rusztowanie",&"Gornik",&"Kruzganki",&"Peta",&"Naprawa",&"Proporce",&"Uczta"]:
+	if key in [&"Choragiew",&"Luk",&"Korona",&"Rusztowanie",&"Gornik",&"Kruzganki",&"Peta",&"Naprawa",&"Proporce",&"Uczta",&"Srebrnik",&"SrebrnikSad",&"Lazaret"]:
 		finish(glass,true)
 	for mesh in find_children("*","MeshInstance3D",true,false):
 		mesh.visibility_range_end = 36
@@ -81,6 +84,33 @@ func flour():
 		var seed := Vector3.BACK.rotated(Vector3.UP,i*2.39)*(0.26+i*0.023)
 		rod(seed,seed+Vector3(0.09,0.033,0),0.019,GRAIN)
 	glimmer(Vector3.UP*0.19)
+
+func footsteps():
+	# Follow one uneven stride and the scrape of a dragging foot from
+	# the cart down to the bank. This clue exists only before the search.
+	var bend := Vector3(1.34,0.024,-4.18)
+	var end := Vector3(-8.99,0.024,-10.07)
+	var start := Vector3(0.24,0.024,-0.83)
+	var boot := start
+	for i in 18:
+		var next := start.lerp(bend,(i+1)/5.0) if i < 5 else bend.lerp(end,(i-4)/13.0)
+		next += Vector3(0.137*cos(i*1.6),0.0,0.124*sin(i*1.35))
+		var stride := boot.direction_to(next)
+		var side := stride.cross(Vector3.UP)
+		var heel := boot + 0.065*side*sin(2.4*i)
+		var mud := Color("#452d23").lightened(0.052+0.052*cos(i*0.7))
+		panel(mud,heel-side*0.051,heel+side*0.051,heel+side*0.068+stride*0.1,heel-side*0.067+stride*0.1)
+		var sole := heel+stride*0.134
+		panel(mud,sole-side*0.057,sole+side*0.057,sole+side*0.077+stride*0.102,sole-side*0.082+stride*0.11)
+		var toe := sole+stride*0.11
+		panel(mud,toe-side*0.082,toe+side*0.077,toe+side*0.039+stride*0.062,toe-side*0.044+stride*0.057)
+		var mark := boot+side*(0.29+0.064*sin(i*1.93))
+		for j in 3:
+			var scrape := mark+stride*(0.118+0.088*absf(sin(i+j)))+side*0.039*cos(1.7*i+2.6*j)
+			var w := side*(0.026+0.018*cos(1.35*j+i))
+			panel(mud.lightened(0.07),mark-w,mark+w,scrape+w*0.57,scrape-w*0.46)
+			mark = scrape + stride*0.039
+		boot = next
 
 func creek():
 	# A shallow bend in the grass below the wreck. The last few sections
@@ -187,6 +217,34 @@ func oven(fresh := false):
 	rod(Vector3(0.2,0.167,1.24),Vector3(0.2,0.189,1.24),0.068,WAX)
 	glimmer(Vector3(0.2,0.26,1.33))
 
+func silverleaf():
+	# Three clusters with folded silver-veined leaves and a ring of buds.
+	for j in 3:
+		var offset := Vector3.RIGHT.rotated(Vector3.UP,2.1*j)
+		var root := offset*0.34
+		var head := root+offset*0.12+Vector3.UP*(1.07-0.18*j)
+		rod(root,head,0.036,HERB.darkened(0.39),0.018)
+		for i in 9:
+			var ray := Vector3.RIGHT.rotated(Vector3.UP,2.4*i+j)
+			var side := ray.cross(Vector3.UP)*(0.092-i*0.005)
+			var start := root.lerp(head,0.1+0.078*i)
+			var tip := start+ray*(0.43-i*0.029)+Vector3.UP*(0.14+0.012*i)
+			var mid := start.lerp(tip,0.52)+Vector3.UP*0.081
+			var fold := mid-Vector3.UP*0.046
+			for signum: int in [-1,1]:
+				var edge := fold+side*signum
+				facet(HERB.darkened(0.36-0.019*i),start,edge,mid)
+				facet(HERB.lightened(0.13+0.05*i),mid,edge,tip)
+			rod(mid,tip,0.011,MINT,0.002,true)
+		for i in 7:
+			var petal := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/7.0)
+			var bud := head+petal*0.134+Vector3.UP*0.044
+			rod(head,bud,0.029,Color("#d5fff3"),0.064,true)
+			rod(bud,bud+Vector3.UP*0.064,0.064,Color.WHITE,0.001,true)
+		rod(head,head+Vector3.UP*0.13,0.078,GRAIN,0.058,true)
+	glimmer(Vector3.UP*0.83,MINT)
+	glow(Vector3.UP*1.04,Color("#a3e6bf"),2.6,0.82)
+
 func drying_rack():
 	rotation.y = -0.75
 	for side: int in [-1,1]:
@@ -252,6 +310,49 @@ func notes():
 		rod(wax,wax+Vector3.BACK*0.027,0.044,WAX)
 		imprint(wax+Vector3.BACK*0.033,0.32)
 	glimmer(Vector3(0,1.15,0.4),MINT)
+
+func infirmary():
+	# The olive cloth and brass sprig repeat the surgeons’ sign on the road.
+	rotation.y = -0.61
+	for side: int in [-1,1]:
+		for end: int in [-1,1]:
+			var foot := Vector3(0.94*side,0,0.36*end)
+			timber(foot+Vector3.UP*0.44,Vector3(0.14,0.88,0.13),ASH)
+			timber(foot+Vector3.UP*0.71,Vector3(0.16,0.08,0.15),BRASS)
+		timber(Vector3(0,0.78,side*0.36),Vector3(1.86,0.16,0.12),WOOD)
+	for board in 4:
+		timber(Vector3(0,0.91,(board-1.5)*0.25),Vector3(2.42,0.13,0.241),ASH.lightened(0.03*board))
+	var cloth := Color("#697445")
+	timber(Vector3(0,0.984,0.01),Vector3(0.67,0.022,1.02),cloth)
+	timber(Vector3(0,0.677,0.514),Vector3(0.67,0.62,0.023),cloth)
+	timber(Vector3(0,0.4,0.53),Vector3(0.66,0.028,0.012),GRAIN)
+	rod(Vector3(0,0.47,0.53),Vector3(0,0.92,0.53),0.017,GRAIN)
+	for i in 3:
+		var joint := Vector3(0,0.5+0.109*i,0.54)
+		for side: int in [-1,1]:
+			facet(GOLD,joint,joint+Vector3(0.061*side,0.114,0),joint+Vector3(0.17*side,0.115,0))
+	# Bronze stamp in its stand, scorched papers, bandage and medicine bottles.
+	rod(Vector3.UP,Vector3.UP*1.09,0.217,IRON)
+	rod(Vector3.UP*1.09,Vector3.UP*1.28,0.077,BRASS,0.047)
+	var seal := Vector3(0,1.27,0.06)
+	rod(seal-Vector3.BACK*0.16,seal,0.16,BRASS)
+	rod(seal,seal+Vector3.BACK*0.022,0.126,WAX)
+	imprint(seal+Vector3.BACK*0.027,0.96)
+	timber(Vector3(-0.65,0.99,0.12),Vector3(0.46,0.024,0.53),LINEN)
+	for i in 6:
+		var line := Vector3(-0.81,1.012,-0.05+0.061*i)
+		rod(line,line+Vector3.RIGHT*(0.31-0.018*(i%3)),0.009,INK)
+	for i in 3:
+		var base := Vector3(0.49+i*0.24,0.972,0.22-i*0.19)
+		rod(base,base+Vector3.UP*0.19,0.096,[ROYAL,cloth,STONE_BLUE][i])
+		rod(base+Vector3.UP*0.19,base+Vector3.UP*0.246,0.094,GOLD,0.042)
+		rod(base+Vector3.UP*0.246,base+Vector3.UP*0.304,0.039,WOOD)
+	rod(Vector3(0.81,1.085,0.26),Vector3(1.1,1.085,0.26),0.126,IVORY)
+	var lamp := Vector3(-1,1.204,-0.23)
+	beacon(lamp,AMBER)
+	glow(lamp+Vector3.UP*0.27,AMBER,3.8,1.85)
+	glimmer(seal+Vector3.BACK*0.11)
+	get_child(-1).name = "BlaskPieczeci"
 
 func imprint(at: Vector3, factor: float):
 	for side: int in [-1,1]:

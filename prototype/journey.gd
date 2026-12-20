@@ -52,7 +52,4 @@ static func gain_xp(p: Dictionary, amount: int):
 static func region(pos: Vector2) -> String:
 	if pos.x < -100.0: return "Piwnica Spalonego Młyna"
 	if Cave.inside(pos): return Cave.TITLE
-	if pos.y <= -91: return "Kaplica Popiołu"
-	if pos.y <= -55: return "Cmentarz przy rozstajach" if pos.x < 0 else "Wypalona wieś"
-	if pos.y < -18: return "Spalony Młyn"
-	return "Osada pod Dzwonnicą" if pos.y >= 1 else "Trakt pielgrzymów"
+	return preload("res://valley_layout.gd").region(pos)

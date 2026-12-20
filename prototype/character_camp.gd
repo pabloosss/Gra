@@ -94,7 +94,6 @@ func show_hero(id: String):
 	var xp := int(entry.get("xp",0))
 	var level := Journey.level(xp)
 	var key: String = entry.get("oath","spring")
-	var pledge: Array = Journey.OATHS[key]
 	var look := People.caption(People.index(entry))
 	var profession := Classes.title(entry)
 	identity.text = L.t("Klasa · %s") % profession
@@ -110,9 +109,15 @@ func show_hero(id: String):
 	experience.max_value = Journey.THRESHOLDS[level] if level < Journey.THRESHOLDS.size() else experience.min_value+1
 	experience.value = xp if level < Journey.THRESHOLDS.size() else experience.max_value
 	vitals.text = L.t("Życie  %d / %d     ·     Złoto  %d") % [entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0)]
-	oath.text = L.t("Przysięga · %s") % L.t(pledge[0])
-	effect.text = L.t(OATH_EFFECT[key])
-	effect.tooltip_text = L.t(pledge[1])
+	if Journey.OATHS.has(key):
+		var pledge: Array = Journey.OATHS[key]
+		oath.text = L.t("Przysięga · %s") % L.t(pledge[0])
+		effect.text = L.t(OATH_EFFECT[key])
+		effect.tooltip_text = L.t(pledge[1])
+	else:
+		oath.text = Classes.specialty(entry)
+		effect.text = Classes.description(entry)
+		effect.tooltip_text = effect.text
 	show_campaign(entry)
 	if enter: enter.tooltip_text = L.t("Wejdź jako %s") % entry.name
 	selected.emit(id)

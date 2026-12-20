@@ -34,6 +34,10 @@ func check_routes(chart: Chart):
 func check_labels(chart: Chart):
 	for locale in ["pl","en"]:
 		L.apply(locale)
+		for id in chart.waystones:
+			var at := chart.to_page(chart.waystones[id])
+			var title := L.t(chart.Town.WAYSTONES[id]) + " · " + L.t("Uśpiony")
+			check(chart._get_tooltip(at) == title,"Brak nazwy kamienia · "+title)
 		for id in Backroads.CAMPS:
 			var site: Vector2 = Backroads.CAMPS[id][0]
 			var title: String = Backroads.CAMPS[id][2 if locale == "en" else 1]
@@ -52,6 +56,7 @@ func check_labels(chart: Chart):
 func check_areas(chart: Chart, markers: Node3D):
 	var packs := {}
 	for marker in markers.get_children():
+		if not chart.training_ground and marker.name == &"DzwonnikPrzyKaplicy": continue
 		if marker.pack.is_empty(): continue
 		packs[marker.pack] = true
 		var point := Vector2(marker.global_position.x,marker.global_position.z)
@@ -73,7 +78,8 @@ func check_tracker(chart: Chart, world: Node3D):
 	chart.locate(Vector2(0,23.5),0,0)
 	chart.route_changed.connect(func(_description): routes += 1)
 	var zones := chart.danger_zones.duplicate()
-	var hunts := {"Kupiec":0,"Zielarka":1,"Strazniczka":0,Quests.RAID:2,Quests.STORY:2}
+	var hunts := {"Kupiec":0,"Zielarka":1,"Strazniczka":0,Quests.RAID:2}
+	if chart.training_ground: hunts[Quests.STORY] = 2
 	for job in hunts:
 		chart.target = world.get_node(Guide.target_path(job,{job:hunts[job]},0,{},job == Quests.STORY))
 		var i := chart.surface_spawns.find(chart.target)
@@ -122,8 +128,19 @@ func run():
 	chart.setup(world)
 	check_routes(chart)
 	check_labels(chart)
-	check_areas(chart,world.get_node("PunktyStartowe/Potwory"))
+	var markers := world.get_node("PunktyStartowe/Potwory")
+	var bell := markers.get_node("DzwonnikPrzyKaplicy")
+	check(not chart.surface_spawns.has(bell),"Dzwonnik zaburza indeksy patroli na głównym serwerze.")
+	check_areas(chart,markers)
 	check_tracker(chart,world)
+	var training := Chart.new()
+	root.add_child(training)
+	training.size = chart.size
+	training.setup(world,true)
+	check(training.surface_spawns.has(bell),"Brak Dzwonnika w trybie treningowym.")
+	check_areas(training,markers)
+	check_tracker(training,world)
+	check(chart.paths == training.paths,"Ponowne tworzenie siatki dla tego samego terenu.")
 	for failure in failures: printerr(failure)
 	if failures.is_empty(): print("OK · Odnogi, nazwy PL/EN na mapie i stałe rejony zagrożenia")
 	quit(0 if failures.is_empty() else 1)

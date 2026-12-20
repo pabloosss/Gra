@@ -36,8 +36,22 @@ func check_road(path: PackedVector2Array, label: String):
 
 func check_routes():
 	var safe := [game.cave.point("Wejscie"),game.cave.point("Powrot")]
-	for id in game.town.WAYSTONES: safe.append(game.town.point(id) + Vector2(0,1.45))
+	for id in game.town.WAYSTONES:
+		safe.append(game.town.point(id))
+		safe.append(game.town.point(id) + Vector2(0,1.45))
+	# Follow the exact center of every road, including the hidden guides
+	# that feed the terrain shader, with a full-width player capsule.
+	for child in game.get_node("PopielnyTrakt").get_children():
+		if not child.name.begins_with("Droga"): continue
+		var span: Vector3 = Vector3.BACK*child.mesh.size.z*0.5
+		var a: Vector3 = child.to_global(-span)
+		var b: Vector3 = child.to_global(span)
+		check_road(PackedVector2Array([Vector2(a.x,a.z),Vector2(b.x,b.z)]),child.name)
 	for key in Roads.TRAILS: check_road(PackedVector2Array(Roads.TRAILS[key]),key)
+	# Leave the player room to read clues without drawing fresh patrols.
+	for key in [1,2,3,51,52]:
+		safe.append(game.Chapter.Sites.SITES[key])
+	safe.append_array(game.Chapter.Sites.HERBS)
 	var packs := {}
 	var surface := 0
 	var mine := 0
@@ -71,7 +85,7 @@ func check_routes():
 						var site := Vector2(relic.x,relic.z)
 						var p := Geometry2D.get_closest_point_to_segment(site,a,b)
 						check(p.distance_to(site) > Enemy.notice_radius(foe.kind)+game.QuestSites.REACH,"Ork za blisko relikwii "+name)
-	check(surface >= 24 and packs.size() >= 10 and mine == game.cave.get_node("Potwory").get_child_count(),"Obsada świata")
+	check(surface >= 28 and packs.size() >= 13 and mine == game.cave.get_node("Potwory").get_child_count(),"Obsada świata")
 	print("Na powierzchni · %d, grupy · %d, wyrobisko · %d" % [surface,packs.size(),mine])
 
 func check_march():
@@ -105,15 +119,17 @@ func check_march():
 		check(moving.has(foe) and paused.has(foe) and returned.has(foe),"Brak pełnego obchodu "+str(foe.home))
 
 func check_cart(p: Dictionary):
-	var rat: Enemy
-	for foe in game.enemies:
-		if foe.patrol.pack == "woz":
-			rat = foe
-			break
-	check(rat != null,"Brak straży przy wozie")
-	if not rat: return
-	var origin := rat.pos
+	# The first cart is now a peaceful clue. Exercise obstacle avoidance
+	# with a temporary patrol at the same offset from its collision box.
 	var cart: Vector2 = Roads.CAMPS.west[0]
+	var origin := cart + Vector2(3.1,2.9)
+	var marker := Enemy.Patrol.Spawn.new()
+	marker.position = Vector3(origin.x,0,origin.y)
+	marker.patrol = PackedVector2Array([origin+Vector2.DOWN,origin+Vector2.DOWN*2])
+	game.add_child(marker)
+	var rat := Enemy.new("rat",origin)
+	rat.patrol = Enemy.Patrol.new(marker)
+	marker.free()
 	p.p = cart + Vector2(2.1,1.8)
 	game.advance_enemy(rat)
 	check(rat.target == PEER,"Szczur nie zauważył gracza przed wozem")

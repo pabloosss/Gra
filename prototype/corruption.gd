@@ -10,14 +10,14 @@ const Enemy := preload("res://trakt_enemy.gd")
 const Journey := preload("res://journey.gd")
 const Bag := preload("res://backpack.gd")
 const L := preload("res://language.gd")
-const FIGHTS := {11:5,21:2,22:1,50:1,62:3,71:2,72:1}
-const HUNT := {11:Vector2(-5,-23),50:Vector2(-15.5,-63.7)}
+const FIGHTS := {11:5,21:2,22:1,50:1,62:5,71:2,72:1}
+const HUNT := {11:Vector2(-12.8,-57.5),50:Vector2(-35.5,-135.7)}
 const WAVES := {
 	21:[Vector2(-161.6,-28),Vector2(-158,-31)],
 	22:[Vector2(-160,-33)],
-	62:[Vector2(-1,-1.7),Vector2(1.7,-4),Vector2(0,-6.8)],
-	71:[Vector2(-1.6,-94),Vector2(1.7,-96)],
-	72:[Vector2(0,-98)]
+	62:[Vector2(-1,-1.7),Vector2(1.7,-3.1),Vector2(-3.2,-4.9),Vector2(3.2,-4.9),Vector2(0,-6.8)],
+	71:[Vector2(-1.6,-210),Vector2(1.7,-212)],
+	72:[Vector2(0,-214)]
 }
 const REACH := 2.4
 const ENTER := -1
@@ -44,7 +44,9 @@ static func saved(save: ConfigFile, key: String) -> Dictionary:
 	var record: Dictionary = save.get_value(key,"zepsucie",{})
 	var step: int = record.get("trakt_step",0)
 	if step not in ScriptData.STEPS: step = 0
-	var count := clampi(record.get("count",0),0,FIGHTS.get(step,1)-1)
+	# In the orchard count stores which patch was harvested (0, 1 or 2).
+	# Both bits together would already have advanced the character to 42.
+	var count := clampi(record.get("count",0),0,2 if step == 41 else FIGHTS.get(step,1)-1)
 	var seals := 7 if step >= 24 else (int(record.get("seals",0)) & 3 if step == 23 else 0)
 	return {"trakt_step":step,"count":count,"seals":seals}
 
@@ -93,6 +95,7 @@ func interaction(p: Dictionary) -> int:
 	if step in [21,22,23,24] and p.p.distance_to(Cellar.HATCH) <= REACH: return ENTER
 	if step == 30: return NONE
 	if step == 23: return 23 if seal_at(p) else NONE
+	if step == 41: return 41 if Sites.herb_at(p.p,p.count,REACH) else NONE
 	if step == 80 or FIGHTS.has(step): return NONE
 	var who := ScriptData.npc(step)
 	if not who.is_empty(): return step if game.town.nearby(p.p) == who else NONE
@@ -136,6 +139,9 @@ func confirm(id: int, step: int, seal: int = 0) -> bool:
 		if not seal or seal_at(p) != seal: return false
 		p.seals |= seal
 		if p.seals != 7: return commit(id,previous)
+	if step == 41:
+		p.count |= Sites.herb_at(p.p,p.count,REACH)
+		if p.count != 3: return commit(id,previous)
 	if step == 74 and "bellheart" not in p.owned:
 		var slot := Bag.first_free(p.bag)
 		if slot.is_empty():
@@ -170,7 +176,7 @@ func commit(id: int, previous: Dictionary) -> bool:
 # the same spawn group, even after a monster has chased the hero away.
 static func hunt_target(step: int, foe: Enemy) -> bool:
 	if foe.training or foe.story_owner or not foe.cave_id.is_empty(): return false
-	if step == 11: return foe.kind == "rat" and foe.home.distance_to(Vector2(-12,-31)) <= 16.0
+	if step == 11: return foe.kind == "rat" and foe.home.distance_to(Sites.MILL) <= 16.0
 	return step == 50 and foe.kind == "skeleton" and Journey.region(foe.home) == "Cmentarz przy rozstajach"
 
 func defeated(id: int, foe: Enemy):
@@ -201,17 +207,21 @@ func refresh_wave(id: int):
 	var p: Dictionary = game.players[id]
 	var step: int = p.get("trakt_step",-1)
 	if step in [21,22] and not Cellar.inside(p.p): step = -1
+	# The two advance guards must fall before the flanking unit arrives.
+	# Change groups here, outside the server's hit and projectile loops.
+	var vanguard: bool = step == 62 and p.count < ScriptData.VANGUARD
 	if waves.has(id):
-		if waves[id].step == step: return
+		if waves[id].step == step and waves[id].vanguard == vanguard: return
 		discard(id)
 	if not WAVES.has(step) or game.training_server: return
-	var group := {"step":step,"actors":[],"cast":game.tick+100,"until":0}
+	var group := {"step":step,"actors":[],"cast":game.tick+100,"vanguard":vanguard}
 	waves[id] = group
-	for i in range(p.count,WAVES[step].size()):
+	for i in range(p.count,ScriptData.VANGUARD if vanguard else WAVES[step].size()):
 		var foe := Enemy.new("warden" if step in [22,72] else "skeleton",WAVES[step][i])
 		foe.story_owner = id
 		foe.story_step = step
 		foe.respawn()
+		if step == 62 and not vanguard: foe.next_attack = game.tick + 26
 		group.actors.append(foe)
 		game.enemies.append(foe)
 
@@ -251,9 +261,11 @@ func goal(p: Dictionary, encounters: Array) -> Vector2:
 			for i in 3:
 				if not (p.seals & (1 << i)): return Cellar.SEALS[i]
 	elif step in [21,22,23,24]: return Cellar.HATCH
+	if step == 41: return Sites.target(step,p.p,p.count)
 	if FIGHTS.has(step):
 		var distance := INF
 		var point: Vector2 = HUNT[step] if HUNT.has(step) else WAVES[step][0]
+		if step == 62 and p.count >= ScriptData.VANGUARD: point = WAVES[step][-1]
 		for foe: Dictionary in encounters:
 			if foe.hp <= 0: continue
 			if foe.get("story_step",-1) != step or foe.get("raised",false): continue

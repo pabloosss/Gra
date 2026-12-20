@@ -63,6 +63,14 @@ func run():
 		p.p = Places.Clues.SITES[step]
 		var clue: String = Places.Clues.SIGNS[step][0]
 		ask("Gdzie jest " + clue + "?",[clue,"Jesteś na miejscu","[R]"])
+	ask("Gdzie jest sad?",["Stary sad"])
+	p.trakt_step = 41
+	p.count = 1
+	p.p = Places.Clues.HERBS[0]
+	ask("Gdzie jest srebrnik?",["Kwitnący srebrnik","23 m"],["Jesteś na miejscu"])
+	p.p = Places.Clues.HERBS[1]
+	ask("Gdzie jest druga gałązka?",["Kwitnący srebrnik","Jesteś na miejscu"])
+	p.count = 0
 	p.trakt_step = 50
 	ask("Gdzie jest kostnica?",["cmentarzu"],["[R]"])
 	ask("Gdzie jest wartownik?",["wartownika","cmentarzu"])
@@ -80,8 +88,10 @@ func run():
 	check(Places.answer(game,"Gdzie jest górnik?").is_empty(),"No wounded miner yet")
 	p.trakt_step = 32
 	p.p = game.town.point("KamienOsady")
-	ask("Ile kamieni już działa?",["1/4"])
+	ask("Ile kamieni już działa?",["1/6"])
 	ask("Szybka podróż",["Przebudź jeszcze jeden"])
+	ask("Kamień woźnicy",["Kamień woźnicy","[R]"])
+	ask("Kamień wsi",["Kamień wsi","[R]"])
 	ask("Kamień młyna",["Kamień młyna","Pierwszy dotyk","[R]"])
 	p.p = game.town.point("KamienMlyna")
 	ask("Co mogę tu zrobić?",["Przebudź kamień","[R]"])
@@ -95,7 +105,7 @@ func run():
 	ask("Jak użyć kamienia?",["od razu","Spalony Młyn"])
 	p.waystones.append("KamienKaplicy")
 	ask("Jak podróżować kamieniami?",["Wybierz"])
-	ask("Najbliższy uśpiony kamień",["Kamień rozstajów"])
+	ask("Najbliższy uśpiony kamień",["Kamień woźnicy"])
 	p.p = Treasure.SITES.mill.p
 	ask("Gdzie najbliższa skrzynia?",["Kufer młynarza","[R]"])
 	p.treasures.append("mill")

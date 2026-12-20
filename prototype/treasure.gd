@@ -7,14 +7,14 @@ const Quests := preload("res://quests.gd")
 const REACH := 2.25
 # Keys are permanent save IDs. Yaw is in degrees, with the lock facing +Z at zero.
 const SITES := {
-	"mill":{"p":Vector2(-7.3,-32.1),"yaw":70,"style":0,"title":"Kufer młynarza","gold":3,"potions":2},
-	"cart":{"p":Vector2(-19.55,-26.18),"yaw":50,"style":0,"title":"Zapasy karawany","gold":4,"pool":["leather_gloves","leather_armor","helm"]},
-	"graves":{"p":Vector2(-31.8,-72.6),"yaw":62,"style":1,"title":"Skarb grabarza","gold":6,"pool":["seer_mask~herb","runner_legs~herb","well_ring~herb"]},
-	"hamlet":{"p":Vector2(24.55,-70.8),"yaw":86,"style":0,"title":"Kufer ocalałych","gold":5,"potions":2,"pool":["pants~herb","leather_gloves~herb","leather_armor~herb"]},
-	"orcs":{"p":Vector2(35.25,-90.85),"yaw":20,"style":1,"title":"Łup wodza","gold":7},
+	"mill":{"p":Vector2(-15.3,-66.1),"yaw":70,"style":0,"title":"Kufer młynarza","gold":3,"potions":2},
+	"cart":{"p":Vector2(-46.55,-35.18),"yaw":50,"style":0,"title":"Zapasy karawany","gold":4,"pool":["leather_gloves","leather_armor","helm"]},
+	"graves":{"p":Vector2(-51.8,-144.6),"yaw":62,"style":1,"title":"Skarb grabarza","gold":6,"pool":["seer_mask~herb","runner_legs~herb","well_ring~herb"]},
+	"hamlet":{"p":Vector2(38.55,-142.8),"yaw":86,"style":0,"title":"Kufer ocalałych","gold":5,"potions":2,"pool":["pants~herb","leather_gloves~herb","leather_armor~herb"]},
+	"orcs":{"p":Vector2(65.25,-173.85),"yaw":20,"style":1,"title":"Łup wodza","gold":7},
 	"drift":{"p":Vector2(144.7,-39.8),"yaw":32,"style":2,"title":"Skrytka sztygara","gold":5,"potions":1,"pool":["iron_armor","mage_gloves","runner_legs"]},
 	"vein":{"p":Vector2(182.9,-44.3),"yaw":-43,"style":2,"title":"Skarb Głuchych Żył","gold":10},
-	"chapel":{"p":Vector2(4.55,-102.05),"yaw":18,"style":3,"title":"Relikwiarz Popiołu","gold":10},
+	"chapel":{"p":Vector2(4.55,-218.05),"yaw":18,"style":3,"title":"Relikwiarz Popiołu","gold":10},
 }
 
 const WEAPONS := {

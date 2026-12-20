@@ -8,12 +8,16 @@
 
 ### Zapis i zgodność
 
-Uruchamiaj klienta i serwer z tej samej wersji. Aktywny bohater na Trakcie otrzymuje osobne pole `zepsucie` w sekcji postaci. Brak tego pola oznacza start w Z01. `trakt_step` wskazuje następną wymaganą czynność, `count` przechowuje liczbę pokonanych przeciwników, a `seals` zapamiętuje dwie boczne pieczęcie i postument jako bity 1, 2 i 4. Zachowuj numery etapów przy rozbudowie scenariusza.
+Uruchamiaj klienta i serwer z tej samej wersji. Aktywny bohater na Trakcie otrzymuje osobne pole `zepsucie` w sekcji postaci. Brak tego pola oznacza start w Z01. `trakt_step` wskazuje następną wymaganą czynność, `count` w walce przechowuje liczbę pokonanych przeciwników, a `seals` zapamiętuje dwie boczne pieczęcie i postument jako bity 1, 2 i 4. Zachowuj numery etapów przy rozbudowie scenariusza.
+
+Wyjątkiem jest etap 41. W `count` zapisujemy zebrane rośliny jako maskę bitową. Wartość 0 oznacza dwie dostępne rośliny, 1 oznacza zebranie pierwszej, a 2 drugiej. Po zebraniu obu etap przechodzi do 42 i zeruje licznik. Dziennik wyświetla liczbę zebranych gałązek. Mapa, szlak i Kostek wskazują najbliższą niezebraną roślinę.
 
 Dawne zapisy `quests` nadal korzystają z migracji 1 → 2. Żadna dawna misja nie zastępuje nowego odkrycia. Ekwipunek, talenty, waluty, statystyki, skrzynie i zdobyty dostęp do wyrobiska zostają u bohatera. Stanu treningowego `practice_skull` nie zapisujemy na Trakcie.
 
 ### Dziennik, teren i powrót do osady
 
+- Powierzchnia doliny ma 172 × 280 m. Układ głównych dróg łączy się z bocznymi ścieżkami. Kamienie przy wozie i we wsi zwiększają liczbę węzłów podróży do sześciu. Położenie sadu, cmentarza i lazaretu uwzględnij także w odpowiedziach Kostka.
+- Oględziny wozu (2), składu (32) i tłoka w lazarecie (52) działają w oknie rozmowy. Gracz wybiera obiekty myszą lub klawiszami **1–3**. Przycisk następnego kroku prowadzi przez scenę. Wybory podczas samych oględzin są lokalne. Zamknięcie okna przed potwierdzeniem nie przesuwa śledztwa. Serwer sprawdza aktualny etap i położenie gracza.
 - Pieczęcie ukończonych zadań i etapów wynikają z postępu bohatera. Po wczytaniu zapisu dziennik odtwarza oznaczenia bez ponownego odgrywania nagrody. Szlak pod **K** gaśnie po sześciu sekundach.
 - W Z02 i Z06 serwer wskazuje do polowania tych samych przeciwników, których pokonanie zalicza. Decyduje miejsce pojawienia się przeciwnika. W Z03 piwnica ma 18 × 20 m. Położenia maszyn, obu bocznych pieczęci, kolizji i ścian na mapie wynikają z `mill_layout.gd`.
 - Po rozbiciu korony znikają łańcuchy przy kaplicy. Widać naprawy młyna, dostawę ziarna i przygotowania do uczty. Widok zależy od postępu konkretnej postaci.
@@ -28,8 +32,9 @@ Dawne zapisy `quests` nadal korzystają z migracji 1 → 2. Żadna dawna misja n
 | 24 → 30 | Kostek jest przy postaci. Można go wyjąć nawet z pełnym plecakiem. |
 | 30 → 31 | Rozmowa przy schodach lub po powrocie do gry odkrywa adres dostawy. |
 | 33, 40, 41, 43, 44, 50 | Kolejno brak worka, lista porcji, trzy wyznania i wspólny wniosek. |
+| 51 → 52 | Gracz znajduje pękniętą pieczęć w kostnicy i przenosi ją do lazaretu we wsi. |
 | 53 | Kostek pamięta, kim był i co zrobił. |
-| 60 → 61 → 62 | Gracz zgłasza gotowość, zamyka kratę i walczy. Śmierć lub rozłączenie przed zwycięstwem cofa próbę do 60. |
+| 60 → 61 → 62 | Gracz zgłasza gotowość, zamyka kratę i odpiera dwóch napastników, a potem trzech. Śmierć lub rozłączenie przed zwycięstwem cofa próbę do 60. |
 | 73, 74, 75, 76, 80 | Śmierć króla, rozbicie korony, nagroda, uczta i spotkanie z górnikiem po odpoczynku. |
 
 ### Granice tej wersji
@@ -59,7 +64,7 @@ Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez 
 ### 3. Z04–Z06 i wiedza Kostka
 
 - [x] Rozdziel wydarzenia „zobaczono kwit”, „odczytano cel dostawy”, „policzono jedenaście worków” i „poznano listę porcji”. Gracz po Z01 zna liczbę, a dopiero w Z04 wie, dokąd wysłano ładunek.
-- [x] Zapisz osobno wyznania kupca, zielarki i strażniczki, wspólne porównanie notatek oraz wspomnienie w kostnicy. Nie zdradzaj sekretów przez sam fakt rozpoczęcia zadania.
+- [x] Zapisz osobno wyznania kupca, zielarki i strażniczki, wspólne porównanie notatek oraz wspomnienie po odtworzeniu pieczęci w lazarecie. Nie zdradzaj sekretów przez sam fakt rozpoczęcia zadania.
 - [x] Zastosuj [tabelę wiedzy](kostek.md) w rozmowach, szybkich pytaniach, dzienniku i podpowiedziach. Odpowiedzi fabularne dobieraj w grze na podstawie potwierdzonych odkryć. Przy swobodnej rozmowie ogranicz kontekst modelu do otoczenia, tonu i krótkiego ciągu zaakceptowanych wypowiedzi.
 - [x] Oddziel stały charakter od przeszłości odkrywanej w grze. Usuń z opisu dla modelu dawną rolę strażnika. Nie dopisuj tam wprost prawdy o doradcy. Sprawdź, czy historia rozmowy oraz spóźniona odpowiedź nie przechodzą na inną postać.
 - [x] Prowadź na komputerze gracza osobną historię i notatki każdej postaci. Daj graczowi podgląd, możliwość wyłączenia i wyczyszczenia pamięci. Oddziel wypowiedzi gracza od odkryć.
@@ -82,8 +87,9 @@ Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez 
 | Obszar | Pliki i punkty wejścia |
 | --- | --- |
 | Serwer i zapis | [corruption.gd](../../prototype/corruption.gd) prowadzi zadania i osobiste walki. [crypt.gd](../../prototype/crypt.gd) obsługuje wejście, zapis, sieć, sterowanie i interakcje. |
-| Treść i nagrody | [corruption_script.gd](../../prototype/corruption_script.gd), [corruption_scene.gd](../../prototype/corruption_scene.gd) i [corruption_rewards.gd](../../prototype/corruption_rewards.gd). |
+| Treść i nagrody | [corruption_script.gd](../../prototype/corruption_script.gd), [corruption_scene.gd](../../prototype/corruption_scene.gd), [evidence_board.gd](../../prototype/evidence_board.gd) i [corruption_rewards.gd](../../prototype/corruption_rewards.gd). |
 | Księga i mapa | [corruption_journal.gd](../../prototype/corruption_journal.gd), [crypt_menu.gd](../../prototype/crypt_menu.gd), [quest_chronicle.gd](../../prototype/quest_chronicle.gd), [trakt_chart.gd](../../prototype/trakt_chart.gd) i [quest_path.gd](../../prototype/quest_path.gd). |
+| Dolina | [valley_layout.gd](../../prototype/valley_layout.gd), [backroads.gd](../../prototype/backroads.gd), [old_orchard.gd](../../prototype/old_orchard.gd) i [pilgrim_trail.gd](../../prototype/pilgrim_trail.gd). |
 | Świat i przeciwnicy | [mill_cellar.gd](../../prototype/mill_cellar.gd), [corruption_sites.gd](../../prototype/corruption_sites.gd), [trakt_enemy.gd](../../prototype/trakt_enemy.gd) i [royal_effects.gd](../../prototype/royal_effects.gd). |
 | Kontekst i opinie | [skull_thread.gd](../../prototype/skull_thread.gd) i [skull_opinion.gd](../../prototype/skull_opinion.gd). |
 | Pamięć lokalna | [skull_memory.gd](../../prototype/skull_memory.gd), [skull_recall.gd](../../prototype/skull_recall.gd) i [skull_memory_panel.gd](../../prototype/skull_memory_panel.gd). |
@@ -96,6 +102,8 @@ Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez 
 | Sprawdź na osobnej postaci testowej | Wynik po wdrożeniu |
 | --- | --- |
 | Nowa gra, Z02 z wyciszeniem, próba użycia czaszki przed czasem | Widać napis „???”. Do końca rozmowy w Z03 nie ma dostępu do czatu ani wyjmowania czaszki. |
+| Oględziny przerwane w Z01, porównanie worków w Z04, zły wybór w Z06 | Powrót do wozu umożliwia nowe oględziny. Stosy liczą się tylko raz, łącznie dają jedenaście. Błędna kolejność przy wosku daje wskazówkę i nie kasuje wykonanych czynności. |
+| Srebrnik w Z05 w obydwu kolejnościach i powrót po pierwszej gałązce | Pierwsze miejsce przestaje być aktywne. Mapa i Kostek wskazują drugie. Rozmowa z Rutą jest dostępna po zebraniu obu. |
 | Pięć szczurów, powtórne użycie tej samej pieczęci, wyjście po dwóch pieczęciach | Jeden szczur spoza strefy nie liczy się. Pieczęć nie nalicza się dwa razy. Po powrocie zostaje ostatnia. |
 | Pełny plecak, model wyłączony, ostatnia pieczęć i przerwanie rozmowy | Postument czeka. Po „Zabierz Kostka” następuje dokładnie jedno przyznanie i można przejść do Z04. |
 | Powrót do rozmowy, zmiana konta i wyczyszczenie | `skull_memory.gd` i `skull_memory_panel.gd` w katalogu testów sprawdzają zapis, izolację postaci, powrót do starszego etapu, usuwanie i wyłączenie. |
@@ -107,12 +115,14 @@ Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez 
 
 ### Testy automatyczne
 
-W Godocie 4.7.2 na Linuksie sprawdzono przejście kampanii na serwerze testowym z dwiema postaciami, stan po wczytaniu, błędy zapisu, sterowanie, dialogi PL/EN i działanie lokalnego Bielika. Test kampanii przenosi graczy do punktów interakcji. Osobna próba po WebSocket objęła utworzenie postaci, dojście do kupca, przyjęcie Z01, odrzucenie próby pominięcia etapów i ponowne połączenie.
+Po powiększeniu doliny w Godocie 4.8 na Linuksie przeszło 105 skryptów testowych. Próba przez WebSocket obejmowała odrzucenie nieprawidłowego przydziału, stworzenie bohatera z czterema punktami, przyjęcie Z01, pokazanie i wygaszenie szlaku oraz powrót do postaci. Oględziny wozu, składu i pieczęci sprawdzono również w trybie graficznym. W teście pełnej kampanii postacie są przenoszone do celów.
+
+We wcześniejszej wersji w Godocie 4.7.2 na Linuksie sprawdzono przejście kampanii na serwerze testowym z dwiema postaciami, stan po wczytaniu, błędy zapisu, sterowanie, dialogi PL/EN i działanie lokalnego Bielika. Test kampanii przenosi graczy do punktów interakcji. Osobna próba po WebSocket objęła utworzenie postaci, dojście do kupca, przyjęcie Z01, odrzucenie próby pominięcia etapów i ponowne połączenie.
 
 ```bash
 cd prototype
 godot --headless --import || exit 1
-for test in corruption_campaign corruption_client corruption_script corruption_journal corruption_sites mill_cellar royal_effects skull_companion skull_context skull_dialogue skull_events skull_lore skull_field skull_places skull_trade skull_view npc_quests quest_interface quest_completion quest_path portal_travel loadout_view atlas controls language language_notices cave_expedition
+for test in starting_stats character_camp patrols surface_encounters woodland backroad_surface trail_scenery corruption_campaign corruption_client corruption_script corruption_journal corruption_sites mill_cellar royal_effects skull_companion skull_context skull_dialogue skull_events skull_lore skull_field skull_places skull_trade skull_view npc_quests quest_interface quest_completion quest_path portal_travel loadout_view atlas controls language language_notices cave_expedition
 do
   godot --headless --script "res://tests/$test.gd" || exit 1
 done

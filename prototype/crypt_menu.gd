@@ -33,7 +33,7 @@ var inventory_text: Label
 signal logout_requested
 signal resume_requested
 signal preferences_changed
-signal create_requested(character_name: String, model: int, oath: String)
+signal create_requested(character_name: String, model: int, points: Dictionary)
 signal appearance_requested(character_id: String, model: int)
 signal delete_requested(character_id: String)
 signal enter_requested(character_id: String)
@@ -578,7 +578,11 @@ func edit_appearance():
 		creating = true
 		feedback.text = ""
 		heading.text = "Wygląd postaci"
-		caption(page,L.t("%s   ·   %s   ·   Przysięga %s") % [entry.name,Classes.title(entry),L.t(Journey.OATHS[entry.get("oath","spring")][0])])
+		var pledge: String = entry.get("oath","spring")
+		if Journey.OATHS.has(pledge):
+			caption(page,L.t("%s   ·   %s   ·   Przysięga %s") % [entry.name,Classes.title(entry),L.t(Journey.OATHS[pledge][0])])
+		else:
+			caption(page,"%s   ·   %s" % [entry.name,Classes.title(entry)])
 		front_columns = BoxContainer.new()
 		page.add_child(front_columns)
 		fit_front()

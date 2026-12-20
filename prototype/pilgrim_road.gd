@@ -4,6 +4,17 @@ const Backroads := preload("res://backroads.gd")
 const DENSITY := 4 # texels per metre
 const RANGE := 3.2
 const CAMP_RANGE := 5.0
+# At the midpoint of the old wheel track, the bridge and the shallow water
+# beneath it share their local coordinate frame.
+const FORD := Vector2(-6.5,-48.5)
+const FORD_AXIS := Vector2(11,19)
+
+static func main_roads(world: Node3D) -> Array[MeshInstance3D]:
+	var roads: Array[MeshInstance3D] = []
+	for child in world.get_children():
+		if child is MeshInstance3D and child.name.begins_with("Droga"):
+			roads.append(child)
+	return roads
 
 # A single field on the actual ground. Each channel stores proximity to the
 # nearest paved segment, dirt trail, or campsite. The maximum is independent of
@@ -36,9 +47,8 @@ static func lay(world: Node3D):
 	road.shader = preload("res://art/trakt/frontier.gdshader")
 	# Preserve authored centre lines for the atlas and verge props. Render
 	# everything on Ziemia so no overlapping faces or raised edges remain.
-	for i in 7:
-		var path := world.get_node("Droga%d" % i) as MeshInstance3D
-		var length := (path.mesh as BoxMesh).size.z - 1.0
+	for path in main_roads(world):
+		var length := (path.mesh as BoxMesh).size.z
 		var extent := path.basis.z * length * 0.5
 		var center := Vector2(path.position.x,path.position.z) - origin
 		var half := Vector2(extent.x,extent.z)
@@ -66,6 +76,8 @@ static func lay(world: Node3D):
 	distances.generate_mipmaps()
 	road.set_shader_parameter("routes",ImageTexture.create_from_image(distances))
 	road.set_shader_parameter("bounds",Vector4(origin.x,origin.y,area.x,area.y))
+	var along := FORD_AXIS.normalized()
+	road.set_shader_parameter("ford",Vector4(FORD.x,FORD.y,along.x,along.y))
 	road.set_shader_parameter("reach",Vector3(RANGE,RANGE,CAMP_RANGE))
 	# Keep the original grain import untouched. Mipmaps prevent the grit and
 	# small stones from sparkling in the distance as the player walks.

@@ -6,6 +6,7 @@ uniform sampler2D routes : repeat_disable, filter_linear_mipmap;
 uniform vec4 bounds;
 uniform vec3 reach;
 uniform vec4 courtyard;
+uniform vec4 ford;
 varying vec2 world;
 
 void vertex() {
@@ -26,8 +27,8 @@ void fragment() {
 	float earth = patch.r + loam.r * 0.62 + wear * 0.5;
 	// Dry ochre pasture gives way to boggy ground in the west and a scar of
 	// cinders cutting through the ruined eastern village towards the chapel.
-	float bog = smoothstep(10.0, 27.0, -p.x + patch.b * 18.0);
-	float burn = smoothstep(50.0, 77.0, -p.y + patch.g * 26.0)
+	float bog = smoothstep(15.0, 40.0, -p.x + patch.b * 18.0);
+	float burn = smoothstep(107.0, 144.0, -p.y + patch.g * 26.0)
 		* smoothstep(-16.0, 9.0, p.x + patch.r * 21.0);
 	vec3 soil = mix(vec3(0.202,0.242,0.165), vec3(0.433,0.372,0.233), smoothstep(-0.15,0.31,earth));
 	vec3 mire = mix(vec3(0.115,0.176,0.177), vec3(0.319,0.39,0.253), smoothstep(-0.15,0.24,earth));
@@ -67,6 +68,21 @@ void fragment() {
 	vec3 road = mix(clay, rock, stone * (1.0-sand) * (0.85+0.3*grit.b));
 	road *= (0.995 + 0.50 * wear + 0.31 * fine.r) * (1.0 - 0.27 * tread);
 	float verge = max(smoothstep(1.61,2.57,erosion), smoothstep(2.42,2.85,d.r));
-	ALBEDO = mix(road, soil, verge);
+	vec3 ground = mix(road, soil, verge);
+	// The planks sit just above the walkable surface. The stream tapers
+	// towards both banks, leaving the nearby side paths clear.
+	vec2 delta = p - ford.xy;
+	vec2 brook = vec2(dot(delta, vec2(ford.w, -ford.z)), dot(delta, ford.zw));
+	float bank = abs(brook.y + patch.r * 1.9 + loam.b * 0.94 + 0.24 * grit.g)
+		+ 0.016 * brook.x * brook.x;
+	float wet = 1.0 - smoothstep(2.42, 3.04, bank);
+	ground = mix(ground, vec3(0.081, 0.113, 0.088) + grit.r * 0.097, wet * 0.83);
+	if (bank < 2.45) {
+		float wave = textureLod(grain, brook * vec2(0.07, 0.61) + vec2(TIME * 0.038, wear * 0.1), 0.0).r;
+		vec3 water = mix(vec3(0.073,0.161,0.186),vec3(0.28,0.44,0.48),wave);
+		water += vec3(0.37,0.55,0.59) * smoothstep(0.69, 0.94, wave + wear * 0.6);
+		ground = mix(ground, water, 1.0 - smoothstep(2.16, 2.44, bank));
+	}
+	ALBEDO = ground;
 	ROUGHNESS = 0.94;
 }

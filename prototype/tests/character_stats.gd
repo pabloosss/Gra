@@ -73,6 +73,9 @@ func check_preview():
 		"Klasa widoczna na karcie nie może zależeć od kosmetycznego wyglądu.")
 	check(panel.skill_name.text == "[3] Grad strzał" and panel.skill_icon.texture != null and "Zręczność" in panel.skill_strip.tooltip_text
 		and "8 s" in panel.skill_strip.tooltip_text,"Karta klasy pokazuje aktywną umiejętność, koszt i odnowienie.")
+	state.oath = ""
+	menu.update_inventory(state)
+	check(panel.oath.text == "Tropiciel" and not "Przysięga" in panel.oath.tooltip_text,"Karta bez dawnej przysięgi.")
 	state.hp = 1
 	state.mana = 0
 	state.stamina = 2.75

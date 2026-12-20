@@ -65,7 +65,7 @@ func refresh(p: Dictionary):
 	line(L.t("Premia broni"),"+%d" % weapon.damage)
 	line(L.t("Pozostały sprzęt"),"+%d" % gear)
 	line(L.t("Ryty i dzieła mistrza"),"+%d" % runes)
-	line(L.t("Premia przysięgi"),"+%d" % oath)
+	if Journey.OATHS.has(p.oath): line(L.t("Premia przysięgi"),"+%d" % oath)
 	line(L.t("Zasięg"),Skills.decimal(weapon.reach)+" m")
 	line(L.t("Odstęp"),Skills.decimal(weapon.ticks/20.0)+" s")
 	line(L.t("Koszt ataku"),Economy._attack_cost(weapon),Emblems.tint("max_mana" if magic else "max_stamina"))

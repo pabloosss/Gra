@@ -6,7 +6,7 @@ const HEROES := [
 	{"id":"a","name":"Wędrowiec","cloak":5},
 	{"id":"b","name":"Bruna","model":19,"class_id":"knight","appearance":20,"head":"helm~edge","armor":"iron_armor~edge","gloves":"mage_gloves~cinder","legs":"runner_legs~herb","charm":"magic~cinder","oath":"ember","xp":24},
 	{"id":"c","name":"Władysław Wielkooki","model":23,"class_id":"necromancer","head":"seer_mask","armor":"leather_armor","gloves":"leather_gloves","legs":"pants","charm":"bellheart"},
-	{"id":"d","name":"Mira","model":22},
+	{"id":"d","name":"Mira","model":22,"oath":""},
 ]
 var failures := PackedStringArray()
 var entered := []
@@ -98,6 +98,12 @@ func check_stage(menu: Menu):
 					"Wybór klasy aktualizuje styl walki i ikonę statystyki · " + context)
 		if builder:
 			await process_frame
+			var bounds := root.get_visible_rect()
+			check(bounds.encloses(builder.submit.get_global_rect()) and bounds.encloses(builder.name_input.get_global_rect()),"Imię i zatwierdzenie mieszczą się na ekranie.")
+			check(builder.stage.get_global_rect().end.y <= builder.footer.get_global_rect().position.y+1,"Punkty nie zasłaniają modeli.")
+			for row in builder.rows.values():
+				check(bounds.encloses(row.minus.get_global_rect()) and bounds.encloses(row.plus.get_global_rect()),"Przyciski statystyk są widoczne.")
+				check(not row.minus.get_global_rect().intersects(row.value.get_global_rect()),"Wartości nie nachodzą na przyciski.")
 			check(not builder.specialty.get_global_rect().intersects(builder.back.get_global_rect()),"Specjalizacja nie nachodzi na powrót do obozu.")
 			check(builder.description.get_global_rect().end.y <= menu.feedback.get_global_rect().position.y,"Komunikat o imieniu ma własny wiersz.")
 			for i in stage.names.size():
@@ -152,12 +158,22 @@ func check_creator(menu: Menu):
 	press(KEY_RIGHT)
 	check(edit.caret_column == 4 and builder.model == Menu.People.FIRST_HERO,"Strzałka w prawo w polu imienia nie zmienia modelu.")
 	press(KEY_ENTER)
-	click(builder.pledges[2].get_global_rect().get_center())
+	check(builder.submit.disabled and builder.left == 4,"Imię bez rozdanych punktów nie wystarcza.")
+	check(builder.rows.dexterity.minus.disabled and builder.rows.dexterity.value.text == "2","Początkowa wartość zręczności.")
+	for key in ["dexterity","max_hp","dexterity","max_stamina"]:
+		click(builder.rows[key].plus.get_global_rect().get_center())
+	check(builder.left == 0 and not builder.submit.disabled,"Można przydzielić cztery punkty.")
+	check(builder.rows.dexterity.value.text == "4" and builder.rows.max_hp.value.text == "7" and builder.rows.max_stamina.value.text == "22","Życie i kondycja rosną o dwa, a atrybuty o jeden.")
+	for row in builder.rows.values(): check(row.plus.disabled,"Brak piątego punktu.")
+	click(builder.rows.max_hp.minus.get_global_rect().get_center())
+	check(builder.left == 1 and builder.submit.disabled,"Cofnięcie zwraca punkt i blokuje zapis.")
+	click(builder.rows.max_mana.plus.get_global_rect().get_center())
 	click(stage.names[3].get_global_rect().get_center())
 	press(KEY_ENTER)
-	check(created.is_empty() and entered.is_empty() and not builder.submit.disabled,"Zmiana modelu lub przysięgi nie uruchamia gry ani nie tworzy bohatera.")
+	check(created.is_empty() and entered.is_empty() and not builder.submit.disabled,"Zmiana klasy nie tworzy bohatera.")
 	click(builder.submit.get_global_rect().get_center())
-	check(created == [["Ewa",Menu.People.FIRST_HERO+3,"ember"]],"Wysłano raz imię bez spacji, wybrany model i przysięgę.")
+	var distribution := {"strength":0,"dexterity":2,"spell_power":0,"max_hp":0,"max_mana":1,"max_stamina":1}
+	check(created == [["Ewa",Menu.People.FIRST_HERO+3,distribution]],"Wysłano raz imię bez spacji, wybrany model i punkty.")
 
 func check_cancel(menu: Menu):
 	created.clear()
@@ -168,12 +184,13 @@ func check_cancel(menu: Menu):
 	click(menu.camp.enter_actions.get_child(0).get_global_rect().get_center())
 	for i in 4: await process_frame
 	var builder := menu.builder
-	click(builder.pledges[1].get_global_rect().get_center())
+	check(builder.left == 4,"Nowa postać ma własną pulę punktów.")
+	for i in 4: click(builder.rows.strength.plus.get_global_rect().get_center())
 	click(builder.name_input.get_global_rect().get_center())
 	type_text("Lena")
 	await process_frame
 	click(builder.stage.names[4].get_global_rect().get_center())
-	check(builder.pledges[1].button_pressed and not builder.submit.disabled,"Można złożyć przysięgę przed wpisaniem imienia.")
+	check(builder.points.strength == 4 and not builder.submit.disabled,"Można rozdać punkty przed wpisaniem imienia.")
 	click(builder.back.get_global_rect().get_center())
 	await process_frame
 	check(created.is_empty() and entered.is_empty(),"Powrót z kreatora nie tworzy ani nie uruchamia postaci.")
@@ -220,7 +237,7 @@ func run():
 	root.add_child(menu)
 	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
 	menu.enter_requested.connect(func(id: String): entered.append(id))
-	menu.create_requested.connect(func(hero_name: String,model: int,oath: String): created.append([hero_name,model,oath]))
+	menu.create_requested.connect(func(hero_name: String,model: int,points: Dictionary): created.append([hero_name,model,points]))
 	menu.signed_in = true
 	menu.home()
 	check(menu.camp.stage.travellers.is_empty() and menu.selected_id.is_empty(),"Na pustym koncie nie wybieramy postaci.")
@@ -244,6 +261,7 @@ func run():
 	check(stage.travellers[1].amount < 0.01,"Poprzednia postać przestaje świecić.")
 	click(stage.names[3].get_global_rect().get_center())
 	check(menu.selected_id == "d","Wybór przez imię.")
+	check(menu.camp.oath.text == Menu.Classes.specialty(HEROES[3]) and menu.camp.effect.text == Menu.Classes.description(HEROES[3]),"W obozie brak przysięgi dla nowych postaci.")
 	press(KEY_RIGHT)
 	check(menu.selected_id == "a","Strzałka przechodzi od ostatniej do pierwszej postaci.")
 	press(KEY_LEFT)

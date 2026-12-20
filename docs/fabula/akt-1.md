@@ -6,11 +6,13 @@
 
 [Z01](#z01) · [Z02](#z02) · [Z03](#z03) · [Z04](#z04) · [Z05](#z05) · [Z06](#z06) · [Z07](#z07) · [Z08](#z08) · [Epilog](#epilog)
 
+**Oględziny w Z01, Z04 i Z06.** Przy wozie, w składzie i w lazarecie gracz bada po trzy tropy. Wybiera karty myszą, klawiszami **1–3** lub przyciskiem **Zbadaj kolejny trop**. Ostatnia opcja podpowiada też właściwą kolejność przy pieczęci. **Esc** podczas oględzin pozwala odejść. Przy kolejnej próbie gracz ogląda przedmiot od początku. Serwer zapisuje cały etap dopiero po zakończeniu sceny w odpowiednim miejscu. [Karty i znaleziska](../../prototype/evidence_board.gd) · [Przebieg rozmowy](../../prototype/corruption_scene.gd)
+
 <a id="z01" name="z01"></a>
 
 ## Z01 · Ostatnie zapasy
 
-**Dobromir • Osada pod Dzwonnicą → Spalony Młyn → stoisko z bronią**
+**Dobromir • Osada pod Dzwonnicą → zachodnia ścieżka → strumień → stoisko z bronią**
 
 Pod wygaszonym piecem siedzi kobieta z pustą miską. Przez szparę w drzwiach składu widać worki. Na pytanie, kiedy będzie chleb, Dobromir odwraca się do stojaka i udaje, że poprawia tarczę.
 
@@ -22,9 +24,9 @@ Pod wygaszonym piecem siedzi kobieta z pustą miską. Przez szparę w drzwiach s
 
 ### Przebieg
 
-1. **Dojdź do młyna.** Na pierwszym zakręcie ślad pękniętej obręczy koła skręca z drogi w wysoką trawę.
-2. **Obejrzyj rozbity wóz.** Na dnie leży kilka ziaren żyta i biały pył. Woźnica jechał z pustą skrzynią w stronę młyna.
-3. **Odszukaj woźnicę przy strumieniu.** Na szyi zmarłego widać czarne żyły. Ma w dłoni kwit z pieczęcią młyna i dwunastoma kreskami. Woda rozmyła nazwę odbiorcy.
+1. **Zbadaj ślad koła.** Na pierwszym rozwidleniu za bramą w błocie leży kawałek obręczy. Ten sam ząb odciskał się przy każdym obrocie koła. Ślad skręca na zachód.
+2. **Obejrzyj rozbity wóz.** Za zakrętem widać czerwony daszek. Gracz sprawdza trzy tropy w dowolnej kolejności. Na **dnie wozu** znajduje biały pył i kilka ziaren żyta. Płytkie **koleiny** świadczą o tym, że wóz jechał do młyna pusty. Ktoś odciął **postronki**. Na ziemi widać ślady jednego buta i bruzdę po wleczonej nodze.
+3. **Odszukaj woźnicę przy strumieniu.** Po wybraniu **Idź za śladami** odciski prowadzą na północny zachód, do wody. Na szyi zmarłego widać czarne żyły. Ma w dłoni kwit z pieczęcią młyna i dwunastoma kreskami. Woda rozmyła nazwę odbiorcy.
 4. **Pokaż kwit Dobromirowi.** Kupiec odruchowo sięga po klucz do składu, po czym chowa go pod koszulę. Pozwala zatrzymać kwit.
 
 > **Dobromir** — Ruta widziała już takie żyły. Idź do niej. I umyj ręce, zanim czegokolwiek dotkniesz.
@@ -41,7 +43,7 @@ Pod wygaszonym piecem siedzi kobieta z pustą miską. Przez szparę w drzwiach s
 
 ### Przebieg
 
-1. **Zabij pięć zmutowanych szczurów** żerujących przy workach. Licznik rośnie tylko w okolicy młyna.
+1. **Zabij pięć zmutowanych szczurów.** Bruk prowadzi do wiatraka. Szczury żerują także za młynem, przy workach z ziarnem. Liczy się cały patrol młyna, nawet gdy zwierzę w pogoni za graczem wybiegnie poza jego teren.
 2. **Pobierz próbkę spod żaren.** Czarne drobiny w białej mące osiadają na dnie fiolki. Przy zgaszonym palenisku nadal słychać miarowy stuk.
 3. **Sprawdź źródło stukania.** Trzy krótkie uderzenia powtarzają się, gdy gracz przechodzi nad deskami. Przy oględzinach kraty rozlega się pierwszy, bardzo cichy szept.
 
@@ -129,7 +131,7 @@ Po zabraniu Kostka pierwszy krok w stronę wyjścia automatycznie rozpoczyna sce
 ### Przebieg
 
 1. **Pokaż Dobromirowi próbkę i kwit.** W księdze składu jest drugi odcisk tej samej pieczęci. Kupiec otwiera obie kłódki.
-2. **Sprawdź stosy worków.** Cztery przy tylnej ścianie, cztery po prawej, trzy pod oknem. Dziennik zestawia kwit z wynikiem oględzin. Brakuje jednego.
+2. **Policz worki.** Każdy stos można sprawdzić raz, w dowolnej kolejności. Przy ścianie leżą cztery worki z pieczęcią młyna. Po prawej są cztery z mocno zaciśniętymi sznurkami. Pod oknem zostały trzy, a na deskach obok jasny prostokąt i ślad po sznurku. Licznik zatrzymuje się na **11/12**. Po wybraniu **Porównaj z kwitem** gracz i Kostek ustalają, że jednego worka brakuje.
 3. **Obejrzyj piec.** Pod ławą leży pusty worek z identycznym znakiem. W piecu został zwęglony bochenek. Gracz pokazuje go kupcowi.
 4. **Dowiedz się, kto dostał chleb.** Dobromir otwiera księgę wydanych porcji. Przez chwilę próbuje czytać nazwiska.
 
@@ -145,7 +147,7 @@ Po zabraniu Kostka pierwszy krok w stronę wyjścia automatycznie rozpoczyna sce
 
 ## Z05 · Sekrety ocalałych
 
-**Dobromir, Ruta i Warta • Osada pod Dzwonnicą**
+**Dobromir, Ruta i Warta • Stoisko kupca → Stary sad → szałas Ruty → brama → ognisko**
 
 Te rozmowy są prowadzone na osobności. W każdej gracz może pomóc rozmówcy, zanim poprosi go o prawdę.
 
@@ -161,7 +163,13 @@ Dobromir przekazuje księgę. Przy nazwiskach tych, którzy dostali napar Ruty, 
 
 ### 2. Ruta • Pomóż przygotować srebrnik
 
-Gracz przynosi zapas ziela z suszarni i rozdziela napar według oznaczeń w księdze. Po rozlaniu wszystkich porcji Ruta nalewa sobie dwie. Przy podnoszeniu kubka odsłania szyję.
+Suszarnia jest pusta. Dobromir pokazuje graczowi nazwiska bez listka.
+
+> **Dobromir** — W starym sadzie kwitną dwie kępy srebrnika. Przynieś Rucie po gałązce z każdej. Korzenie zostaw. Jutro też będą potrzebne.
+
+Na pierwszym rozwidleniu za bramą gracz skręca na wschód. Wzdłuż ścieżki przez sad szuka **dwóch kęp o białych kwiatach**. Może zacząć od dowolnej. Szlak prowadzi do bliższej, a po zerwaniu pierwszej gałązki wskazuje drugą. Zbiór każdej z nich zapisuje się osobno dla danej postaci. Po powrocie do gry wystarczy odnaleźć brakującą kępę.
+
+Gracz przynosi ziele Rucie i rozdziela napar według oznaczeń w księdze. Po rozlaniu wszystkich porcji Ruta nalewa sobie dwie. Przy podnoszeniu kubka odsłania szyję.
 
 > **Ruta** — Najgorsza jest godzina przed świtem. Czuję, jak coś próbuje oddychać za mnie.
 >
@@ -203,15 +211,19 @@ Warta nagle wstaje. Zanim otworzy usta, Kostek wypowiada szeptem świeży rozkaz
 
 ## Z06 · Głos umarłych
 
-**Kostek i Warta • Cmentarz przy rozstajach → kostnica → brama**
+**Kostek i Warta • Cmentarz przy rozstajach → kostnica → lazaret w Wypalonej wsi → brama osady**
 
-Kostek pamięta, że pod kostnicą przechowywano zapiski z królewskiego lazaretu. Każe szukać szuflady z mosiężnym uchwytem w kształcie dłoni. W środku brakuje pierwszych kart. Z ostatniej zwisa nić z trzema pieczęciami identycznymi jak te z młyna.
+Kostek pamięta, że w kostnicy przechowywano zapiski z królewskiego lazaretu. Każe szukać szuflady z mosiężnym uchwytem w kształcie dłoni. W środku brakuje pierwszych kart. Z ostatniej zwisa nić z trzema pieczęciami. Jedna pękła na pół.
 
 ### Przebieg
 
 1. **Odszukaj wejście między otwartymi grobami.** Pokonaj królewskiego wartownika. Jego tarcza nosi ten sam znak co klapa pod młynem.
 2. **Odczytaj notatki z lazaretu.** „Poleciłem zmarłemu unieść prawą rękę. Podniósł ją także chłopiec ze skraju sali. Chłopiec żyje”. Kostek prosi o przewrócenie strony. Gracz rozpoznaje ten sam charakter pisma na rozkazie zasypania wyrobiska.
-3. **Przyłóż pieczęć z dokumentu do odcisku na obręczy przy skroni Kostka.** Znak pasuje idealnie. Kostek przypomina sobie chwilę, w której okowy zmusiły go do mówienia. Wracamy na kilka sekund do młyna, tym razem z wysokości postumentu.
+3. **Odtwórz pieczęć w lazarecie.** Kostek pamięta, gdzie medycy trzymali mosiężny tłok. Ścieżka na wschód prowadzi z cmentarza do Wypalonej wsi. Stół medyka wśród ruin można rozpoznać po złotym listku na zielonym płótnie.
+
+Przy stole liczy się kolejność. **Połówki** trzeba oczyścić i dopasować. **Płomień** lampki zmiękcza wosk i zasklepia pęknięcie. Dopiero wtedy **Tłok** zostawia czytelny znak. Pomyłka daje wskazówkę i pozwala kontynuować od ostatniej poprawnej czynności.
+
+Świeży odcisk pasuje do śladu na obręczy przy skroni Kostka. Gracz wybiera **Przyjrzyj się**. W pamięci Kostka stół znika. Przez chwilę patrzymy na żarna z wysokości postumentu.
 
 > **Martwy Król** *(głos w pamięci Kostka)* — Zostawić woźnicę przy życiu. Ma dojechać do osady.
 >
@@ -229,7 +241,7 @@ Kostek pamięta, że pod kostnicą przechowywano zapiski z królewskiego lazaret
 
 Kostek przyznaje, że był doradcą starego króla. Opowiada o pierwszych próbach, egzekucji i przebudzeniu w okowach. Rozpoznaje głos zmarłego władcy oraz kryptę królewską w Kaplicy Popiołu. Wyjaśnia, że korona pozwala narzucać wolę skażonym. Nie pamięta jeszcze, co znaleziono w głębi wyrobiska.
 
-4. **Ostrzeż Wartę i przygotuj obronę.** Przy bramie gracz może uzupełnić zapasy i porozmawiać z mieszkańcami. Wybranie „Jestem gotów. Zaczynajmy wartę” rozpoczyna Z07. Wyjście z rozmowy pozostawia gracza w bezpiecznej osadzie.
+4. **Ostrzeż Wartę i przygotuj obronę.** Z lazaretu gracz wraca na południe do bramy osady. Przed wartą może uzupełnić zapasy i porozmawiać z mieszkańcami. Wybór „Jestem gotów” rozpoczyna obronę w Z07. Wyjście z rozmowy przed tym wyborem pozostawia gracza w bezpiecznej osadzie.
 
 **Po odkryciu** znamy nadawcę rozkazów. Pozostawiamy graczowi ocenę winy Kostka. Nie rozstrzygamy jej automatyczną kwestią wybaczenia.
 
@@ -254,7 +266,7 @@ Warta szuka klucza. Za jej plecami kilkanaście rąk unosi ciężkie rygle. Bram
 ### Przebieg
 
 1. **Opuść wewnętrzną kratę** poznaną w Z05. Gracz widzi znajomy mechanizm i słyszy ostrzeżenie Kostka. Nawet przy wyciszeniu podświetlona przeciwwaga i podpis wskazują właściwe miejsce.
-2. **Obroń przejście.** Między wrotami a kratą zostają nieumarli, którzy zdążyli wejść. Gracz walczy z nimi na przedpolu i przy bocznym przejściu. Mieszkańcy nie są celami ataku.
+2. **Obroń przejście.** Pierwsza para nieumarłych naciera na kratę. Dopiero po pokonaniu obu z boków nadciągają dwaj żołnierze, a środkiem idzie chorąży. Licznik obejmuje wszystkich pięciu napastników. Jeżeli chorąży padnie pierwszy, trzeba jeszcze rozprawić się z eskortą. Mieszkańcy nie są celami ataku.
 3. **Złam drzewce królewskiego sztandaru i zabierz odłamek korony.** Na widok chorążego Kostek woła „Im bliżej jest ta chorągiew, tym głośniej go słyszę!” Po złamaniu drzewca odłamek wypada z oprawy. Rozkaz słabnie. Warta łapie za korbę i razem z mieszkańcami zatrzaskuje wrota. Odłamek zostaje przy graczu jako przedmiot zadania.
 4. **Wróć do Warty.** Ze wzgórza widać, jak pozostałe oddziały cofają się w stronę Kaplicy Popiołu. Kostek ostrzega, że król może przysłać kolejnego chorążego.
 
@@ -266,7 +278,7 @@ Warta szuka klucza. Za jej plecami kilkanaście rąk unosi ciężkie rygle. Bram
 >
 > **Warta** — W takim razie dobrze, że jesteś z nami.
 
-**Po obronie** otwiera się droga do kaplicy. Jeśli gracz polegnie, może powtórzyć obronę od przygotowań przy bramie. Porażka nie usuwa NPC, usług ani zdobyczy z wcześniejszych zadań.
+**Po obronie** otwiera się droga do kaplicy. Śmierć lub rozłączenie przed pokonaniem obu fal cofa próbę do rozmowy o gotowości przy bramie. Po zwycięstwie nad piątym napastnikiem gracz może wrócić prosto do sztandaru. Porażka nie usuwa NPC, usług ani zdobyczy z wcześniejszych zadań.
 
 <a id="z08" name="z08"></a>
 

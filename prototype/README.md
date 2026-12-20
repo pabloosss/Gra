@@ -22,15 +22,17 @@ Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klien
 
 ### Tworzenie postaci przy ognisku
 
-Na leśnej polanie stoi sześć postaci. Kliknij sylwetkę lub podpis. Wybrany bohater robi krok do przodu, kiwa głową i zyskuje delikatną złotą poświatę. Przeciągnij myszą po modelu, żeby go obrócić. Po zaznaczeniu możesz też przełączać klasy strzałkami **←** i **→**. Zmiana klasy w kreatorze zachowuje wpisane imię i przysięgę.
+Na leśnej polanie stoi sześć postaci. Kliknij sylwetkę lub podpis. Wybrany bohater robi krok do przodu, kiwa głową i zyskuje delikatną złotą poświatę. Przeciągnij myszą po modelu, żeby go obrócić. Po zaznaczeniu możesz też przełączać klasy strzałkami **←** i **→**. Zmiana klasy zachowuje imię i rozdzielone punkty. Podświetlenie wskazuje główną statystykę wybranej klasy.
 
-Wpisz imię i wybierz przysięgę. **Żelazo** zwiększa obrażenia broni białej i łuków o 1, **Żar** zwiększa obrażenia kuli ognia i broni magicznej o 1, a **Źródło** zwiększa leczenie miksturą o 2. Zatwierdź przyciskiem **Stwórz postać** lub wróć do obozu klawiszem **Esc** bez zapisywania.
+Wpisz imię (2–20 znaków) i rozdaj **4 punkty startowe** przyciskami **+** i **−**. Możesz wzmocnić jedną cechę albo podzielić punkty między kilka. Każdy punkt zwiększa Siłę, Zręczność lub Moc zaklęć o 1 albo maksymalne życie, manę lub kondycję o 2. Przykładowo Tropiciel może zyskać 2 pkt Zręczności do strzałów z łuku i 4 pkt kondycji do sprintu.
 
-![Nekromanta i pięć pozostałych klas przy ognisku](../reference/screenshots/kreator.webp)
+Kiedy zobaczysz **Rozdano 4 punkty**, wybierz **Stwórz postać**. Możesz też wrócić do obozu klawiszem **Esc** bez zapisywania. Punkty startowe są darmowe i nie podnoszą ceny późniejszych treningów.
+
+![Wybór klasy i podział czterech punktów przy ognisku](../reference/screenshots/zepsucie-kreator.webp)
 
 ### Obóz wędrowców
 
-Przed namiotami stoją twoi zapisani bohaterowie, maksymalnie czterej. Kliknij model lub imię albo użyj strzałek **←** i **→**. Na dole zobaczysz poziom, życie, złoto i przysięgę wybranej postaci. Kliknij **Wejdź na Trakt** lub naciśnij **Enter**. W grze **Esc → Zmień postać** przenosi z powrotem do obozu.
+Przed namiotami stoją twoi zapisani bohaterowie, maksymalnie czterej. Kliknij model lub imię albo użyj strzałek **←** i **→**. Na dole zobaczysz poziom, życie, złoto i specjalność bohatera. Przy starszych postaciach w tym miejscu może się pojawić dawna przysięga. Kliknij **Wejdź na Trakt** lub naciśnij **Enter**. W grze **Esc → Zmień postać** przenosi z powrotem do obozu.
 
 ![Wybór zapisanej postaci w obozie](../reference/screenshots/oboz.webp)
 
@@ -55,17 +57,19 @@ Nekromanta ma srebrne włosy, śliwkowy kaptur z zieloną lamówką i kościaną
 
 ![Nekromanta w kapturze, w Żelaznym hełmie i w Masce jasnowidza](../reference/screenshots/nekromanta.webp)
 
-W obozie wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Klasa i drzewko pozostają takie same. W tym oknie możesz później przywrócić pierwotną sylwetkę. Złoto, przysięga, ekwipunek i stan zadań są przypisane do postaci.
+W obozie wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Klasa i drzewko pozostają takie same. W tym oknie możesz później przywrócić pierwotną sylwetkę. Złoto, statystyki, ekwipunek i stan zadań są przypisane do postaci.
 
 Aby zwolnić miejsce na koncie, zaznacz bohatera w obozie i wybierz **Usuń postać**. Sprawdź imię i wybierz **Usuń na stałe**. Razem z postacią znikają jej złoto, przedmioty w plecaku i schowku oraz postęp zadań. **Anuluj** lub **Esc** wraca do obozu.
 
 **Starsze zapisy** zachowują wyposażenie i postępy. Klasa wynika z pierwotnego modelu. Dawny Łotrzyk w kapturze staje się Łotrzykiem, a bohaterowie z najstarszej serii Low Poly People dostają drzewko Rycerza. Zręczność przejmuje na początek poziom dawnej Siły, aby zachować obrażenia łuków i sztyletów. Dalsze treningi są niezależne. Gra zachowuje talenty zgodne z nowym drzewkiem i kolejnością zakupu. Pozostałe punkty są dostępne do ponownego rozdania.
 
+**Dawne przysięgi** działają tylko u postaci, które już je mają. Żelazo dodaje 1 pkt obrażeń broni białej i łuków, Żar dodaje 1 pkt obrażeń kuli ognia i broni magicznej, a Źródło zwiększa leczenie miksturą o 2. Cztery punkty rozdajesz tylko przy tworzeniu nowej postaci.
+
 Zaktualizuj klienta i serwer razem. Jeśli własny serwer już działa, uruchom go ponownie z nową wersją projektu.
 
 ## Pierwsza wyprawa
 
-Zaczynasz w obozie pod Dzwonnicą z miksturą i zwojem teleportacji, bez przyjętych zadań. Otwórz dziennik klawiszem **J** i poszukaj Dobromira przy stojaku z bronią. Złoty **!** nad mieszkańcem oznacza dostępne zadanie. Podejdź do niego i naciśnij **E**. Przy ognisku możesz odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Dalej droga przez cmentarz i droga przez wypaloną wieś prowadzą do Kaplicy Popiołu.
+Zaczynasz w obozie pod Dzwonnicą z miksturą i zwojem teleportacji, bez przyjętych zadań. Otwórz dziennik klawiszem **J** i poszukaj Dobromira przy stojaku z bronią. Złoty **!** nad mieszkańcem oznacza dostępne zadanie. Podejdź do niego i naciśnij **E**. Przy ognisku możesz odzyskać życie i manę. Za bramą zatrzymaj się na pierwszym rozwidleniu i zbadaj kawałek obręczy w błocie. Jeśli zgubisz trop, naciśnij **K**.
 
 | Przeciwnik | Życie | PD | Jak walczy |
 | --- | ---: | ---: | --- |
@@ -78,22 +82,28 @@ Zaczynasz w obozie pod Dzwonnicą z miksturą i zwojem teleportacji, bez przyję
 | Strażnik Młyna | 18 | za zadanie | Przygotowuje uderzenie obszarowe. Odsuń się i wróć po zamachu. |
 | Martwy Król | 48 | za zadanie | Gdy rozświetli się korona, traf króla bezpośrednio, żeby przerwać wskrzeszanie. |
 
-Od bramy prowadzi droga przez sad do młyna. Za rozstajami rozpoznasz drogę na cmentarz po sosnach, obumarłych pniach i zwalonych kłodach. Na mapie pod **M** drzewa zaznaczono tam, gdzie rosną na Trakcie.
+### Drogi przez dolinę
 
-![Od bramy do Spalonego Młyna](../reference/screenshots/spalony_mlyn.webp)
+Dolina ma **172 × 280 m**. Za bramą osady skręć na zachód do rozbitego wozu i dalej nad strumień albo na wschód do Starego sadu. Brukowana droga na północ prowadzi przez [most nad strumieniem](../reference/screenshots/zepsucie-most.webp) do Spalonego Młyna. Obie boczne ścieżki wracają na tę drogę.
+
+Za młynem dojdziesz do rozstajów przy wyrobisku. Zachodnia droga prowadzi na cmentarz i do kostnicy, wschodnia do Wypalonej wsi i obozu orków. Z kostnicy do lazaretu przejdziesz wprost na wschód bez wracania na rozstaje. Oba szlaki na północ łączą się przed Kaplicą Popiołu.
+
+Na mapie pod **M** przerywane linie oznaczają boczne ścieżki. Symbole drzew odpowiadają ich położeniu w terenie. W dolinie znajdziesz **585 drzew i martwych pni**, w tym 280 świerków, 112 dębów, 65 sosen, 30 drzew owocowych i 98 martwych pni.
+
+![Mapa doliny i droga z osady do wrót krypty](../reference/screenshots/zepsucie-dolina.webp)
 
 ### Patrole i boczne drogi
 
-Na powierzchni chodzi **25 przeciwników**. Zatrzymują się na krańcach tras, zawracają i ruszają w pościg, kiedy cię zauważą. Obserwuj ich przed walką. Czasem wystarczy poczekać, aż się rozdzielą.
+Dolinę patroluje **28 przeciwników**. Zatrzymują się na krańcach tras, zawracają i ruszają w pościg, kiedy cię zauważą. Obserwuj ich przed walką. Czasem wystarczy poczekać, aż się rozdzielą.
 
-- **Młyn**. Przy drodze spotkasz jednego szczura. Dwa kolejne szukają ziarna za młynem. Zachodnia ścieżka okrąża budynek i prowadzi obok rozbitego wozu, przy którym grasują trzy szczury.
-- **Cmentarz**. Dwie pary szkieletów strzegą dojścia do księgi i katafalku. Trójka obchodzi zewnętrzną ścieżkę przy kostnicy. Obie drogi łączą się za cmentarzem.
-- **Wypalona wieś**. Trzy pary popielników wędrują między polem, ruiną i pogorzeliskiem. Na wschodzie możesz obejść ruinę albo pójść dalej za orczym totemem do namiotów.
-- **Kaplica**. W ostatnim zadaniu czeka tu królewska straż. Uderzaj z boku albo zaczekaj, aż opuszczą tarcze.
+| Teren | Patrol | Gdzie uważać |
+| --- | --- | --- |
+| Spalony Młyn | 6 szczurów | Jeden przy drodze, dwa za młynem przy ziarnie i trzy na zachodnim skraju młyna. |
+| Cmentarz i kopiec | 8 szkieletów | Pary przy wejściu, katafalku i kostnicy. Pojedynczy wartownicy na północnym skraju cmentarza i przy kopcu. |
+| Rozstaje i Wypalona wieś | 7 popielników | Jeden przy drodze do wyrobiska, po dwa na polu, przy ruinie i na pogorzelisku. |
+| Obóz orków i przełęcz | 7 orków | Dwóch wojowników przy totemie, trójka przy namiotach i wojownik z łucznikiem na przełęczy. |
 
 Jeżeli ktoś cię zauważy, może wezwać pobliskich towarzyszy ze swojej grupy. Po zgubieniu celu przeciwnicy obchodzą przeszkody w drodze powrotnej i wznawiają przerwany patrol.
-
-![Boczne ścieżki i obszary patroli na zbliżeniu](../reference/screenshots/patrole.webp)
 
 Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę gracza. Kiedy unosi broń, masz około **0,45 sekundy**, żeby wyjść z zasięgu. Strażnik Młyna przygotowuje uderzenie przez **1 sekundę**. Na polanie treningowej możesz przywołać wartownika i przećwiczyć unik.
 
@@ -101,11 +111,11 @@ Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę
 
 Na powierzchni szczur może odrodzić się po 24 sekundach, szkielet po 32, popielnik po 40, a ork po 45. Odrodzenie czeka, aż żywi gracze oddalą się od miejsca powrotu przeciwnika. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD.
 
-W walkach fabularnych każdy gracz spotyka własnych przeciwników. Szczury przy młynie i szkielety na cmentarzu należą do wspólnego świata. Współudział w ich pokonaniu może zaliczyć zadanie kilku osobom.
+W walkach fabularnych każdy gracz spotyka dodatkowych przeciwników. Straż w piwnicy, napastnicy pod bramą i orszak króla są przypisani do twojego zadania. Szczury przy młynie i szkielety na cmentarzu należą do wspólnego świata. Współudział w ich pokonaniu może zaliczyć cel kilku osobom.
 
 ### Obóz orków
 
-Na mapie **M** poszukaj czerwonego namiotu na północny wschód od Wypalonej wsi. Za ruiną i wrakiem wozu widać sztandar z dwoma kłami. Dwóch wojowników patroluje ścieżkę przy totemie. Kolejny chodzi przy ognisku. Łucznik obchodzi namioty od zachodu, a mag od wschodu. Podejdź do maga od wschodu, żeby nie znaleźć się od razu na linii strzału łucznika.
+Na mapie **M** poszukaj czerwonego namiotu na północny wschód od Wypalonej wsi. Za ruiną wypatruj sztandaru z dwoma kłami. Dwóch wojowników patroluje ścieżkę przy totemie. Kolejny chodzi przy ognisku. Łucznik obchodzi namioty od zachodu, a mag od wschodu. Podejdź do maga od wschodu, żeby nie znaleźć się od razu na linii strzału łucznika.
 
 Łucznik i mag wykrywają gracza z 7 m. Od chwili rozpoczęcia ataku celują w to samo miejsce. Możesz zejść z linii strzału lub schować się za namiotem. W drużynie pocisk trafia pierwszą postać na swojej drodze.
 
@@ -123,7 +133,7 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 - [Ruta przy szałasie](../reference/screenshots/powitanie-ruty.webp) nosi zielony kaptur z rumiankiem i fiolkę przy pasie. Na powitanie kłania się i wyciąga dłonie. Wybierz **Poproś o leczenie**, żeby bezpłatnie odnowić życie i manę.
 - [Warta przy bramie](../reference/screenshots/powitanie-warty.webp) ma stalowy hełm, jasny warkocz i granatowy płaszcz z dzwonem. Czuwa ze skrzyżowanymi rękami, a na powitanie przykłada pięść do serca. W trakcie śledztwa opowie ci, co dzieje się z załogą bramy.
 - Kufer obok szałasu Ruty przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury i zwoje zostają w plecaku.
-- Kamień w obozie jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Turkusowe runy i poświata oznaczają odkryty kamień. Uśpiony kamień ma miedziane runy i pusty znacznik na mapie. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
+- W dolinie jest **6 kamieni podróży**. Kamień osady znasz od początku. Pozostałe znajdziesz przy rozbitym wozie, przy Spalonym Młynie, na rozstajach obok wyrobiska, w Wypalonej wsi i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Turkusowe runy i poświata oznaczają odkryty kamień. Uśpiony kamień ma miedziane runy i pusty znacznik na mapie. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
 
 ![Dobromir wita gracza przy swoim stoisku](../reference/screenshots/dobromir.webp)
 
@@ -149,22 +159,37 @@ Po ukończeniu zadania zobaczysz animowaną pieczęć, nazwę zadania i nagrodę
 
 Naciśnij **M** lub wybierz **Mapa** w dzienniku. Złota linia prowadzi do celu, a obok nazwy miejsca zobaczysz, ile metrów zostało. Na powierzchni trasa jest orientacyjna. Uwzględnia drogi, drzewa i główne mury, ale drobne przeszkody trzeba czasem obejść. Przy śledzeniu wyprawy [plan wyrobiska](../reference/screenshots/atlas_wyrobiska.webp) poprowadzi korytarzami do najbliższego wroga, a po oczyszczeniu sal do wyjścia.
 
-Czerwone plamy wskazują tereny patroli. Od powiększenia 150% zobaczysz również ślady pazurów i nazwy bocznych miejsc. Gdy tropisz konkretnego przeciwnika, złoty romb przesuwa się za nim. W trakcie polowania przy młynie i na cmentarzu mapa pokazuje najbliższego żywego przeciwnika, który liczy się do zadania. Nawet jeśli podczas pościgu przekroczy granicę rejonu, jego pokonanie wciąż się liczy.
+Najedź na kamień podróży, żeby sprawdzić nazwę miejsca i stan kamienia. Czerwone plamy wskazują obszary patroli. Od powiększenia 150% pojawiają się też ślady pazurów. Gdy tropisz konkretnego przeciwnika, złoty romb przesuwa się za nim. Przy młynie i na cmentarzu wskazuje najbliższego żywego przeciwnika, który liczy się do zadania. Nawet jeśli podczas pościgu opuści teren patrolu, jego pokonanie wciąż się liczy.
 
-Rolką myszy powiększysz widok pod kursorem do 4×. Przytrzymaj lewy przycisk i przeciągnij, żeby przesunąć mapę. Prawy przycisk przywraca pełny widok.
+Rolką myszy powiększysz widok pod kursorem do 4×. Przytrzymaj lewy przycisk i przeciągnij, żeby przesunąć mapę. Jeśli cel znajdzie się poza widokiem, szukaj strzałki przy krawędzi mapy. Prawy przycisk przywraca pełny widok.
+
+#### Od pierwszego tropu do Martwego Króla
+
+Przy wozie, w składzie i w lazarecie zobaczysz trzy karty. Kliknij kartę albo naciśnij **1**, **2** lub **3**. Klawisz **E** wybiera kolejny krok. Po zbadaniu wszystkich kart naciśnij **E** i dokończ rozmowę, żeby zapisać postęp.
 
 | Zadanie | Co zrobić | Nagroda |
 | --- | --- | --- |
-| 1 · Ostatnie zapasy | Zbadaj ślad koła, wóz i kwit. Wróć do Dobromira. | 8 złota, 4 PD |
-| 2 · Głosy spod młyna | Porozmawiaj z Rutą. Pokonaj pięć szczurów przy młynie, zbierz próbkę i zajrzyj przez kratę. | 5 złota, 5 PD i hak do włazu |
-| 3 · Głowa do interesów | Zejdź pod młyn, pokonaj straż, zerwij dwie boczne pieczęcie i ostatnią na postumencie. Porozmawiaj z czaszką i wybierz **Zabierz Kostka**. | Kostek i 8 PD |
-| 4 · Zatruty chleb | Idąc do schodów, pokaż Kostkowi kwit. Sprawdź skład i piec. | 10 złota, 6 PD |
-| 5 · Sekrety ocalałych | Porównaj relacje trzech mieszkańców, wypróbuj mechanizm bramy i usiądź przy ogniu. | 12 złota, 8 PD |
-| 6 · Głos umarłych | Przeszukaj kostnicę i wysłuchaj Kostka. | 14 złota, 12 PD |
-| 7 · Oblężenie | Gdy będziesz gotów, daj znać Warcie. Opuść kratę, odeprzyj atak i złam sztandar. | 16 złota, 15 PD |
-| 8 · Martwy Król | Otwórz kryptę przy kaplicy. Po walce zbadaj koronę i wróć do Warty. Zostaw miejsce na amulet. | 15 złota, 18 PD i Głos Popiołu |
+| Z01 · Ostatnie zapasy | Zbadaj obręcz na rozwidleniu. Skręć na zachód do wozu z czerwonym daszkiem. Obejrzyj dno, koleiny i postronki. Idź na północny zachód nad strumień, przeszukaj ciało woźnicy i pokaż kwit Dobromirowi. | 8 złota, 4 PD |
+| Z02 · Głosy spod młyna | Weź fiolkę od Ruty. Pokonaj pięć szczurów i nabierz mąki spod żaren pod lewym oknem młyna. Zajrzyj pod świecącą kratę przy drzwiach. Zanieś próbkę Rucie i opowiedz jej o szepcie. | 5 złota, 5 PD i hak do włazu |
+| Z03 · Głowa do interesów | Podważ hakiem klapę. Pokonaj dwa szkielety i Strażnika Młyna. Zerwij pieczęcie przy żarnach i spuście wody w dowolnej kolejności, a na końcu przy postumencie. Porozmawiaj z czaszką i wybierz **Zabierz Kostka**. | Kostek i 8 PD |
+| Z04 · Zatruty chleb | Przy schodach pokaż Kostkowi kwit. Zanieś kwit i próbkę Dobromirowi. Policz worki w trzech stosach za jego stoiskiem i porównaj wynik z kwitem. Sprawdź piec na wschód od ogniska i wróć do kupca. | 10 złota, 6 PD |
+| Z05 · Sekrety ocalałych | Opatrz dłoń Dobromira i weź księgę. W Starym sadzie zerwij po gałązce srebrnika z każdej z dwóch kęp o białych kwiatach. Pomóż Rucie rozlać napar. Odbierz klucz od Warty, sprawdź przeciwwagę przy lewym słupie bramy i porównaj zapiski przy ogniu. | 12 złota, 8 PD |
+| Z06 · Głos umarłych | Pokonaj królewskiego wartownika na cmentarzu. Otwórz szufladę z mosiężną dłonią w kostnicy. Idź na wschód do lazaretu w Wypalonej wsi. Odtwórz pieczęć na stole medyka. Poznasz go po złotym listku na zielonym płótnie. Ostrzeż Wartę. | 14 złota, 12 PD |
+| Z07 · Oblężenie | U Warty wybierz **Jestem gotów**. Opuść kratę przy lewym słupie i wyjdź obok niej. Odeprzyj dwie fale nieumarłych. Najpierw zaatakuje dwóch sług korony, potem chorąży z dwuosobową eskortą. Złam drzewce sztandaru przed bramą i wróć do Warty. | 16 złota, 15 PD |
+| Z08 · Martwy Król | Włóż odłamek w pieczęć wrót krypty przed kaplicą. Przełam straż. Na rozkaz „Powstać” uderz w kryształ korony, żeby przerwać wskrzeszanie. Po walce rozbij koronę pod dzwonem i wróć do Warty z wolnym miejscem na amulet. | 15 złota, 18 PD i Głos Popiołu |
 
-W piwnicy możesz obejść straż bokiem. Mapa pod **M** pokazuje obie maszyny, stan pieczęci, postument i drogę do wyjścia.
+<details>
+<summary>Podpowiedzi do liczenia worków i naprawy pieczęci</summary>
+
+W składzie są cztery worki pod ścianą, cztery po prawej i trzy pod oknem. Razem jedenaście. Na kwicie widnieje dwanaście kresek.
+
+W lazarecie najpierw dopasuj **Połówki**, potem ogrzej wosk nad **Płomieniem** i na końcu przyłóż **Tłok**. Kolejność klawiszy to **2 → 3 → 1**. Jeśli się pomylisz, przeczytaj wskazówkę i spróbuj ponownie.
+
+</details>
+
+![Odtwarzanie woskowej pieczęci w lazarecie](../reference/screenshots/zepsucie-pieczec.webp)
+
+W piwnicy żarna znajdziesz na lewo od schodów, a spust wody na prawo. Mapa pod **M** pokazuje obie maszyny, stan pieczęci, postument i drogę do wyjścia.
 
 Kostek nie zajmuje miejsca w plecaku. Możesz odejść od postumentu i wrócić po niego później. Zerwanych pieczęci nie trzeba niszczyć ponownie. Jeśli zginiesz lub rozłączysz się w trakcie obrony, wróć do Warty i ponownie zgłoś gotowość.
 
@@ -178,7 +203,7 @@ Każda nowa postać dostaje jeden zwój. Dobromir sprzedaje kolejne za **5 złot
 
 ![Portal w osadzie z licznikiem czasu](../reference/screenshots/zepsucie-portal.webp)
 
-Pod **I** przy postaci widać życie, manę, kondycję, obrażenia, obronę i moc kuli ognia. Rozwiń statystyki, by zobaczyć, ile do ataku wnosi broń, sprzęt, przysięga i atrybut postaci. Sprawdzisz też zasięg, koszt ciosu i działanie talentów.
+Pod **I** przy postaci widać życie, manę, kondycję, obrażenia, obronę i moc kuli ognia. Rozwiń statystyki, by zobaczyć, ile do ataku wnoszą broń, pozostały sprzęt i atrybut postaci. Sprawdzisz też zasięg, koszt ciosu i działanie talentów.
 
 ![Rozwinięte statystyki w plecaku](../reference/screenshots/zepsucie-plecak.webp)
 
@@ -186,7 +211,7 @@ Pod **I** przy postaci widać życie, manę, kondycję, obrażenia, obronę i mo
 
 ![Wyciąg, latarnia i kwarc w ostatniej komorze](../reference/screenshots/wyciag.webp)
 
-Po odebraniu amuletu wróć do ogniska na ucztę. Prześpij się do rana i wysłuchaj górnika. Otworzy się droga do wyrobiska. Przy bramie porozmawiaj z Wartą. Wybierz **Wyrobisko Głuchych Żył → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
+Po odebraniu amuletu wróć do ogniska na ucztę. Prześpij się do rana i wysłuchaj górnika. Otworzy się droga do wyrobiska. Przy bramie porozmawiaj z Wartą. Wybierz **Wyrobisko Głuchych Żył → Przyjmij wyprawę**. Za młynem skręć na rozstajach na wschód i wypatruj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
 
 Siedmiu przeciwników patroluje komory wyrobiska. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Wyrobisko Głuchych Żył → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
 
@@ -196,7 +221,7 @@ Po odebraniu pierwszej zapłaty za wyrobisko Warta otwiera kolejno **głębie 1�
 
 ### Skrzynie ze skarbami
 
-Szukaj połyskujących zamków. Podejdź do skrzyni na odległość dwóch kroków i naciśnij **E**. Pierwszą znajdziesz przy ścianie **Spalonego Młyna** od strony traktu. Każda postać może otworzyć każdą skrzynię raz. Pozostali gracze nadal widzą własne skarby.
+Szukaj połyskujących zamków. Podejdź do skrzyni na odległość dwóch kroków i naciśnij **E**. Już podczas poszukiwań woźnicy możesz otworzyć **Zapasy karawany** obok rozbitego wozu. Każda postać może otworzyć każdą skrzynię raz. Pozostali gracze nadal widzą własne skarby.
 
 | Miejsce | Zawartość poza złotem |
 | --- | --- |
@@ -265,13 +290,13 @@ Plecak ma 16 pól. Przyciski **Typu** i **Rzadkości** porządkują zawartość 
 
 ![Osiem pól ekwipunku i porównanie obrażeń po zamianie rękawic skórzanych na rękawice maga](../reference/screenshots/ekwipunek.webp)
 
-Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Dwa szczury i wypłata za *Ziarno na zimę* pokrywają zakup hełmu albo spodni i mikstury, jeśli zbierzesz obie monety.
+Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Za *Ostatnie zapasy* dostaniesz 8 złota. To wystarczy na spodnie albo na miksturę i zwój teleportacji.
 
 ### Karta postaci i walka
 
-Naciśnij **C**, żeby zobaczyć bohatera, jego przysięgę i wartości bojowe z założonym sprzętem. Przeciągnij postać, aby ją obrócić. Przy każdym treningu widać obecną wartość, wynik po zakupie i cenę. Najedź na **Trenuj**, żeby sprawdzić, ile złota zostanie lub ile brakuje.
+Naciśnij **C**, żeby zobaczyć bohatera i jego wartości bojowe z założonym sprzętem. Przeciągnij postać, aby ją obrócić. Przy każdym treningu widać obecną wartość, wynik po zakupie i cenę. Najedź na **Trenuj**, żeby sprawdzić, ile złota zostanie lub ile brakuje.
 
-W panelu **C** kupujesz +1 do Siły, Zręczności lub Mocy zaklęć albo +2 do zdrowia, many lub kondycji. Zaczynasz z limitem 20 pkt kondycji. Trening zwiększa limit o 2 i od razu dodaje 2 pkt do paska. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+W panelu **C** kupujesz +1 do Siły, Zręczności lub Mocy zaklęć albo +2 do zdrowia, many lub kondycji. Podstawowy limit kondycji wynosi 20 pkt. Każdy punkt wydany na nią w kreatorze zwiększa limit o 2. Trening zwiększa limit o 2 i od razu dodaje 2 pkt do paska. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
 
 ![Karta postaci z podglądem treningu i statystykami walki](../reference/screenshots/statystyki.webp)
 
@@ -399,7 +424,7 @@ Wybierz **Arena testowa** na ekranie startowym, w ustawieniach połączenia, na 
 
 ## Punkty odrodzenia w edytorze
 
-W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik wyznacza miejsce jednego przeciwnika na płaszczyźnie XZ. Aby dodać kolejnego, zduplikuj znacznik, przesuń go na otwarty teren i wybierz gatunek w polu **Species** w Inspektorze. Zapisz scenę i uruchom ponownie serwer. Znacznik **Gracz** wskazuje podłoże w osadzie, a **Trening** polanę dla przywołań. Pozycje podziemnych przeciwników są w scenie `hollow_cave.tscn`, pod węzłem **Potwory**. Nazwa każdego znacznika identyfikuje tego przeciwnika w zapisie wyprawy.
+W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik wyznacza miejsce jednego przeciwnika na płaszczyźnie XZ. Serwer kampanii pomija znacznik `DzwonnikPrzyKaplicy`, który działa tylko w trybie treningowym. Aby dodać kolejnego, zduplikuj znacznik, przesuń go na otwarty teren i wybierz gatunek w polu **Species** w Inspektorze. Zapisz scenę i uruchom ponownie serwer. Znacznik **Gracz** wskazuje podłoże w osadzie, a **Trening** polanę dla przywołań. Pozycje podziemnych przeciwników są w scenie `hollow_cave.tscn`, pod węzłem **Potwory**. Nazwa każdego znacznika identyfikuje tego przeciwnika w zapisie wyprawy.
 
 ### Modele orków
 
@@ -424,6 +449,7 @@ W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i 
 | 3 | Natychmiastowe użycie zdolności klasowej |
 | 5 | Po trzecim zadaniu lub na arenie. Wyjmij lub schowaj czaszkę. Gdy trzymasz ją w dłoni, **E** lub **LPM** otwiera rozmowę. |
 | E, Q | Interakcja ze światem i wypicie mikstury |
+| 1, 2, 3 podczas śledztwa | Wybierz kartę przy wozie, w składzie lub w lazarecie. Klawisz **E** przechodzi do następnego kroku. |
 | I, C, T, M, J | Plecak, rozwój postaci, talenty, mapa, dziennik zadań |
 | K | Pokaż lub ukryj drogę na ziemi do śledzonego celu |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |
@@ -510,7 +536,9 @@ Zmiany zapisują się automatycznie na tym urządzeniu. **Domyślne klawisze** p
 
 ## Testy gry
 
-W katalogu `prototype` uruchom `godot --headless --script res://tests/corruption_campaign.gd` dla całej kampanii i `godot --headless --script res://tests/corruption_client.gd` dla rozmów, sterowania i zmiany obszaru. [Pozostałe próby aktu I](../docs/fabula/wdrozenie.md#próby-odbiorowe) obejmują wiedzę Kostka, mapę, przeciwników i zapis.
+Podział punktów, wczytywanie postaci, ceny treningu i dawne przysięgi sprawdzisz poleceniem `godot --headless --script res://tests/starting_stats.gd` w katalogu `prototype`.
+
+Uruchom `godot --headless --script res://tests/corruption_campaign.gd` dla całej kampanii i `godot --headless --script res://tests/corruption_client.gd` dla rozmów, badania tropów, sterowania i zmiany obszaru. [Pozostałe próby aktu I](../docs/fabula/wdrozenie.md#próby-odbiorowe) obejmują wiedzę Kostka, mapę, przeciwników i zapis.
 
 Test `tests/loading_screen.gd` sprawdza kolejność ilustracji, procent postępu, czekanie na połączenie, ponawianie ładowania, podgląd i układ w obu językach. Testy `tests/surface_horizon.gd`, `tests/mine_scenery.gd` i `tests/spell_flight.gd` obejmują granice świata, wyrobisko i pociski.
 

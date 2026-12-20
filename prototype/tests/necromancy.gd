@@ -88,7 +88,7 @@ func test_credit():
 	p.talents = ["bone","souls","ghost","corpse"]
 	p.xp = 0
 	p.kills = 0
-	var rat := Enemy.new("rat",Vector2(0,-30))
+	var rat := Enemy.new("rat",Vector2(-12.8,-57.5))
 	rat.pos = p.p + Vector2.UP*4
 	game.enemies.append(rat)
 	spell.cast(1)

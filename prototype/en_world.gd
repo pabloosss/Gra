@@ -1,6 +1,16 @@
 extends RefCounted
 
 const TEXT := {
+	"Osada": "Village",
+	"Rozstaje": "Crossroads",
+	"Stary sad": "Old Orchard",
+	"Rozbity wóz": "Broken Cart",
+	"[E] Kamień woźnicy": "[E] Carter’s Waystone",
+	"Kamień woźnicy": "Carter’s Waystone",
+	"Kamień woźnicy · uśpiony": "Carter’s Waystone · dormant",
+	"[E] Kamień wsi": "[E] Hamlet Waystone",
+	"Kamień wsi": "Hamlet Waystone",
+	"Kamień wsi · uśpiony": "Hamlet Waystone · dormant",
 	"Królewski wartownik":"Royal sentry",
 	"Wróć przez portal · %d s":"Return through the portal · %d s",
 	"Zwoju możesz użyć poza osadą.":"Use the scroll outside the village.",

@@ -19,6 +19,7 @@ const DIRECTIONS := [
 	["north","northeast","east","southeast","south","southwest","west","northwest"]
 ]
 const LANDMARKS := {
+	"Sad":["sad ","sadu ","sadzie ","orchard"],
 	"Mlyn":["mlyn","mill ","windmill"], "Nagrobek1":["cmentarz","groby","graveyard","cemetery"],
 	"Ruina":["wypalon","wsi ","wies ","ruin","hamlet"], "Kaplica":["kaplic","chapel"],
 	"ObozOrkow":["oboz","orkow","orcz","orc camp"], "Jaskinia/Wejscie":["wyrobisk","jaskin","kopalni","mine ","hollow veins","cave "],
@@ -27,10 +28,10 @@ const LANDMARKS := {
 const CLUE_WORDS := {
 	32:["sklad","worki ","workow ","storehouse","storeroom","flour store","sack"],
 	33:["piec ","pieca ","piecu ","lawa ","lawy ","oven","bench "],
-	41:["suszar","srebrnik","silverleaf","rack "],
+	41:["srebrnik","silverleaf","galazk","sprig "],
 	44:["przeciwwag","krat","korb","counterweight","portcullis","crank"],
 	51:["kostnic","szuflad","zapis","notatk","morgue","mortuary","drawer","notes "],
-	52:["kostnic","szuflad","pieczec","odcisk","morgue","mortuary","drawer","seal ","impression"],
+	52:["lazaret","matryc","stol medyk","surgeon","tłok","tlok","pieczec","odcisk","infirmary","matrix","seal ","impression"],
 	63:["sztandar","chorag","drzewc","banner","standard","pole "],
 	70:["krypt","wrot","crypt ","gate seal"],
 	73:["koron","crown"]
@@ -179,7 +180,7 @@ static func here(game: Node) -> String:
 		if p.has("cave_remaining"): area += _t("Pozostali wrogowie · %d. ","Enemies left · %d. ") % p.cave_remaining
 		return area + _t("Pod [M] sprawdzisz korytarze i wyjście z wyrobiska.","[M] shows the tunnels and the way out.")
 	var step: int = p.get("trakt_step",0)
-	if Clues.SITES.has(step) and p.p.distance_to(Clues.SITES[step]) <= 10.0:
+	if Clues.SITES.has(step) and p.p.distance_to(Clues.target(step,p.p,p.get("count",0))) <= 10.0:
 		return area + _clue(game,step)
 
 	var closest := ""
@@ -199,7 +200,9 @@ static func here(game: Node) -> String:
 
 static func _clue(game: Node, step: int) -> String:
 	var title: String = Clues.SIGNS[step][int(L.english())]
-	return title + ". " + _bearing(game,Clues.SITES[step],Chapter.REACH) + " " + _interact()
+	var p: Dictionary = game.panel.wearer
+	var target := Clues.target(step,p.p,p.get("count",0))
+	return title + ". " + _bearing(game,target,Chapter.REACH) + " " + _interact()
 
 static func _service(game: Node, key: String) -> String:
 	var label := L.t(Chart.SERVICES[key]) if key != "Schowek" else _t("Osobisty schowek","Personal stash")
@@ -222,6 +225,8 @@ static func _stone(game: Node, p: Dictionary, q: String) -> String:
 	var requested := ""
 	if _has(q,LANDMARKS.Mlyn): requested = "KamienMlyna"
 	elif _has(q,LANDMARKS.Kaplica): requested = "KamienKaplicy"
+	elif _has(q,["woznic","wozu","carter","cart "]): requested = "KamienWozu"
+	elif _has(q,LANDMARKS.Ruina): requested = "KamienWsi"
 	elif _has(q,LANDMARKS["Rynek/Ognisko"]): requested = "KamienOsady"
 	elif _has(q,["rozstaj","crossroad"]): requested = "KamienRozstajow"
 	var dormant := _has(q,["uspion","nieodkryt","obudzic","przebudzic","dormant","undiscovered","asleep"])

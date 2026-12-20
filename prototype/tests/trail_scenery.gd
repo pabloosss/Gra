@@ -6,11 +6,16 @@ func _initialize():
 	run.call_deferred()
 
 func check_signs(trail: Node3D):
+	var language := preload("res://language.gd")
+	language.apply("en")
 	var directions := {}
 	for label: Label3D in trail.find_children("*","Label3D",true,false):
+		if label.tr(label.text) == label.text:
+			failures.append("Brak tłumaczenia drogowskazu " + label.text)
 		if label.basis.z.z > 0.8:
 			directions[label.text] = label.position
-	for title in ["Spalony Młyn","Wyrobisko","Cmentarz","Wypalona wieś","Kaplica Popiołu"]:
+	language.apply("pl")
+	for title in ["Stary sad","Rozstaje","Spalony Młyn","Wyrobisko","Cmentarz","Wypalona wieś","Kaplica Popiołu"]:
 		if not directions.has(title):
 			failures.append("Brak drogowskazu widocznego od bramy do celu " + title)
 	if directions.get("Cmentarz",Vector3.ZERO).x >= directions.get("Wypalona wieś",Vector3.ZERO).x:
@@ -26,8 +31,9 @@ func check_surface(world: Node3D, trail: Node3D):
 		if light.shadow_enabled or not light.distance_fade_enabled:
 			failures.append("Światła traktu powinny wygasać w oddali i nie tworzyć map cieni.")
 	var road := world.get_node("Droga0").material_override as ShaderMaterial
-	for i in 7:
-		if road == null or road != world.get_node("Droga%d" % i).material_override:
+	for path in world.get_children():
+		if not path is MeshInstance3D or not path.name.begins_with("Droga"): continue
+		if road == null or road != path.material_override:
 			failures.append("Odcinek bruku nie korzysta ze wspólnego materiału.")
 	world.set_surface_visible(false)
 	if trail.is_visible_in_tree(): failures.append("Dekoracje widoczne w kopalni.")

@@ -248,7 +248,7 @@ height = 0.9
 [node name="ZabudowaniaTraktu" type="Node3D"]
 
 [node name="DetaleMlyn" type="Node3D" parent="."]
-position = Vector3(-12, 0, -31)
+position = Vector3(-20,0,-65)
 
 [node name="Okno0" type="Node3D" parent="DetaleMlyn"]
 position = Vector3(-1.74, 2.1, 3.565)
@@ -301,7 +301,7 @@ position = Vector3(0, 6.77, 3.5)
 mesh = SubResource("res9")
 
 [node name="DetaleKaplica" type="Node3D" parent="."]
-position = Vector3(0, 0, -109)
+position = Vector3(0,0,-225)
 
 [node name="Okno0" type="Node3D" parent="DetaleKaplica"]
 position = Vector3(-2.61, 2.1, 5.565)
@@ -354,7 +354,7 @@ position = Vector3(0, 5.77, 5.5)
 mesh = SubResource("res15")
 
 [node name="OgnikNaRozstajach" type="Node3D" parent="."]
-position = Vector3(-7, 0, -48)
+position = Vector3(-7,0,-99)
 
 [node name="Cokol" type="MeshInstance3D" parent="OgnikNaRozstajach"]
 position = Vector3(0, 0.115, 0)
@@ -391,7 +391,7 @@ light_energy = 2
 omni_range = 8
 
 [node name="ZniczKaplicy" type="Node3D" parent="."]
-position = Vector3(-3, 0, -102)
+position = Vector3(-3,0,-218)
 
 [node name="Cokol" type="MeshInstance3D" parent="ZniczKaplicy"]
 position = Vector3(0, 0.115, 0)
@@ -428,7 +428,7 @@ light_energy = 2
 omni_range = 8
 
 [node name="ProporzecKaplicy" type="Node3D" parent="."]
-position = Vector3(3.7, 0, -100)
+position = Vector3(3.7,0,-216)
 rotation = Vector3(0, 0.17, 0)
 
 [node name="Slup" type="MeshInstance3D" parent="ProporzecKaplicy"]
@@ -454,7 +454,7 @@ rotation = Vector3(0, 0, 0.46)
 mesh = SubResource("res31")
 
 [node name="PlotMlynski" type="Node3D" parent="."]
-position = Vector3(-8, 0, -22)
+position = Vector3(-16,0,-56)
 
 [node name="Slup0" type="MeshInstance3D" parent="PlotMlynski"]
 position = Vector3(0, 0.6, 0)
@@ -485,7 +485,7 @@ position = Vector3(0, 0.91, -3)
 mesh = SubResource("res39")
 
 [node name="PlotCmentarza" type="Node3D" parent="."]
-position = Vector3(-25, 0, -64)
+position = Vector3(-45,0,-136)
 
 [node name="Slup0" type="MeshInstance3D" parent="PlotCmentarza"]
 position = Vector3(0, 0.6, 0)
@@ -516,10 +516,10 @@ position = Vector3(0, 0.91, -3)
 mesh = SubResource("res39")
 
 [node name="Ziarno" type="Node3D" parent="."]
-position = Vector3(-9, 0, -26)
+position = Vector3(-17,0,-60)
 
 [node name="Dzwon" type="Node3D" parent="."]
-position = Vector3(0, 0, -101)
+position = Vector3(0,0,-217)
 
 [node name="Slup0" type="MeshInstance3D" parent="Dzwon"]
 position = Vector3(-1.24, 2.17, 0)
@@ -564,6 +564,8 @@ position = Vector3(0.68, 2.57, 0.14)
 mesh = SubResource("res52")
 
 [node name="Wzgorza" type="MeshInstance3D" parent="."]
+position = Vector3(0,0,-24.75)
+scale = Vector3(1.59,1,1.75)
 mesh = ExtResource("ridge")
 material_override = SubResource("res53")
 cast_shadow = 0

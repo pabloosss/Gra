@@ -34,16 +34,16 @@ const TASKS := {
 		["Speak to Dobromir.", "Find the merchant by the weapon rack in the village.", "Accept quest"]
 	],
 	1: [
-		["Odszukaj ślad koła na trakcie.", "Wyjdź przez bramę i zbadaj koleinę na zakręcie przed młynem.", "Zbadaj ślad"],
-		["Find a wheel track on the trail.", "Leave the village and check the rut on the bend before the mill.", "Inspect track"]
+		["Odszukaj ślad koła na trakcie.", "Za bramą idź do pierwszego rozwidlenia. W błocie leży kawałek obręczy.", "Zbadaj ślad"],
+		["Find a wheel track on the trail.", "Follow the road to the first fork beyond the gate. Find the broken rim in the mud.", "Inspect track"]
 	],
 	2: [
-		["Obejrzyj rozbity wóz.", "Szukaj przy czerwonym daszku na zachód od młyna.", "Obejrzyj wóz"],
-		["Examine the wrecked cart.", "Follow the track to the red awning west of the mill.", "Inspect cart"]
+		["Obejrzyj rozbity wóz.", "Skręć w zachodnią ścieżkę. Wypatruj czerwonego daszku za zakrętem.", "Obejrzyj wóz"],
+		["Examine the wrecked cart.", "Take the western dirt path. Look for a red awning beyond the bend.", "Inspect cart"]
 	],
 	3: [
-		["Odszukaj woźnicę nad strumieniem.", "Sprawdź brzeg strumienia kilka kroków na południowy zachód od wozu.", "Zbadaj ciało"],
-		["Find the carter by the stream.", "Check the bank a few steps southwest of the cart.", "Examine body"]
+		["Odszukaj woźnicę nad strumieniem.", "Od wozu idź ścieżką na północny zachód. Zajrzyj nad wodę, zanim droga zawróci ku młynowi.", "Zbadaj ciało"],
+		["Find the carter by the stream.", "Follow the path northwest from the wreck. Search the bank before the trail turns back towards the mill.", "Examine body"]
 	],
 	4: [
 		["Pokaż kwit Dobromirowi.", "Wróć do stoiska z bronią w osadzie.", "Zachowaj kwit"],
@@ -54,8 +54,8 @@ const TASKS := {
 		["Tell Ruta about the carter.", "Find the herbalist by her hut in the village.", "Take vial"]
 	],
 	11: [
-		["Zabij pięć szczurów przy młynie.", "Liczą się zmutowane szczury żerujące wokół Spalonego Młyna.", "Pokonaj szczury"],
-		["Kill five rats at the mill.", "Only the mutant rats feeding around the Burnt Mill count.", "Kill the rats"]
+		["Zabij pięć szczurów przy młynie.", "Trzymaj się bruku aż do wiatraka. Szczury żerują też za młynem, przy workach z ziarnem.", "Pokonaj szczury"],
+		["Kill five rats at the mill.", "Follow the paved road to the windmill. More rats feed on the grain sacks behind it.", "Kill the rats"]
 	],
 	12: [
 		["Pobierz próbkę mąki spod żaren.", "Szukaj żaren pod lewym oknem przy drzwiach młyna.", "Napełnij fiolkę"],
@@ -114,8 +114,8 @@ const TASKS := {
 		["Tend to Dobromir’s hand.", "Stay at the stall and speak to the merchant in private.", "Take ledger"]
 	],
 	41: [
-		["Weź srebrnik z suszarni.", "Poszukaj suszarni na tyłach stoiska Ruty.", "Weź srebrnik"],
-		["Fetch dried silverleaf.", "Check the drying racks behind Ruta’s stall.", "Take silverleaf"]
+		["Zbierz srebrnik w starym sadzie.", "Na pierwszym rozwidleniu skręć na wschód. Zerwij po jednej gałązce z obu kęp o białych kwiatach.", "Zerwij srebrnik"],
+		["Gather silverleaf in the old orchard.", "Turn east at the first fork. Pick a sprig from each of the two patches with white flowers.", "Pick silverleaf"]
 	],
 	42: [
 		["Pomóż Rucie rozlać napar.", "Zanieś zielarce srebrnik i księgę z oznaczonymi porcjami.", "Przepisz receptę"],
@@ -142,12 +142,12 @@ const TASKS := {
 		["Read the infirmary notes.", "Look for the drawer with a brass hand by the mortuary grate.", "Read notes"]
 	],
 	52: [
-		["Porównaj pieczęć ze śladem na obręczy.", "Przy kracie kostnicy przyłóż pieczęć z dokumentu do obręczy Kostka.", "Przyłóż pieczęć"],
-		["Match the seal to the mark on the band.", "By the mortuary grate, press the seal to Kostek’s iron band.", "Match seal"]
+		["Odtwórz pieczęć w lazarecie.", "Z cmentarza idź na wschód do Wypalonej wsi. Stół medyka poznasz po złotym listku na zielonym płótnie.", "Odtwórz odcisk"],
+		["Restore the seal at the infirmary.", "Go east from the cemetery to the Burnt Village. Look for a gold leaf on green cloth at the surgeon’s table.", "Restore seal"]
 	],
 	53: [
-		["Ostrzeż Wartę przed atakiem.", "Wróć z kostnicy do Warty przy bramie osady.", "Przygotuj obronę"],
-		["Warn Warta of the attack.", "Leave the mortuary and return to Warta at the village gate.", "Prepare defenses"]
+		["Ostrzeż Wartę przed atakiem.", "Z lazaretu wróć na południe do Warty przy bramie osady.", "Przygotuj obronę"],
+		["Warn Warta of the attack.", "Head south from the infirmary to Warta at the village gate.", "Prepare defenses"]
 	],
 	60: [
 		["Zgłoś Warcie gotowość do obrony.", "Uzupełnij zapasy. Zacznij wartę przy bramie, gdy chcesz walczyć.", "Jestem gotów"],
@@ -158,8 +158,8 @@ const TASKS := {
 		["Drop the inner portcullis!", "Use the counterweight you tested by the left gatepost.", "Drop portcullis"]
 	],
 	62: [
-		["Odeprzyj nieumarłych przy bramie.", "Wyjdź obok kraty i broń przejścia. Oszczędź mieszkańców.", "Broń przejścia"],
-		["Repel the undead at the gate.", "Step past the portcullis and hold the passage. Spare the villagers.", "Hold the passage"]
+		["Odeprzyj dwie fale nieumarłych.", "Wyjdź obok kraty. Za pierwszą dwójką nadejdzie chorąży z eskortą. Oszczędź mieszkańców.", "Broń przejścia"],
+		["Repel two waves of undead.", "Step past the portcullis. The standard-bearer and his escort follow the first pair. Spare the villagers.", "Hold the passage"]
 	],
 	63: [
 		["Złam drzewce królewskiego sztandaru.", "Stań przed bramą i zabierz odłamek z oprawy chorągwi na wprost.", "Złam drzewce"],
@@ -225,7 +225,8 @@ static func npc(step: int) -> String:
 		43, 53, 60, 64, 74: return "Strazniczka"
 		_: return ""
 
-const COUNTS := {11: 5, 21: 2, 23: 3, 62: 3, 71: 2}
+const VANGUARD := 2
+const COUNTS := {11: 5, 21: 2, 23: 3, 41: 2, 62: 5, 71: 2}
 
 static func objective_with_count(states: Dictionary) -> String:
 	var step := int(states.get("trakt_step", 0))
@@ -235,6 +236,13 @@ static func objective_with_count(states: Dictionary) -> String:
 	if step == 23:
 		var seals := int(states.get("seals", 0))
 		count = (seals & 1) + ((seals >> 1) & 1) + ((seals >> 2) & 1)
+	elif step == 41:
+		count = (count & 1) + ((count >> 1) & 1)
+	elif step == 62:
+		if count < VANGUARD:
+			text = "Wave I · Hold the gate" if L.english() else "Fala I · Broń bramy"
+		else:
+			text = "Wave II · Defeat the standard-bearer and escort" if L.english() else "Fala II · Pokonaj chorążego i eskortę"
 	return text.trim_suffix(".") + " (%d/%d)" % [clampi(count, 0, COUNTS[step]), COUNTS[step]]
 
 const JOURNAL := "Dziennik"
@@ -263,12 +271,14 @@ const LINES := {
 		["Dobromir", "Najpierw zobacz, czy mam jeszcze od kogo kupić konia.", "First find out if there’s still a man to buy a horse from."]
 	],
 	1: [
-		[JOURNAL, "Z każdym obrotem koła w błocie zostawał ten sam ząb. Pękła obręcz. Ślad skręca w trawę.",
-			"Every turn of the wheel left the same notch in the mud. The rim broke. The track veers into the grass."]
+		[JOURNAL, "Z każdym obrotem koła w błocie zostawał ten sam ząb. Pękła obręcz. Ślad skręca na zachód.",
+			"Every turn of the wheel left the same notch in the mud. The rim broke. The track turns west."]
 	],
 	2: [
 		[JOURNAL, "Na dnie wozu kilka ziaren żyta i biały pył. Koła ledwie wgniotły ziemię. Do młyna jechał pusty.",
-			"A few grains of rye and white dust on the cart bed. The wheels barely dented the soil. The cart was empty on its way to the mill."]
+			"A few grains of rye and white dust on the cart bed. The wheels barely dented the soil. The cart was empty on its way to the mill."],
+		[JOURNAL, "Ktoś odciął postronki. Ślady jednego buta ciągną się ku wodzie. Druga noga zostawiała bruzdę.",
+			"Someone cut the traces. A single bootprint repeats all the way to the water. The other foot dragged a furrow."]
 	],
 	3: [
 		[JOURNAL, "Woźnica nie żyje. Na szyi ma czarne żyły. W zaciśniętej dłoni mokry kwit z pieczęcią młyna.",
@@ -377,8 +387,10 @@ const LINES := {
 			"The cloth is clean. You slide off the glove. His fingers are grey and cold."],
 		["Dobromir", "Od dwóch dni nic w niej nie czuję. Jak ktoś pyta, kto pierwszy ugryzł, mówię, że ja. Żeby wiedzieli, że dałem im to samo, co sobie.",
 			"It’s been numb for two days. When they ask who took the first bite, I say I did. So they know I gave them what I ate myself."],
-		["Dobromir", "Weź księgę. Listek przy imieniu znaczy, że Ruta dała napar. Zanieś jej srebrnik z suszarni. Ja rozdam resztę grochu.",
-			"Take the ledger. A leaf by a name means Ruta gave them her brew. Fetch her some dried silverleaf. I’ll share out the last of the peas."],
+		["Dobromir", "Weź księgę. Listek przy imieniu znaczy, że Ruta dała napar. W suszarni pusto. A tu jeszcze tyle nazwisk.",
+			"Take the ledger. A leaf by a name means Ruta gave them her brew. The drying racks are empty. Look how many names are left."],
+		["Dobromir", "W starym sadzie kwitną dwie kępy srebrnika. Przynieś Rucie po gałązce z każdej. Korzenie zostaw. Jutro też będą potrzebne.",
+			"Two patches of silverleaf are blooming in the old orchard. Bring Ruta a sprig from each. Leave the roots. We’ll need them tomorrow."],
 		["Kostek", "W tej księdze było miejsce na cenę. Widziałeś? Przy każdym nazwisku wpisał zero.",
 			"There was a column for the price in that ledger. Did you see? He wrote zero beside every name."]
 	],
@@ -427,12 +439,18 @@ const LINES := {
 		["Gracz", "„Poleciłem zmarłemu unieść prawą rękę. Podniósł ją także chłopiec ze skraju sali. Chłopiec żyje”.",
 			"“I told the dead man to raise his right hand. A boy at the far end of the ward raised his as well. The boy is alive.”"],
 		["Kostek", "Przewróć stronę. Proszę.", "Turn the page. Please."],
-		[JOURNAL, "Ta sama ręka napisała rozkaz zasypania wyrobiska. Z ostatniej karty zwisa nić z trzema pieczęciami.",
-			"The same hand wrote the order to seal the mine. A thread bearing three seals hangs from the last page."]
+		[JOURNAL, "Ta sama ręka napisała rozkaz zasypania wyrobiska. Z ostatniej karty zwisa nić z trzema pieczęciami. Jedna rozpadła się na pół.",
+			"The same hand wrote the order to seal the mine. Three seals hang by a thread from the last page. One has snapped in half."],
+		["Kostek", "Znam ten ubytek. Oczyśćmy wosk i odbijmy znak jeszcze raz. Mosiężny tłok był przytwierdzony do stołu w lazarecie.",
+			"I know that gap. Let’s clean the wax and stamp it again. The brass die was bolted to the surgeon’s table at the infirmary."],
+		["Gracz", "We wsi, która spłonęła?", "In the village that burned down?"],
+		["Kostek", "Na wschód stąd. Jeśli stół przetrwał, szukaj złotego listka.", "East of here. If the table survived, look for the gold leaf."]
 	],
 	52: [
-		[JOURNAL, "Pieczęć pasuje. Przez chwilę patrzysz na żarna z wysokości postumentu. Słychać głos.",
-			"The seal fits. For a moment you see the millstones from the pedestal. A voice speaks."],
+		[JOURNAL, "Ogrzewasz wosk nad lampką i dociskasz go do tłoka. Świeży odcisk pasuje do śladu na obręczy Kostka.",
+			"You soften the wax over the lamp and press it against the die. The fresh impression fits the mark on Kostek’s band."],
+		[JOURNAL, "Stół znika. Przez chwilę patrzysz na żarna z wysokości postumentu. Słychać głos.",
+			"The table vanishes. For a moment you see the millstones from the pedestal. A voice speaks."],
 		["Martwy Król", "Zostawić woźnicę przy życiu. Ma dojechać do osady.", "Spare the carter. He must reach the village."],
 		["Kostek", "Skruszyć kryształ. Wymieszać z mąką. Dwanaście worków pod dzwonnicę.",
 			"Crush the crystal. Mix it with the flour. Twelve sacks to Bell Tower Village."],
