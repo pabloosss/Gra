@@ -81,19 +81,30 @@ Od bramy prowadzi droga przez sad do młyna. Za rozstajami rozpoznasz drogę na 
 
 ![Od bramy do Spalonego Młyna](../reference/screenshots/spalony_mlyn.webp)
 
-Na skraju młyna spotkasz jednego szczura, a przy rozsypanym ziarnie dwa kolejne. Na lewej odnodze szkielety strzegą cmentarnego katafalku. Na prawej popielniki stoją przy ruinach i wraku wozu. Dzwonnik trzyma straż na podejściu do kaplicy.
+### Patrole i boczne drogi
+
+Na powierzchni chodzi **25 przeciwników**. Zatrzymują się na krańcach tras, zawracają i ruszają w pościg, kiedy cię zauważą. Obserwuj ich przed walką. Czasem wystarczy poczekać, aż się rozdzielą.
+
+- **Młyn**. Przy drodze spotkasz jednego szczura. Dwa kolejne szukają ziarna za młynem. Zachodnia ścieżka okrąża budynek i prowadzi obok rozbitego wozu, przy którym grasują trzy szczury.
+- **Cmentarz**. Dwie pary szkieletów strzegą dojścia do księgi i katafalku. Trójka obchodzi zewnętrzną ścieżkę przy kostnicy. Obie drogi łączą się za cmentarzem.
+- **Wypalona wieś**. Trzy pary popielników wędrują między polem, ruiną i pogorzeliskiem. Na wschodzie możesz obejść ruinę albo pójść dalej za orczym totemem do namiotów.
+- **Kaplica**. Samotny Dzwonnik obchodzi plac przed wejściem.
+
+Jeżeli ktoś cię zauważy, może wezwać pobliskich towarzyszy ze swojej grupy. Po zgubieniu celu przeciwnicy obchodzą przeszkody w drodze powrotnej i wznawiają przerwany patrol.
+
+![Boczne ścieżki i obszary patroli na zbliżeniu](../reference/screenshots/patrole.webp)
 
 Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę gracza. Kiedy unosi broń, masz około **0,45 sekundy**, żeby wyjść z zasięgu. Większy Dzwonnik pod kaplicą przygotowuje uderzenie przez **1 sekundę**. Na polanie treningowej możesz przywołać wartownika i przećwiczyć unik.
 
 ![Kościany wartownik i zamach widziane przez gracza](../reference/screenshots/kosciany-wartownik.webp)
 
-Na powierzchni szczur odradza się po 24 sekundach, szkielet po 32, zombie po 40, a Dzwonnik po 90. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD.
+Na powierzchni szczur może odrodzić się po 24 sekundach, szkielet po 32, popielnik po 40, ork po 45, a Dzwonnik po 90. Odrodzenie czeka, aż żywi gracze oddalą się od miejsca powrotu przeciwnika. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD.
 
 Aby zdobyć serce dzwonu, najpierw przyjmij *Milczący dzwon* u Warty. Pokonaj Dzwonnika, podejdź pod dzwon przy kaplicy i naciśnij **E**. Wróć do Warty po amulet **Głos Popiołu** i 15 złota. Zostaw wolne miejsce w plecaku. Każda postać może odebrać tę nagrodę raz.
 
 ### Obóz orków
 
-Na mapie **M** poszukaj czerwonego namiotu na północny wschód od Wypalonej wsi. Za ruiną i wrakiem wozu widać sztandar z dwoma kłami. Wojownik pilnuje podejścia. Łucznik stoi na zachód od ogniska, a mag na wschód. Wywab wojownika w stronę wsi, żeby pokonać go poza zasięgiem pozostałych orków.
+Na mapie **M** poszukaj czerwonego namiotu na północny wschód od Wypalonej wsi. Za ruiną i wrakiem wozu widać sztandar z dwoma kłami. Dwóch wojowników patroluje ścieżkę przy totemie. Kolejny chodzi przy ognisku. Łucznik obchodzi namioty od zachodu, a mag od wschodu. Podejdź do maga od wschodu, żeby nie znaleźć się od razu na linii strzału łucznika.
 
 Łucznik i mag wykrywają gracza z 7 m. Od chwili rozpoczęcia ataku celują w to samo miejsce. Możesz zejść z linii strzału lub schować się za namiotem. W drużynie pocisk trafia pierwszą postać na swojej drodze.
 
@@ -127,6 +138,8 @@ Pod **J** znajdziesz przyjęte zadania, kolejne cele i zapłatę. Ostatnie przyj
 
 Naciśnij **M** lub wybierz **Mapa Traktu**. Złota linia prowadzi do celu, a obok nazwy miejsca zobaczysz, ile metrów zostało. Na powierzchni trasa jest orientacyjna. Uwzględnia drogi, drzewa i główne mury, ale drobne przeszkody trzeba czasem obejść. Przy śledzeniu wyprawy [plan wyrobiska](../reference/screenshots/atlas_wyrobiska.webp) poprowadzi korytarzami do najbliższego wroga, a po oczyszczeniu sal do wyjścia.
 
+Czerwone plamy wskazują tereny patroli. Od powiększenia 150% zobaczysz również ślady pazurów i nazwy bocznych miejsc. Gdy tropisz konkretnego przeciwnika, złoty romb przesuwa się za nim. Jeżeli ktoś pokona twojego szczura lub szkielet, mapa poszuka następnego w tym samym rejonie.
+
 Rolką myszy powiększysz widok pod kursorem do 4×. Przytrzymaj lewy przycisk i przeciągnij, żeby przesunąć mapę. Prawy przycisk przywraca pełny widok.
 
 ![Trasa do obozu orków w Czerwonym rozkazie](../reference/screenshots/atlas_traktu.webp)
@@ -150,7 +163,7 @@ Po zakończeniu **Czerwonego rozkazu** zaznacz u Warty **Sygnet zbrojmistrza** (
 
 Przy bramie porozmawiaj z Wartą. Wybierz **Wyrobisko Głuchych Żył → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
 
-W komorach jest łącznie siedmiu przeciwników. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Wyrobisko Głuchych Żył → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
+Siedmiu przeciwników patroluje komory wyrobiska. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Wyrobisko Głuchych Żył → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
 
 Po oczyszczeniu wyrobiska możesz zabrać **Rudę z wyrobiska**. Podejdź do żyły żelaza w ostatniej komorze (oznaczenie **Żyła** na mapie) i naciśnij **E**. Próbka zajmuje jedno miejsce w plecaku. Dobromir odkupi ją za **4 złota**. Każdy uczestnik z ukończonym zleceniem może zabrać własną próbkę, raz na wyprawę, przed rozliczeniem u Warty.
 
@@ -386,6 +399,8 @@ Aby zmienić klawisz, kliknij jego nazwę i wciśnij nowy. **Esc** anuluje przyp
 Zmiany zapisują się automatycznie na tym urządzeniu. **Domyślne klawisze** przywracają samo sterowanie. **Domyślne** po potwierdzeniu resetują pięć zakładek, zachowując język, adres serwera, klucz konta, ostatnią postać i śledzone zadania.
 
 ## Testy gry
+
+Test `tests/patrols.gd` symuluje pełne obchody wrogów, alarm grupy, zamrożenie, odrodzenie i pościg wokół wozu. Sprawdza też swobodne przejście kapsuły gracza po bocznych drogach. Uruchom go również z argumentami `-- --server`. Testy `tests/patrol_view.gd`, `tests/field_atlas.gd`, `tests/backroad_surface.gd` i `tests/wild_sites.gd` obejmują animacje, mapę, nawierzchnię i nowe obiekty.
 
 Uruchom `godot --headless --script res://tests/sparring.gd`, żeby porównać sześć klas w 48 starciach. Każda zaczyna 4 m od przeciwnika ze sprzętem startowym, bez talentów i mikstur. Test sprawdza orka na 1. poziomie postaci oraz Dzwonnika na 4. poziomie po dwóch treningach głównej cechy. Symulacja korzysta z zegara serwera i zaprogramowanych reakcji. Testy `duel.gd` i `combat_input.gd` sprawdzają zasady walki oraz sterowanie myszą.
 

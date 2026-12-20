@@ -1,9 +1,15 @@
 extends Node3D
 
+const WildSite := preload("res://wild_sites.gd")
+
 var surface_visible := true
 var hidden_surface: Array[Node3D] = []
 
 func _ready():
+	var sites := Node3D.new()
+	sites.name = "NaUboczu"
+	add_child(sites)
+	for site in WildSite.Roads.CAMPS: sites.add_child(WildSite.new(site))
 	if "--server" in OS.get_cmdline_user_args(): return
 	var scenery := preload("res://pilgrim_trail.gd").new()
 	scenery.name = "TraktPielgrzymow"

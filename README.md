@@ -10,6 +10,8 @@ W [ustawieniach](prototype/README.md#ustawienia) możesz zmienić [klawisze](ref
 
 Wybierz zadanie pod **J** i wciśnij **M**, żeby zobaczyć [trasę i dystans do celu](reference/screenshots/atlas_traktu.webp). Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy. Po oddaniu księgi z cmentarza zapytaj Wartę o [Czerwony rozkaz](reference/screenshots/czerwony_rozkaz.webp).
 
+**Patrole na Trakcie** · Przy młynie skręć ku rozbitemu wozowi albo ruszaj prosto do rozstajów. Na zachodzie szkielety obchodzą kostnicę, a na wschodzie orki pilnują totemu i obozu. [Powiększ mapę](reference/screenshots/patrole.webp), żeby sprawdzić, gdzie spodziewać się patroli.
+
 **Walka** · Kliknij **LPM** lub przytrzymaj go do wypełnienia łuku i puść. Naciśnij **PPM** tuż przed trafieniem, żeby zyskać 1,8 s na kontrę. Każda klasa ma własny [mocny atak i obronę](prototype/README.md#walka-i-kontrataki). W grze otwórz **Jak grać → Walka**.
 
 Pod **T** znajdziesz trzy gałęzie talentów i 60 punktów do zdobycia. [Nekromanta](reference/screenshots/talenty.webp) może poprowadzić pięciu kościanych strażników. [Zobacz drzewka wszystkich klas](prototype/README.md#klasa-i-wygląd-bohatera).
@@ -31,6 +33,7 @@ Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuj
 | Chcę zmienić… | Od czego zacząć | Test w [prototype/tests](prototype/tests/) |
 | --- | --- | --- |
 | Zdrowie, zasięg lub nagrodę za potwora | [trakt_enemy.gd](prototype/trakt_enemy.gd) zawiera statystyki i tworzy dane dla klienta w `snapshot()`. | `skeleton_encounter.gd` |
+| Przebieg szlaków i patroli | [backroads.gd](prototype/backroads.gd) wyznacza ścieżki oraz miejsca na poboczach. W grupie `Potwory` ustaw `pack` i `patrol` na markerze. [enemy_patrol.gd](prototype/enemy_patrol.gd) steruje marszem i powrotem. | `patrols.gd`, `field_atlas.gd`, `patrol_view.gd` |
 | Widoczność, animację lub kręgi przeciwnika | [enemy_view.gd](prototype/enemy_view.gd) tworzy modele, aktualizuje ich wygląd i usuwa je po wyjściu ze świata. [field_hud.gd](prototype/field_hud.gd) dodaje paski zdrowia. | `enemy_presentation.gd` |
 | Domyślne ustawienia i profile grafiki | [game_settings.gd](prototype/game_settings.gd) przechowuje wartości domyślne i profile. [crypt_menu.gd](prototype/crypt_menu.gd) buduje kontrolki. | `settings_sliders.gd` |
 | Język i klawisze | [language.gd](prototype/language.gd) korzysta ze słowników `en_*.gd`. [bindings.gd](prototype/bindings.gd) łączy klawisze z podpowiedziami. | `language.gd`, `language_notices.gd`, `controls.gd` |

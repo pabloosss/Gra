@@ -63,6 +63,8 @@ const Enemy := preload("res://trakt_enemy.gd")
 const SkeletonFoe := preload("res://skeleton_visual.gd")
 const ZombieFoe := preload("res://zombie_visual.gd")
 const OrcFoe := preload("res://orc_visual.gd")
+const Navigation := preload("res://guard_navigation.gd")
+var enemy_navigation := Navigation.new(self)
 const EnemySpawn := preload("res://enemy_spawn.gd")
 var enemies: Array[Enemy] = []
 const EnemyView := preload("res://enemy_view.gd")
@@ -1143,7 +1145,9 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", seconda
 			necromancy.mark(id,enemy)
 		enemy.contributors[id] = true
 		if enemy.hp > 0 and enemy.pos.distance_to(players[id].p) <= CHASE_RADIUS:
-			enemy.target = id
+			if not enemy.patrol or (not enemy.patrol.returning and enemy.patrol.in_bounds(players[id].p)):
+				if not enemy.target: alert_pack(enemy,id,players[id].p)
+				enemy.target = id
 	if enemy.hp == 0:
 		if enemy.training:
 			drop_serial += 1
@@ -1997,11 +2001,22 @@ func enemy_snapshot() -> Array:
 
 # Unseen camps repopulate; a party sorting drops won't have enemies appear at its feet.
 func surface_spawn_clear(enemy: Enemy) -> bool:
-	var radius := Enemy.notice_radius(enemy.kind)
+	var radius := Enemy.notice_radius(enemy.kind) + 1.5
 	for p in players.values():
 		if p.hp > 0 and enemy.home.distance_squared_to(p.p) <= radius * radius:
 			return false
 	return true
+
+# Alerted fighters never relay the call to another group or through a wall.
+func alert_pack(enemy: Enemy, target: int, point: Vector2):
+	if not enemy.patrol or enemy.patrol.pack.is_empty() or Town.safe(point): return
+	for ally in enemies:
+		if ally == enemy or ally.hp <= 0 or ally.target or not ally.patrol: continue
+		if ally.patrol.pack != enemy.patrol.pack or ally.patrol.returning: continue
+		if ally.pos.distance_to(enemy.pos) > Enemy.Patrol.ALERT_RANGE: continue
+		if ally.pos.distance_to(point) > CHASE_RADIUS or not ally.patrol.in_bounds(point): continue
+		if clear_path(ally.pos,enemy.pos) and clear_path(ally.pos,point):
+			ally.target = target
 
 func surface_approach(enemy: Enemy, goal: Vector2, step: float) -> Vector2:
 	var forward := enemy.pos.direction_to(goal)
@@ -2017,14 +2032,16 @@ func surface_approach(enemy: Enemy, goal: Vector2, step: float) -> Vector2:
 	var bearing := (forward + separation * 1.6).normalized()
 	var travel := minf(step,enemy.pos.distance_to(goal))
 	var dest := enemy.pos + bearing * travel
-	if clear_path(enemy.pos,dest): return dest
+	if enemy_navigation.clear(enemy.pos,dest): return dest
 	# Slide along a fence or cart, retaining a component toward the player.
 	for turn: float in [PI / 4,-PI / 4,PI / 2,-PI / 2]:
 		dest = enemy.pos + forward.rotated(turn) * travel
-		if clear_path(enemy.pos,dest): return dest
+		if enemy_navigation.clear(enemy.pos,dest): return dest
 	return enemy.pos
 
 func advance_enemy(enemy: Enemy):
+	var patrol := enemy.patrol
+	if patrol: patrol.walking = false
 	if not enemy.bleeds.is_empty(): effects.advance_wounds(enemy,enemy.bleeds)
 	if not enemy.poisons.is_empty(): effects.advance_wounds(enemy,enemy.poisons)
 	if enemy.hp == 0:
@@ -2047,16 +2064,22 @@ func advance_enemy(enemy: Enemy):
 	var body := combatant(target)
 	if body.is_empty() or body.hp <= 0 or Town.safe(body.p) or enemy.pos.distance_to(body.p) > CHASE_RADIUS:
 		target = 0
-	if target == 0:
+	if target and patrol and (not patrol.in_bounds(body.p) or not patrol.in_bounds(enemy.pos)):
+		target = 0
+		patrol.returning = not patrol.trail.is_empty()
+	if target == 0 and not (patrol and patrol.returning):
 		var radius := Enemy.notice_radius(enemy.kind)
 		var nearest_squared := radius * radius
 		for id in combatant_ids():
 			var candidate := combatant(id)
 			var distance_squared := enemy.pos.distance_squared_to(candidate.p)
-			if candidate.hp > 0 and not Town.safe(candidate.p) and distance_squared <= nearest_squared and clear_path(enemy.pos,candidate.p):
+			if distance_squared > nearest_squared or candidate.hp <= 0 or Town.safe(candidate.p): continue
+			if patrol and not patrol.in_bounds(candidate.p): continue
+			if clear_path(enemy.pos,candidate.p):
 				target = id
 				body = candidate
 				nearest_squared = distance_squared
+	if target and target != enemy.target: alert_pack(enemy,target,body.p)
 	enemy.target = target
 	var goal: Vector2 = body.p if target else enemy.home
 	var distance := enemy.pos.distance_to(goal)
@@ -2070,18 +2093,22 @@ func advance_enemy(enemy: Enemy):
 			enemy.strike_at = tick + (Enemy.OVERSEER_WINDUP if enemy.is_overseer() else int(Enemy.WINDUP[enemy.kind]))
 			enemy.motion = "windup"
 			return
-	elif distance > 0.01 and tick >= maxi(enemy.freeze_until,enemy.pinned_until):
+	elif (distance > 0.01 or patrol) and tick >= maxi(enemy.freeze_until,enemy.pinned_until):
 		var running := target != 0 and distance > 2.5
-		var step := STEP * float(Enemy.SPEED[enemy.kind]) * (1.8 if running else 1.15)
+		var step := STEP * float(Enemy.SPEED[enemy.kind])
 		if tick < enemy.chill_until: step *= 0.5
 		var dest: Vector2
-		if Cave.inside(enemy.home):
-			var waypoint := goal if clear_path(enemy.pos,goal) else cave.route_point(enemy.pos,goal)
-			dest = enemy.pos.move_toward(waypoint,step)
-			if not cave.walkable(dest) or not clear_path(enemy.pos,dest): dest = enemy.pos
+		if not target and patrol:
+			dest = patrol.advance(enemy_navigation,enemy.pos,step,tick)
+		elif Cave.inside(enemy.home):
+			var waypoint := goal if enemy_navigation.clear(enemy.pos,goal) else cave.route_point(enemy.pos,goal)
+			dest = enemy.pos.move_toward(waypoint,step * (1.8 if running else 1.15))
+			if not enemy_navigation.clear(enemy.pos,dest): dest = enemy.pos
 		else:
-			dest = surface_approach(enemy,goal,step)
-		if not dest.is_equal_approx(enemy.pos) and not Town.safe(dest):
+			if patrol: goal = patrol.pursue(enemy_navigation,enemy.pos,goal,tick)
+			dest = surface_approach(enemy,goal,step * (1.8 if running else 1.15))
+		if dest != enemy.pos and not Town.safe(dest):
+			if target and patrol: patrol.remember(enemy_navigation,enemy.pos,dest)
 			enemy.face(dest - enemy.pos)
 			enemy.pos = dest
 			enemy.motion = "run" if running else "walk"
@@ -2280,7 +2307,9 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		quest_sites.display(p.quests)
 	panel.sync_quests(p.quests,p.chapel,p.character_id,p.expedition,p.cave_size,p.story_accepted)
 	panel.update_map(p,yaw)
-	if below and panel.map_open: panel.chart.mark_cave_enemies(encounters)
+	if panel.map_open:
+		if below: panel.chart.mark_cave_enemies(encounters)
+		else: panel.chart.mark_surface_enemies(encounters)
 	if panel.vault_open:
 		if nearby_site == "Schowek" and alive: panel.refresh_vault(p)
 		else: resume_game()
@@ -2444,15 +2473,14 @@ func load_world():
 	training_marker = world.get_node("PunktyStartowe/Trening")
 	if server_only:
 		if training_server: Training.add_colliders(world)
-		for marker in world.get_node("PunktyStartowe/Potwory").get_children():
-			if marker is EnemySpawn:
+		for group in [world.get_node("PunktyStartowe/Potwory"),cave.get_node("Potwory")]:
+			for marker in group.get_children():
+				if not marker is EnemySpawn: continue
 				var pos: Vector3 = marker.global_position
-				enemies.append(Enemy.new(marker.species,Vector2(pos.x,pos.z)))
-		for marker: Marker3D in cave.get_node("Potwory").get_children():
-			var pos: Vector3 = marker.global_position
-			var enemy := Enemy.new(marker.species,Vector2(pos.x,pos.z))
-			enemy.cave_id = str(marker.name)
-			enemies.append(enemy)
+				var enemy := Enemy.new(marker.species,Vector2(pos.x,pos.z))
+				if not marker.patrol.is_empty(): enemy.patrol = Enemy.Patrol.new(marker)
+				if group.get_parent() == cave: enemy.cave_id = str(marker.name)
+				enemies.append(enemy)
 		training_index = enemies.size()
 
 func build_room():

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Patrol := preload("res://enemy_patrol.gd")
 const HEALTH := {"rat":3, "skeleton":7, "zombie":10, "warden":56, "orc":14, "orc_archer":9, "orc_mage":8}
 const SPEED := {"rat":1.85, "skeleton":1.25, "zombie":0.83, "warden":1.55, "orc":1.4, "orc_archer":1.15, "orc_mage":1.0}
 const NAMES := {
@@ -53,6 +54,7 @@ var chill_until := 0
 var freeze_until := 0
 var freeze_ready := 0
 var interrupted_until := 0
+var patrol: Patrol
 var training: bool
 var expedition_tier := 0
 
@@ -82,6 +84,7 @@ func clear_effects():
 	stagger_ready = 0
 
 func respawn():
+	if patrol: patrol.reset()
 	pos = home
 	hp = max_health()
 	target = 0
@@ -128,6 +131,7 @@ static func windup_duration(state: Dictionary) -> int:
 func snapshot(tick := 0) -> Dictionary:
 	var state := {"kind":kind,"p":pos,"hp":hp,"max_hp":max_health(),"tier":expedition_tier,"motion":motion}
 	# These are short-lived hints, not separate RPCs. Keep idle snapshots small.
+	if patrol and patrol.walking and motion == "walk" and hp > 0: state.patrolling = true
 	if tick < hurt_until and hp > 0: state.hit_serial = hit_serial
 	if tick < stagger_until: state.stagger_ticks = stagger_until - tick
 	elif strike_at > tick: state.windup_ticks = strike_at - tick
