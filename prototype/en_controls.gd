@@ -17,6 +17,7 @@ const TEXT := {
 	"Interakcja":"Interact",
 	"Mikstura leczenia":"Healing potion",
 	"Gadająca czaszka":"Talking skull",
+	"Wyjmij lub schowaj czaszkę. Dostępna po trzecim zadaniu, na arenie od razu.":"Draw or stow the skull. Available after the third quest, or immediately in the arena.",
 	"Porozmawiaj z czaszką":"Talk to the skull",
 	"Domyślne klawisze":"Reset keys",
 	"Wybierz przycisk, a potem naciśnij nowy klawisz.":"Select a button, then press a new key.",

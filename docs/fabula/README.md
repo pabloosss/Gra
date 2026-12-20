@@ -1,6 +1,6 @@
 # Popielny Trakt • Akt I — Zepsucie
 
-**Kanon dla twórców gry. Zawiera zakończenie.** To historia, którą mamy wprowadzić do gry. Stan działającego prototypu oraz różnice względem tej wersji opisuje [plan wdrożenia](wdrozenie.md).
+**Kanon dla twórców gry. Zawiera zakończenie.** Osiem zadań i epilog działają w prototypie. Zakres implementacji oraz skróty inscenizacyjne opisuje [plan wdrożenia](wdrozenie.md).
 
 [Scenariusz ośmiu zadań](akt-1.md) · [Kostek, dialogi i granice wiedzy](kostek.md) · [Kolejność prac i testy](wdrozenie.md) · [Powrót do projektu](../../README.md)
 

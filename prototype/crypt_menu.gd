@@ -2,6 +2,8 @@ extends ColorRect
 
 const L := preload("res://language.gd")
 signal heal_requested
+signal story_requested
+const Journal := preload("res://corruption_journal.gd")
 const Expedition := preload("res://expedition.gd")
 var expedition: Dictionary = Expedition.restore({})
 var cave_size := 0
@@ -92,6 +94,8 @@ var profiles: HBoxContainer
 var sign_in := VBoxContainer.new()
 var connection := VBoxContainer.new()
 var entry_button: Button
+var chapter := Label.new()
+var premise := Label.new()
 var server_caption := Label.new()
 var purse: Label
 var bag_count: Label
@@ -150,13 +154,11 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	stack.add_child(lobby)
 	lobby.add_child(sign_in)
 	sign_in.add_theme_constant_override("separation",6)
-	var chapter := Label.new()
-	chapter.text = "Milczący dzwon"
 	chapter.add_theme_font_override("font",CryptTheme.heading_font())
 	chapter.add_theme_font_size_override("font_size",21)
 	chapter.add_theme_color_override("font_color",CryptTheme.GOLD)
 	sign_in.add_child(chapter)
-	caption(sign_in,"Za młynem milczy dzwonnica.\nObie drogi z osady prowadzą do kaplicy.")
+	sign_in.add_child(premise)
 	server_caption.add_theme_color_override("font_color",CryptTheme.TRACK)
 	server_caption.add_theme_font_size_override("font_size",13)
 	server_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -377,6 +379,8 @@ func close_loading():
 	if settings_open: focus_when_shown.call_deferred(page.find_child("Gallery",true,false))
 
 func home():
+	chapter.text = L.t("Akt I  ·  Zepsucie")
+	premise.text = L.t("Piec w osadzie wygasł.\nWoźnica nie wrócił z żytem.")
 	close_loading()
 	deleting_id = ""
 	front_card(not in_session and not signed_in)
@@ -859,7 +863,7 @@ func open_map():
 	buttons.add_child(plan)
 	plan.toggled.connect(func(on):
 		chart.town_plan = on
-		heading.text = "Plan osady" if on else "Plan wyrobiska" if Chart.Cave.inside(chart.pos) else "Mapa Traktu")
+		heading.text = "Plan osady" if on else map_heading(chart.pos))
 	action(buttons,"Dziennik  [J]","journal",open_journal)
 	action(buttons,"Wróć do gry  [M]","back",func(): resume_requested.emit())
 	fit_map()
@@ -874,12 +878,16 @@ func fit_map():
 var offer_route := ""
 
 func next_offer() -> String:
+	if quest_states.has("trakt_step"):
+		if quest_states.trakt_step < 80: return Journal.TRACK
+		return Expedition.TRACK if quest_entry(Expedition.TRACK).status == "offered" else ""
 	for id in Quests.CHAIN:
 		if quest_entry(id).status == "offered": return id
 	return Expedition.TRACK if quest_entry(Expedition.TRACK).status == "offered" else ""
 
 func refresh_map_quest():
 	if not map_open or not is_instance_valid(chart): return
+	chart.cellar_seals = quest_states.get("seals",0)
 	var id := tracked_npc
 	if not offer_route.is_empty() and quest_entry(offer_route).status == "offered": id = offer_route
 	elif journal_entries.is_empty(): id = next_offer()
@@ -892,10 +900,14 @@ func refresh_map_quest():
 	var data := quest_entry(id)
 	inventory_text.text = "%s  ·  %s" % [data.title,data.steps[data.index]]
 
+func map_heading(at: Vector2) -> String:
+	if Chart.Cellar.inside(at): return "Mill cellar" if L.english() else "Piwnica młyna"
+	return "Plan wyrobiska" if Chart.Cave.inside(at) else "Mapa Traktu"
+
 func update_map(p: Dictionary, angle: float):
 	if not map_open: return
 	chart.locate(p.p,angle,p.chapel,p.get("waystones",[]))
-	if not chart.town_plan: heading.text = "Plan wyrobiska" if Chart.Cave.inside(p.p) else "Mapa Traktu"
+	if not chart.town_plan: heading.text = map_heading(p.p)
 
 func change_language(code: String):
 	if code == L.selected: return
@@ -1039,7 +1051,7 @@ func settings(tab := 0):
 			slider(sound,"Głośność główna","volume",0,100)
 			slider(sound,"Walka i zaklęcia","effects",0,100)
 			slider(sound,"Otoczenie i interakcje","world_volume",0,100)
-			slider(sound,"Szept Kostka","skull_volume",0,100)
+			slider(sound,"Szept czaszki","skull_volume",0,100)
 			var listen := options_group(columns,"Odsłuch")
 			listen.add_theme_constant_override("separation",4)
 			action(listen,"Dźwięk zaklęcia","play",preview_audio.bind(false))
@@ -1225,7 +1237,7 @@ var journal_interact := ""
 
 func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {}, total := 0, accepted := false):
 	if contract.is_empty(): contract = Expedition.restore({})
-	var same_owner := owner == journal_owner
+	var same_owner := owner == journal_owner and quest_states.has("trakt_step") == states.has("trakt_step")
 	var interact := L.Bindings.keycap("interact")
 	if same_owner and journal_language == L.selected and journal_interact == interact \
 			and states == quest_states and chapel == story_stage and accepted == story_accepted \
@@ -1239,6 +1251,11 @@ func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {},
 	expedition = contract.duplicate(true)
 	cave_size = total
 	journal_entries = QuestGuide.journal(states,chapel,contract,total,accepted)
+	if states.has("trakt_step"):
+		# Older characters may carry a bell stage. Only their mine can be
+		# tracked alongside the new campaign.
+		journal_entries.erase(Quests.STORY)
+		if states.trakt_step < 80: journal_entries[Journal.TRACK] = Journal.entry(states)
 	if not same_owner:
 		journal_owner = owner
 		tracked_npc = prefs.get_value("journal",owner,"")
@@ -1248,6 +1265,11 @@ func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {},
 		# Compare the server's objective index, independent of text and locale.
 		for id in previous:
 			if id == Expedition.TRACK: continue
+			if id == Journal.TRACK:
+				var previous_step: int = previous[id].checkpoint
+				if states.trakt_step > previous_step and in_session and not owner.is_empty():
+					quest_audio.advance(Journal.chapter(states.trakt_step) != Journal.chapter(previous_step))
+				break
 			var now := quest_entry(id)
 			if now.index > previous[id].index:
 				if in_session and not owner.is_empty(): quest_audio.advance(now.status == "done")
@@ -1281,6 +1303,8 @@ func select_track(npc: String):
 		prefs.save(PATH)
 
 func quest_entry(id: String) -> Dictionary:
+	if quest_states.has("trakt_step") and id == Journal.TRACK:
+		return Journal.entry(quest_states)
 	return QuestGuide.entry(id,quest_states,story_stage,expedition,cave_size,story_accepted)
 
 func dialogue_sheet(npc: String, data: Dictionary, words: String) -> HFlowContainer:
@@ -1310,6 +1334,9 @@ func focus_dialogue(pending: WeakRef):
 	if scroll: scroll.set_deferred("scroll_vertical",0)
 
 func open_dialogue(npc: String):
+	if quest_states.has("trakt_step"):
+		open_villager(npc)
+		return
 	if npc != "Strazniczka":
 		open_job(npc)
 		return
@@ -1339,6 +1366,52 @@ func open_dialogue(npc: String):
 		else: button.modulate = CryptTheme.MUTED
 	action(page,"Zakończ rozmowę","back",func(): resume_requested.emit())
 	focus_when_shown.call_deferred(topics.get_child(0))
+
+func open_villager(npc: String):
+	clear_page()
+	inventory_open = false
+	dialog_npc = npc
+	heading.text = Quests.JOBS[npc].name
+	var step: int = quest_states.trakt_step
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",16)
+	row.custom_minimum_size.x = clampf(size.x-120,260,572)
+	page.add_child(row)
+	var portrait := QuestFolio.face(npc)
+	portrait.custom_minimum_size = Vector2(90,116) if size.x < 620 else Vector2(150,185)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(portrait)
+	var topics := VBoxContainer.new()
+	topics.size_flags_horizontal = SIZE_EXPAND_FILL
+	topics.add_theme_constant_override("separation",7)
+	row.add_child(topics)
+	QuestFolio.label(topics,QuestFolio.ROLES[npc],17,CryptTheme.GOLD,true)
+	QuestFolio.divider(topics)
+	var relevant := npc == Journal.Story.npc(step)
+	var line := Journal.Story.objective(step) if relevant else Journal.greeting(npc,step)
+	QuestFolio.label(topics,line,15,CryptTheme.PAPER)
+	var focus: Button
+	if relevant:
+		focus = action(topics,Journal.Story.title(step),"journal",story_requested.emit)
+		CryptTheme.primary(focus)
+	var service: Button
+	match npc:
+		"Kupiec": service = action(topics,"Pokaż towary","play",inventory.bind(true))
+		"Zielarka": service = action(topics,"Poproś o leczenie","play",func():
+			heal_requested.emit()
+			resume_requested.emit())
+		"Strazniczka":
+			var mine := quest_entry(Expedition.TRACK)
+			if mine.status != "locked":
+				service = action(topics,mine.title,"journal",open_expedition)
+				if not relevant and mine.status in ["ready","offered"]: CryptTheme.primary(service)
+	if not focus: focus = service
+	var back := action(topics,"Zakończ rozmowę","back",resume_requested.emit)
+	for control in topics.get_children():
+		if control is Button:
+			control.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			control.custom_minimum_size.y = 40
+	focus_when_shown.call_deferred(focus if focus else back)
 
 func open_job(id: String):
 	var job := Quests.job_for(id)
@@ -1452,7 +1525,10 @@ func open_journal():
 	header.hide()
 	settings_open = false
 	var pages := {}
-	for id in Quests.CHAIN: pages[id] = quest_entry(id)
+	if quest_states.has("trakt_step"):
+		pages = Journal.pages(quest_states)
+	else:
+		for id in Quests.CHAIN: pages[id] = quest_entry(id)
 	var mine := quest_entry(Expedition.TRACK)
 	if mine.status != "locked": pages[Expedition.TRACK] = mine
 	var initial := tracked_npc if not tracked_npc.is_empty() else first_active()

@@ -106,6 +106,19 @@ var charge_delay := 0.0
 var step_pose := 0.0
 var impact_pause := 0.0
 enum Weapon { SWORD, FIREBALL, SKULL = 4 }
+const Chapter := preload("res://corruption.gd")
+const Story := preload("res://corruption_script.gd")
+const Scene := preload("res://corruption_scene.gd")
+const Cellar := preload("res://mill_cellar.gd")
+const Sites := preload("res://corruption_sites.gd")
+var chapter := Chapter.new(self)
+var scene: Scene
+var cellar: Cellar
+var sites: Sites
+var goal_marker: Marker3D
+var last_checkpoint := -1
+var next_scene := 0
+var warning_seen := false
 const SkullView := preload("res://skull_view.gd")
 const SkullChat := preload("res://skull_chat.gd")
 var skull: SkullView
@@ -254,6 +267,14 @@ func _ready():
 	quest_path = QuestPath.new()
 	add_child(quest_path)
 	panel.setup(account, address, status, join_game)
+	scene = Scene.new()
+	add_child(scene)
+	scene.finished.connect(end_scene)
+	skull_events = SkullEvents.new()
+	add_child(skull_events)
+	panel.story_requested.connect(func():
+		resume_game()
+		begin_scene(chapter.interaction(panel.wearer)))
 	for service in Town.PROMPTS:
 		var sign: Label3D = town.get_node(NodePath(service + "/Nazwa"))
 		sign.layers = 1 << (TOWN_LABEL_LAYER-1)
@@ -290,6 +311,7 @@ func update_world_overlays():
 
 func apply_settings(update_window := true):
 	var prefs := panel.prefs
+	cellar.set_effects(prefs.option("world_volume"))
 	if last_language != L.selected or last_interact != Bindings.keycap("interact"):
 		last_language = L.selected
 		last_interact = Bindings.keycap("interact")
@@ -392,6 +414,12 @@ func reset_menu(message:String):
 	hud.hide()
 
 func clear_world_view():
+	if scene: scene.end(false)
+	cellar.present(false,false,0,false)
+	if sites: sites.present(0)
+	last_checkpoint = -1
+	next_scene = 0
+	warning_seen = false
 	close_skull_chat()
 	if skull_chat: skull_chat.reset()
 	if skull_events: skull_events.reset()
@@ -580,6 +608,7 @@ func send_roster(id:int, preferred := "", deleted_id := ""):
 		entry.chapel = lives.get_value(entry.id,"chapel",0)
 		entry.story_accepted = lives.get_value(entry.id,"story_accepted",entry.chapel == 1)
 		entry.quests = load_quests(entry.id,entry.story_accepted)
+		if not training_server: entry.trakt_step = Chapter.saved(lives,entry.id).trakt_step
 	receive_roster.rpc_id(id,list,preferred,training_server,deleted_id)
 
 @rpc("authority","reliable")
@@ -755,6 +784,7 @@ func enter_world(character_id:String):
 			var hero: Dictionary = entry.duplicate()
 			Classes.upgrade(hero)
 			add_player(id,hero)
+			chapter.enter(id)
 			send_view(id,public_players(),enemy_snapshot())
 			return
 	show_error.rpc_id(id,"Wybierz postać ze swojej listy.")
@@ -857,6 +887,7 @@ func apply_item(id: int, item: String):
 		cave_contract_action(id,item)
 		return
 	if item.begins_with("quest/"):
+		if Chapter.campaign(p): return
 		var request := item.split("/")
 		if request.size() != 3 or town.nearby(p.p) != request[2]: return
 		var previous := p.duplicate(true)
@@ -1063,6 +1094,8 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
+	if Chapter.campaign(players[id]):
+		lives.set_value(tokens[id],"zepsucie",Chapter.state(players[id]))
 	lives.set_value(tokens[id],"quest_schema",QUEST_SCHEMA)
 	lives.set_value(tokens[id],"talent_schema",Talents.SCHEMA)
 	lives.set_value(tokens[id],"treasures",players[id].get("treasures",[]))
@@ -1086,6 +1119,7 @@ func remove_player(id:int):
 	leave_world(id)
 
 func leave_world(id:int):
+	chapter.discard(id)
 	if players.has(id):
 		save_gear(id)
 		necromancy.dismiss(id)
@@ -1166,7 +1200,7 @@ func attack(id: int, angle: float, vertical := 0.0, heavy := false):
 	p.gesture_until = tick + mini(8,stats.ticks)
 	var sound := "heavy_swing" if move_data.power or stats.ticks >= 14 else ("quick_swing" if stats.ticks <= 8 else "swing")
 	emit_battle_sound(sound,p.p)
-	var victim := melee_target(p.p,angle,stats.reach,stats.grip)
+	var victim := melee_target(p.p,angle,stats.reach,stats.grip,id)
 	if victim:
 		var extra := combat.bonus(move_data,victim,damage)
 		effects.physical_hit(id,victim,damage,"power_hit" if move_data.power else "hit",item,extra)
@@ -1174,11 +1208,12 @@ func attack(id: int, angle: float, vertical := 0.0, heavy := false):
 
 # Prefer the aimed-at body to a nearer bystander. Thrusting weapons have
 # a narrower arc. No point-blank hits behind the player or through walls.
-func melee_target(origin: Vector2, angle: float, reach: float, grip: String) -> Enemy:
+func melee_target(origin: Vector2, angle: float, reach: float, grip: String, owner_id := 0) -> Enemy:
 	var forward := Vector2(-sin(angle),-cos(angle))
 	var best := INF
 	var victim: Enemy
 	for enemy in enemies:
+		if not enemy.available_for(owner_id): continue
 		var offset := enemy.pos-origin
 		var distance := offset.length()
 		# A rat's nose and shoulders lead its ground pivot. Include the
@@ -1201,7 +1236,14 @@ func clear_path(start: Vector2, end: Vector2) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", secondary := false):
-	if enemy.hp <= 0: return
+	if enemy.hp <= 0 or not enemy.available_for(id): return
+	if enemy.channel_until > tick and not secondary:
+		enemy.channel_until = 0
+		enemy.stagger_until = tick+18
+		damage += 3
+	if enemy.story_step == 71 and tick % 80 < 38 and players.has(id):
+		var toward: Vector2 = players[id].p - enemy.pos
+		if toward.dot(Vector2(sin(enemy.facing),cos(enemy.facing))) > 0: damage = maxi(1,damage/3)
 	var dealt := enemy.hit(damage,tick)
 	if not hit_sound.is_empty(): emit_battle_sound(hit_sound,enemy.pos)
 	if players.has(id):
@@ -1214,7 +1256,10 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", seconda
 				if not enemy.target: alert_pack(enemy,id,players[id].p)
 				enemy.target = id
 	if enemy.hp == 0:
-		if enemy.training:
+		if enemy.story_owner:
+			if players.has(id):
+				if not enemy.raised: chapter.defeated(id,enemy)
+		elif enemy.training:
 			drop_serial += 1
 			drops[drop_serial] = {"p":enemy.pos,"ready":tick+14,"value":1}
 			if players.has(id):
@@ -1232,6 +1277,7 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", seconda
 		point.y = OrcFoe.body_height(enemy.kind) + 0.28
 	var peers := multiplayer.get_peers()
 	for viewer in players:
+		if not enemy.available_for(viewer): continue
 		if viewer == 1: show_damage(point, dealt)
 		elif viewer in peers:
 			show_damage.rpc_id(viewer, point, dealt)
@@ -1247,13 +1293,14 @@ func reward_encounter(enemy: Enemy, killer: int):
 		if not players.has(id): continue
 		var p: Dictionary = players[id]
 		if p.hp <= 0 or (id != killer and enemy.pos.distance_to(p.p) > 18.0): continue
-		var job := Quests.record_kill(p.quests,enemy.kind,enemy.home) if enemy.cave_id.is_empty() else ""
+		var job := Quests.record_kill(p.quests,enemy.kind,enemy.home) if enemy.cave_id.is_empty() and not Chapter.campaign(p) else ""
 		var before := Journey.level(p.xp)
 		Journey.gain_xp(p,Enemy.XP[enemy.kind])
 		if id == killer: p.kills += 1
 		var message := ""
 		if before < Journey.level(p.xp): message = "Nowy poziom %d    ·    +1 życia i many    ·    Talenty [T]" % Journey.level(p.xp)
-		if enemy.cave_id.is_empty() and enemy.kind == "warden" and Quests.bell_stage(p.quests,p.chapel,p.story_accepted) == 2:
+		if Chapter.campaign(p): chapter.defeated(id,enemy)
+		elif enemy.cave_id.is_empty() and enemy.kind == "warden" and Quests.bell_stage(p.quests,p.chapel,p.story_accepted) == 2:
 			p.chapel = 1
 			message = "Zdobywasz serce dzwonu. Zanieś je pod dzwonnicę."
 		if enemy.cave_id.is_empty(): save_gear(id)
@@ -1601,11 +1648,12 @@ func emit_blast(point: Vector2, kind: String):
 func show_blast(point: Vector2, kind: String):
 	if panel.in_session: ProjectileVisual.blast(self,point,TalentCombat.RADIUS,kind)
 
-func projectile_target(start: Vector3, end: Vector3, ignore: Enemy = null, origin := Vector2.INF) -> Enemy:
+func projectile_target(start: Vector3, end: Vector3, ignore: Enemy = null, origin := Vector2.INF, owner_id := 0) -> Enemy:
 	const HIT_RADIUS := 0.85
 	var victim: Enemy
 	var closest := INF
 	for enemy in enemies:
+		if not enemy.available_for(owner_id): continue
 		if enemy == ignore or enemy.hp <= 0: continue
 		var center := Vector3(enemy.pos.x,1.25,enemy.pos.y)
 		if enemy.kind == "rat":
@@ -1644,7 +1692,7 @@ func advance_shots():
 		if not wall.is_empty(): end = wall.position
 		var hostile := shot.has("source")
 		var contact_sound := "arrow_hit" if shot.get("kind","fireball") in ["arrow","orc_arrow"] else "magic_hit"
-		var victim: Enemy = null if hostile else projectile_target(start,end,null,shot.get("origin",Vector2.INF))
+		var victim: Enemy = null if hostile else projectile_target(start,end,null,shot.get("origin",Vector2.INF),shot.owner)
 		if victim:
 			var technique: Dictionary = shot.get("technique",{})
 			if not technique.is_empty():
@@ -1670,19 +1718,15 @@ func advance_shots():
 func projectile_in_world(point: Vector3) -> bool:
 	if point.y < 0 or point.y > 4: return false
 	var pos := Vector2(point.x,point.z)
+	if Cellar.inside(pos): return (pos-Cellar.CENTER).abs().x <= 7 and absf(pos.y-Cellar.CENTER.y) <= 10
 	if Cave.inside(pos): return cave.walkable(pos)
 	return absf(pos.x) <= 54 and pos.y >= -126 and pos.y <= 32
 
 func chatting() -> bool:
 	return skull_chat != null and skull_chat.visible
 
-func _ensure_skull_events():
-	if skull_events: return
-	skull_events = SkullEvents.new()
-	add_child(skull_events)
-
 func open_skull_chat():
-	if chatting() or equipped != Weapon.SKULL or not alive or panel.visible: return
+	if chatting() or equipped != Weapon.SKULL or not alive or panel.visible or scene.visible or not Chapter.companion(panel.wearer): return
 	if skull_events: skull_events.silence()
 	if not skull_chat:
 		skull_chat = SkullChat.new()
@@ -1691,6 +1735,7 @@ func open_skull_chat():
 	sprint_latched = false
 	loot_inspector.hide()
 	hud.location_card.hide()
+	notice.hide()
 	hud.belt.hide()
 	hud.set_action("","")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1702,12 +1747,13 @@ func close_skull_chat():
 	if not chatting(): return
 	skull_chat.close()
 	hud.location_card.show()
+	notice.show()
 	hud.belt.visible = alive
 	if alive and not panel.visible and panel.in_session:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func equip(slot: Weapon):
-	if slot == Weapon.SKULL and not alive: slot = before_skull
+	if slot == Weapon.SKULL and (not alive or not Chapter.companion(panel.wearer)): slot = before_skull
 	if equipped != slot:
 		if slot == Weapon.SKULL:
 			before_skull = equipped
@@ -1715,7 +1761,6 @@ func equip(slot: Weapon):
 			if not skull:
 				skull = SkullView.new()
 				camera.add_child(skull)
-				_ensure_skull_events()
 			skull.set_gloves(sword.gloves_id)
 			skull.draw()
 		else:
@@ -1782,6 +1827,7 @@ func activate_station(id: int):
 	if not players.has(id) or players[id].hp <= 0: return
 	var actor: Dictionary = players[id]
 	var gate := cave.portal(actor.p)
+	if Chapter.campaign(actor) and gate == "Wejscie" and actor.chapel != 2 and actor.expedition.state == "idle": return
 	if not gate.is_empty():
 		if tick < actor.travel_after: return
 		if gate == "Wejscie" and not join_cave_run(id): return
@@ -1796,7 +1842,7 @@ func activate_station(id: int):
 	if cave.near_ore(actor.p) and Expedition.sample_available(actor.expedition,actor.get("cave_run_id","")):
 		collect_ore(id)
 		return
-	var found := quest_sites.nearby(actor.quests,actor.p)
+	var found := "" if Chapter.campaign(actor) else quest_sites.nearby(actor.quests,actor.p)
 	if not found.is_empty():
 		actor.quests[found] += 1
 		if save_gear(id) != OK:
@@ -1819,7 +1865,7 @@ func activate_station(id: int):
 			tell_player(id,"Ruta opatruje rany. Życie i mana odnowione." if site == "Zielarka" else "Odpoczywasz przy ogniu. Życie i mana odnowione.")
 		elif site == "Zielarka": tell_player(id,"Ruta: Masz dość sił na drogę. Wróć, gdy będziesz potrzebować pomocy.")
 		return
-	if bell_site.distance_to(players[id].p) <= Journey.BELL_REACH:
+	if not Chapter.campaign(actor) and bell_site.distance_to(players[id].p) <= Journey.BELL_REACH:
 		ring_chapel_bell(id)
 		return
 	if not training_server:
@@ -1989,6 +2035,13 @@ func combat_mouse(event: InputEventMouseButton):
 
 func _input(event):
 	if server_only: return
+	if scene and scene.visible:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode == KEY_ESCAPE: scene.cancel()
+			elif event.keycode in [Bindings.active.interact,KEY_ENTER,KEY_SPACE]: scene.advance()
+			else: return
+			get_viewport().set_input_as_handled()
+		return
 	if chatting():
 		if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed and not event.echo:
 			close_skull_chat()
@@ -2047,6 +2100,7 @@ func _input(event):
 	if panel.visible or not alive: return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == Bindings.active.skull:
+			if not Chapter.companion(panel.wearer): return
 			equip(before_skull if equipped == Weapon.SKULL else Weapon.SKULL)
 			get_viewport().set_input_as_handled()
 			return
@@ -2071,6 +2125,10 @@ func _input(event):
 				open_skull_chat()
 				return
 			var location := Vector2(camera.position.x,camera.position.z)
+			var story_action := chapter.interaction(panel.wearer)
+			if story_action != Chapter.NONE and Story.npc(story_action).is_empty():
+				begin_scene(story_action)
+				return
 			if nearby_site == "Schowek" or Quests.JOBS.has(nearby_site):
 				if nearby_site == "Schowek":
 					play_battle_sound("chest",location)
@@ -2086,7 +2144,7 @@ func _input(event):
 				return
 			var hero := panel.wearer
 			if not hero.is_empty() and not world_action(hero).is_empty() and nearby_treasure(hero).is_empty():
-				var pull: bool = hero.chapel == 1 and bell_site.distance_to(location) <= Journey.BELL_REACH
+				var pull: bool = not Chapter.campaign(hero) and hero.chapel == 1 and bell_site.distance_to(location) <= Journey.BELL_REACH
 				arms.gesture(&"pull" if pull else &"reach")
 			if multiplayer.is_server(): activate_station(1)
 			else: press_station.rpc_id(1)
@@ -2107,7 +2165,7 @@ func _physics_process(dt):
 	if elapsed<STEP: return
 	elapsed-=STEP
 	if alive:
-		var blocked := panel.visible or chatting()
+		var blocked := panel.visible or chatting() or scene.visible
 		var direction := Vector2.ZERO if blocked else move_input()
 		var sprint := not blocked and (sprint_latched if toggle_sprint else Input.is_key_pressed(Bindings.active.sprint))
 		# This protocol flag only tells other clients to hide the held weapon.
@@ -2121,6 +2179,7 @@ func _physics_process(dt):
 	if not multiplayer.is_server(): return
 	tick+=1
 	for id in players:
+		chapter.tick_wave(id)
 		var p:Dictionary=players[id]
 		if p.hp<=0: continue
 		if tick % 60 == 0: p.mana = mini(p.max_mana,p.mana + Economy.mana_regen(p))
@@ -2196,12 +2255,15 @@ func send_view(id: int, public: Dictionary, encounters: Array):
 	skills.snapshot(view[id])
 	combat.snapshot(id,view[id])
 	view[id].recovery_ticks = maxi(0,maxi(actor.next,actor.cast)-tick)
+	if Chapter.campaign(actor):
+		encounters = chapter.for_viewer(id,encounters)
 	if id == 1: draw_state(view,encounters,visible_shots,drops)
 	else: draw_state.rpc_id(id,view,encounters,visible_shots,drops)
 
 func enemy_snapshot() -> Array:
 	var result := []
-	for enemy in enemies: result.append(enemy.snapshot(tick))
+	for enemy in enemies:
+		if not enemy.story_owner: result.append(enemy.snapshot(tick))
 	return result
 
 # Unseen camps repopulate; a party sorting drops won't have enemies appear at its feet.
@@ -2250,9 +2312,10 @@ func advance_enemy(enemy: Enemy):
 	if not enemy.bleeds.is_empty(): effects.advance_wounds(enemy,enemy.bleeds)
 	if not enemy.poisons.is_empty(): effects.advance_wounds(enemy,enemy.poisons)
 	if enemy.hp == 0:
-		if enemy.cave_id.is_empty() and tick >= enemy.respawn_at and (enemy.training or surface_spawn_clear(enemy)):
+		if not enemy.story_owner and enemy.cave_id.is_empty() and tick >= enemy.respawn_at and (enemy.training or surface_spawn_clear(enemy)):
 			enemy.respawn()
 		return
+	if enemy.channel_until > tick: return
 	if tick < enemy.stagger_until:
 		enemy.motion = "hurt"
 		return
@@ -2276,6 +2339,7 @@ func advance_enemy(enemy: Enemy):
 		var radius := Enemy.notice_radius(enemy.kind)
 		var nearest_squared := radius * radius
 		for id in combatant_ids():
+			if enemy.story_owner and not necromancy.owns(enemy.story_owner,id): continue
 			var candidate := combatant(id)
 			var distance_squared := enemy.pos.distance_squared_to(candidate.p)
 			if distance_squared > nearest_squared or candidate.hp <= 0 or Town.safe(candidate.p): continue
@@ -2328,10 +2392,12 @@ func resolve_enemy_strike(enemy: Enemy):
 	if Enemy.PROJECTILES.has(enemy.kind):
 		fire_enemy_projectile(enemy)
 		return
-	if enemy.kind == "warden" and enemy.hp <= Enemy.HEALTH.warden / 2:
+	if enemy.story_step == 22: enemy.next_attack += 10
+	elif enemy.kind == "warden" and enemy.hp <= Enemy.HEALTH.warden / 2:
 		enemy.next_attack -= 12
 	var victims := combatant_ids() if enemy.kind == "warden" or enemy.is_overseer() else [enemy.swing_target]
 	for id in victims:
+		if enemy.story_owner and not necromancy.owns(enemy.story_owner,id): continue
 		var p := combatant(id)
 		if p.is_empty(): continue
 		if p.hp <= 0 or Town.safe(p.p): continue
@@ -2348,6 +2414,8 @@ func resolve_enemy_strike(enemy: Enemy):
 
 func receive_enemy_hit(id: int, enemy: Enemy, origin := Vector2.INF):
 	var raw := int(Enemy.DAMAGE[enemy.kind]) + ceili(enemy.expedition_tier * 0.5)
+	if enemy.story_step == 22: raw = 2
+	if enemy.story_step == 21: raw = 1
 	if id < 0:
 		necromancy.hit(id,raw)
 		return
@@ -2363,6 +2431,7 @@ func receive_enemy_hit(id: int, enemy: Enemy, origin := Vector2.INF):
 		emit_battle_sound("block",p.p)
 	if not effects.survive(id,p,damage): p.hp = maxi(0,p.hp-damage)
 	if p.hp == 0:
+		chapter.retry_defense(p)
 		necromancy.dismiss(id)
 		skills.clear_actor(id)
 		combat.clear_actor(id)
@@ -2375,7 +2444,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and (p.get("quest_schema",1) != QUEST_SCHEMA or p.get("talent_schema",1) != Talents.SCHEMA or not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents","class_id","dexterity","max_stamina"])):
+	if entering and (not p.has_all(Chapter.PROGRESS) or p.get("quest_schema",1) != QUEST_SCHEMA or p.get("talent_schema",1) != Talents.SCHEMA or not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents","class_id","dexterity","max_stamina"])):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
@@ -2383,6 +2452,17 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	var below := Cave.inside(p.p)
 	var leaving_mine := Cave.inside(Vector2(camera.position.x,camera.position.z)) and not below and cave.point("Wejscie").distance_to(p.p) < 5
 	cave.present(camera,below)
+	var indoors := Cellar.inside(p.p)
+	town.get_parent().set_surface_visible(not below and not indoors)
+	var active_story: bool = Chapter.campaign(p)
+	if active_story:
+		sites.visible = not below and not indoors
+		cellar.present(indoors,p.trakt_step >= 13 and p.trakt_step <= 24,p.seals,Chapter.companion(p))
+		sites.present(p.trakt_step)
+		var objective_point := chapter.goal(p,encounters)
+		goal_marker.position = Vector3(objective_point.x,0,objective_point.y)
+	else:
+		sites.hide()
 	if not training_server and p.has("treasures"):
 		for key in chests:
 			var chest: TreasureChest = chests[key]
@@ -2432,9 +2512,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	var was_armed := alive and not in_refuge
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
-	if not alive:
-		arms.reset()
-		_ensure_skull_events()
+	if not alive: arms.reset()
 	elif not in_refuge and not was_armed and equipped != Weapon.SKULL: arms.draw_weapon()
 	if not alive or in_refuge: cancel_combat()
 	elif guard_down and p.get("combat_note","") in ["break","stamina"] and not p.get("guarding",false):
@@ -2456,6 +2534,8 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		impact_pause = 0
 		strike_pending = false
 	panel.update_inventory(p)
+	hud.slots[4].visible = Chapter.companion(p)
+	if not alive and scene.visible: scene.end(false)
 	hud.set_recovery(p.get("recovery_ticks",0),STEP)
 	equip(equipped)
 	var local_shots := {}
@@ -2523,10 +2603,11 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	town.greet_players(state)
 	town.show_waystones(p.get("waystones",["KamienOsady"]))
 	if not panel.dialog_npc.is_empty() and (nearby_site != panel.dialog_npc or not alive): resume_game()
-	if entering or panel.quest_states != p.quests or panel.expedition != p.expedition or panel.story_stage != p.chapel or panel.story_accepted != p.story_accepted:
-		town.show_jobs(p.quests,p.expedition,p.chapel,p.story_accepted)
-		quest_sites.display(p.quests)
-	panel.sync_quests(p.quests,p.chapel,p.character_id,p.expedition,p.cave_size,p.story_accepted)
+	var journal: Dictionary = Chapter.state(p) if active_story else p.quests
+	if entering or panel.quest_states != journal or panel.expedition != p.expedition or panel.story_stage != p.chapel or panel.story_accepted != p.story_accepted:
+		town.show_jobs(journal,p.expedition,p.chapel,p.story_accepted)
+		quest_sites.display({} if active_story else p.quests)
+	panel.sync_quests(journal,p.chapel,p.character_id,p.expedition,p.cave_size,p.story_accepted)
 	quest_path.sync(panel,p,encounters)
 	hud.set_route(quest_path.enabled)
 	panel.update_map(p,yaw)
@@ -2538,7 +2619,12 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		else: resume_game()
 	var title := ""
 	var objective := ""
-	if panel.tracked_npc == Quests.STORY:
+	if active_story and panel.tracked_npc == "Zepsucie":
+		title = Story.title(p.trakt_step)
+		objective = Story.objective_with_count(journal)
+		if indoors and p.trakt_step >= 31: objective = "Exit through the cellar stairs." if L.english() else "Wyjdź z piwnicy po schodach."
+		if not indoors and p.trakt_step in [21,22,23,24]: objective = "Return to the mill cellar." if L.english() else "Wróć do piwnicy młyna."
+	elif panel.tracked_npc == Quests.STORY:
 		title = Quests.STORY_TITLE
 		objective = L.t(Quests.objective(Quests.STORY,Quests.bell_stage(p.quests,p.chapel,p.story_accepted)))
 	elif panel.tracked_npc == Expedition.TRACK:
@@ -2557,8 +2643,9 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		if p.cave_remaining == 0: zone = L.t("Oczyszczone   ·   Wyjście przy torach [E]")
 	hud.refresh(p,L.t(Journey.region(p.p)),zone,L.t(title),objective,state.size(),in_refuge)
 	hud.combat(p,charge,guard_pose,Style.accent(profession),Style.note(profession,p.get("combat_note","")))
+	if active_story: sync_chapter(p,encounters)
 	if alive:
-		if not chatting():
+		if not chatting() and not scene.visible:
 			var prompt := L.t("Porozmawiaj z czaszką") if equipped == Weapon.SKULL else world_action(p)
 			hud.set_action(Bindings.keycap("interact"),prompt)
 	else:
@@ -2569,11 +2656,15 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			else: rebirth.rpc_id(1)
 
 func world_action(p: Dictionary) -> String:
+	var story_prompt := chapter.prompt(p)
+	if not story_prompt.is_empty(): return story_prompt
 	var gate := cave.portal(p.p)
+	if gate == "Wejscie" and Chapter.campaign(p) and p.chapel != 2 and p.expedition.state == "idle":
+		return "Entrance sealed" if L.english() else "Wejście zapieczętowane"
 	if not gate.is_empty(): return L.t("Wejdź do wyrobiska" if gate == "Wejscie" else "Wyjdź na Trakt")
 	if cave.near_ore(p.p) and Expedition.sample_available(p.expedition,p.get("cave_run_id","")):
 		return L.t("Zabierz próbkę rudy")
-	var found := quest_sites.nearby(p.quests,p.p)
+	var found := "" if Chapter.campaign(p) else quest_sites.nearby(p.quests,p.p)
 	if not found.is_empty(): return L.t(QuestSites.prompt(found,p.quests))
 	if not nearby_site.is_empty():
 		if Town.WAYSTONES.has(nearby_site):
@@ -2584,7 +2675,7 @@ func world_action(p: Dictionary) -> String:
 				return L.t("Podróż · %s") % L.t(Town.WAYSTONES[other])
 		return L.t(str(Town.PROMPTS[nearby_site]).trim_prefix("[E] "))
 	if hearth_site.distance_to(p.p) <= Economy.REACH: return L.t("Odpocznij przy ogniu")
-	if p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH: return L.t("Pociągnij za linę dzwonu")
+	if not Chapter.campaign(p) and p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH: return L.t("Pociągnij za linę dzwonu")
 	var treasure := nearby_treasure(p)
 	if not treasure.is_empty():
 		var seal := Treasure.seal(treasure,p)
@@ -2699,6 +2790,16 @@ func load_world():
 	cave = world.get_node("Jaskinia")
 	cave.get_node("Wnetrze").hide()
 	quest_sites = world.get_node("Slady")
+	cellar = Cellar.new()
+	cellar.name = "Piwnica"
+	world.add_child(cellar)
+	if not server_only:
+		sites = Sites.new()
+		sites.name = "Zepsucie"
+		world.add_child(sites)
+		goal_marker = Marker3D.new()
+		goal_marker.name = "Trop"
+		world.add_child(goal_marker)
 	var bell: Vector3 = world.get_node("ZabudowaniaTraktu/Dzwon").global_position
 	bell_site = Vector2(bell.x,bell.z)
 	hearth_site = town.point("Ognisko")
@@ -2716,6 +2817,7 @@ func load_world():
 		for group in [world.get_node("PunktyStartowe/Potwory"),cave.get_node("Potwory")]:
 			for marker in group.get_children():
 				if not marker is EnemySpawn: continue
+				if not training_server and marker.name == &"DzwonnikPrzyKaplicy": continue
 				var pos: Vector3 = marker.global_position
 				var enemy := Enemy.new(marker.species,Vector2(pos.x,pos.z))
 				if not marker.patrol.is_empty(): enemy.patrol = Enemy.Patrol.new(marker)
@@ -2749,3 +2851,64 @@ func sync_enemies(encounters: Array):
 
 func _exit_tree():
 	if not server_only: People.release()
+
+# Story commands are independent of the model, voice and companion window.
+@rpc("any_peer","reliable")
+func story_action(expected: int, seal: int):
+	if server_only: chapter.confirm(multiplayer.get_remote_sender_id(),expected,seal)
+
+func request_story(expected: int):
+	var seal := Chapter.seal_at(panel.wearer) if expected == 23 else 0
+	if multiplayer.is_server(): chapter.confirm(1,expected,seal)
+	else: story_action.rpc_id(1,expected,seal)
+	next_scene = Time.get_ticks_msec()+600
+
+func begin_scene(step: int):
+	if step == Chapter.NONE or scene.visible or not alive: return
+	if step < 0 or step == 23 or Story.scene(step).is_empty():
+		request_story(step)
+		return
+	cancel_combat()
+	sprint_latched = false
+	close_skull_chat()
+	if skull_events: skull_events.silence()
+	var actor: Node = cellar.relic if step in [20,24] else (skull if equipped == Weapon.SKULL else null)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.set_action("","")
+	hud.hide()
+	scene.start(step,actor,panel.prefs.option("skull_volume"))
+
+func end_scene(step: int, confirmed: bool):
+	if confirmed and alive: request_story(step)
+	update_world_overlays()
+	if alive and not panel.visible and panel.in_session: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func sync_chapter(p: Dictionary, encounters: Array):
+	var checkpoint: int = p.trakt_step
+	if not alive: return
+	if last_checkpoint != checkpoint:
+		if last_checkpoint == 24 and checkpoint == 30:
+			receive_notice(Bindings.format("Kostek joins you. Draw or put away [5]. Talk [E] or LMB." if L.english() else "Kostek dołącza do ciebie. Wyjmij lub schowaj [5]. Rozmowa [E] lub LPM."))
+		elif last_checkpoint in [22,23,50,62,71,72] and checkpoint > last_checkpoint:
+			var lines := Story.scene(last_checkpoint)
+			if not lines.is_empty():
+				var last: Array = lines.back()
+				receive_notice(last[0] + "   ·   " + last[1])
+				if last[0] in ["Kostek","???"]:
+					scene.voice.set_volume(panel.prefs.option("skull_volume"))
+					scene.voice.whisper()
+		elif last_checkpoint == 73 and checkpoint == 74:
+			bell_audio.play()
+		last_checkpoint = checkpoint
+	if scene.visible or panel.visible or chatting(): return
+	if Time.get_ticks_msec() >= next_scene and ((checkpoint == 20 and Cellar.inside(p.p)) or Chapter.can_read_receipt(p)):
+		begin_scene(checkpoint)
+	if checkpoint == 72:
+		var channel := false
+		for foe: Dictionary in encounters:
+			if foe.get("channel",false): channel = true
+		if channel and not warning_seen:
+			receive_notice("Kostek   ·   " + ("Rise! Strike the crown now!" if L.english() else "Powstać! Teraz, uderz w koronę!"))
+			scene.voice.set_volume(panel.prefs.option("skull_volume"))
+			scene.voice.whisper()
+		warning_seen = channel

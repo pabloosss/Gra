@@ -21,6 +21,15 @@ func run():
 	skull._process(0.7)
 	check(skull.eyes.scale.y > 0.9 and skull.halo.albedo_color.a > 0.4,"Zapalenie oczu.")
 	check(skull.token.mesh != null and skull.head.has_node("Fracture"),"Żeton z koroną i pęknięcia.")
+	var reach := skull.head.position.z
+	skull.set_listening(true)
+	for fov in [55,75,100]:
+		camera.fov = fov
+		skull._process(0.5)
+		var center := camera.unproject_position(skull.head.global_position)
+		check(skull.hit_test(center) and not skull.hit_test(Vector2.ZERO),"Trafienie w czaszkę przy FOV %s" % fov)
+	check(skull.head.position.z > reach,"Podczas rozmowy Kostek nachyla się do gracza.")
+	skull.set_listening(false)
 	skull.set_thinking(true)
 	skull._process(0.32)
 	check(skull.gaze_offset.y > 0.6,"Spojrzenie w górę podczas namysłu.")
@@ -41,6 +50,8 @@ func run():
 		skull.react(mood)
 		skull._process(0.3)
 		check(skull.mood == mood,"Reakcja " + mood)
+		if mood == "amused":
+			check(skull.irises[0].scale.y < 0.1 and skull.irises[1].scale.y > 0.9,"Mrugnięcie jednym okiem.")
 		if mood == "royal":
 			check(skull.halo.albedo_color.r > skull.halo.albedo_color.g and skull.jewel.albedo_color.r > 0.9,"Rozkaz króla barwi oczy i kryształ.")
 		skull._process(1.6)
@@ -52,6 +63,28 @@ func run():
 	check(not skull.is_processing(),"Schowanie zatrzymuje animacje.")
 	skull.draw()
 	check(skull.head.get_child_count() == count and not skull.talking and skull.vowel == 0.0 and skull.mood == "neutral","Ponowne wyjęcie czyści reakcję i korzysta z istniejącego modelu.")
+	var altar := View.new()
+	root.add_child(altar)
+	altar.bind_altar()
+	var pieces := altar.head.get_child_count()
+	altar._process(0.7)
+	check(not altar.hand.opened and not altar.palm.visible and not altar.hit_test(Vector2.ZERO),"Model na postumencie nie korzysta z kamery ani dłoni.")
+	altar.react("royal")
+	altar._process(0.31)
+	var locked := altar.jaw.rotation.x
+	altar._process(0.07)
+	check(locked < 0.05 and altar.jaw.rotation.x > 0.16,"Równy rytm rozkazu po zaciśnięciu szczęki.")
+	check(not skull.jewel.albedo_color.is_equal_approx(altar.jewel.albedo_color),"Pieczęć więźnia i klejnot towarzysza są niezależne.")
+	for remaining in [3,2,2,1,0]:
+		altar.bind_altar(remaining)
+		var visible := 0
+		for seal in altar.seals:
+			if seal.is_visible_in_tree(): visible += 1
+		check(visible == remaining and altar.head.get_child_count() == pieces,"Zgaszenie kolejnej pieczęci bez powielania modelu.")
+	check(altar.mood == "relief" and not altar.seal_cap.visible and not altar.talking,"Po zerwaniu pieczęci widać klejnot, a czaszka milczy.")
+	altar.hide()
+	check(not altar.is_processing(),"Po zabraniu czaszki znika nieruchomy model.")
+	altar.free()
 	camera.free()
 	for failure in failures: printerr(failure)
 	if failures.is_empty(): print("Kostek — model, reakcje i artykulacja OK")

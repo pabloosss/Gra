@@ -14,6 +14,13 @@ const Journey := preload("res://journey.gd")
 const Town := preload("res://town.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 const ALERT_RADIUS := 10.0
+# Roles are authored on the server in corruption.for_viewer(). A king and
+# the training boss share a rig, but their names and counterplay differ.
+const ROLES := {
+	"Strażnik Młyna":"warden", "Chorąży":"skeleton", "Sługa korony":"skeleton",
+	"Królewska straż":"skeleton", "Martwy Król":"warden", "Zmutowany szczur":"rat"
+}
+const FIRST_SEEN := {"Strażnik Młyna":22, "Chorąży":62, "Sługa korony":62, "Królewska straż":71, "Martwy Król":72, "Zmutowany szczur":11}
 
 static func _hero(game: Node) -> Dictionary:
 	if not is_instance_valid(game) or game.get("panel") == null: return {}
@@ -25,20 +32,39 @@ static func _say(pl: String, en: String) -> String:
 static func _key(action: String) -> String:
 	return "[" + Bindings.keycap(action) + "]"
 
+static func kind_of(foe: Node3D) -> String:
+	# Never forward arbitrary node metadata or a player-provided name.
+	var role: String = foe.get_meta("story_name","")
+	if role in ROLES: return role
+	return "overseer" if foe.get_meta("overseer",false) else foe.get_meta("species","")
+
+static func _known(p: Dictionary, kind: String) -> bool:
+	if kind == "warden": return p.get("practice_skull",false)
+	if not FIRST_SEEN.has(kind): return true
+	return not p.get("practice_skull",false) and p.get("trakt_step",0) >= FIRST_SEEN[kind]
+
 static func nearest(game: Node, species := "") -> Dictionary:
 	var p := _hero(game)
-	if not p.has("p"): return {}
+	if not p.has("p") or game.get("enemy_nodes") == null: return {}
 	var best := {}
 	var limit := ALERT_RADIUS * ALERT_RADIUS
 	for foe in game.enemy_nodes.values():
 		if not is_instance_valid(foe) or not foe.is_visible_in_tree() or foe.get_meta("dead",false): continue
-		var kind: String = "overseer" if foe.get_meta("overseer",false) else foe.get_meta("species","")
-		if not species.is_empty() and species != kind: continue
+		var kind := kind_of(foe)
+		var stage: int = foe.get_meta("story_step",0)
+		if stage > 0 and stage != p.get("trakt_step",0): continue
+		if not _known(p,kind): continue
+		if not species.is_empty() and species != kind and species != ROLES.get(kind,""): continue
 		var pos := Vector2(foe.global_position.x,foe.global_position.z)
 		var d := pos.distance_squared_to(p.p)
 		if d > limit: continue
 		limit = d
 		best = {"kind":kind,"distance":roundi(sqrt(d))}
+		if foe.has_meta("royal_effects"):
+			var fx = foe.get_meta("royal_effects")
+			if is_instance_valid(fx):
+				if kind == "Martwy Król" and fx.casting: best.casting = true
+				if kind == "Królewska straż" and fx.windup: best.guarding = true
 		if foe.has_meta("plate"):
 			var plate = foe.get_meta("plate")
 			if is_instance_valid(plate) and plate.gauge.max_value > 0:
@@ -46,15 +72,36 @@ static func nearest(game: Node, species := "") -> Dictionary:
 	return best
 
 static func enemy_name(kind: String) -> String:
+	if ROLES.has(kind): return L.t(kind)
 	return L.t("Nadzorca Żyły" if kind == "overseer" else Enemy.NAMES.get(kind,_say("Wróg","Enemy")))
 
 static func threat(game: Node) -> String:
 	var nearby := nearest(game)
 	return "" if nearby.is_empty() else enemy_name(nearby.kind)
 
-static func _tactic(kind: String) -> String:
-	var reach := Skills.decimal(Enemy.OVERSEER_REACH if kind == "overseer" else Enemy.REACH.get(kind,0.0))
+static func _tactic(kind: String, nearby := {}) -> String:
+	var species: String = ROLES.get(kind,kind)
+	var reach := Skills.decimal(Enemy.OVERSEER_REACH if kind == "overseer" else Enemy.REACH.get(species,0.0))
 	match kind:
+		"Martwy Król":
+			if nearby.get("casting",false):
+				return _say("Teraz! Uderz w kryształ korony, póki świeci. Przerwiesz wskrzeszanie i ogłuszysz go.",
+					"Now! Hit the crystal while the crown glows. You'll interrupt the resurrection and stun him.")
+			return _say("Gdy usłyszysz „Powstać”, uderz w kryształ korony. Przerwiesz wskrzeszanie. Przy zamachu cofnij się poza %s m.",
+				"When he calls “Rise”, strike the crown crystal to stop the resurrection. Retreat beyond %s m when he swings.") % reach
+		"Królewska straż":
+			if nearby.get("guarding",false):
+				return _say("Tarcza w górze! Zajdź go od tyłu. Z przodu ledwie go draśniesz.",
+					"Shield up! Get behind him. You’ll barely scratch him from the front.")
+			return _say("Na rozkaz „Osłonić” podnoszą tarcze. Zajdź ich od tyłu albo zaczekaj, aż opuszczą gardę.",
+				"At “Shield me” they raise their shields. Get behind them or wait for their guard to drop.")
+		"Chorąży":
+			return _say("Gdy podniesie broń, zejdź mu za plecy. Oszczędź mieszkańców przy bramie.",
+				"Get behind him as he raises his weapon. Spare the villagers at the gate.")
+		"Strażnik Młyna":
+			return _say("Ten z hakiem uderza dookoła. Trzymaj się dalej niż %s m i wróć po zamachu.",
+				"The one with the hook swings in a full circle. Stay beyond %s m and move back in after the swing.") % reach
+	match species:
 		"warden":
 			return _say("Uderza dookoła. Wycofaj się poza %s m i wróć po ciosie. Od połowy życia szybciej ponawia atak.",
 				"He hits all around him. Step beyond %s m, then strike. At half health he attacks more often.") % reach
@@ -78,15 +125,28 @@ static func _tactic(kind: String) -> String:
 static func battle_advice(game: Node) -> String:
 	return _battle_advice(game,"")
 
-static func _battle_advice(game: Node, kind: String) -> String:
+static func _battle_advice(game: Node, kind: String, health_only := false) -> String:
+	var p := _hero(game)
+	if kind == "Martwy Król" and p.get("trakt_step",0) == 71:
+		return _say("Najpierw straż! ","His guards first! ") + _battle_advice(game,"Królewska straż")
+	if not _known(p,kind):
+		return _say("Nie widziałem go w walce. Mogę ci powiedzieć, co robi najbliższy wróg.",
+			"I haven't seen him fight. I can tell you what the nearest enemy does.")
+	if kind == "Martwy Król" and p.get("trakt_step",0) >= 73:
+		if p.trakt_step == 73:
+			return _say("Martwy Król już padł. Rozbij jeszcze koronę pod dzwonem.","The Dead King has fallen. Shatter the crown under the bell.")
+		return _say("Martwy Król zginął. Drugi raz nas nie zaatakuje.","The Dead King is gone. He won’t attack us again.")
 	var nearby := nearest(game,kind)
+	if health_only and not nearby.has("hp"):
+		return _say("Nie widzę paska życia. Podejdź na mniej niż %d m, wtedy spróbuję odczytać.",
+			"I can't see the health bar. Get within %d m and I'll try to read it.") % ALERT_RADIUS
 	if nearby.is_empty():
 		if not kind.is_empty(): return enemy_name(kind) + ". " + _tactic(kind)
 		return _say("W promieniu %d m nie widzę wroga. Podaj nazwę, a powiem ci, jak przeżyć.",
 			"No enemies within %d m. Give me a name and I'll tell you how to survive.") % ALERT_RADIUS
 	var info := "%s, %d m" % [enemy_name(nearby.kind),nearby.distance]
 	if nearby.has("hp"): info += ", " + nearby.hp
-	return info + ". " + _tactic(nearby.kind)
+	return info + ". " + _tactic(nearby.kind,nearby)
 
 static func healing(game: Node) -> String:
 	var p := _hero(game)
@@ -185,6 +245,11 @@ static func _has(q: String, stems: Array) -> bool:
 	return false
 
 static func _species(q: String) -> String:
+	if _has(q,["straznik mlyna","straznika mlyna","straznikiem mlyna","mill guardian"]): return "Strażnik Młyna"
+	if _has(q,["krolewska straz","krolewskiej straz","krolewscy straz","krolewskich straz","straznikow krola","straz krola","royal guard","king s guard"]): return "Królewska straż"
+	if _has(q,["sluga koron","sluge koron","slugi koron","slugi krol","slug krol","crown thrall"]): return "Sługa korony"
+	if _has(q,["chorazy ","chorazego","standard bearer"]): return "Chorąży"
+	if _has(q,["krol ","krola ","krolem ","wskrzesz","king ","resurrect"]): return "Martwy Król"
 	if _has(q,["dzwonnik","dzwonik","bellkeeper"]): return "warden"
 	if _has(q,["nadzorc","overseer"]): return "overseer"
 	if _has(q,["szczur","rat ","rats "]): return "rat"
@@ -200,9 +265,12 @@ static func answer(game: Node, question: String) -> String:
 	if p.is_empty(): return ""
 	var q := " " + Words.normalize(question) + " "
 	var kind := _species(q)
-	var fighting := _has(q,["pokon","pokna","zabi","ubic","rozwal","walcz","walka","walki","pobic","beat ","kill ","defeat","fight","atakuj","attack"])
-	if not kind.is_empty() and (fighting or _has(q,["ile ma hp","jak na ","sposob na ","jak z ","taktyk","tactic","how to"])):
-		return _battle_advice(game,kind)
+	var fighting := _has(q,["pokon","pokna","zabi","ubic","rozwal","walcz","walka","walki","pobic","przerwac","zatrzymac","interrupt ","stop ","beat ","kill ","defeat","fight","atakuj","attack"])
+	var ask_hp := _has(q,["ile ma hp","ile hp ma","how much hp","ile ma zycia","ile zycia ma","how much health"])
+	if not kind.is_empty() and (fighting or ask_hp or _has(q,["jak na ","sposob na ","jak z ","taktyk","tactic","how to"])):
+		return _battle_advice(game,kind,ask_hp)
+	if _has(q,["kiedy atakowac","kiedy uderzyc","when to attack","when should i strike"]):
+		return battle_advice(game)
 	if _has(q,["wrog","przeciwn","zagroz","niebezpiecz","co mnie bije","kto mnie bije","kto mnie goni","potwor","enemi","enemy","threat","danger","monster",
 			"pokonac go","go pokon","go pokna","go zabi","zabic go","beat him","beat it","kill it","fight him","fight it","defeat it","defeat him"]):
 		return battle_advice(game)
@@ -250,5 +318,5 @@ static func facts(game: Node, question: String) -> String:
 	var id := Classes.id(p)
 	var extra := _say("Mocny cios – %s. Obrona PPM – %s (%d kondycji).","Heavy attack – %s. RMB defence – %s (%d stamina).") % [Style.power_name(id),Style.defense_name(id),Style.defense_cost(id)]
 	var nearby := nearest(game)
-	if not nearby.is_empty(): extra += " " + enemy_name(nearby.kind) + ". " + _tactic(nearby.kind)
+	if not nearby.is_empty(): extra += " " + enemy_name(nearby.kind) + ". " + _tactic(nearby.kind,nearby)
 	return extra

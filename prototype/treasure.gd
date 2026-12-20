@@ -27,6 +27,8 @@ const WEAPONS := {
 }
 
 static func seal(key: String, p: Dictionary) -> String:
+	if key == "chapel" and p.has("trakt_step") and not p.get("practice_skull",false):
+		return "Pieczęć kaplicy" if p.trakt_step < 74 and p.chapel < 2 else ""
 	if key == "chapel" and p.chapel == 0:
 		var states: Dictionary = p.get("quests",{})
 		if not p.story_accepted:

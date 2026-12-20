@@ -92,6 +92,7 @@ static func journal(states: Dictionary, chapel: int, contract: Dictionary, total
 	return entries
 
 static func target_path(id: String, states: Dictionary, chapel: int, contract: Dictionary, accepted := false) -> NodePath:
+	if id == "Zepsucie": return ^"Trop"
 	if id == Expedition.TRACK:
 		match contract.get("state","idle"):
 			"active": return ^"Jaskinia/Wejscie"

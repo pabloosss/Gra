@@ -13,6 +13,10 @@ class Game extends Node:
 	var panel := {"wearer":{}}
 	var enemy_nodes := {}
 
+class Effect extends RefCounted:
+	var casting := false
+	var windup := false
+
 var game := Game.new()
 var failures := PackedStringArray()
 
@@ -105,7 +109,12 @@ func run():
 	guard.set_meta("dead",true)
 	check(Field.threat(game) == "Ork łucznik","Skip invisible, dead, and distant actors")
 	ask("Jak go pokonac?",["Ork łucznik","10 m","8,5 m"])
+	p.trakt_step = 30
+	ask("Jak pokonać Martwego Króla?",["Nie widziałem"])
+	check("Dzwonnik" not in Field.answer(game,"Jak pokonać Dzwonnika?"),"No former boss in the story")
+	p.practice_skull = true
 	ask("Jak pokonac dzwonnika?",["Dzwonnik","dookoła","2,8 m"])
+	p.practice_skull = false
 	guard.set_meta("dead",false)
 	ask("Co mnie bije?",["Kościany wartownik","2 m","1,5 m","5/7 HP"])
 	plate.update_health(2,7)
@@ -114,6 +123,46 @@ func run():
 	check(Field.threat(game) == "Nadzorca Żyły","Overseer overrides ordinary enemy species")
 	var facts := Field.facts(game,"jak mam walczyć?")
 	check("Nadzorca Żyły" in facts and "SECRET" not in facts,"No personal information in battle facts")
+	guard.set_meta("overseer",false)
+	guard.set_meta("story_name","SECRET")
+	check("SECRET" not in Field.facts(game,"jak walczyć?"),"An arbitrary name cannot enter the prompt")
+	guard.set_meta("story_name","Królewska straż")
+	guard.set_meta("story_step",71)
+	check(Field.threat(game) == "Ork łucznik","Stale wave does not spoil a later chapter")
+	p.trakt_step = 71
+	check(Field.threat(game) == "Królewska straż","Story role supersedes the shared skeleton species")
+	ask("Jak pokonać króla?",["Najpierw straż","Osłonić"])
+	ask("Jak pokonać królewską straż?",["Królewska straż","Osłonić","2/7 HP"])
+	var fx := Effect.new()
+	guard.set_meta("royal_effects",fx)
+	fx.windup = true
+	ask("Jak go pokonać?",["Tarcza w górze","od tyłu"])
+	p.trakt_step = 62
+	guard.set_meta("story_step",62)
+	guard.set_meta("story_name","Chorąży")
+	ask("Jak pokonać chorążego?",["Chorąży","Oszczędź mieszkańców"])
+	guard.set_meta("story_name","Sługa korony")
+	ask("Co mnie bije?",["Sługa korony","1,5 m"])
+	p.trakt_step = 72
+	guard.set_meta("story_step",72)
+	guard.set_meta("story_name","Martwy Król")
+	guard.set_meta("species","warden")
+	plate.update_health(29,48)
+	ask("Jak pokonać Martwego Króla?",["Martwy Król","Powstać","29/48 HP","2,8 m"])
+	ask("Ile ma HP Martwy Król?",["29/48 HP"])
+	ask("Ile HP ma szczur?",["Nie widzę paska życia"])
+	ask("Jak przerwać wskrzeszanie?",["Powstać","kryształ korony"])
+	fx.casting = true
+	ask("Jak go zabić?",["Teraz","ogłuszysz"])
+	L.apply("en")
+	ask("How do I defeat the king?",["The Dead King","Now!","29/48 HP","resurrection"])
+	facts = Field.facts(game,"How to fight?")
+	check("The Dead King" in facts and "resurrection" in facts and "Bellkeeper" not in facts,"Correct enemy and live action in context")
+	p.trakt_step = 73
+	ask("How to beat the king?",["fallen","Shatter"])
+	p.trakt_step = 74
+	ask("How to beat the king?",["gone"])
+	L.apply("pl")
 	guard.free()
 	archer.hide()
 	check(Field.threat(game).is_empty(),"Ignore stale references and actors outside radius")

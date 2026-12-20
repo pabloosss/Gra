@@ -133,6 +133,7 @@ func create_enemy_node(entry: Dictionary) -> Node3D:
 		foe = RatFoe.new()
 	foe.death_finished.connect(finish_enemy_death.bind(foe))
 	foe.set_meta("species",entry.kind)
+	foe.set_meta("story_step",entry.get("story_step",0))
 	var label_height := RatFoe.HEIGHT + 0.20
 	if foe is SkeletonFoe:
 		label_height = SkeletonFoe.body_height(entry.kind == "warden") * 1.19
@@ -181,7 +182,7 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool, stream
 	for i in encounters.size():
 		var entry: Dictionary = encounters[i]
 		var foe: Node3D = enemy_nodes.get(i)
-		if foe and foe.get_meta("species") != entry.kind:
+		if foe and (foe.get_meta("species") != entry.kind or foe.get_meta("story_step",0) != entry.get("story_step",0)):
 			remove_enemy_node(i)
 			foe = null
 		var margin := 8.0 if foe and foe.visible else 4.0
@@ -226,6 +227,7 @@ func present(i: int, entry: Dictionary, foe: Node3D, show_ranges: bool, distant:
 	update_recoil(foe,entry,distant)
 	foe.get_node("Wykrycie").visible = show_ranges
 	foe.get_node("Poscig").visible = show_ranges
+	if entry.has("story_step"): preload("res://royal_effects.gd").sync(foe,entry)
 	var winding: bool = entry.motion == "windup" and not entry.get("stagger_ticks",0)
 	if foe.has_node("Uderzenie"):
 		foe.get_node("Uderzenie").visible = (entry.kind == "warden" or overseer) and winding
@@ -250,12 +252,18 @@ func _notification(what: int):
 func refresh_enemy_name(foe: Node3D):
 	var tier: int = foe.get_meta("tier",0)
 	var title := L.t("Nadzorca Żyły" if foe.get_meta("overseer",false) else Enemy.NAMES[foe.get_meta("species")])
+	if foe.has_meta("story_name"): title = L.t(foe.get_meta("story_name"))
 	foe.get_meta("plate").actor_name = title + (L.t(" · głębia %d") % tier if tier > 0 else "")
 
 func update_identity(foe: Node3D, entry: Dictionary) -> void:
 	var boss: bool = entry.kind == "warden"
 	var overseer: bool = entry.get("overseer",false)
 	var tier: int = entry.get("tier",0)
+	var role: String = entry.get("role","")
+	if role != foe.get_meta("story_name",""):
+		if role.is_empty(): foe.remove_meta("story_name")
+		else: foe.set_meta("story_name",role)
+		refresh_enemy_name(foe)
 	if foe.has_meta("tier") and foe.get_meta("tier") == tier and foe.get_meta("overseer") == overseer:
 		return
 	foe.set_meta("tier",tier)

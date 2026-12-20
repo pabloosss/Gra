@@ -66,11 +66,19 @@ Warunkiem ujawnienia jest **obejrzana scena lub potwierdzony krok danej postaci*
 - Po Z06 — „Przeczytałeś mój notes. Wiesz już, ile warte były moje dobre chęci. Tym razem pójdę z tobą do końca”.
 - Po Z08 — „Mogłeś zostawić mnie na schodach w kaplicy. Sporo dla mnie znaczy, że wciąż pytasz”.
 
+## Jak grać mimiką
+
+Kostek ma w skroni czarny odłamek, a przy obręczy nosi żeton. W oknie rozmowy Kostek śledzi kursor. Kliknięcie w czoło odrzuca głowę do tyłu i rozkołysuje żeton. Kolejne szturchnięcia zmieniają rozbawienie w irytację. Potrafi też przytaknąć lub pokręcić głową na prośbę.
+
+Kiedy traci kontrolę nad głosem, na moment zaciska szczękę, a oczy czerwienieją. Po rozbiciu korony koniec z tą reakcją. W pytaniach o zaufanie przed wyznaniem jest ostrożny, potem spuszcza wzrok, wreszcie okazuje wdzięczność. Przy ciężkiej ranie odłoży żart na później. Ostatnie ostrzeżenie można przywołać słowem „powtórz”.
+
+[Model i gesty](../../prototype/skull_view.gd) · [Kwestie zależne od odkryć](../../prototype/skull_lore.gd) · [Reakcje na otoczenie](../../prototype/skull_events.gd)
+
 ## Cztery szybkie pytania
 
-Przyciski w prototypie i docelowa rola w kampanii
+Przyciski w grze
 
-| Przycisk | Co gracz powinien dostać |
+| Przycisk | Co gracz otrzymuje |
 | --- | --- |
 | **Pomóż mi z zadaniem** | Jeden następny krok i rozpoznawalny punkt w terenie. Po wykonaniu celów wskaż osobę, do której trzeba wrócić. |
 | **Co o tym wszystkim myślisz?** | Krótkie przypomnienie odkrytej historii powiązane z aktualnym celem. Przy braku aktywnej misji podsumuj ostatnie poznane wydarzenie. |

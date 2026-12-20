@@ -1,14 +1,11 @@
 extends Node
 
-## Local, read-only reactions. Keep observing deaths when Kostek is in the bag,
-## but only animate and speak while he owns the hand and the chat is closed.
+## Only urgent health warnings can interrupt combat when the skull is stowed.
 const L := preload("res://language.gd")
 const Style := preload("res://crypt_theme.gd")
 const Field := preload("res://skull_field.gd")
 const Bindings := preload("res://bindings.gd")
 const Journey := preload("res://journey.gd")
-const Quests := preload("res://quests.gd")
-const Lore := preload("res://skull_memories.gd")
 const Voice := preload("res://skull_voice.gd")
 const COOLDOWN := 16.0
 const AFTER_DEATH := 90.0
@@ -67,7 +64,6 @@ func reset():
 	_foe = ""
 	_had_potion = false
 	last_line = ""
-	caption.text = ""
 
 func silence():
 	_held = 0.0
@@ -78,8 +74,7 @@ func _end_line():
 	if not caption.visible: return
 	caption.hide()
 	voice.stop()
-	var game := get_parent()
-	if game.skull and not game.chatting(): game.skull.set_talking(false)
+	if get_parent().skull and not get_parent().chatting(): get_parent().skull.set_talking(false)
 
 func recent_death() -> bool:
 	return _death_time > 0.0
@@ -93,7 +88,7 @@ func after_death() -> String:
 	if not _foe.is_empty():
 		advice = _say("Kiedy padłeś, najbliżej był %s. ","Closest when you fell was %s. ") % Field.enemy_name(_foe)
 		match _foe:
-			"warden","overseer":
+			"warden","overseer","Martwy Król","Strażnik Młyna":
 				return advice + _say("Gdy bierze zamach, wybiegnij z kręgu. Po ciosie twoja kolej.",
 					"Leave the circle as he winds up. After the blow it's your turn.")
 			"orc_archer","orc_mage":
@@ -111,7 +106,7 @@ static func _say(pl: String, en: String) -> String:
 func _process(delta: float):
 	var game := get_parent()
 	var p: Dictionary = game.panel.wearer
-	if not game.panel.in_session or not p.has("hp"):
+	if not game.panel.in_session or not p.has("hp") or p.get("trakt_step",0) < 30 or game.scene.visible:
 		silence()
 		return
 	if p.hp <= 0:
@@ -131,7 +126,8 @@ func _process(delta: float):
 	_cooldown = maxf(0.0,_cooldown-delta)
 	_warning_delay = maxf(0.0,_warning_delay-delta)
 	if p.hp*2 >= p.max_hp: _wounded = false
-	if not game.skull or not game.skull.visible or not game.hud.visible or game.panel.visible or game.chatting() or game.treasure_toast.visible:
+	var held: bool = game.skull and game.skull.visible
+	if game.panel.visible or game.chatting() or game.treasure_toast.visible:
 		silence()
 		return
 	_held += delta
@@ -139,12 +135,12 @@ func _process(delta: float):
 		_speech_time += delta
 		var letters := int(_speech_time*32)
 		var prev := int((_speech_time-delta)*32)
-		if letters > prev and prev < last_line.length():
+		if held and letters > prev and prev < last_line.length():
 			game.skull.articulate(last_line.substr(prev,letters-prev))
-		if letters >= last_line.length(): game.skull.set_talking(false)
+		if held and letters >= last_line.length(): game.skull.set_talking(false)
 		caption.modulate.a = clampf((_duration-_speech_time)*3.0,0.0,1.0)
 		if _speech_time >= _duration: _end_line()
-	if _held < 0.45: return
+	if held and _held < 0.45: return
 	# A health warning may interrupt a joke. Rearm only after recovery.
 	if p.hp*10 <= p.max_hp*3:
 		if not _wounded and _warning_delay <= 0.0:
@@ -157,7 +153,7 @@ func _process(delta: float):
 				_speak("danger",_say("Ani kropli w torbie. Wycofaj się! Do ognia w osadzie!",
 					"Not a drop left. Fall back! To the fire in town!"))
 		return
-	if _cooldown > 0.0: return
+	if not held or _cooldown > 0.0: return
 	_scan -= delta
 	if _scan > 0.0: return
 	_scan = 0.35
@@ -170,39 +166,24 @@ func _observe(game: Node, p: Dictionary):
 		return
 	var foe := Field.nearest(game)
 	if foe.get("kind","") == "skeleton" and not _spoken.has("bones"):
-		_once("bones","amused","Moment… Chyba znam tego skurwysyna.","Wait… I think I know that bastard.")
+		_once("bones","amused","Stój… Ten po lewej ma mój zgryz.","Wait… That one has my overbite.")
 		return
 	var region := Journey.region(p.p)
 	if region == "Cmentarz przy rozstajach" and not _spoken.has("home"):
 		_once("home","amused","Ach, rodzinne strony.","Ah, the old family plot.")
 		return
-	# Old save keys may coexist with a new campaign. Never mix accounts of the mill.
-	var q: Dictionary = {} if p.has("trakt_step") else p.get("quests",{})
-	if not _spoken.has("royal") and Lore.knows(p,"confession") and not Lore.knows(p,"crown"):
-		_once("royal","royal","Tak jest, Wasza Wysokość… Co? Nic nie mówiłem.",
-			"Yes, Your Majesty… What? I didn't say anything.")
-	elif Quests.progress(q,Quests.RAID) == 4 and not _spoken.has("order"):
-		_once("order","sad","„O świcie rozdać chleb”… Pokaż to Warcie. Teraz.",
-			"“Hand out the bread at dawn”… Show it to Warta. Now.")
-	elif Quests.progress(q,"Strazniczka") == 3 and not _spoken.has("wax"):
-		_once("wax","curious","Pusty grób. I komu tu tak ciekł wosk?",
-			"An empty grave. Who was dripping wax all over it?")
-	elif Quests.progress(q,"Zielarka") == 1 and not _spoken.has("blood"):
-		_once("blood","sad","Czarna krew… Ruta miała rację. Uważaj na popielniki.",
-			"Black blood… Ruta was right. Watch out for ash walkers.")
-	elif Quests.progress(q,"Kupiec") == 4 and not _spoken.has("bread"):
-		_once("bread","annoyed","Trzy nacięcia. Obiecaj mi, że nie spróbujesz nawet skórki.",
-			"Three cuts. Promise you won't taste even the crust.")
-	elif game.nearby_site == "Kupiec" and Lore.knows(p,"receipt") and not Lore.knows(p,"store") and not _spoken.has("receipt"):
-		_once("receipt","curious","Pokaż mu kwit. Niech sam policzy kreski.",
-			"Show him the receipt. Let him count the marks himself.")
-	elif game.nearby_site == "Kupiec" and Lore.knows(p,"store") and not Lore.knows(p,"oven") and not _spoken.has("store"):
-		_once("store","sad","Dwanaście kresek, jedenaście worków. Zajrzyj pod ławę przy piecu.",
-			"Twelve marks, eleven sacks. Look under the bench by the oven.")
-	elif game.nearby_site == "Strazniczka" and Lore.knows(p,"crown") and not _spoken.has("quiet"):
-		_once("quiet","relief","Słyszysz? Tylko skrzypienie bramy. Jak mi tego brakowało.",
-			"Hear that? Just the gate creaking. How I've missed that.")
-	elif game.nearby_site == "Kupiec" and not _spoken.has("buy") and not Lore.knows(p,"receipt"):
+	var step: int = p.trakt_step
+	if not _spoken.has("royal") and step >= 53 and step < 74:
+		_once("royal","royal","Tak jest, Wasza Wysokość… Nie. Już nie.","Yes, Your Majesty… No. Not anymore.")
+	elif step == 31 and game.nearby_site == "Kupiec" and not _spoken.has("receipt"):
+		_once("receipt","curious","Pokaż mu kwit. Patrz, na którym słowie się zatnie.","Show him the receipt. Watch which word trips him up.")
+	elif step == 33 and not _spoken.has("sacks"):
+		_once("sacks","warning","Jedenaście. Przeliczyłbym jeszcze raz, ale widzę, że też ci się nie zgadza.","Eleven. I'd count again, but I can see you’re one short too.")
+	elif step == 40 and not _spoken.has("meal"):
+		_once("meal","sad","Daj mu chwilę. Pamięta, komu podał każdą kromkę.","Give him a moment. He remembers every slice.")
+	elif step == 74 and not _spoken.has("peace"):
+		_once("peace","warm","Poczekaj. Chcę przez chwilę posłuchać tej wody.","Wait. I want to listen to the water for a while.")
+	elif game.nearby_site == "Kupiec" and not _spoken.has("buy"):
 		_once("buy","curious","Pokaż, co chcesz kupić. Byle po cichu. Dobromir ma dobry słuch.",
 			"Show me what you want to buy. Quietly. Dobromir has sharp ears.")
 	elif game.nearby_site == "Zielarka" and p.hp < p.max_hp and not _spoken.has("heal"):
@@ -237,5 +218,6 @@ func _speak(mood: String, line: String):
 	caption.show()
 	voice.set_volume(game.panel.prefs.option("skull_volume"))
 	voice.whisper()
-	game.skull.react(mood)
-	game.skull.set_talking(true)
+	if game.skull and game.skull.visible:
+		game.skull.react(mood)
+		game.skull.set_talking(true)

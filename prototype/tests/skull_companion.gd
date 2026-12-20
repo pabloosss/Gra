@@ -36,6 +36,7 @@ func run():
 	Bindings.active = Bindings.DEFAULTS.duplicate()
 	game.equip_starter("test","knight")
 	game.add_player(1,{"name":"Iga","id":"test","class_id":"knight","model":19})
+	game.chapter.enter(1)
 	game.enemies.clear()
 	game.tick = 100
 	var p: Dictionary = game.players[1]
@@ -46,6 +47,11 @@ func run():
 	game.panel.hide()
 	sync()
 	check(not game.skull and not game.skull_chat,"Bez wyjmowania czaszki nie ładujemy modelu ani rozmowy.")
+	key(KEY_5)
+	check(not game.skull and not game.hud.slots[4].visible,"Nowy bohater nie zna jeszcze Kostka.")
+	p.trakt_step = 31
+	p.seals = 7
+	sync()
 	mouse(MOUSE_BUTTON_LEFT,true)
 	key(KEY_5)
 	mouse(MOUSE_BUTTON_LEFT,false)
@@ -120,7 +126,7 @@ func test_model():
 	if not chat.ai.setup.is_installed():
 		failures.append("Brak lokalnego Bielika.")
 		return
-	chat.entry.text = "Co cię najbardziej bawi w podróżowaniu ze mną?"
+	chat.entry.text = "Kostku, a gdybyś mógł latać?"
 	chat.entry.grab_focus()
 	key(KEY_ENTER)
 	check(chat.ai.busy and game.skull.thinking,"Oczekiwanie na odpowiedź Bielika.")

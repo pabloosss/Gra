@@ -1,12 +1,13 @@
 extends RefCounted
 
-const Story := preload("res://skull_story.gd")
+const Lore := preload("res://skull_lore.gd")
+const Story := preload("res://corruption_script.gd")
 const Field := preload("res://skull_field.gd")
 const Trade := preload("res://skull_trade.gd")
+const L := preload("res://language.gd")
 const Journey := preload("res://journey.gd")
 const Classes := preload("res://hero_classes.gd")
 const Bindings := preload("res://bindings.gd")
-const Enemy := preload("res://trakt_enemy.gd")
 const REGIONS := {
 	"Osada pod Dzwonnicą":"w Osadzie pod Dzwonnicą",
 	"Trakt pielgrzymów":"na Trakcie pielgrzymów",
@@ -31,7 +32,9 @@ static func describe(game: Node, question := "") -> String:
 	if not p.has("p"): return ""
 	var pos: Vector2 = p.p
 	var lines: Array[String] = ["Gra: Popielny Trakt.",_location(game,pos)]
-	if p.has_all(["quests","expedition","chapel","waystones"]):
+	if p.has("trakt_step"):
+		lines.append(preload("res://skull_places.gd").here(game))
+	elif p.has_all(["quests","expedition","chapel","waystones"]):
 		var action: String = game.world_action(p)
 		if not action.is_empty(): lines.append("Tu [%s] %s. Aby to zrobić, najpierw zamknij rozmowę (Esc) i schowaj czaszkę [%s]." % [Bindings.keycap("interact"),action,Bindings.keycap("skull")])
 	var danger := _danger(game,pos)
@@ -39,8 +42,7 @@ static func describe(game: Node, question := "") -> String:
 	if p.has_all(["xp","hp","max_hp","mana","max_mana","potions","gold"]):
 		lines.append("%s, poz. %d. Życie %d/%d, mana %d/%d, mikstury %d, złoto %d." % [
 			Classes.title(p),Journey.level(p.xp),p.hp,p.max_hp,p.mana,p.max_mana,p.potions,p.gold])
-	var known := Story.discoveries(game.panel)
-	if not known.is_empty(): lines.append("Odkrycia gracza: " + " ".join(known.slice(-3)))
+	if p.has("trakt_step"): lines.append(Lore.facts(p,L.english()))
 	if not question.is_empty():
 		for detail in [Field.facts(game,question),Trade.facts(game,question)]:
 			if not detail.is_empty(): lines.append(detail)
@@ -52,6 +54,7 @@ static func describe(game: Node, question := "") -> String:
 	return "\n".join(lines)
 
 static func _location(game: Node, pos: Vector2) -> String:
+	if preload("res://mill_layout.gd").inside(pos): return "Piwnica Spalonego Młyna. Wyjście po schodach."
 	var region := Journey.region(pos)
 	var place := "Położenie gracza: Jesteś %s." % REGIONS.get(region,region)
 	var world: Node = game.town.get_parent()
@@ -78,17 +81,23 @@ static func _danger(game: Node, pos: Vector2) -> String:
 		count += 1
 		if d > distance: continue
 		distance = d
-		nearest = "Nadzorca Żyły" if foe.get_meta("overseer",false) else Enemy.NAMES.get(foe.get_meta("species",""),"wróg")
+		nearest = Field.enemy_name(Field.kind_of(foe))
 	if count == 0: return ""
 	return "Wrogowie do 10 m: %d. Najbliżej: %s (ok. %d m)." % [count,nearest,roundi(distance)]
 
 static func _objective(panel: Node) -> String:
-	var id := Story.current(panel)
-	if id.is_empty() or (panel.wearer.has("trakt_step") and id in Story.Q.CHAIN): return ""
+	var p: Dictionary = panel.wearer
+	if p.has("trakt_step"):
+		if p.get("practice_skull",false): return ""
+		if p.trakt_step < 80:
+			return "%s. %s. %s" % [Story.title(p.trakt_step),Story.objective_with_count(p),Story.hint(p.trakt_step)]
+	var id: String = panel.tracked_npc
+	if id.is_empty(): id = panel.first_active()
+	if id.is_empty(): id = panel.next_offer()
+	if id.is_empty(): return ""
 	var entry: Dictionary = panel.quest_entry(id)
 	if entry.is_empty() or entry.index >= entry.steps.size(): return ""
 	var state: String = {"offered":"do przyjęcia","active":"w toku","ready":"do oddania"}.get(entry.status,"")
 	if state.is_empty(): return ""
-	var hint: String = "" if entry.status == "ready" else entry.hint
 	return "Zadanie „%s” (%s). Zleca %s (%s). Teraz: %s %s" % [
-		entry.title,state,entry.giver,entry.location,entry.steps[entry.index],hint]
+		entry.title,state,entry.giver,entry.location,entry.steps[entry.index],entry.hint]

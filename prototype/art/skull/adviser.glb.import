@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bgwf6bbs4fyct"
-path="res://.godot/imported/watch.glb-e3c5779f24257f2e208733511e40c119.scn"
+uid="uid://cm74avh4ciqdi"
+path="res://.godot/imported/adviser.glb-0b3b44ab4616cddfaedb60936bc92c1a.scn"
 
 [deps]
 
-source_file="res://art/skull/watch.glb"
-dest_files=["res://.godot/imported/watch.glb-e3c5779f24257f2e208733511e40c119.scn"]
+source_file="res://art/skull/adviser.glb"
+dest_files=["res://.godot/imported/adviser.glb-0b3b44ab4616cddfaedb60936bc92c1a.scn"]
 
 [params]
 

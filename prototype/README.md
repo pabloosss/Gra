@@ -75,7 +75,8 @@ Zaczynasz w obozie pod Dzwonnicą z jedną miksturą bez przyjętych zadań. Otw
 | Ork wojownik | 14 | 11 | Unosi topór na 0,7 s. Odsuń się lub wejdź mu za plecy. |
 | Ork łucznik | 9 | 9 | Naciąga cięciwę przez 1 s. Gdy grot rozbłyśnie na bursztynowo, zrób krok w bok. |
 | Ork mag | 8 | 10 | Przez 1,2 s ładuje kryształ kostura, po czym wypuszcza wolniejszą fioletową kulę. |
-| Dzwonnik z Pogorzeliska | 56 | 18 | Pomarańczowy krąg zapowiada uderzenie obszarowe. Poniżej połowy życia częściej ponawia atak. |
+| Strażnik Młyna | 18 | za zadanie | Przygotowuje uderzenie obszarowe. Odsuń się i wróć po zamachu. |
+| Martwy Król | 48 | za zadanie | Gdy rozświetli się korona, traf króla bezpośrednio, żeby przerwać wskrzeszanie. |
 
 Od bramy prowadzi droga przez sad do młyna. Za rozstajami rozpoznasz drogę na cmentarz po sosnach, obumarłych pniach i zwalonych kłodach. Na mapie pod **M** drzewa zaznaczono tam, gdzie rosną na Trakcie.
 
@@ -88,19 +89,19 @@ Na powierzchni chodzi **25 przeciwników**. Zatrzymują się na krańcach tras, 
 - **Młyn**. Przy drodze spotkasz jednego szczura. Dwa kolejne szukają ziarna za młynem. Zachodnia ścieżka okrąża budynek i prowadzi obok rozbitego wozu, przy którym grasują trzy szczury.
 - **Cmentarz**. Dwie pary szkieletów strzegą dojścia do księgi i katafalku. Trójka obchodzi zewnętrzną ścieżkę przy kostnicy. Obie drogi łączą się za cmentarzem.
 - **Wypalona wieś**. Trzy pary popielników wędrują między polem, ruiną i pogorzeliskiem. Na wschodzie możesz obejść ruinę albo pójść dalej za orczym totemem do namiotów.
-- **Kaplica**. Samotny Dzwonnik obchodzi plac przed wejściem.
+- **Kaplica**. W ostatnim zadaniu czeka tu królewska straż. Uderzaj z boku albo zaczekaj, aż opuszczą tarcze.
 
 Jeżeli ktoś cię zauważy, może wezwać pobliskich towarzyszy ze swojej grupy. Po zgubieniu celu przeciwnicy obchodzą przeszkody w drodze powrotnej i wznawiają przerwany patrol.
 
 ![Boczne ścieżki i obszary patroli na zbliżeniu](../reference/screenshots/patrole.webp)
 
-Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę gracza. Kiedy unosi broń, masz około **0,45 sekundy**, żeby wyjść z zasięgu. Większy Dzwonnik pod kaplicą przygotowuje uderzenie przez **1 sekundę**. Na polanie treningowej możesz przywołać wartownika i przećwiczyć unik.
+Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę gracza. Kiedy unosi broń, masz około **0,45 sekundy**, żeby wyjść z zasięgu. Strażnik Młyna przygotowuje uderzenie przez **1 sekundę**. Na polanie treningowej możesz przywołać wartownika i przećwiczyć unik.
 
 ![Kościany wartownik i zamach widziane przez gracza](../reference/screenshots/kosciany-wartownik.webp)
 
-Na powierzchni szczur może odrodzić się po 24 sekundach, szkielet po 32, popielnik po 40, ork po 45, a Dzwonnik po 90. Odrodzenie czeka, aż żywi gracze oddalą się od miejsca powrotu przeciwnika. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD.
+Na powierzchni szczur może odrodzić się po 24 sekundach, szkielet po 32, popielnik po 40, a ork po 45. Odrodzenie czeka, aż żywi gracze oddalą się od miejsca powrotu przeciwnika. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD.
 
-W akcie V przyjmij *Milczący dzwon* u Warty. Rozpal błękitny ogień na ołtarzu i skrusz łańcuch przed kaplicą. Dopiero wtedy pokonaj Dzwonnika, podejdź pod dzwon przy kaplicy i naciśnij **E**. Wróć do Warty po amulet **Głos Popiołu** i 15 złota. Zostaw wolne miejsce w plecaku. Każda postać może odebrać tę nagrodę raz.
+W walkach fabularnych każdy gracz spotyka własnych przeciwników. Szczury przy młynie i szkielety na cmentarzu należą do wspólnego świata. Współudział w ich pokonaniu może zaliczyć zadanie kilku osobom.
 
 ### Obóz orków
 
@@ -120,7 +121,7 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 
 - Dobromira poznasz po czerwonym berecie, siwej brodzie i złotej zapince. Kiedy podejdziesz do lady z tarczami, kupiec skinie głową i uniesie dłoń. Naciśnij **E** i wybierz **Pokaż towary**, żeby kupić lub sprzedać sprzęt.
 - [Ruta przy szałasie](../reference/screenshots/powitanie-ruty.webp) nosi zielony kaptur z rumiankiem i fiolkę przy pasie. Na powitanie kłania się i wyciąga dłonie. Wybierz **Poproś o leczenie**, żeby bezpłatnie odnowić życie i manę.
-- [Warta przy bramie](../reference/screenshots/powitanie-warty.webp) ma stalowy hełm, jasny warkocz i granatowy płaszcz z dzwonem. Czuwa ze skrzyżowanymi rękami, a na powitanie przykłada pięść do serca. Opowiada o drodze i reaguje na postęp zadania *Milczący dzwon*.
+- [Warta przy bramie](../reference/screenshots/powitanie-warty.webp) ma stalowy hełm, jasny warkocz i granatowy płaszcz z dzwonem. Czuwa ze skrzyżowanymi rękami, a na powitanie przykłada pięść do serca. W trakcie śledztwa opowie ci, co dzieje się z załogą bramy.
 - Kufer obok szałasu Ruty przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury zostają w plecaku.
 - Kamień w obozie jest znany od początku. Trzy pozostałe stoją przy Spalonym Młynie, na rozstajach obok wejścia do wyrobiska i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Turkusowe runy i poświata oznaczają odkryty kamień. Uśpiony kamień ma miedziane runy i pusty znacznik na mapie. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
 
@@ -132,13 +133,11 @@ Modele [Warty](art/characters/adventurers/Warta.glb), [Ruty](art/characters/adve
 
 ### Zlecenia mieszkańców
 
-Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. U Warty najpierw wybierz temat rozmowy. Mieszkańcy z nowym zadaniem (**!**) lub nagrodą do odbioru (złoty **?**) lekko się mienią. Szary **?** oznacza zadanie w toku. Te same znaki zobaczysz pod **M → Plan osady**. Gdy u jednej osoby czeka kilka spraw, pierwszeństwo ma nagroda.
+**Akt I · Zepsucie** zaczyna się przy stoisku Dobromira. Podejdź do kupca, naciśnij **E** i wybierz **Ostatnie zapasy**. Kolejne kwestie przewijasz przyciskiem, klawiszem interakcji, spacją lub Enterem. Przy wyborze możesz odejść przez **Esc**. Usługi kupca i zielarki są dostępne także podczas śledztwa.
 
-**Chleb dla umarłych** zaczyna się przy stoisku Dobromira. Pod **J** wybierasz jeden z pięciu aktów. Każdy ma sześć kart. Pierwsza prowadzi do rozmowy, cztery kolejne przedstawiają cele w terenie, a ostatnia wskazuje miejsce odbioru nagrody. Złoty romb wyróżnia bieżący etap. Haczyk oznacza ukończony krok. Kliknij kłódkę, żeby sprawdzić, co trzeba wcześniej zrobić.
+Pod **J** zobaczysz postęp, wskazówkę i rozmowy, które masz już za sobą. Wszystkie osiem zadań należy do pierwszego aktu. Następne odkrycia zapisują się na serwerze osobno dla każdego bohatera.
 
-**Po odebraniu nagrody** odblokujesz następny akt. Nie musisz zgadywać, do kogo iść. Dziennik wskazuje rozmówcę, a mapa prowadzi do niego, gdy nie masz przyjętych zadań. Nowe zlecenie przyjmujesz osobiście. Zakończone akty można nadal przeglądać. Kliknięcie karty nie zmienia śledzenia. Użyj przycisków **Śledź na mapie** lub **Przestań śledzić**. Bieżące polecenie widać też w rogu ekranu.
-
-Po aktualizacji uruchom ponownie serwer i klienta z tej samej wersji projektu. Przy wczytywaniu starszej postaci gra przenosi rozpoczęte cele, gotowe nagrody i odebrane wypłaty. Jeśli wcześniej przyjąłeś kilka zleceń jednocześnie, nadal możesz je dokończyć.
+**Powrót ze starszej wersji.** Uruchom serwer i klienta z tego samego wydania. Bohater z „Chleba dla umarłych” zaczyna nową historię u Dobromira. Zachowuje poziom, statystyki, złoto, przedmioty i już otwarte wyprawy. Kostka trzeba zdobyć w nowym trzecim zadaniu. Na arenie treningowej jest dostępny od razu.
 
 **Szlak pod stopami**. W dzienniku **J** wybierz przyjęte zadanie i kliknij **Śledź na mapie**. Wróć do gry i naciśnij **K**. Złote strzałki wyznaczą najbliższy odcinek drogi na powierzchni albo w wyrobisku. Szlak zmienia kierunek wraz z celem, a po wykonaniu zadania prowadzi po nagrodę. Drugie naciśnięcie **K** ukrywa drogę. Skrót zmienisz w **Ustawienia → Sterowanie → Szlak do celu**.
 
@@ -150,29 +149,24 @@ Czerwone plamy wskazują tereny patroli. Od powiększenia 150% zobaczysz równie
 
 Rolką myszy powiększysz widok pod kursorem do 4×. Przytrzymaj lewy przycisk i przeciągnij, żeby przesunąć mapę. Prawy przycisk przywraca pełny widok.
 
-![Trasa do obozu orków w Czerwonym rozkazie](../reference/screenshots/atlas_traktu.webp)
-
-![Karty aktu IV w dzienniku zadań](../reference/screenshots/dziennik_zadan.webp)
-
-| Akt i zleceniodawca | Zadanie | Nagroda po powrocie |
+| Zadanie | Co zrobić | Nagroda |
 | --- | --- | --- |
-| I · Dobromir | **Ziarno na zimę**. Przegoń dwa szczury, zawiąż ostatni worek żyta i przynieś czarny bochen spod młyna. | 8 złota i 4 PD |
-| II · Ruta | **Ziele z pogorzeliska**. Zbadaj bandaż, pokonaj popielnika, zerwij srebrnik i uwarz odtrutkę w kotle przy ruinie. | 5 złota, 5 PD i na stałe +2 maksymalnej many |
-| III · Warta | **Ostatni meldunek**. Pokonaj wartownika, odczytaj księgę, zapal znicz przy bezimiennym grobie i zdejmij pieczęć z kraty kostnicy. | 12 złota i 8 PD |
-| IV · Warta | **Czerwony rozkaz**. Przeszukaj torbę gońca, ucisz róg przy totemie, pokonaj orczego maga i zabierz rozkaz spod sztandaru. | 14 złota, 12 PD i jeden z dwóch epickich pierścieni |
-| V · Warta | **Milczący dzwon**. Rozpal błękitny ogień, skrusz łańcuch, pokonaj Dzwonnika i pociągnij za linę. | 15 złota, amulet Głos Popiołu i dostęp do zleceń w wyrobisku |
+| 1 · Ostatnie zapasy | Zbadaj ślad koła, wóz i kwit. Wróć do Dobromira. | 8 złota, 4 PD |
+| 2 · Głosy spod młyna | Porozmawiaj z Rutą. Pokonaj pięć szczurów przy młynie, zbierz próbkę i zajrzyj przez kratę. | 5 złota, 5 PD i hak do włazu |
+| 3 · Głowa do interesów | Zejdź pod młyn, pokonaj straż, zerwij dwie boczne pieczęcie i ostatnią na postumencie. Porozmawiaj z czaszką i wybierz **Zabierz Kostka**. | Kostek i 8 PD |
+| 4 · Zatruty chleb | Idąc do schodów, pokaż Kostkowi kwit. Sprawdź skład i piec. | 10 złota, 6 PD |
+| 5 · Sekrety ocalałych | Porównaj relacje trzech mieszkańców, wypróbuj mechanizm bramy i usiądź przy ogniu. | 12 złota, 8 PD |
+| 6 · Głos umarłych | Przeszukaj kostnicę i wysłuchaj Kostka. | 14 złota, 12 PD |
+| 7 · Oblężenie | Gdy będziesz gotów, daj znać Warcie. Opuść kratę, odeprzyj atak i złam sztandar. | 16 złota, 15 PD |
+| 8 · Martwy Król | Otwórz kryptę przy kaplicy. Po walce zbadaj koronę i wróć do Warty. Zostaw miejsce na amulet. | 15 złota, 18 PD i Głos Popiołu |
 
-Przy przedmiocie naciśnij **E**. Znalezisko zapisze się w dzienniku. Wspólna walka zalicza cel żywym uczestnikom w pobliżu, którzy przyjęli odpowiednie zlecenie. Przywołania treningowe nie dają postępu. Po wykonaniu celu wróć do zleceniodawcy i wybierz **Oddaj zadanie i odbierz nagrodę**. Postęp i odbiór zapłaty zapisują się oddzielnie dla każdej postaci.
-
-Po zakończeniu **Czerwonego rozkazu** zaznacz u Warty **Sygnet zbrojmistrza** (+3 do obrażeń fizycznych) lub **Pierścień żaru** (+3 do obrażeń magicznych), a potem wybierz **Odbierz nagrodę**. Oba zwiększają leczenie miksturą o 1. Gdy brakuje miejsca, możesz wrócić po nagrodę później. Za identyczny pierścień, który już masz, otrzymasz jego wartość w złocie.
-
-![Wybór nagrody u Warty](../reference/screenshots/czerwony_rozkaz.webp)
+Kostek nie zajmuje miejsca w plecaku. Możesz odejść od postumentu i wrócić po niego później. Zerwanych pieczęci nie trzeba niszczyć ponownie. Jeśli zginiesz lub rozłączysz się w trakcie obrony, wróć do Warty i ponownie zgłoś gotowość.
 
 ### Wyrobisko Głuchych Żył
 
 ![Wyciąg, latarnia i kwarc w ostatniej komorze](../reference/screenshots/wyciag.webp)
 
-Po odebraniu amuletu za akt V w dzienniku pojawi się zakładka **Wyprawy**. Przy bramie porozmawiaj z Wartą. Wybierz **Wyrobisko Głuchych Żył → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
+Po odebraniu amuletu wróć do ogniska na ucztę. Prześpij się do rana i wysłuchaj górnika. Otworzy się droga do wyrobiska. Przy bramie porozmawiaj z Wartą. Wybierz **Wyrobisko Głuchych Żył → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
 
 Siedmiu przeciwników patroluje komory wyrobiska. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Wyrobisko Głuchych Żył → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
 
@@ -193,7 +187,7 @@ Szukaj połyskujących zamków. Podejdź do skrzyni na odległość dwóch krok�
 | Obóz orków | Rzadka broń dla twojej klasy |
 | Zachodnia odnoga wyrobiska | Rzadki element stroju i mikstura |
 | Ostatnia komora wyrobiska | Epicka broń dla twojej klasy po oczyszczeniu obu odnóg |
-| Kaplica Popiołu | Epicki pierścień po pokonaniu Dzwonnika w zadaniu *Milczący dzwon* |
+| Kaplica Popiołu | Epicki pierścień po rozbiciu korony |
 
 Złoto od razu trafia do sakiewki, a sprzęt i mikstury do plecaka. Za identyczny przedmiot z tymi samymi rytami dostaniesz jego wartość w złocie. Jeśli zabraknie miejsca, skrzynia zaczeka z całą zawartością. Zajrzyj do plecaka pod **I**, żeby porównać zdobycz z założonym sprzętem.
 
@@ -222,7 +216,7 @@ U Dobromira wybierz **Pokaż towary**. W zakładce **Kup** zobaczysz całą ofer
 
 ![Potwierdzenie sprzedaży sygnetu z dwoma rytami](../reference/screenshots/sprzedaz.webp)
 
-Żeby podnieść łup, podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Dzwonnik zawsze upuszcza przedmiot z dwoma rytami. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
+Żeby podnieść łup, podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
 
 ### Ekwipunek
 
@@ -408,7 +402,7 @@ W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i 
 | LPM | Kliknij, aby zaatakować. Przytrzymaj i puść, aby wykonać mocny atak. |
 | PPM | Garda, parada lub unik zależnie od klasy. Użyj tuż przed trafieniem, żeby skontrować. |
 | 3 | Natychmiastowe użycie zdolności klasowej |
-| 5 | Wyjmij lub schowaj czaszkę. Gdy trzymasz ją w dłoni, **E** lub **LPM** otwiera rozmowę. |
+| 5 | Po trzecim zadaniu lub na arenie. Wyjmij lub schowaj czaszkę. Gdy trzymasz ją w dłoni, **E** lub **LPM** otwiera rozmowę. |
 | E, Q | Interakcja ze światem i wypicie mikstury |
 | I, C, T, M, J | Plecak, rozwój postaci, talenty, mapa, dziennik zadań |
 | K | Pokaż lub ukryj drogę na ziemi do śledzonego celu |
@@ -418,14 +412,16 @@ Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many.
 
 ## Kostek, gadająca czaszka
 
-W kampanii „Chleb dla umarłych” naciśnij **5**, również w osadzie. Postać schowa broń, tarczę lub magię i uniesie czaszkę. Możesz chodzić i rozglądać się. Kostek czasem sam szepnie, co zauważył. Pojawi się też krótki napis.
+W drugim zadaniu podejdź do kraty i naciśnij **E**. W trzecim uwolnij czaszkę i na końcu rozmowy wybierz **Zabierz Kostka**. Od tej chwili możesz nacisnąć **5**, również w osadzie. Postać schowa broń, tarczę lub magię i uniesie czaszkę. Możesz chodzić i rozglądać się. Kostek czasem sam szepnie, co zauważył. Przy niskim zdrowiu potrafi ostrzec cię również z plecaka. Po odrodzeniu możesz zapytać, co widział przed twoją śmiercią.
 
-**E** lub **LPM** otwiera rozmowę. Wpisz pytanie i naciśnij **Enter** albo wybierz jeden z czterech przycisków. Gdy Kostek skończy mówić, spróbuj stuknąć go w czoło.
+![Kostek w Godocie](../reference/screenshots/kostek-zepsucie.webp)
+
+**E** lub **LPM** otwiera rozmowę. Wpisz pytanie i naciśnij **Enter** albo wybierz jeden z czterech przycisków. Gdy Kostek skończy mówić, spróbuj stuknąć go w czoło. Możesz też wpisać „Kiwnij głową”, „Opowiedz kawał” lub „Co pamiętasz?”.
 
 | Pytanie | Co sprawdza Kostek |
 | --- | --- |
 | Pomóż mi z zadaniem | Śledzony cel, aktywne zlecenie lub następna dostępna oferta. Uwzględnia odbiór nagrody i wyprawę do wyrobiska. |
-| Co o tym wszystkim myślisz? | Własny komentarz do obecnego etapu. Porównaj, co powie o młynie przed znalezieniem chleba i po powrocie do Dobromira. |
+| Co o tym wszystkim myślisz? | Własny komentarz do obecnego etapu. Zapytaj, dlaczego masz mu ufać, a później wróć do tego pytania po wizycie w kostnicy. |
 | Opowiedz mi o świecie | Kolejne historie z drogi i odkrycia tej postaci. |
 | Pytanie zależne od sytuacji | Zmienia się m.in. przy kupcu, dzwonnicy, zagrożeniu, niskim zdrowiu, dostępnych talentach i po odrodzeniu. |
 
@@ -471,6 +467,8 @@ Aby zmienić klawisz, kliknij jego nazwę i wciśnij nowy. **Esc** anuluje przyp
 Zmiany zapisują się automatycznie na tym urządzeniu. **Domyślne klawisze** przywracają samo sterowanie. **Domyślne** po potwierdzeniu resetują pięć zakładek, zachowując język, adres serwera, klucz konta, ostatnią postać i śledzone zadania.
 
 ## Testy gry
+
+W katalogu `prototype` uruchom `godot --headless --script res://tests/corruption_campaign.gd` dla całej kampanii i `godot --headless --script res://tests/corruption_client.gd` dla rozmów, sterowania i zmiany obszaru. [Pozostałe próby aktu I](../docs/fabula/wdrozenie.md#próby-odbiorowe) obejmują wiedzę Kostka, mapę, przeciwników i zapis.
 
 Test `tests/loading_screen.gd` sprawdza kolejność ilustracji, procent postępu, czekanie na połączenie, ponawianie ładowania, podgląd i układ w obu językach. Testy `tests/surface_horizon.gd`, `tests/mine_scenery.gd` i `tests/spell_flight.gd` obejmują granice świata, wyrobisko i pociski.
 

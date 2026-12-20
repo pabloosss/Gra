@@ -21,7 +21,7 @@ func run():
 	L.apply("pl")
 	Bindings.active = Bindings.DEFAULTS.duplicate()
 	Bindings.active.potion = KEY_P
-	var p := {"p":Vector2(-12,-62),"hp":10,"max_hp":10,"potions":1,"quests":{}}
+	var p := {"p":Vector2(-12,-62),"hp":10,"max_hp":10,"potions":1,"quests":{},"trakt_step":31}
 	game.panel.wearer = p
 	game.panel.prefs.set_value("game","skull_volume",55)
 	game.panel.in_session = true
@@ -79,7 +79,7 @@ func run():
 	check("kwit" in events.last_line and "jedenaście" not in events.last_line,"Receipt alone does not reveal the count")
 	p.trakt_step = 33
 	events._process(18)
-	check("jedenaście" in events.last_line,"Store inspection reveals the missing sack")
+	check("jedenaście" in events.last_line.to_lower(),"Store inspection reveals the missing sack")
 	events.reset()
 	game.nearby_site = ""
 	p.trakt_step = 52
@@ -88,7 +88,8 @@ func run():
 	check(events.last_line.is_empty(),"No legacy quest reactions on the new campaign and no royal voice yet")
 	p.trakt_step = 74
 	events._process(1)
-	check(events.last_line.is_empty(),"No commands after the crown is broken")
+	check("wody" in events.last_line and game.skull.mood != "royal","No commands after the crown is broken")
+	events.reset()
 	p.trakt_step = 53
 	events._process(1)
 	check(game.skull.mood == "royal" and "Wysokość" in events.last_line,"Royal reaction after the confession")
@@ -111,7 +112,7 @@ func run():
 	game.panel.prefs.set_value("game","skull_volume",0)
 	p.p = Vector2(-12,-62)
 	events._process(1)
-	check("bastard" in events.last_line and not events.voice.playing,"English skeleton encounter respects mute")
+	check("overbite" in events.last_line and not events.voice.playing,"English skeleton encounter respects mute")
 	game.queue_free()
 	await process_frame
 	await create_timer(0.18).timeout

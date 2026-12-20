@@ -1,6 +1,6 @@
 # Popielny Trakt
 
-Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osady przez Spalony Młyn do Kaplicy Popiołu. Wybierz przysięgę, zdobądź wyposażenie i przywróć głos dzwonnicy, samotnie lub z innymi graczami. Po powrocie z kaplicy u Warty odblokujesz wyprawy do Wyrobiska Głuchych Żył.
+Pierwszoosobowa gra akcji 2.5D w Godot. Spalony młyn znów pracuje, choć ostatni młynarz od dawna nie żyje. Wyrusz z osady i sprawdź, dokąd trafiła mąka. Mapa jest wspólna dla graczy. Każdy bohater ma własne śledztwo.
 
 **English** · Select **EN** at the top right of the [main menu](reference/screenshots/menu_en.webp) or open **Esc → Ustawienia → EN** during play. The game remembers your choice. Select **How to play** for a quick introduction.
 
@@ -10,11 +10,11 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 ![Rozstaje i przebudzony kamień podróży](reference/screenshots/rozstaje.webp)
 
-**[Chleb dla umarłych](prototype/README.md#zlecenia-mieszkańców)** · Młyn spłonął trzy noce temu. Dziś o świcie znowu pachniało chlebem. Zacznij u Dobromira przy stojaku z bronią. Pod **J** znajdziesz pięć aktów, każdy z sześcioma ilustracjami. Odbierz nagrodę, żeby odsłonić kolejny trop. **M** pokaże drogę do celu lub kolejnego zleceniodawcy. Wybierz **Śledź na mapie**, zamknij dziennik i naciśnij **K**, aby [rozświetlić szlak pod stopami](reference/screenshots/szlak.webp).
+**[Akt I · Zepsucie](prototype/README.md#zlecenia-mieszkańców)** obejmuje osiem zadań i epilog. Zacznij u Dobromira w osadzie. **J** otwiera dziennik i odkryte rozmowy, **M** pokazuje cel, a **K** [rozświetla szlak pod stopami](reference/screenshots/szlak.webp).
 
-**[Kostek, gadająca czaszka](prototype/README.md#kostek-gadająca-czaszka)** · Wyjmij go pod **5**, otwórz rozmowę przez **E** lub **LPM**. Zapytaj, co myśli o twoim zadaniu, co można kupić u Dobromira albo gdzie szukać Ruty. Wskazówki z gry działają również bez pobierania modelu.
+**[Kostek, gadająca czaszka](prototype/README.md#kostek-gadająca-czaszka)** · Usłyszysz go w drugim zadaniu. W trzecim zerwij pieczęcie i wybierz **Zabierz Kostka**. Potem **5** wyjmuje czaszkę, a **E** lub **LPM** otwiera rozmowę. Zapytaj, co myśli o twoim zadaniu, co można kupić u Dobromira albo gdzie szukać Ruty. Wskazówki z gry działają również bez pobierania modelu.
 
-![Akt IV · Czerwony rozkaz](reference/screenshots/dziennik_zadan.webp)
+![Kostek w obręczy i po uwolnieniu, render z Godota](reference/screenshots/kostek-zepsucie.webp)
 
 Na [mapie Traktu](reference/screenshots/atlas_traktu.webp) sprawdzisz trasę i dystans do celu. Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy.
 
@@ -42,7 +42,7 @@ Pod **T** znajdziesz trzy gałęzie talentów i 60 punktów do zdobycia. [Nekrom
 
 ### Fabuła i zadania
 
-Docelową historię opisuje **[Akt I — Zepsucie](docs/fabula/README.md)**. Materiały dla twórców zawierają spoilery. „Chleb dla umarłych” opisany powyżej to kampania działająca w prototypie. W planie wdrożenia można sprawdzić, co jeszcze wymaga zmian.
+**[Akt I — Zepsucie](docs/fabula/README.md)** jest obecnie kampanią Traktu. Dokumentacja dla twórców zawiera spoilery. Starsi bohaterowie zachowują zasoby i dostęp do zdobytych wypraw, a śledztwo zaczynają u Dobromira.
 
 [Osiem zadań i dialogi](docs/fabula/akt-1.md) · [Kostek i jego wiedza](docs/fabula/kostek.md) · [Plan wdrożenia i testy](docs/fabula/wdrozenie.md)
 
@@ -63,7 +63,8 @@ Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuj
 | Mocne ataki, garda, uniki i kontry | [duel.gd](prototype/duel.gd) rozstrzyga walkę na serwerze. [combat_style.gd](prototype/combat_style.gd) zawiera czasy, koszty, kolory oraz opisy klas. | `duel.gd`, `combat_input.gd`, `sparring.gd` |
 | Zdolności klas na klawiszu 3 | [class_skills.gd](prototype/class_skills.gd) obsługuje celowanie, koszty i obrażenia, [necromancy.gd](prototype/necromancy.gd) przywołania, a [skill_visual.gd](prototype/skill_visual.gd) efekty walki. | `class_skills.gd`, `necromancy.gd`, `skill_visual.gd` |
 | Szlaki i plan świata | [pilgrim_trail.gd](prototype/pilgrim_trail.gd) tworzy dekoracje, a [trakt_chart.gd](prototype/trakt_chart.gd) wytycza i rysuje trasę. | `atlas.gd`, `trail_scenery.gd`, `prop_routes.gd` |
-| Zlecenia mieszkańców | [quests.gd](prototype/quests.gd) opisuje zadania, [quest_chronicle.gd](prototype/quest_chronicle.gd) wyświetla księgę aktów, a [quest_folio.gd](prototype/quest_folio.gd) prowadzi rozmowę. | `npc_quests.gd`, `quest_interface.gd` |
+| Akt I | [Serwer i zapis](prototype/corruption.gd), [sceny PL/EN](prototype/corruption_script.gd), [dziennik](prototype/corruption_journal.gd) | `corruption_campaign.gd`, `corruption_client.gd`, `corruption_journal.gd` |
+| Kostek | [Wiedza](prototype/skull_lore.gd), [rozmowa](prototype/skull_dialogue.gd), [model i ruch](prototype/skull_view.gd) | `skull_dialogue.gd`, `skull_view.gd`, `skull_companion.gd` |
 
 ### Dwa przykłady zmian
 

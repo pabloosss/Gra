@@ -15,6 +15,7 @@ func _init(game: Node):
 func clear_actor(id: int):
 	echoes.erase(id)
 	for foe in world.enemies:
+		if not foe.available_for(id): continue
 		foe.bleeds.erase(id)
 		foe.poisons.erase(id)
 		foe.curses.erase(id)
@@ -121,6 +122,7 @@ func nova(id: int, rank := 1):
 	p.nova_ready = world.tick + 6*SECOND
 	world.emit_blast(p.p,"shatter")
 	for enemy: Enemy in world.enemies:
+		if not enemy.available_for(id): continue
 		if enemy.hp > 0 and p.p.distance_squared_to(enemy.pos) <= RADIUS*RADIUS and world.clear_path(p.p,enemy.pos):
 			freeze(enemy,rank)
 
@@ -315,7 +317,7 @@ func fire_damage(shot: Dictionary, target: Enemy, damage: int, splash := false):
 	world.deal_damage(shot.owner,target,damage,"" if splash else "magic_hit",splash)
 
 func nearby(victim: Enemy, other: Enemy, radius := RADIUS) -> bool:
-	return other != victim and other.hp > 0 and victim.pos.distance_squared_to(other.pos) <= radius*radius \
+	return other.story_owner == victim.story_owner and other != victim and other.hp > 0 and victim.pos.distance_squared_to(other.pos) <= radius*radius \
 		and world.clear_path(victim.pos,other.pos)
 
 func physical_hit(id: int, victim: Enemy, damage: int, sound: String, item := "", extra := 0):
@@ -452,6 +454,7 @@ func guarded(id: int, p: Dictionary, attacker: Enemy) -> bool:
 			var shards := ranked_damage(Economy.spell_damage(p),thorns) if thorns else 0
 			world.emit_blast(p.p,"corpse")
 			for foe: Enemy in world.enemies:
+				if not foe.available_for(id): continue
 				if foe.hp <= 0 or p.p.distance_squared_to(foe.pos) > RADIUS*RADIUS or not world.clear_path(p.p,foe.pos): continue
 				if entomb and can_disable(foe):
 					foe.pinned_until = maxi(foe.pinned_until,world.tick+entomb*SECOND)
@@ -526,6 +529,7 @@ func defense_wave(id: int, center: Vector2, damage: int, pin := 0, slow := 0, po
 	if not (damage or pin or slow): return
 	world.emit_blast(center,"shockwave")
 	for foe: Enemy in world.enemies:
+		if not foe.available_for(id): continue
 		if foe.hp <= 0 or center.distance_squared_to(foe.pos) > RADIUS*RADIUS or not world.clear_path(center,foe.pos):
 			continue
 		if pin and can_disable(foe): foe.pinned_until = maxi(foe.pinned_until,world.tick+SECOND*pin)

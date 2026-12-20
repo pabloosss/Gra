@@ -1,0 +1,96 @@
+extends SceneTree
+
+const Sites := preload("res://corruption_sites.gd")
+const Chart := preload("res://trakt_chart.gd")
+const L := preload("res://language.gd")
+var failures := PackedStringArray()
+
+func check(ok: bool, message: String):
+	if not ok: failures.append(message)
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var world := preload("res://popielny_trakt.tscn").instantiate()
+	world.get_node("Wedrowiec").free()
+	root.add_child(world)
+	var sites := Sites.new()
+	world.add_child(sites)
+	var chart := Chart.new()
+	root.add_child(chart)
+	chart.setup(world)
+	await physics_frame
+	chart.build_paths()
+	var from := chart.nearby_cell(chart.services["Strazniczka"])
+	var body := CapsuleShape3D.new()
+	body.radius = 0.35
+	body.height = 1.8
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	var sign := sites.get_node("Cel") as Label3D
+	for step in Sites.SITES:
+		var goal: Vector2 = Sites.SITES[step]
+		var cell := chart.nearby_cell(goal)
+		check(Vector2(cell).distance_to(goal) <= 2.4, "Outside reach at %d" % step)
+		check(not chart.paths.get_id_path(from,cell).is_empty(), "No path to %d" % step)
+		query.transform = Transform3D(Basis.IDENTITY, Vector3(cell.x,0.96,cell.y))
+		check(world.get_world_3d().direct_space_state.intersect_shape(query).is_empty(), "Obstructed at %d" % step)
+		L.apply("pl")
+		sites.present(step)
+		var pl := sign.text
+		check(sign.visible and not pl.is_empty() and Vector2(sign.position.x,sign.position.z).distance_to(goal) < 0.5, "Missing objective at %d" % step)
+		var before := sites.get_children()
+		L.apply("en")
+		sites.present(step)
+		check(sign.text != pl and not sign.text.is_empty(), "Untranslated sign at %d" % step)
+		sites.present(step)
+		check(sites.get_children() == before, "Rebuilt models for identical step %d" % step)
+		check(sites.find_children("*","CollisionObject3D",true,false).is_empty(), "Observer-specific collisions at %d" % step)
+	sites.present(44)
+	sites.present(45)
+	var gate := sites.get_node("Krata") as Node3D
+	sites._motion.custom_step(0.52)
+	check(gate.position.y == 0.0, "The trial should lower the gate")
+	sites._motion.custom_step(1.3)
+	check(gate.position.y > 2.0, "The trial should lift the gate again")
+	sites.present(62)
+	check(gate.position.y == 0.0, "Restore a lowered gate without replaying the trial")
+	sites.present(61)
+	sites.present(62)
+	sites._motion.custom_step(1.75)
+	check(gate.position.y == 0.0, "Gate should stay down during the siege")
+	sites.present(63)
+	check(sites.has_node("Choragiew"), "The herald should leave the standard behind")
+	sites.present(64)
+	sites._motion.custom_step(1.35)
+	check(gate.position.y > 2.0 and not sites.has_node("Choragiew"), "Siege did not end")
+	sites.present(70)
+	check(sites.has_node("Zamek"), "Closed crypt must require the fragment")
+	sites.present(71)
+	check(not sites.has_node("Zamek") and not sites.has_node("Korona"), "Open crypt should not yet contain a crown")
+	sites.present(72)
+	sites.present(73)
+	check(sites.get_node("Korona").position.y > 1.0, "The crown should fall after the king’s death")
+	sites.present(74)
+	check(sites.has_node("Odpryski"), "The crown should shatter")
+	check(not sites.has_node("Korona") and sites.has_node("Rusztowanie") and not sites.has_node("Sklad"), "Rebuilding should replace the poisoned grain")
+	sites.present(0)
+	sites.present(73)
+	check(sites.get_node("Korona").position.y == 0 and not sites.has_node("Odpryski"), "Restore the crown without replaying the fall")
+	sites.present(75)
+	check(sites.has_node("Uczta") and not sites.has_node("Gornik"), "Feast must precede the miner")
+	sites.present(80)
+	check(sites.has_node("Gornik") and sign.visible and sign.text == "Wounded miner", "Miner should arrive after resting")
+	L.apply("pl")
+	sites.present(80)
+	check(sign.text == "Ranny górnik", "Missing Polish miner label")
+	sites.present(0)
+	check(not sign.visible and sites.get_child_count() == 1, "Previous hero's clues remain visible")
+	world.queue_free()
+	chart.queue_free()
+	await process_frame
+	preload("res://people.gd").release()
+	for error in failures: printerr(error)
+	if failures.is_empty(): print("OK · Zepsucie, trasy i obiekty powierzchni PL/EN")
+	quit(0 if failures.is_empty() else 1)

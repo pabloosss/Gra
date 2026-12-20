@@ -115,6 +115,13 @@ func show_jobs(states: Dictionary, contract := {}, chapel := 0, story_accepted :
 	var changed := false
 	for npc in Quests.JOBS:
 		var status := Quests.marker(npc,states,contract,chapel,story_accepted)
+		if states.has("trakt_step"):
+			var step: int = states.trakt_step
+			status = ""
+			if preload("res://corruption_script.gd").npc(step) == npc:
+				status = "?" if step in [4,14,34,53,64,74] else "!"
+			elif npc == "Strazniczka" and chapel == 2 and not story_accepted:
+				status = {"ready":"?","active":"active"}.get(contract.get("state","idle"),"!")
 		if job_markers.get(npc) == status: continue
 		job_markers[npc] = status
 		changed = true

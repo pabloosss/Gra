@@ -15,6 +15,11 @@ var motion: StringName
 func _ready():
 	var body: Node3D = load(ART).instantiate()
 	add_child(body)
+	# Some Godot 4.7 imports keep COLOR_0 but leave vertex tint disabled.
+	var fur: MeshInstance3D = body.find_child("Szczur",true,false)
+	if fur:
+		var material := fur.get_active_material(0) as BaseMaterial3D
+		if material: material.vertex_color_use_as_albedo = true
 	player = body.get_node("AnimationPlayer")
 	for clip in [&"idle",&"walk",&"run"]:
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR

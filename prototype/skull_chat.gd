@@ -139,6 +139,7 @@ func open(view: View):
 	if _owner != owner: reset()
 	_owner = owner
 	skull = view
+	skull.set_listening(true)
 	dismiss.text = "Close  Esc" if L.english() else "Zamknij  Esc"
 	send.text = "Send" if L.english() else "Wyślij"
 	entry.placeholder_text = "Ask Kostek…" if L.english() else "Zapytaj Kostka…"
@@ -244,21 +245,18 @@ func _send(value: String, intent := ""):
 func _input(event: InputEvent):
 	if not visible or not event is InputEventMouseButton: return
 	if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT or get_global_rect().has_point(event.position): return
-	var camera := skull.get_parent() as Camera3D
-	var target := camera.unproject_position(skull.head.global_position)
-	var radius := get_viewport_rect().size.y * 0.14
-	if target.distance_squared_to(event.position) > radius*radius: return
+	if not skull.hit_test(event.position): return
 	get_viewport().set_input_as_handled()
 	if ai.busy or Time.get_ticks_msec() < _tap_delay: return
 	_tap_delay = Time.get_ticks_msec()+1200
 	_taps += 1
 	var lines := ["Ow. That’s my forehead.", "Is someone in there? Yes. Me.", "I’ll bite. I still have the teeth."] if L.english() else [
 		"Au. To moje czoło.", "Czy ktoś tu mieszka? Tak. Ja.", "Ugryzę. Zębów mi akurat nie brakuje."]
-	dialogue.mood = "amused" if _taps % 3 == 2 else "annoyed"
+	dialogue.mood = ["tap","amused","annoyed"][(_taps-1)%3]
 	if _reply.is_empty() and get_parent().panel.wearer.hp*3 > get_parent().panel.wearer.max_hp:
 		_history()
 		_speak(lines[(_taps-1)%lines.size()])
-	else: skull.react(dialogue.mood)
+	else: skull.react("tap")
 	entry.grab_focus()
 
 func _generated(text: String):
@@ -335,6 +333,7 @@ func _error(message: String):
 func close():
 	if not visible: return
 	refresh.stop()
+	skull.set_listening(false)
 	if ai.busy:
 		ai.stop()
 		_error("")

@@ -4,8 +4,8 @@ const L := preload("res://language.gd")
 const Style := preload("res://crypt_theme.gd")
 const Meter := preload("res://loading_bar.gd")
 const SCENES := [
-	["bell", "Kaplica Popiołu", "Gdy Dzwonnik unosi broń, wyjdź poza ognisty krąg.", "#d68131", "#fff1a7"],
-	["mill", "Spalony Młyn", "Na zachód od młyna szczury pilnują skrzyni przy rozbitym wozie.", "#f25c23", "#ffd170"],
+	["bell", "Kaplica Popiołu", "Szlak [K] prowadzi do celu wybranego w dzienniku [J].", "#d68131", "#fff1a7"],
+	["mill", "Spalony Młyn", "W dzienniku [J] wybierz ukończony etap, by wrócić do rozmowy.", "#f25c23", "#ffd170"],
 	["bone", "Cmentarz przy rozstajach", "Gdy wartownik bierze zamach, zajdź go od tyłu. Nie zdąży się odwrócić.", "#cb2c2a", "#ffac58"],
 	["mine", "Wyrobisko Głuchych Żył", "W kopalni otwórz mapę [M], żeby sprawdzić, gdzie zostali przeciwnicy.", "#159dbe", "#8cfff3"],
 ]

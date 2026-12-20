@@ -77,6 +77,10 @@ func group(columns: HBoxContainer, title: String, actions: Array):
 		button.add_theme_font_size_override("font_size",13)
 		button.pressed.connect(begin.bind(action))
 		button.focus_exited.connect(cancel.bind(action))
+		if action == "skull":
+			caption.mouse_filter = MOUSE_FILTER_STOP
+			caption.tooltip_text = L.t("Wyjmij lub schowaj czaszkę. Dostępna po trzecim zadaniu, na arenie od razu.")
+			button.tooltip_text = caption.tooltip_text
 		line.add_child(button)
 		for state in ["normal","hover","pressed","disabled","focus"]:
 			var skin := button.get_theme_stylebox(state).duplicate() as StyleBox

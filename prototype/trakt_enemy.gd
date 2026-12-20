@@ -28,6 +28,14 @@ const PROJECTILES := {
 	"orc_mage":{"kind":"orc_bolt","speed":6.5,"height":1.32,"radius":0.2,"sound":"spell"}
 }
 var cave_id := ""
+var story_owner := 0
+var story_step := 0
+var raised := false
+var channel_until := 0
+
+func available_for(id: int) -> bool:
+	return not story_owner or story_owner == id
+
 var kind: String
 var home: Vector2
 var pos: Vector2
@@ -117,6 +125,8 @@ func face(direction: Vector2):
 		facing = atan2(direction.x,direction.y)
 
 func max_health() -> int:
+	if story_step == 22: return 18
+	if story_step == 72 and not raised: return 48
 	return ceili(float(HEALTH[kind]) * (1.0 + 0.30 * expedition_tier))
 
 func is_overseer() -> bool:
@@ -148,6 +158,12 @@ func snapshot(tick := 0) -> Dictionary:
 	if tick < interrupted_until: state.interrupted = true
 	state.facing = facing
 	if is_overseer(): state.overseer = true
+	if story_owner:
+		state.story_step = story_step
+		state.raised = raised
+		if channel_until > tick:
+			state.channel = true
+			state.motion = "windup"
 	return state
 
 func hit(amount: int, tick: int) -> int:

@@ -5,6 +5,7 @@ const L := preload("res://language.gd")
 signal route_changed(description: String)
 
 const Cave := preload("res://cave.gd")
+const Cellar := preload("res://mill_layout.gd")
 const Town := preload("res://town.gd")
 const Training := preload("res://training_stone.gd")
 const CryptTheme := preload("res://crypt_theme.gd")
@@ -43,9 +44,15 @@ var town_plan := false:
 		town_plan = value
 		reset_view()
 		rebuild_route()
+var routed_goal := Vector2.INF
+var cellar_seals := 0:
+	set(value):
+		if cellar_seals == value: return
+		cellar_seals = value
+		queue_redraw()
 var target: Node3D:
 	set(value):
-		if target == value: return
+		if target == value and not target_moved(): return
 		target = value
 		hunt_index = -1
 		hunt_goal = Vector2.INF
@@ -127,16 +134,23 @@ func camp_name(id: String) -> String:
 	return Backroads.CAMPS[id][2 if L.english() else 1]
 
 func _get_tooltip(at: Vector2) -> String:
-	if town_plan or Cave.inside(pos) or at.y >= size.y-KEY_HEIGHT: return ""
+	if town_plan or Cave.inside(pos) or Cellar.inside(pos) or at.y >= size.y-KEY_HEIGHT: return ""
 	for id in Backroads.CAMPS:
 		if at.distance_to(to_page(Backroads.CAMPS[id][0])) < 16: return camp_name(id)
 	for id in places:
 		if at.distance_to(to_page(places[id])) < 17: return L.t(PLACES[id])
 	return ""
 
+# The campaign moves a single marker between objectives. Refresh the atlas
+# and ground trail when that point moves, even if the hero stands still.
+func target_moved() -> bool:
+	if not is_instance_valid(target): return false
+	var at := target.global_position
+	return routed_goal.distance_squared_to(Vector2(at.x,at.z)) >= 0.25
+
 func locate(p: Vector2, angle: float, chapter: int, discovered := []):
-	if pos == p and is_equal_approx(yaw,angle) and stage == chapter and discovered == known_waystones: return
-	if Cave.inside(pos) != Cave.inside(p):
+	if pos == p and is_equal_approx(yaw,angle) and stage == chapter and discovered == known_waystones and not target_moved(): return
+	if Cave.inside(pos) != Cave.inside(p) or Cellar.inside(pos) != Cellar.inside(p):
 		cave_foes.clear()
 		hunt_index = -1
 		hunt_goal = Vector2.INF
@@ -146,13 +160,16 @@ func locate(p: Vector2, angle: float, chapter: int, discovered := []):
 	pos = p
 	yaw = angle
 	stage = chapter
-	if moved and is_instance_valid(target) and (trail.is_empty() or trail[0].distance_squared_to(pos) >= 1.0 or town_plan):
+	if target_moved() or (moved and is_instance_valid(target) and (trail.is_empty() or trail[0].distance_squared_to(pos) >= 1.0 or town_plan)):
 		rebuild_route()
 	queue_redraw()
 
 # The server orders surface spawns before the mine and practice enemies.
 # Track only the active objective and keep a substitute until it dies.
 func mark_surface_enemies(encounters: Array):
+	if Cellar.inside(pos):
+		mark_cave_enemies(encounters)
+		return
 	if town_plan or Cave.inside(pos) or not target is EnemySpawn: return
 	if not live_spawn(hunt_index,encounters):
 		hunt_index = surface_spawns.find(target)
@@ -192,8 +209,9 @@ func substitute(encounters: Array) -> int:
 
 func mark_cave_enemies(encounters: Array):
 	var live := PackedVector2Array()
+	var cellar := Cellar.inside(pos)
 	for enemy in encounters:
-		if enemy.hp > 0 and Cave.inside(enemy.p): live.append(enemy.p)
+		if enemy.hp > 0 and (Cellar.inside(enemy.p) if cellar else Cave.inside(enemy.p)): live.append(enemy.p)
 	var changed := live.size() != cave_foes.size()
 	if not changed:
 		for i in live.size():
@@ -287,8 +305,8 @@ func surface_route(goal: Vector2) -> String:
 		if path[i]-path[i-1] != path[i+1]-path[i]:
 			trail.append((path[i-1]+path[i]*2+path[i+1])*0.25)
 	trail.append(goal)
-	if target.get_parent() == market and SERVICES.has(str(target.name)):
-		return SERVICES[target.name].get_slice(" · ",0)
+	for id in services:
+		if goal.is_equal_approx(services[id]): return L.t(SERVICES[id]).get_slice(" · ",0)
 	var nearest := ""
 	var best := INF
 	for id in places:
@@ -335,7 +353,8 @@ func rebuild_route():
 	distance = 0
 	var destination := ""
 	if is_instance_valid(target):
-		var goal := Vector2(target.global_position.x,target.global_position.z)
+		routed_goal = Vector2(target.global_position.x,target.global_position.z)
+		var goal := routed_goal
 		if hunt_goal.is_finite(): goal = hunt_goal
 		if town_plan:
 			if on_town_plan(pos):
@@ -343,7 +362,13 @@ func rebuild_route():
 				else:
 					surface_route(Vector2(0,2))
 					destination = "Brama osady"
+		elif Cellar.inside(pos):
+			var endpoint := goal if Cellar.inside(goal) else Cellar.EXIT
+			trail.append(pos)
+			trail.append(endpoint)
+			destination = cellar_title(endpoint)
 		elif Cave.inside(pos): destination = mine_route(goal)
+		elif Cellar.inside(goal): destination = surface_route(Cellar.HATCH)
 		else: destination = surface_route(cave.point("Wejscie") if Cave.inside(goal) else goal)
 	var metres := 0.0
 	for i in range(1,trail.size()): metres += trail[i-1].distance_to(trail[i])
@@ -394,15 +419,17 @@ func cave_page(point: Vector2) -> Vector2:
 
 func project(point: Vector2) -> Vector2:
 	if town_plan: return town_page(point)
+	if Cellar.inside(pos): return cellar_page(point)
 	return cave_page(point) if Cave.inside(pos) else to_page(point)
 
 func _draw():
 	if not is_instance_valid(cave) or size.x < 120 or size.y < 90: return
 	var sheet := Rect2(Vector2.ZERO,size)
-	var below := Cave.inside(pos) and not town_plan
+	var below := (Cave.inside(pos) or Cellar.inside(pos)) and not town_plan
 	draw_terrain(below)
 	var font := get_theme_default_font()
 	if town_plan: draw_town(font)
+	elif Cellar.inside(pos): draw_cellar(font)
 	elif below: draw_cave(font)
 	else: draw_route(CryptTheme.heading_font())
 	draw_compass()
@@ -528,7 +555,7 @@ func draw_trail():
 func draw_target():
 	if trail.is_empty(): return
 	var at := project(trail[-1])
-	if not town_plan and not Cave.inside(pos):
+	if not town_plan and not Cave.inside(pos) and not Cellar.inside(pos):
 		draw_circle(at,10,Color("#302118"),true,-1,true)
 		draw_circle(at,3.8,GOLD,true,-1,true)
 	draw_goal(at,13 if size.y < 300 else 15)
@@ -877,3 +904,56 @@ func draw_cave(font: Font):
 	draw_target()
 	label_place(door+Vector2(tile.x*0.5,0),"Wyjście",false,font)
 	draw_player(cave_page(pos))
+
+func cellar_page(point: Vector2) -> Vector2:
+	var span := size-Vector2(0,KEY_HEIGHT)
+	var scale_px := minf((span.x-38)/14.0,(span.y-32)/20.0)
+	return pan + (span*0.5+(point-Cellar.CENTER)*scale_px)*zoom
+
+func cellar_title(at: Vector2) -> String:
+	if at.is_equal_approx(Cellar.EXIT): return L.t("Wyjście")
+	if at.is_equal_approx(Cellar.ALTAR) or at.is_equal_approx(Cellar.SEALS[2]): return "Pedestal" if L.english() else "Postument"
+	if at.is_equal_approx(Cellar.SEALS[0]): return "Millstones" if L.english() else "Żarna"
+	if at.is_equal_approx(Cellar.SEALS[1]): return "Sluice" if L.english() else "Spust wody"
+	return L.t("Najbliższy wróg")
+
+func draw_cellar(font: Font):
+	var corner := Vector2(7,10)
+	var nw := cellar_page(Cellar.CENTER-corner)
+	var se := cellar_page(Cellar.CENTER+corner)
+	var room := Rect2(nw,se-nw)
+	draw_rect(room,Color("#796044b0"))
+	draw_texture_rect_region(GRAIN,room,Rect2(nw,room.size),Color(0.75,0.66,0.52,0.18))
+	draw_rect(room,INK,false,5)
+	draw_rect(room,BRASS,false,2)
+	draw_rect(room.grow(-6),FADED,false,1)
+	var altar := cellar_page(Cellar.ALTAR)
+	var stairs := cellar_page(Cellar.EXIT)
+	for i in 5:
+		var step := stairs+Vector2(0,i*3-6)
+		draw_line(step-Vector2(11-i,0),step+Vector2(11-i,0),PAPER,1.5)
+	var occupied: Array[Rect2] = [Rect2(16,12,66,79)]
+	if not trail.is_empty(): occupied.append(Rect2(project(trail[-1])-Vector2(16,16),Vector2(32,32)))
+	for at: Vector2 in [altar,stairs,cellar_page(pos)]:
+		occupied.append(Rect2(at-Vector2(12,12),Vector2(24,24)))
+	for i in 3:
+		var seal := cellar_page(Cellar.SEALS[i])
+		var intact := not (cellar_seals & (1 << i))
+		var ink_color := Color("#ed9b66") if intact else FADED
+		if intact: draw_line(altar,seal,ink_color,1.5,true)
+		draw_circle(seal,7,INK)
+		draw_circle(seal,6,ink_color,false,2,true)
+		if intact: draw_circle(seal,2,ink_color)
+		else: draw_line(seal+Vector2(-5,5),seal+Vector2(5,-5),FADED,2)
+		occupied.append(Rect2(seal-Vector2(9,9),Vector2(18,18)))
+	draw_circle(altar,9,INK)
+	draw_rect(Rect2(altar-Vector2(5,5),Vector2(10,10)),GOLD,false,2)
+	draw_trail()
+	for foe in cave_foes:
+		var at := cellar_page(foe)
+		draw_foe(at)
+		occupied.append(Rect2(at-Vector2(8,8),Vector2(16,16)))
+	for point: Vector2 in [Cellar.EXIT,Cellar.ALTAR,Cellar.SEALS[0],Cellar.SEALS[1]]:
+		site_title(cellar_page(point),cellar_title(point),point.x < Cellar.CENTER.x,font,occupied)
+	draw_target()
+	draw_player(cellar_page(pos))

@@ -50,6 +50,7 @@ static func gain_xp(p: Dictionary, amount: int):
 	p.mana += gained
 
 static func region(pos: Vector2) -> String:
+	if pos.x < -100.0: return "Piwnica Spalonego Młyna"
 	if Cave.inside(pos): return Cave.TITLE
 	if pos.y <= -91: return "Kaplica Popiołu"
 	if pos.y <= -55: return "Cmentarz przy rozstajach" if pos.x < 0 else "Wypalona wieś"

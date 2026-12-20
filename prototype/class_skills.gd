@@ -117,7 +117,7 @@ func cast(id: int, yaw: float, pitch: float) -> bool:
 	var target: Enemy
 	var victims: Array[Enemy] = []
 	if REACH.has(kind):
-		target = aim(origin,yaw,clampf(pitch,-1.2,1.2),reach(p))
+		target = aim(origin,yaw,clampf(pitch,-1.2,1.2),reach(p),id)
 		if not target:
 			world.tell_player(id,"Wskaż widocznego przeciwnika w zasięgu %d m." % reach(p),true)
 			return false
@@ -128,7 +128,7 @@ func cast(id: int, yaw: float, pitch: float) -> bool:
 			points.append(p.p)
 		points.append(target.pos)
 	else:
-		victims = around(origin,radius(p))
+		victims = around(origin,radius(p),id)
 		if kind == "barbarian" and victims.is_empty():
 			world.tell_player(id,"Podejdź do przeciwnika na %s m." % decimal(radius(p)),true)
 			return false
@@ -230,7 +230,7 @@ func shadow(id: int, p: Dictionary, target: Enemy, amount: int):
 	if veil: p.shield_until = maxi(p.get("shield_until",0),world.tick+veil)
 	var cloud := int(Paths.value(p,"step_cloud"))
 	if cloud:
-		for foe in around(p.p,3.0):
+		for foe in around(p.p,3.0,id):
 			if foe != target: foe.wound(foe.poisons,id,world.tick,cloud)
 
 func visible_from(center: Vector2, foe: Enemy, radius: float) -> bool:
@@ -238,23 +238,24 @@ func visible_from(center: Vector2, foe: Enemy, radius: float) -> bool:
 		and not Town.safe(foe.pos) and Cave.inside(center) == Cave.inside(foe.pos) \
 		and world.clear_path(center,foe.pos)
 
-func around(center: Vector2, radius: float) -> Array[Enemy]:
+func around(center: Vector2, radius: float, id := 0) -> Array[Enemy]:
 	var result: Array[Enemy] = []
 	for foe: Enemy in world.enemies:
-		if visible_from(center,foe,radius): result.append(foe)
+		if foe.available_for(id) and visible_from(center,foe,radius): result.append(foe)
 	return result
 
 # Use the actual crosshair ray first. A small cone forgives near misses,
 # including short enemies too low for the default horizontal look direction.
-func aim(origin: Vector2, yaw: float, pitch: float, reach: float) -> Enemy:
+func aim(origin: Vector2, yaw: float, pitch: float, reach: float, id := 0) -> Enemy:
 	var eye := Vector3(origin.x,world.EYE_HEIGHT,origin.y)
 	var ray := -Basis.from_euler(Vector3(pitch,yaw,0.0)).z
-	var hit: Enemy = world.projectile_target(eye,eye + ray*(reach+1.0))
+	var hit: Enemy = world.projectile_target(eye,eye + ray*(reach+1.0),null,Vector2.INF,id)
 	if hit and visible_from(origin,hit,reach): return hit
 	var forward := Vector2(-sin(yaw),-cos(yaw))
 	var best := INF
 	var target: Enemy
 	for foe: Enemy in world.enemies:
+		if not foe.available_for(id): continue
 		var offset := foe.pos-origin
 		var distance := offset.length()
 		if foe.hp <= 0 or distance > reach or offset.dot(forward) < 0: continue
@@ -289,7 +290,7 @@ func chain(id: int, p: Dictionary, first: Enemy, amount: int, points: PackedVect
 		var nearest: Enemy
 		var limit := Paths.value(p,"bolt_leap",5)
 		for foe: Enemy in world.enemies:
-			if foe in struck or not visible_from(current.pos,foe,limit): continue
+			if not foe.available_for(id) or foe in struck or not visible_from(current.pos,foe,limit): continue
 			nearest = foe
 			limit = current.pos.distance_to(foe.pos)
 		if not nearest: break
@@ -309,14 +310,14 @@ func chain(id: int, p: Dictionary, first: Enemy, amount: int, points: PackedVect
 		amount = maxi(1,amount-1)
 	# Resolve after the chain so a splash can't invalidate later links.
 	for center in killed:
-		for foe in around(center,2.5):
+		for foe in around(center,2.5,id):
 			world.deal_damage(id,foe,splash,"",true)
 	var drain := int(Paths.value(p,"bolt_drain"))
 	if struck.size() >= 3 and drain: p.mana = mini(p.max_mana,p.mana+drain)
 
 func volley(id: int, area: Dictionary, first := false):
 	var p: Dictionary = world.players[id]
-	var victims := around(area.center,area.radius)
+	var victims := around(area.center,area.radius,id)
 	var pin := int(Paths.value(p,"rain_nails",(RAIN_STEP+1)/20.0)*20)
 	var scars := int(Paths.value(p,"rain_scars"))
 	var venom := int(Paths.value(p,"rain_venom"))
@@ -352,7 +353,7 @@ func repeat_hit(id: int, p: Dictionary, event: Dictionary):
 		points.append(target.pos)
 		world.deal_damage(id,target,event.damage,"hit",true)
 	else:
-		for foe in around(p.p,event.radius):
+		for foe in around(p.p,event.radius,id):
 			world.deal_damage(id,foe,event.damage,"",true)
 	world.emit_skill(event.kind,points,event.radius)
 

@@ -1,6 +1,10 @@
 extends RefCounted
 
 const TEXT := {
+	"Piwnica Spalonego Młyna":"Burnt Mill Cellar", "Pieczęć kaplicy":"Chapel seal",
+	"Strażnik Młyna":"Mill Guardian", "Martwy Król":"The Dead King",
+	"Chorąży":"Standard-bearer", "Królewska straż":"Royal Guard",
+	"Zmutowany szczur":"Mutant rat", "Sługa korony":"Crown thrall",
 	# Personal treasure chests
 	"Kufer młynarza": "Miller’s Chest",
 	"Zapasy karawany": "Caravan Supplies",

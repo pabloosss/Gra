@@ -1,107 +1,169 @@
 extends SceneTree
 
 const Places := preload("res://skull_places.gd")
-const Quests := preload("res://quests.gd")
-const Bindings := preload("res://bindings.gd")
-const Language := preload("res://language.gd")
-var failures := PackedStringArray()
-var game: Node
-var p := {"p":Vector2.ZERO,"name":"SECRET","quests":{},"expedition":{},"chapel":0,
-	"story_accepted":false,"waystones":["KamienOsady"],"treasures":[],"cave_run_id":"","cave_remaining":0}
+const L := preload("res://language.gd")
+const Treasure := preload("res://treasure.gd")
+const Expedition := preload("res://expedition.gd")
 
-func _initialize(): run.call_deferred()
+var game: Node
+var failures := PackedStringArray()
 
 func check(ok: bool, message: String):
 	if not ok: failures.append(message)
 
-func move(point: Vector2):
-	p.p = point
-	game.nearby_site = game.town.nearby(point)
-
-func ask(question: String, includes: Array):
+func ask(question: String, expected: Array, forbidden := []):
+	game.nearby_site = game.town.nearby(game.panel.wearer.p)
+	var p: Dictionary = game.panel.wearer.duplicate(true)
 	var answer := Places.answer(game,question)
-	for word in includes:
-		check(word in answer, "%s → %s (missing %s)" % [question,answer,word])
-	check("SECRET" not in answer,"Identity should never appear in directions")
+	check(p == game.panel.wearer and "SECRET" not in answer, "Read only the local map")
+	for word in expected: check(word in answer, "%s → %s (missing %s)" % [question,answer,word])
+	for word in forbidden: check(word not in answer, "%s → %s (unexpected %s)" % [question,answer,word])
+
+func _initialize():
+	run.call_deferred()
 
 func run():
 	game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.set_process(false)
-	Language.apply("pl")
-	Bindings.active = Bindings.DEFAULTS.duplicate()
-	Bindings.active.interact = KEY_R
-	Bindings.active.skull = KEY_F
-	check(Places.here(game).is_empty() and not Places.near_bell(game),"First snapshot not available")
+	L.apply("pl")
+	L.Bindings.active = L.Bindings.DEFAULTS.duplicate()
+	L.Bindings.active.skull = KEY_9
+	L.Bindings.active.interact = KEY_R
+	check(Places.here(game).is_empty() and Places.answer(game,"Gdzie jestem?").is_empty(),"Before the map loads")
+	var p := {"p":Places.Cellar.ALTAR,"character_id":"SECRET","name":"SECRET","hp":8,
+		"trakt_step":30,"chapel":0,"quests":{},"expedition":Expedition.restore({}),"story_accepted":false,
+		"waystones":["KamienOsady"],"treasures":[],"cave_size":7,"cave_remaining":7}
 	game.panel.wearer = p
-	move(game.hearth_site)
+	for q in ["Co tu się wydarzyło?", "Jak się czujesz?", "Co z Rutą?", "Co stało się z Dobromirem?",
+			"Jak szybciej biegać?", "Czy to ty kazałeś zamurować kopalnię?", "Who are you?", "What happened here?"]:
+		check(Places.answer(game,q).is_empty(),"Handled elsewhere · " + q)
+	ask("Gdzie jesteśmy?",["Piwnica","kwit","południe","[R]","[9]"],["[E]","[5]"])
+	ask("Gdzie jest Ruta?",["Najpierw wyjdź z piwnicy","[R]"])
+	ask("Gdzie najbliższa skrzynia?",["Schody"])
+	p.trakt_step = 31
+	p.p = Places.Cellar.EXIT
+	ask("Jak wyjść?",["na miejscu","[R]"],["kwit"])
+	p.p = game.hearth_site
 	check(not Places.near_bell(game),"Village is not the bell tower")
-	ask("Gdzie jestem?",["Osada","[F]","[R]","Odpocznij przy ogniu"])
-	ask("Gdzie znajdę Rutę?",["Ruta","na południe","[R]"])
+	ask("Co widzisz w pobliżu?",["Odpocznij","[R]","[9]"])
+	ask("Gdzie stoi Dobromir?",["Dobromir","handel","[R]","Pokaż towary"])
 	ask("Jak trafić do Dobromira?",["Dobromir","na wschód"])
-	ask("Gdzie jest sklep?",["Dobromir"])
-	ask("Gdzie Warta?",["Warta","brama"])
-	ask("Gdzie schowek?",["schowek","[R]"])
-	ask("Jak dotrzeć do młyna?",["Spalony Młyn","na północ"])
-	ask("Gdzie najbliższa skrzynia?",["Zapasy karawany"])
-	p.treasures = ["cart"]
-	ask("Gdzie najbliższa skrzynia?",["Kufer młynarza"])
-	ask("Gdzie jest kopalnia?",["Wyrobisko","[F]","[R]"])
 	ask("Gdzie w osadzie znajdę Rutę?",["Ruta","na południe"])
+	ask("Gdzie jest sklep?",["Dobromir"])
+	ask("Jak dotrzeć do młyna?",["Spalony Młyn","na północ"])
 	ask("Gdzie jest cmentarz?",["Cmentarz"])
 	ask("Jak dojść do obozu orków?",["Obóz orków"])
-	ask("Jak działa kamień podróży?",["Kamień osady","jeszcze jeden"])
-	ask("Gdzie jest kamień młyna?",["Kamień młyna","budzi"])
-	move(game.town.point("KamienMlyna"))
+	ask("Gdzie Warta?",["Warta","brama"])
+	ask("Gdzie schowek?",["Osobisty","[R]"])
+	ask("Gdzie piwnica?",["Właz","nie otwiera"],["[R]"])
+	for step in [32,33,41,44,51,52,61,63,70,73]:
+		p.trakt_step = step
+		p.p = Places.Clues.SITES[step]
+		var clue: String = Places.Clues.SIGNS[step][0]
+		ask("Gdzie jest " + clue + "?",[clue,"Jesteś na miejscu","[R]"])
+	p.trakt_step = 50
+	ask("Gdzie jest kostnica?",["cmentarzu"],["[R]"])
+	ask("Gdzie jest wartownik?",["wartownika","cmentarzu"])
+	p.p = Places.Chapter.HUNT[50]
+	var sentry := Node3D.new()
+	game.add_child(sentry)
+	sentry.set_meta("species","skeleton")
+	sentry.position = Vector3(p.p.x,0,p.p.y + 3)
+	game.enemy_nodes[0] = sentry
+	ask("Co widzisz w pobliżu?",["Cmentarz","Kościany wartownik","3 m"])
+	sentry.hide()
+	ask("Co widzisz w pobliżu?",["Cmentarz"],["wartownik"])
+	game.enemy_nodes.clear()
+	sentry.free()
+	check(Places.answer(game,"Gdzie jest górnik?").is_empty(),"No wounded miner yet")
+	p.trakt_step = 32
+	p.p = game.town.point("KamienOsady")
+	ask("Ile kamieni już działa?",["1/4"])
+	ask("Szybka podróż",["Przebudź jeszcze jeden"])
+	ask("Kamień młyna",["Kamień młyna","Pierwszy dotyk","[R]"])
+	p.p = game.town.point("KamienMlyna")
 	ask("Co mogę tu zrobić?",["Przebudź kamień","[R]"])
 	p.waystones.append("KamienMlyna")
 	ask("Gdzie jestem?",["Podróż","Osada pod Dzwonnicą"])
-	move(game.town.point("Zielarka"))
+	p.p = game.town.point("Zielarka")
 	ask("Gdzie jestem?",["Porozmawiaj z Rutą"])
+	p.p = game.town.point("Schowek")
+	ask("Co tu jest?",["Otwórz osobisty schowek","[9]","[R]"])
+	p.p = game.town.point("KamienOsady")
+	ask("Jak użyć kamienia?",["od razu","Spalony Młyn"])
+	p.waystones.append("KamienKaplicy")
+	ask("Jak podróżować kamieniami?",["Wybierz"])
+	ask("Najbliższy uśpiony kamień",["Kamień rozstajów"])
+	p.p = Treasure.SITES.mill.p
+	ask("Gdzie najbliższa skrzynia?",["Kufer młynarza","[R]"])
+	p.treasures.append("mill")
+	ask("Gdzie Kufer młynarza?",["już masz"])
+	ask("Gdzie najbliższa skrzynia?",["Zapasy karawany"])
+	ask("Ile skrzyń zostało?",["5"])
+	ask("Gdzie Relikwiarz Popiołu?",["pieczęć kaplicy"],["koron","Dzwonnik","[R]"])
 	var chest: StaticBody3D = game.chests.chapel
 	var front := chest.position + chest.basis.z*1.8
-	move(Vector2(front.x,front.z))
-	var seal := Places.here(game)
-	check("pieczęć" in seal and "Czerwony rozkaz" not in seal,"Lock at the chapel should not give away a future quest: " + seal)
-	move(game.town.point("Schowek"))
-	ask("Co tu jest?",["Otwórz osobisty schowek","[F]","[R]"])
-	game.training_server = true
-	ask("Gdzie najbliższa skrzynia?",["Skrzynia treningowa"])
-	game.training_server = false
-	move(game.bell_site)
-	check(Places.near_bell(game),"Rope is near tower")
-	var unknown := Places.bell(game)
-	for spoiler in ["Dzwonnik","Pociągnij","serce","łańcuch","płomień"]:
-		check(spoiler not in unknown,"No spoilers at locked tower: "+spoiler)
-	p.quests = {Quests.RAID:Quests.goal(Quests.RAID)+1}
-	ask("Co z dzwonem?",["Warta"])
-	p.story_accepted = true
-	for step in 3:
-		p.quests[Quests.STORY] = step
-		ask("Co z dzwonnicą?",[Language.t(Quests.BELL.steps[step])])
-		check("Pociągnij" not in Places.bell(game),"No premature rope hint")
-	p.chapel = 1
-	ask("Gdzie tu jestem?",["dzwonnicy","Pociągnij","[F]","[R]"])
-	ask("Jak użyć liny dzwonu?",["serce","[R]"])
+	p.p = Vector2(front.x,front.z)
+	ask("Gdzie jestem?",["pieczęć"],["[R]","Czerwony rozkaz","Dzwonnik"])
+	p.trakt_step = 73
+	ask("Gdzie Relikwiarz Popiołu?",["Rozbij koronę"],["[R]"])
+	p.trakt_step = 74
+	ask("Gdzie Relikwiarz Popiołu?",["Relikwiarz Popiołu","[R]"],["pieczęć"])
+	p.p = game.cave.point("Wejscie")
+	for q in ["Gdzie jestem?", "Gdzie Skrytka sztygara?", "Gdzie wyrobisko?", "Jak zdobyć próbkę rudy?", "Zlecenie Warty"]:
+		ask(q,["zapieczętowane"],["[R]","Dzwonnik","górnik"])
 	p.chapel = 2
-	ask("Co z dzwonem?",["nagrodę","Warta"])
-	p.story_accepted = false
-	ask("Co z dzwonem?",["nagroda odebrana"])
-	move(game.cave.point("Powrot"))
-	ask("Gdzie jest Ruta?",["Ruta","wyjście","na miejscu"])
-	ask("Jak wrócić z wyrobiska?",["Wyjście z wyrobiska","[F]","[R]"])
+	ask("Gdzie jest wejście do jaskini?",["na miejscu","[R]"])
+	p.chapel = 0
+	p.expedition.state = "active"
+	ask("Jak wejść do wyrobiska?",["na miejscu","[R]"])
+	p.expedition.state = "idle"
+	p.trakt_step = 80
+	p.chapel = 2
+	ask("Zlecenie na wyrobisko",["12 złota","10 PD","Warta"])
+	ask("Jakie zlecenie daje Warta?",["12 złota","10 PD","Warta"])
+	ask("Gdzie górnik?",["Ranny górnik","bramie"])
+	p.p = game.cave.point("Powrot")
+	ask("Gdzie jest Dobromir?",["Najpierw wyjście z wyrobiska"])
+	ask("Jak wrócić z wyrobiska?",["Wyjście z wyrobiska","[9]","[R]"])
 	ask("Gdzie najbliższa skrzynia?",["Skrytka sztygara","korytarz"])
-	p.treasures.append("drift")
-	ask("Gdzie najbliższa skrzynia?",["Skarb Głuchych Żył","Oczyść wyrobisko"])
-	for question in ["Jak się leczyć?","Jak zabić Dzwonnika?","Co jest w sklepie?","Kim jest Ruta?","Opowiedz o fabule","Pomóż z zadaniem","Kostku, co o mnie myślisz?"]:
-		check(Places.answer(game,question).is_empty(),"Unexpected directions for "+question)
-	Language.apply("en")
-	move(game.hearth_site)
-	ask("Where am I?",["Bell Tower Village","Rest by the fire","[F]","[R]"])
+	ask("Ile jest skrzyń?",["2"])
+	ask("Gdzie jest skarb Głuchych Żył?",["Oczyść wyrobisko"])
+	p.expedition.state = "ready"
+	p.cave_remaining = 0
+	p.cave_run_id = "test-run"
+	p.expedition.run = p.cave_run_id
+	ask("Gdzie znajdę próbkę rudy?",["Żyła rudy","korytarz","[R]"])
+	ask("Gdzie jest skarb Głuchych Żył?",["[R]"],["Oczyść"])
+	p.expedition.ore_taken = true
+	ask("Próbka rudy",["już zabraliśmy"])
+	p.p = game.bell_site
+	check(Places.near_bell(game),"Recognize the bell tower")
+	ask("Dzwon",["wita swoich"],["Dzwonnik","linę"])
+	L.apply("en")
+	p.p = game.cave.point("Powrot")
+	ask("How do I get out?",["Mine exit","[9]","[R]"])
+	ask("Where's the Foreman's Cache?",["Foreman","[R]"])
+	p.p = game.hearth_site
+	ask("Where am I?",["Bell Tower Village","Rest by the fire","[9]","[R]"])
 	ask("How do I get to the mill?",["Burnt Mill","north"])
 	ask("Where is the stash?",["stash"])
 	ask("Where can I find the herbalist?",["Ruta","south"])
-	for failure in failures: printerr(failure)
-	if failures.is_empty(): print("OK · Kostek gives directions using HUD prompts, world markers, quest stages and mine paths")
+	ask("Where is the village waystone?",["Village Waystone","Choose"])
+	ask("How many chests?",["Unopened chests","5"])
+	ask("Where is the Reliquary of Ash?",["Reliquary of Ash","[R]"])
+	p.p = Places.Cellar.ALTAR
+	p.trakt_step = 30
+	ask("Where am I?",["Cellar","receipt","south"])
+	p.p = Places.Economy.CHEST
+	p.chapel = 0
+	p.practice_skull = true
+	game.training_server = true
+	ask("Where is the chest?",["[R]","there"])
+	game.queue_free()
+	await process_frame
+	for problem in failures: printerr(problem)
+	if failures.is_empty(): print("OK · Kostek follows the active map, seals, waystones, mine contract and custom keys, PL + EN")
 	quit(0 if failures.is_empty() else 1)

@@ -28,7 +28,7 @@ func set_surface_visible(enabled: bool):
 	# the mine. Hide its visuals while leaving all world physics active.
 	for node in get_children():
 		if not node is Node3D or not node.visible: continue
-		if node.name in [&"Jaskinia",&"PunktyStartowe",&"Wedrowiec"] or node is Camera3D: continue
+		if node.name in [&"Piwnica",&"Jaskinia",&"PunktyStartowe",&"Wedrowiec"] or node is Camera3D: continue
 		hidden_surface.append(node)
 		node.hide()
 

@@ -76,7 +76,7 @@ func hit(id: int, amount: int):
 		var burst := Paths.value(p,"army_burst")
 		if burst > 0 and p.hp > 0 and not Town.safe(guard.p):
 			world.emit_blast(guard.p,"corpse")
-			for foe in world.skills.around(guard.p,2.5):
+			for foe in world.skills.around(guard.p,2.5,guard.owner):
 				world.deal_damage(guard.owner,foe,ceili(Economy.spell_damage(p)*burst/100.0),"",true)
 		for other in units.values():
 			if other.owner == guard.owner: return
@@ -156,7 +156,7 @@ func strike(guard: Dictionary, p: Dictionary, target: Enemy):
 		p.mana = mini(p.max_mana,p.mana+int(Paths.value(p,"army_feast")))
 
 func eligible(guard: Dictionary, anchor: Vector2, enemy: Enemy) -> bool:
-	if not enemy or enemy.hp <= 0 or not world.enemies.has(enemy) or Town.safe(enemy.pos): return false
+	if not enemy or not enemy.available_for(guard.owner) or enemy.hp <= 0 or not world.enemies.has(enemy) or Town.safe(enemy.pos): return false
 	if anchor.distance_squared_to(enemy.pos) > LEASH*LEASH: return false
 	return world.clear_path(anchor,enemy.pos) and world.clear_path(guard.p,enemy.pos)
 

@@ -122,6 +122,11 @@ func show_campaign(entry: Dictionary):
 	if practice:
 		summary.text = L.t("Polana treningowa")
 		return
+	if entry.has("trakt_step"):
+		var story := preload("res://corruption_script.gd")
+		summary.text = ("II" if entry.trakt_step == 80 else "I") + " · " + story.title(entry.trakt_step)
+		summary.tooltip_text = story.objective(entry.trakt_step)
+		return
 	var states: Dictionary = entry.get("quests",{})
 	var chapel: int = entry.get("chapel",0)
 	var accepted: bool = entry.get("story_accepted",chapel == 1)

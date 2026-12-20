@@ -136,6 +136,7 @@ class Seal extends Button:
 			c.draw_circle(pos,d*.22,Color("#fff4ab"))
 
 var cards: Dictionary
+var campaign := false
 var selected := ""
 var tracked := ""
 var step := 0
@@ -152,6 +153,7 @@ var nameplate := Label.new()
 var objective := Label.new()
 var hint := Label.new()
 var reward := Label.new()
+var transcript := RichTextLabel.new()
 var buttons := HBoxContainer.new()
 var track := Button.new()
 var route := Button.new()
@@ -186,6 +188,7 @@ func setup(parent: PanelContainer, entries: Dictionary, initial_id: String, watc
 	tracked = watching
 	parent.add_theme_stylebox_override("panel",border)
 	title.text = L.t("Zadania").to_upper()
+	campaign = cards.values().front().has("tab")
 	settings(title,GOLD,true)
 	add_child(title)
 	add_child(chapters)
@@ -195,7 +198,11 @@ func setup(parent: PanelContainer, entries: Dictionary, initial_id: String, watc
 		var tab := Seal.new()
 		tab.tab = true
 		tab.state = cards[id].status
-		tab.text = ROMAN[act] if act >= 0 else L.t("Wyprawy")
+		tab.text = cards[id].get("tab",ROMAN[act] if act >= 0 else L.t("Wyprawy"))
+		if cards[id].has("tab") and tab.state == "locked":
+			tab.disabled = true
+			tab.mouse_default_cursor_shape = CURSOR_ARROW
+		if campaign and id == Expedition.TRACK: tab.text = "II"
 		tab.tooltip_text = cards[id].title
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
 		tab.add_theme_font_override("font",Style.heading_font())
@@ -211,6 +218,7 @@ func setup(parent: PanelContainer, entries: Dictionary, initial_id: String, watc
 	pad.add_child(center)
 	center.add_child(grid)
 	grid.columns = 3
+	if campaign: grid.sort_children.connect(center_last_row)
 	for i in 6:
 		var tile := Seal.new()
 		tile.setup_tile()
@@ -225,6 +233,12 @@ func setup(parent: PanelContainer, entries: Dictionary, initial_id: String, watc
 	for line: Label in [status,nameplate,objective,hint,reward]:
 		settings(line,GOLD if line == nameplate else SILVER,line == nameplate)
 		box.add_child(line)
+	transcript.hide()
+	transcript.selection_enabled = true
+	transcript.add_theme_color_override("default_color",SILVER)
+	transcript.add_theme_font_size_override("normal_font_size",14)
+	box.add_child(transcript)
+	box.move_child(reward,-1)
 	objective.add_theme_color_override("font_color",Color("#fff9eb"))
 	reward.add_theme_color_override("font_color",GOLD)
 	add_child(buttons)
@@ -249,8 +263,13 @@ func setup(parent: PanelContainer, entries: Dictionary, initial_id: String, watc
 	exit_button.pressed.connect(close_requested.emit)
 	resized.connect(queue_redraw)
 	get_viewport().size_changed.connect(fit)
-	choose(initial_id if cards.has(initial_id) else Quests.CHAIN[0])
+	choose(initial_id if cards.has(initial_id) else cards.keys().front())
 	fit()
+
+func center_last_row():
+	if selected.is_empty() or grid.columns != 3 or cards[selected].steps.size() != 5: return
+	var offset := (tiles[1].position.x - tiles[0].position.x)*0.5
+	for i in [3,4]: tiles[i].position.x = tiles[i-3].position.x + offset
 
 func fit():
 	if not is_inside_tree() or selected.is_empty(): return
@@ -267,9 +286,9 @@ func fit():
 	box.add_theme_constant_override("separation",0 if tiny else 1)
 	var gap := clampi(roundi(width*.107),10,70)
 	var count: int = cards[selected].steps.size()
-	grid.columns = 3 if count == 6 else (2 if narrow else 4)
+	grid.columns = 3 if count >= 5 else (2 if narrow or count <= 2 else 4)
 	if grid.columns == 4: gap = 14
-	var tile_size := mini(floori((width-2*gap-16)/grid.columns),clampi(floori((vp.y-(320 if tiny else 361 if vp.y < 620 else 402))/2.4),51,170))
+	var tile_size := mini(floori((width-(grid.columns-1)*gap-16)/grid.columns),clampi(floori((vp.y-(320 if tiny else 361 if vp.y < 620 else 402))/2.4),51,170))
 	grid.add_theme_constant_override("h_separation",gap)
 	grid.add_theme_constant_override("v_separation",roundi(tile_size*.27))
 	for tile in tiles: tile.custom_minimum_size = Vector2.ONE*tile_size
@@ -287,6 +306,7 @@ func fit():
 	# Keep both rows of buttons at the same coordinates as the reader
 	# moves between short and long clues.
 	hint.custom_minimum_size.y = 2*hint.get_line_height()+1
+	transcript.custom_minimum_size.y = clampf(vp.y*0.115,56,120)
 	reward.add_theme_font_size_override("font_size",11 if tiny else 12 if vp.y < 620 else 13)
 	for button: Button in [track,route,close]:
 		button.add_theme_font_size_override("font_size",12 if narrow or tiny else 14)
@@ -301,12 +321,15 @@ func fit():
 	queue_redraw()
 
 func choose(id: String):
-	if selected == id: return
+	if selected == id or not cards.has(id) or tabs[id].disabled: return
 	if not selected.is_empty(): turned.emit()
 	selected = id
 	var act := Quests.CHAIN.find(id)
 	var data: Dictionary = cards[id]
-	chapter.text = data.title
+	if campaign:
+		title.text = "ACT I   ·   CORRUPTION" if L.english() else "AKT I   ·   ZEPSUCIE"
+		if id == Expedition.TRACK: title.text = "ACT II   ·   THE HOLLOW VEINS" if L.english() else "AKT II   ·   GŁUCHE ŻYŁY"
+	chapter.text = data.get("caption",data.title)
 	if act >= 0: chapter.text = (L.t("Akt %s") % ROMAN[act]) + "   ·   " + data.title
 	for key in tabs:
 		var tab: Seal = tabs[key]
@@ -323,7 +346,9 @@ func choose(id: String):
 		elif i == data.index: mode = data.status
 		tile.lit = mode in ["active","offered","ready"]
 		tile.tooltip_text = data.names[i] if act >= 0 else data.steps[i]
-		tile.picture(act*6 + i if act >= 0 else 30+i,mode)
+		var illustration: int = act*6+i if act >= 0 else 30+i
+		if data.has("art"): illustration = data.art[i]
+		tile.picture(illustration,mode)
 	inspect(mini(data.index,data.steps.size()-1))
 	fit()
 
@@ -342,7 +367,24 @@ func inspect(index: int):
 	nameplate.visible = data.has("names")
 	if nameplate.visible: nameplate.text = data.names[index]
 	objective.text = data.steps[index]
-	if data.status == "locked":
+	transcript.hide()
+	transcript.clear()
+	if data.has("art"):
+		if locked:
+			hint.text = L.t("Najpierw ukończ etap „%s”.") % data.steps[data.index]
+		elif done and data.scenes.has(index):
+			hint.text = ""
+			transcript.show()
+			for line: Array in data.scenes[index]:
+				if transcript.get_total_character_count(): transcript.newline()
+				transcript.push_color(JADE if line[0] == "Kostek" else GOLD)
+				transcript.add_text(line[0] + "   ")
+				transcript.pop()
+				transcript.add_text(line[1])
+			transcript.scroll_to_line(0)
+		else:
+			hint.text = data.hints[index] if not done else ""
+	elif data.status == "locked":
 		hint.text = data.hint
 	elif locked:
 		hint.text = L.t("Najpierw ukończ etap „%s”.") % (data.names[index-1] if nameplate.visible else data.steps[index-1])
@@ -351,6 +393,7 @@ func inspect(index: int):
 	else:
 		hint.text = data.hints[index] if nameplate.visible else data.hint if index == data.index else ""
 	hint.visible = not hint.text.is_empty()
+	reward.visible = not data.reward.is_empty()
 	reward.text = L.t("Odebrano" if data.status == "done" else "Nagroda za akt" if nameplate.visible else "Nagroda") + "   ·   " + data.reward
 	track.visible = data.status in ["active","ready"]
 	track.text = L.t("Przestań śledzić" if tracked == selected else "Śledź na mapie")
