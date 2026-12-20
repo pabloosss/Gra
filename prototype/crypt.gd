@@ -954,9 +954,7 @@ func apply_item(id: int, item: String):
 		var changed := false
 		match operation:
 			"potion":
-				if item != "potion" or p.hp >= p.max_hp or not Bag.consume(p,item): return
-				p.hp = mini(p.hp + Economy.potion_heal(p), p.max_hp)
-				changed = true
+				changed = item == "potion" and Economy.drink_potion(p)
 			"move":
 				var fields := item.split("/",true)
 				changed = fields.size() == 5 and Bag.transfer(p,fields[1],fields[2],fields[3],fields[4])
@@ -1117,7 +1115,7 @@ func record_cave_death(enemy: Enemy):
 		if actor.cave_remaining == 0:
 			contract.run = cave_run.id
 			contract.slain = cave_run.slain.duplicate()
-			Expedition.finish(contract)
+			Expedition.finish(contract,actor)
 			tell_player(id,"Wyrobisko oczyszczone. Przy żyle możesz zabrać rudę. Warta czeka przy bramie.")
 		elif contract.run == cave_run.id:
 			contract.slain = cave_run.slain.duplicate()
@@ -1211,6 +1209,8 @@ func attack(id: int, angle: float, vertical := 0.0, heavy := false):
 	if stats.kind == "shield": return
 	var move_data := combat.spend(id,p,stats.stamina,stats.mana,heavy)
 	if move_data.is_empty(): return
+	# Snapshot the attack, including the weapon, before a player can switch gear.
+	if not move_data.spark and Gear.LEGEND_EFFECTS.has(item): move_data.legend = item
 	var direction := -Basis.from_euler(Vector3(clampf(vertical,-1.2,1.2),angle,0.0)).z
 	p.next = tick + stats.ticks
 	p.attack_serial += 1
@@ -1317,11 +1317,13 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", seconda
 
 func reward_encounter(enemy: Enemy, killer: int):
 	var first_kill: bool = players.has(killer) and players[killer].xp == 0
+	# The mine overseer uses a zombie body, but drops from the boss pool.
+	var loot_kind := "warden" if enemy.is_overseer() else enemy.kind
 	drop_serial += 1
 	drops[drop_serial] = {"p":enemy.pos,"ready":tick+14,"value":Enemy.COINS[enemy.kind].pick_random()}
-	if first_kill or randf() < Enemy.DROP_CHANCE[enemy.kind]:
+	if first_kill or randf() < Enemy.DROP_CHANCE[loot_kind]:
 		drop_serial += 1
-		drops[drop_serial] = {"p":enemy.pos+Vector2(0.35,0),"ready":tick+14,"item":Gear.roll(enemy.kind)}
+		drops[drop_serial] = {"p":enemy.pos+Vector2(0.35,0),"ready":tick+14,"item":Gear.encounter_roll(loot_kind)}
 	for id in enemy.contributors:
 		if not players.has(id): continue
 		var p: Dictionary = players[id]
@@ -1518,7 +1520,10 @@ func sync_drops(visible_drops: Dictionary, underground: bool):
 		else:
 			sprite.texture = Gear.texture(item)
 			sprite.set_meta("loot_item",item)
-			sprite.pixel_size = 0.016
+			# High-resolution inventory art must not turn into a three-metre pickup.
+			sprite.pixel_size = minf(0.016,0.52/sprite.texture.get_width())
+			if Gear.tier(item) == Gear.Rarity.LEGENDARY:
+				WeaponData.LegendaryVisual.mark_loot(sprite)
 			var label := Label3D.new()
 			label.name = "ItemName"
 			label.text = Gear.title(item)
@@ -1529,7 +1534,7 @@ func sync_drops(visible_drops: Dictionary, underground: bool):
 			label.visibility_range_end = 10.0
 			sprite.add_child(label)
 		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR if sprite.texture.get_width() > 64 and not item.is_empty() else BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		add_child(sprite)
 		drop_nodes[key] = sprite
 		sprite.position = Vector3(point.x,0.26,point.y)

@@ -333,7 +333,7 @@ func physical_hit(id: int, victim: Enemy, damage: int, sound: String, item := ""
 	var poisoned := not victim.poisons.is_empty()
 	var opener := dagger and victim.hp == victim.max_health() and "toxic_cut" in learned
 	if melee and "rage" in learned and p.hp*2 <= p.max_hp:
-		Economy.restore_stamina(p,Weapons.stats(item).stamina+learned.count("rage")-1)
+		Economy.restore_stamina(p,Economy.weapon_stats(item,p).stamina+learned.count("rage")-1)
 	if melee and "zeal" in learned and world.tick < p.veil_until:
 		Economy.restore_stamina(p,learned.count("zeal"))
 	if dagger:

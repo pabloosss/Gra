@@ -65,6 +65,16 @@ func check_catalog():
 			check(not Economy.STORE_ITEMS.has("") and not Economy.training_items.has(""),"Startowy miecz można odzyskać bez kupowania duplikatu.")
 			continue
 		var data := WeaponData.stats(id)
+		if id in Gear.SIGNATURES.values():
+			check(Economy.item_status(basket,id,false) == "Brak w ofercie","Brak wyceny sklepowej · "+id)
+			check(id not in Economy.STORE_ITEMS and Economy.training_items.count(id) == 1,"Legenda tylko w skrzyni treningowej · "+id)
+			check(not Economy.trade(basket,"buy/"+id,false) and not Economy.trade(basket,"buy_equip/"+id,false),"Kupiec nie sprzedaje legend · "+id)
+			basket.p = Economy.CHEST
+			check(not Economy.trade(basket,"take/"+id,false) and Economy.trade(basket,"take/"+id,true),"Trening odizolowany od świata · "+id)
+			basket.p = Economy.SHOP
+			check(Economy.trade(basket,"sell/bag0/"+id,false) and basket.gold == 525,"Sprzedaż legendy · "+id)
+			basket.gold = 500
+			continue
 		check(Economy.STORE_ITEMS.count(id) == 1 and Economy.training_items.count(id) == 1,"Jeden egzemplarz w każdym katalogu: "+id)
 		check(Gear.title(id) == data.name and Gear.slot(id) == ("offhand" if data.kind == "shield" else "melee_weapon"),"Nazwa i slot "+id)
 		basket.p = Economy.SHOP

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
+ <defs>
+  <radialGradient id="sun">
+   <stop stop-color="#ffe2a1" stop-opacity=".84"/><stop offset=".5" stop-color="#ffc438" stop-opacity=".35"/><stop offset="1" stop-color="#ff9e1d" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="gold" x2=".62" y2=".88">
+   <stop stop-color="#fffcdc"/><stop offset=".28" stop-color="#ffdf77"/><stop offset=".54" stop-color="#d88625"/><stop offset=".77" stop-color="#804019"/><stop offset="1" stop-color="#ffd06a"/>
+  </linearGradient>
+  <linearGradient id="ivory" x2="0" y2="1">
+   <stop stop-color="#fdfcf8"/><stop offset=".44" stop-color="#fff4c9"/><stop offset=".72" stop-color="#e0b768"/><stop offset="1" stop-color="#825735"/>
+  </linearGradient>
+ </defs>
+ <circle cx="38" cy="62" r="34" fill="url(#sun)"/>
+ <g transform="translate(34 66) rotate(42)" stroke="#35172a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M-4 0H4V28H-4Z" fill="#343250" stroke="#f0c974"/>
+  <path d="M-4 14L4 10M-4 20L4 16M-4 26L4 22" fill="none" stroke="#b89960"/>
+  <path d="M0 24L8 30 0 39-8 30Z" fill="url(#gold)" stroke="#ffdc7f"/>
+  <path d="M0 27L3 31 0 34-3 31Z" fill="#d5fffa" stroke="none"/>
+  <path d="M0-80L9-62 11-27 8-24 11-21 8-1H-8L-11-21-8-24-11-27-9-62Z" fill="url(#ivory)" stroke="#fff0bd"/>
+  <path d="M0-80L0-10-7-18-6-58Z" fill="#fffef1" stroke="none"/>
+  <path d="M0-80L6-58 7-27 4-24 7-20 1-9Z" fill="#918666" stroke="none"/>
+  <path d="M0-57L3-42 0-27-3-42Z" fill="#d9a74b" stroke="#ffe392" stroke-width="1"/>
+  <path d="M-30-13L-15-5-7-7 0-20 7-7 15-5 30-13 25 0 11 5 0 11-11 5-25 0Z" fill="url(#gold)" stroke="#ffdc81"/>
+  <path d="M-25-7L-19-1-7 1M25-7L19-1 7 1M0-15V-9" fill="none" stroke="#fff6c1"/>
+  <path d="M0-10L8 0 0 9-8 0Z" fill="#31668a" stroke="#ffc548"/>
+  <path d="M0-7L4 0 0 5-4 0Z" fill="#9cf9ff" stroke="none"/>
+ </g>
+ <path d="M61 14L63 21 70 23 63 25 61 33 59 25 52 23 59 21ZM22 38L24 43 29 44 24 46 22 51 21 46 16 44 21 43Z" fill="#fffde0"/>
+</svg>

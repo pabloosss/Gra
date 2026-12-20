@@ -40,7 +40,7 @@ func check_grips():
 					var contact := held.right.transform.affine_inverse() * held.left.position
 					var gap := Held.Grips.support(id)
 					check(absf(gap) >= 0.108 and contact.is_equal_approx(Vector3.UP*gap),"Druga dłoń na trzonku · "+id)
-	check(total == 9,"Dziewięć broni dwuręcznych")
+	check(total == 12,"Dwanaście broni dwuręcznych z legendarnym toporem, kosturem i łukiem")
 	# Older saves can have a shield equipped alongside the raider's axe.
 	var old := {"melee_weapon":"raider_axe","offhand":"buckler","owned":["raider_axe","buckler"],"potions":0}
 	Bag.restore(old,{})

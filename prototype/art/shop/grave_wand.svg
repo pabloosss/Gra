@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
+ <defs>
+  <radialGradient id="mist">
+   <stop stop-color="#99fef7"/><stop offset=".47" stop-color="#22e6e5" stop-opacity=".66"/><stop offset="1" stop-color="#078abc" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="bone" x2=".84" y2=".65">
+   <stop stop-color="#fffff2"/><stop offset=".36" stop-color="#f7e2af"/><stop offset=".69" stop-color="#b49471"/><stop offset="1" stop-color="#645058"/>
+  </linearGradient>
+  <linearGradient id="ice" x2=".28" y2="1">
+   <stop stop-color="#cdfff6"/><stop offset=".42" stop-color="#2fffea"/><stop offset=".74" stop-color="#11a8bc"/><stop offset="1" stop-color="#25528b"/>
+  </linearGradient>
+ </defs>
+ <circle cx="63" cy="35" r="35" fill="url(#mist)"/>
+ <path d="M40 43Q29 36 38 20L42 29Q54 22 49 6Q60 8 60 17L76 4 73 19 92 12Q85 22 88 34L94 28Q96 44 78 53Z" fill="url(#ice)" stroke="#53e4ec" stroke-width="1.5" stroke-linejoin="round"/>
+ <g transform="translate(61 38) rotate(39)" stroke="#18162a" stroke-width="2" stroke-linejoin="round">
+  <path d="M-6 12H6L4 57 8 64 0 71-8 64-4 57Z" fill="url(#bone)"/>
+  <path d="M-6 34L6 31V52L-6 55Z" fill="#333044" stroke="#927974"/>
+  <path d="M-5 40L5 37M-5 47L5 44M-5 54L5 51" stroke="#79cfc6"/>
+  <path d="M0 56L7 63 0 70-7 63Z" fill="url(#ice)" stroke="#ffe3ad"/>
+  <path d="M-19 8L0 16 19 8 15 21 6 25 0 32-6 25-15 21Z" fill="#305463" stroke="#ffdfa1"/>
+  <path d="M0 15L7 21 0 29-7 21Z" fill="url(#ice)" stroke="#273344"/>
+ </g>
+ <g transform="translate(61 36) rotate(15)" stroke="#211626" stroke-width="2" stroke-linejoin="round">
+  <path d="M-19-3Q-19-19 0-19Q19-19 19-3L17 4 19 9 15 12 10 11 8 19H-8L-10 11-15 12-19 9-17 4Z" fill="url(#bone)"/>
+  <path d="M-16-4Q-15-16 0-16L-6-12-4-10-10-8Z" fill="#fffbe0" stroke="none"/>
+  <path d="M4-18L1-12 5-10 1-6M-4 14V19M3 14V19" fill="none" stroke="#836357"/>
+  <path d="M-15-4L-3 0Q-4 8-11 7Q-16 6-15-4ZM15-4L3 0Q4 8 11 7Q16 6 15-4ZM0 6L3 11H-3Z" fill="#151d2b"/>
+  <path d="M-13 0L-6 2-10 5ZM13 0L6 2 10 5Z" fill="#57fff0" stroke="none"/>
+ </g>
+ <path d="M33 8L35 13 40 15 35 17 33 23 31 17 26 15 31 13ZM85 57L87 63 94 65 87 67 85 73 83 67 76 65 83 63Z" fill="#cffff7"/>
+</svg>

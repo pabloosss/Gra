@@ -11,6 +11,33 @@ func check(ok: bool, message: String):
 
 func _initialize(): call_deferred("run")
 
+# Compare burst damage with a common mid-game power budget. Heavy weapons
+# still spend more on each hit, and this rate does not include rest or skills.
+func burst(item: String) -> float:
+	var stats := WeaponData.stats(item)
+	return 20.0 * (8 + stats.damage) / stats.ticks
+
+func check_progression():
+	for dagger in ["scout_dagger","hooked_dagger","dusk_dagger"]:
+		check(WeaponData.scaling(dagger) == "dexterity","Skalowanie sztyletu · "+dagger)
+	for thrust in ["duelist_rapier","watch_spear"]:
+		check(WeaponData.scaling(thrust) == "strength","Skalowanie broni kłującej · "+thrust)
+	for pair in [["war_bow","hunting_bow"],["ember_staff","ash_staff"],
+			["rune_sword","guard_sword"],["greatsword","guard_sword"],
+			["war_hammer","wood_axe"],["watch_halberd","watch_spear"]]:
+		var upgrade := WeaponData.stats(pair[0])
+		var basic := WeaponData.stats(pair[1])
+		check(upgrade.damage > basic.damage and burst(pair[0]) > burst(pair[1]),
+			"Mocniejszy cios i wyższe obrażenia serii · "+pair[0])
+		check(upgrade.stamina > basic.stamina or upgrade.mana > basic.mana,
+			"Zachowana przewaga tańszej broni w koszcie ataku · "+pair[1])
+	check(burst("brass_knuckles") < burst("claw_knuckles") and burst("brass_knuckles") < burst("guard_sword"),
+		"Tani kastet oszczędza kondycję kosztem obrażeń serii.")
+	for pair in [["round_shield","buckler"],["kite_shield","guard_shield"]]:
+		var a := WeaponData.stats(pair[0])
+		var b := WeaponData.stats(pair[1])
+		check(a.defense == b.defense and a.price == b.price,"Dwa wzory tej samej klasy tarczy · "+pair[0])
+
 func check_skeleton_aim(game):
 	for kind: String in ["skeleton","warden"]:
 		var foe := Enemy.new(kind,Vector2(0,-8))
@@ -47,7 +74,7 @@ func check_arsenal(game, p: Dictionary):
 			game.tick += stats.ticks
 			enemy.pos = origin + Vector2.UP * (stats.reach - 0.08)
 			game.attack(1,0.0)
-			var base: int = p.dexterity if item in ["scout_dagger","hooked_dagger"] else p.strength
+			var base: int = p[WeaponData.scaling(item)]
 			check(Economy.main_damage(p) == base + stats.damage,"Właściwa cecha broni białej " + item)
 			check(enemy.hp == enemy.max_health()-Economy.main_damage(p),"Skuteczny cios na granicy zasięgu " + item)
 			check(game.public_players()[1].attack_serial == sequence+2,"Osobny zamach przy powtórzeniu ataku " + item)
@@ -135,6 +162,7 @@ func check_arsenal(game, p: Dictionary):
 			check((game.public_players()[1].offhand == shield) == compatible,"Widok tarczy %s z bronią %s" % [shield,main])
 
 func run():
+	check_progression()
 	var game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)

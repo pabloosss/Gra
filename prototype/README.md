@@ -248,7 +248,7 @@ Siedmiu przeciwników patroluje komory wyrobiska. Pod **M** zobaczysz chodniki, 
 
 Po oczyszczeniu wyrobiska możesz zabrać **Rudę z wyrobiska**. Podejdź do żyły żelaza w ostatniej komorze (oznaczenie **Żyła** na mapie) i naciśnij **E**. Próbka zajmuje jedno miejsce w plecaku. Dobromir odkupi ją za **4 złota**. Każdy uczestnik z ukończonym zleceniem może zabrać własną próbkę, raz na wyprawę, przed rozliczeniem u Warty.
 
-Po odebraniu pierwszej zapłaty za wyrobisko Warta otwiera kolejno **głębie 1–5**. Każda próba wymaga ponownego oczyszczenia komór. Przeciwnicy mają więcej życia i zadają większe obrażenia. Od głębi 3 przy błękitnej żyle czeka **Nadzorca Żyły**. Kiedy wokół niego zapłonie krąg, masz 1,2 sekundy, żeby z niego wybiec. Każda postać, która pozostanie w zasięgu ciosu, może oberwać. Za pierwszą głębię dostajesz 15 złota, 13 PD i przedmiot z dwoma rytami. Na piątej jest to 24 złota, 25 PD i przedmiot. Jeśli plecak jest pełny, Warta zaczeka z wydaniem nowego przedmiotu. Głębię 5 możesz powtarzać.
+Po odebraniu pierwszej zapłaty za wyrobisko Warta otwiera kolejno **głębie 1–5**. Każda próba wymaga ponownego oczyszczenia komór. Przeciwnicy mają więcej życia i zadają większe obrażenia. Od głębi 3 przy błękitnej żyle czeka **Nadzorca Żyły**. Kiedy wokół niego zapłonie krąg, masz 1,2 sekundy, żeby z niego wybiec. Każda postać, która pozostanie w zasięgu ciosu, może oberwać. Za pierwszą głębię dostajesz 15 złota, 13 PD i przedmiot z dwoma rytami. Na piątej jest to 24 złota, 25 PD i przedmiot. Jeśli plecak jest pełny, Warta zaczeka z wydaniem nowego przedmiotu. Głębię 5 możesz powtarzać. Co drugą udaną próbę Warta wydaje [legendarną broń](#legendarne-bronie), dopóki nie zbierzesz wszystkich sześciu.
 
 ### Skrzynie ze skarbami
 
@@ -278,7 +278,7 @@ Skieruj celownik na ikonę lub nazwę łupu na ziemi. W plecaku, schowku, sklepi
 | Zwykłe | Biały | Żelazny hełm |
 | Rzadkie | Niebieski | Maska jasnowidza |
 | Epickie | Fioletowy | Łuk wojenny |
-| Legendarne | Pomarańczowy | Głos Popiołu, Węzeł Głębi |
+| Legendarne | Pomarańczowy | Gniew Kuźni, Głos Popiołu, Węzeł Głębi |
 
 Przedmiot z jednym rytem jest co najmniej rzadki, a z dwoma co najmniej epicki. Rzadkość pomaga rozpoznać sprzęt. O cenie skupu decydują rodzaj przedmiotu i liczba rytów. Głos Popiołu to osobista nagroda, której nie można sprzedać.
 
@@ -292,7 +292,28 @@ U Dobromira wybierz **Pokaż towary**. W zakładce **Kup** zobaczysz całą ofer
 
 ![Potwierdzenie sprzedaży sygnetu z dwoma rytami](../reference/screenshots/sprzedaz.webp)
 
-Żeby podnieść łup, podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem. Późniejsze szanse zależą od gatunku. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
+Żeby podnieść łup, podejdź na odległość jednego metra. Brązowa moneta daje 1, srebrna 5, a złota 10 złota. Pierwsze zabicie dzikiego potwora przez postać bez PD gwarantuje przedmiot z rytem lub legendarną broń. Późniejsze szanse zależą od gatunku. Identyczny łup, który już posiadasz, daje złoto o wartości sprzedaży.
+
+### Legendarne bronie
+
+Leżącą na ziemi legendę rozpoznasz po złotym słupie światła. Na karcie przedmiotu i w rozwijanych statystykach plecaka znajdziesz opis jej efektu. **Każda klasa może używać wszystkich sześciu broni.** W skrzyni na polanie treningowej możesz je od razu wypróbować. Dobromir odkupuje każdą za 25 złota, ale nie wystawia ich na sprzedaż.
+
+| Klasa | Broń | Co daje w walce |
+| --- | --- | --- |
+| Barbarzyńca | Gniew Kuźni | Zwykły cios toporem zadaje 40% obrażeń także najbliższemu wrogowi w promieniu 2 m od celu. |
+| Rycerz | Przysięga Warty | Trafiona riposta przywraca 1 pkt życia i 3 pkt kondycji. |
+| Mag | Gwiazda Popiołu | Trafienie naładowanym pociskiem z kostura zwraca 2 pkt many. |
+| Tropiciel | Cierń Kniei | Zwykła strzała przebija cel i zadaje 60% obrażeń drugiemu wrogowi do 7 m za nim. |
+| Łotrzyk | Ostatni Szept | Sztylet zadaje 2 dodatkowe obrażenia, gdy przeciwnikowi została najwyżej połowa życia. |
+| Nekromanta | Dłoń Grabarza | Zabicie głównym pociskiem różdżki przywraca 1 pkt życia i 2 pkt many. Darmowa Iskra nie uruchamia efektu. |
+
+**Nagroda od Warty.** Po pierwszym oczyszczeniu wyrobiska zaczniesz próby głębi. Ukończ głębię 2, potem 4, a następnie co drugą próbę licząc także powtórki głębi 5. Pierwszeństwo ma broń twojej klasy. Jeśli już ją masz, dostaniesz losową brakującą broń. Liczy się założony sprzęt, plecak i schowek. Po skompletowaniu szóstki dostaniesz przedmiot z dwoma rytami. Gra ustala nagrodę osobno dla każdego uczestnika przy ukończeniu zlecenia. Możesz spokojnie zwolnić miejsce w plecaku i wrócić po odbiór.
+
+**Polowanie.** Od głębi 3 Nadzorca Żyły zawsze zostawia przedmiot. Masz 12% szans na jedną z sześciu broni, a w pozostałych przypadkach dostaniesz przedmiot z dwoma rytami. W dolinie 2% przedmiotów upuszczanych przez orków to legendy. Wojownik może zostawić topór lub miecz, łucznik łuk lub sztylet, a mag kostur lub różdżkę.
+
+![Karty sześciu legendarnych broni z efektami, skalowaniem i kosztem ataku](../reference/screenshots/legendarne.webp)
+
+**Legendarne amulety.** Gdy wypijesz miksturę zdrowia, Głos Popiołu przywróci dodatkowo 3 pkt many, a Węzeł Głębi 4 pkt kondycji. Przy pełnym zdrowiu mikstura pozostaje w plecaku.
 
 ### Ekwipunek
 
@@ -360,10 +381,10 @@ Dobromir sprzedaje 24 dalsze bronie i 5 tarcz z zestawów **KayKit Fantasy Weapo
 | Miecze, sztylety, topory, buławy, młoty i kastety | Cios zużywa kondycję. Lżejsza broń pozwala szybciej ponowić atak. |
 | Włócznia i halabarda | Sięgają dalej niż broń krótka i zajmują obie ręce. |
 | Łuki | LPM wypuszcza strzałę w kierunku celownika. Strzał zużywa kondycję. Amunicja jest niewyczerpana. |
-| Kostury i różdżka | LPM wystrzeliwuje pocisk magiczny. Obrażenia rosną wraz z mocą zaklęć. |
+| Kostury i różdżki | LPM wystrzeliwuje pocisk magiczny. Obrażenia rosną wraz z mocą zaklęć. |
 | Tarcze | Załóż tarczę w drugiej ręce przy broni jednoręcznej. Jej obrona zmniejsza otrzymywane obrażenia. |
 
-**Oburącz** walczysz mieczem dwuręcznym, toporem łupieżcy, młotem bojowym, włócznią, halabardą, oboma łukami i oboma kosturami. Topór łupieżcy daje +3 do obrażeń, kosztuje 5 pkt kondycji i sięga na 2,65 m. Jeżeli w starszym zapisie nosisz go razem z tarczą, znajdziesz ją w plecaku lub, gdy jest pełny, w schowku.
+**Oburącz** walczysz mieczem dwuręcznym, toporem łupieżcy, młotem bojowym, włócznią, halabardą, Gniewem Kuźni oraz wszystkimi łukami i kosturami. Topór łupieżcy daje +4 do obrażeń, kosztuje 4 pkt kondycji i sięga na 2,65 m. Jeżeli w starszym zapisie nosisz go razem z tarczą, znajdziesz ją w plecaku lub, gdy jest pełny, w schowku.
 
 W widoku gracza lewa dłoń podpiera trzonek albo trzyma łuk, a palce prawej puszczają cięciwę przy strzale. Podczas ładowania kuli ognia druga ręka pomaga uformować zaklęcie. Sięgnięcie po łup, otwieranie skrzyni i picie mikstury możesz przerwać atakiem. Drgania i kołysanie dłoni wyłączysz w **Ustawienia → Gra**.
 
@@ -451,7 +472,7 @@ W azylu kliknij talent prawym przyciskiem myszy albo wybierz **Cofnij**, aby odz
 
 ### Mistrzowskie zamówienia
 
-U Dobromira otwórz **Pokaż towary → Mistrzowskie**. Po odebraniu od Warty zapłaty za głębię 1 możesz za 120 złota zamówić sygnet dający +4 do obrażeń miecza lub pierścień dający +4 do obrażeń kuli ognia. Oba zwiększają leczenie miksturą o 1. Po rozliczeniu głębi 3 odblokujesz **Węzeł Głębi** za 190 złota. Ten amulet dodaje po 2 do obrażeń miecza, kuli ognia i leczenia miksturą. Najedź na ofertę, aby porównać efekt z założonym wyposażeniem.
+U Dobromira otwórz **Pokaż towary → Mistrzowskie**. Po odebraniu od Warty zapłaty za głębię 1 możesz za 120 złota zamówić sygnet dający +4 do obrażeń fizycznych lub pierścień dający +4 do obrażeń magicznych. Oba zwiększają leczenie miksturą o 1. Po rozliczeniu głębi 3 odblokujesz **Węzeł Głębi** za 190 złota. Ten amulet dodaje po 2 do obrażeń fizycznych, obrażeń magicznych i leczenia miksturą. Mikstura odnawia też 4 pkt kondycji. Najedź na ofertę, aby porównać efekt z założonym wyposażeniem.
 
 ### Polana treningowa
 
@@ -619,6 +640,8 @@ Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wyb
 Uruchom `godot --headless --script res://tests/headgear.gd`, a następnie analogicznie `tests/legwear.gd`, `tests/pendants.gd`, `tests/body_armor.gd` i `tests/gloves.gd`. Testy obejmują 24 sylwetki, wymianę przedmiotów oraz powrót do pierwotnego stroju. Test `tests/armor_inventory.gd` sprawdza zakupy, premie i modele dłoni w pierwszej osobie. Test `tests/loadout_view.gd` sprawdza także przybliżanie i zmianę stroju w otwartym plecaku.
 
 Test `godot --headless --script res://tests/treasure.gd` sprawdza dojście do zamków, łup sześciu klas, pełny plecak, zapis i ponowne wejście do gry. Testy `treasure_model.gd`, `treasure_fx.gd`, `treasure_audio.gd` i `treasure_toast.gd` sprawdzają animację, efekty, dźwięk i powiadomienia.
+
+Testy `tests/legend_combat.gd`, `tests/legend_cards.gd` i `tests/cave_expedition.gd` sprawdzają efekty w walce, karty PL/EN oraz odbiór i zapis nagród w wyrobisku. Uruchom każdy przez `godot --headless --script` z katalogu `prototype`.
 
 Test `godot --headless --script res://tests/gear_sets.gd` sprawdza ryty, premie zestawów, porównania i koszt ataku na serwerze.
 

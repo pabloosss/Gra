@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
+ <defs>
+  <radialGradient id="aura">
+   <stop stop-color="#f9edff"/><stop offset=".35" stop-color="#b66cff" stop-opacity=".79"/><stop offset="1" stop-color="#6210ff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="moon" x2=".93" y2=".45">
+   <stop stop-color="#fffac6"/><stop offset=".32" stop-color="#ffd885"/><stop offset=".5" stop-color="#8f4a45"/><stop offset=".73" stop-color="#d49365"/><stop offset="1" stop-color="#fff8b0"/>
+  </linearGradient>
+  <linearGradient id="gem" x2=".48" y2="1">
+   <stop stop-color="#fff7ff"/><stop offset=".2" stop-color="#ecbcff"/><stop offset=".47" stop-color="#be71ff"/><stop offset=".76" stop-color="#713ed4"/><stop offset="1" stop-color="#32115b"/>
+  </linearGradient>
+ </defs>
+ <circle cx="64" cy="30" r="29" fill="url(#aura)"/>
+ <g transform="translate(64 28) rotate(36)" stroke="#1b1031" stroke-width="2" stroke-linejoin="round">
+  <path d="M-5 17H5L3 72 0 81-3 72Z" fill="#42324f" stroke="#d99c67"/>
+  <path d="M0 30L1 41-1 68-2 44Z" fill="#d098fb" stroke="none"/>
+  <path d="M-6 70L0 65 6 70 0 81ZM-7 22L0 17 7 22 5 31 0 35-5 31Z" fill="url(#moon)"/>
+  <path d="M0 22L4 26 0 32-4 26Z" fill="url(#gem)" stroke="none"/>
+  <path d="M-26-12Q-18 17 0 12Q18 17 26-12L27 6 21 7 20 15 0 26-20 15-21 7-27 6Z" fill="url(#moon)" stroke="#f4b670" stroke-width="1.5"/>
+  <path d="M-21 3L-16 12 0 21 16 12 21 3 14 10 0 14-14 10Z" fill="#482366" stroke="none"/>
+  <path d="M0-28L13-6 0 18-13-6Z" fill="url(#gem)" stroke="#ffe8ff"/>
+  <path d="M0-28L0-6-13-6ZM13-6L0 18V-6Z" fill="#853dda" stroke="none"/>
+ </g>
+ <path d="M66 4L69 19 82 23 69 26 66 40 63 26 50 23 63 20ZM27 20L29 26 35 28 29 30 27 36 25 30 19 28 25 26ZM81 49L83 53 89 55 83 57 81 62 79 57 74 55 79 53Z" fill="#fff8ff"/>
+ <path d="M35 3L39 10 35 16 31 10ZM58 56L61 62 58 67 55 62ZM92 5L94 10 92 14 89 10Z" fill="#dd9dff"/>
+</svg>

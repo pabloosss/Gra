@@ -25,19 +25,20 @@ const Gear := preload("res://gear.gd")
 const CAST_COST := 2
 static var PRICES := catalog_prices()
 static var STORE_ITEMS: Array = stocked_items()
-static var training_items: Array = STORE_ITEMS + ["bellheart","iron_sample"] + Gear.MASTERWORKS.keys() + Gear.training_variants()
+static var training_items: Array = STORE_ITEMS + ["bellheart","iron_sample"] + Gear.MASTERWORKS.keys() + Gear.SIGNATURES.values() + Gear.training_variants()
 const CATEGORIES := {"melee":"Broń biała","bow":"Łuki","magic":"Broń magiczna","shield":"Tarcze"}
 const TYPES := {"head":"Hełmy i maski","armor":"Zbroje","gloves":"Rękawice","legs":"Nogawice","charm":"Amulety","ring":"Pierścienie"}
 
 static func catalog_prices() -> Dictionary:
 	var result := SUPPLY_PRICES.duplicate()
 	for id in WeaponData.STATS:
-		if id != "": result[id] = WeaponData.stats(id).price
+		if id != "" and not Gear.LEGEND_EFFECTS.has(id): result[id] = WeaponData.stats(id).price
 	return result
 
 static func stocked_items() -> Array:
 	var result := WeaponData.STATS.keys()
 	result.erase("")
+	for id in Gear.SIGNATURES.values(): result.erase(id)
 	result.append_array(SUPPLIES)
 	result.sort_custom(func(a,b): return PRICES[a] < PRICES[b])
 	return result
@@ -201,6 +202,14 @@ static func defense(p: Dictionary) -> int:
 static func potion_heal(p: Dictionary) -> int:
 	return 3 + Gear.mark_bonus(p,"herb") + 2 * int(p.oath == "spring")
 
+static func drink_potion(p: Dictionary) -> bool:
+	if p.hp <= 0 or p.hp >= p.max_hp or not Bag.consume(p,"potion"): return false
+	p.hp = mini(p.hp + potion_heal(p),p.max_hp)
+	match Gear.base(p.get("charm","")):
+		"bellheart": p.mana = mini(p.mana+3,p.max_mana)
+		"miners_knot": restore_stamina(p,4)
+	return true
+
 static func restore_stamina(p: Dictionary, amount: float):
 	p.stamina = minf(p.max_stamina,p.stamina + amount)
 
@@ -269,6 +278,7 @@ static func item_lines(item: String, p: Dictionary = {}) -> Array[Dictionary]:
 		_line("title",Gear.title(id)),
 		_line("type",L.t(Gear.TIERS[Gear.tier(item)]) + "  ·  " + _item_type(id))
 	]
+	if Gear.LEGEND_EFFECTS.has(id): lines.append(_line("legend",Gear.legend_effect(id)))
 	if WeaponData.STATS.has(id):
 		_weapon_lines(lines,id,preview)
 	elif Gear.MASTERWORKS.has(item):
@@ -284,6 +294,8 @@ static func item_lines(item: String, p: Dictionary = {}) -> Array[Dictionary]:
 	elif id == "potion":
 		var heal := potion_heal(p) if p.has("oath") else 3
 		lines.append(_line("bonus",L.t("Przywraca %d pkt życia.") % heal))
+		var effect := Gear.legend_effect(p.get("charm",""))
+		if not effect.is_empty(): lines.append(_line("bonus",effect))
 		lines.append(_line("note",L.t("Użyj [Q] lub kliknij dwukrotnie.")))
 	elif id == "iron_sample":
 		lines.append(_line("note",L.t("Dobromir skupuje rudę z wyrobiska.")))
@@ -360,11 +372,13 @@ static func veteran_clears(p: Dictionary) -> int:
 
 static func sell_price(item: String) -> int:
 	if item == "iron_sample": return 4
+	if item in Gear.SIGNATURES.values(): return int(WeaponData.stats(item).price) / 4
 	if not PRICES.has(Gear.base(item)): return 0
 	if Gear.MASTERWORKS.has(item): return int(PRICES[item]) / 4
 	return maxi(1,int(PRICES[Gear.base(item)]) / 4) + int(RUNE_PREMIUM[Gear.rune_count(item)])
 
 static func _stock_status(p: Dictionary, item: String, chest: bool) -> String:
+	if not chest and not _for_sale(item): return "Brak w ofercie"
 	if chest and item in p.chest_claimed: return "Odebrano"
 	if item in p.owned: return "W posiadaniu"
 	if p.hp <= 0: return "Postać poległa"

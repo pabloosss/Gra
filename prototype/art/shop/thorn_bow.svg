@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
+ <defs>
+  <radialGradient id="forest">
+   <stop stop-color="#6affba" stop-opacity=".85"/><stop offset=".42" stop-color="#22bd67" stop-opacity=".52"/><stop offset="1" stop-color="#056833" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="leaf" x2="1" y2=".34">
+   <stop stop-color="#12332f"/><stop offset=".36" stop-color="#0b7657"/><stop offset=".71" stop-color="#22d481"/><stop offset="1" stop-color="#dfff92"/>
+  </linearGradient>
+  <linearGradient id="gold" x2="1" y2=".27">
+   <stop stop-color="#ffe8a0"/><stop offset=".24" stop-color="#b86926"/><stop offset=".74" stop-color="#eab75d"/><stop offset="1" stop-color="#fffad1"/>
+  </linearGradient>
+ </defs>
+ <circle cx="64" cy="36" r="34" fill="url(#forest)"/>
+ <g transform="translate(46 53) rotate(-45) scale(.93)" stroke="#0f121b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M1-53L-38 0 1 53" fill="none" stroke="#feefa5"/>
+  <path d="M-50-2H53V2H-50Z" fill="url(#gold)" stroke-width="1"/>
+  <path d="M-53-10L-38-9-30-2H-44ZM-53 10L-38 9-30 2H-44Z" fill="url(#leaf)" stroke="#70ed92" stroke-width="1.5"/>
+  <path d="M-2-58L13-50 13-46 28-35 33-41 35-26Q40-17 32-7V7Q40 17 35 26L33 41 28 35 13 46 13 50-2 58 1 45 13 34 8 31 23 25 25 18 21 9V-9L25-18 23-25 8-31 13-34 1-45Z" fill="url(#leaf)" stroke="#ffd277"/>
+  <path d="M2-51L17-40 29-25 30-17M2 51L17 40 29 25 30 17" fill="none" stroke="#c3ff90" stroke-width="2.5"/>
+  <path d="M16-15L37-9 31-4V4L37 9 16 15 21 6V-6Z" fill="url(#gold)"/>
+  <path d="M26-9L33 0 26 9 19 0Z" fill="#08745b" stroke="#ffe494"/>
+  <path d="M26-5L29 0 26 5 23 0Z" fill="#91ffce" stroke="none"/>
+  <path d="M43-10L66 0 43 10 47 0Z" fill="url(#leaf)" stroke="#fdd473"/>
+  <path d="M44 0H63" stroke="#c9ffba"/>
+ </g>
+ <path d="M49 6L51 13 58 15 51 17 49 24 47 17 40 15 47 13ZM83 40L85 45 90 47 85 48 83 54 81 48 76 47 81 45Z" fill="#edffb8"/>
+</svg>

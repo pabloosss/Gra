@@ -6,12 +6,43 @@ const Expedition := preload("res://expedition.gd")
 const Economy := preload("res://economy.gd")
 const Gear := preload("res://gear.gd")
 const Bag := preload("res://backpack.gd")
+const Classes := preload("res://hero_classes.gd")
+const Guide := preload("res://quest_guide.gd")
+const L := preload("res://language.gd")
 var failures := PackedStringArray()
 
 func check(ok: bool, message: String):
 	if not ok: failures.append(message)
 
 func _initialize(): call_deferred("run")
+
+func check_legendaries():
+	for profession in Classes.IDS:
+		var actor := {"class_id":profession,"model":19,"owned":[],"vault":[]}
+		var contract := Expedition.restore({"state":"active","clears":2})
+		check("legendarna broń" in Expedition.terms(contract),"Zlecenie zapowiada legendarną broń.")
+		Expedition.finish(contract,actor)
+		var item: String = Gear.SIGNATURES[profession]
+		check(contract.prize == item and Gear.tier(item) == Gear.Rarity.LEGENDARY,"Pierwsza broń pasuje do klasy · "+profession)
+		check(Gear.WeaponData.scaling(item) == Classes.stat(actor),"Skalowanie broni pasuje do klasy · "+profession)
+		actor.vault.append(item)
+		for i in range(1,Classes.IDS.size()):
+			contract = Expedition.restore({"state":"active","clears":2+i*2})
+			Expedition.finish(contract,actor)
+			check(contract.prize in Gear.SIGNATURES.values() and contract.prize not in actor.owned and contract.prize not in actor.vault,
+				"Nagroda pomija plecak i schowek · "+profession)
+			actor.owned.append(contract.prize)
+		contract = Expedition.restore({"state":"active","clears":14})
+		Expedition.finish(contract,actor)
+		check(Gear.tier(contract.prize) == Gear.Rarity.EPIC and Gear.rune_count(contract.prize) == 2,
+			"Pełna kolekcja daje łup z dwoma rytami · "+profession)
+	var pending := Expedition.restore({"state":"ready","clears":2,"prize":"helm~edge~herb"})
+	Expedition.finish(pending,{})
+	check(pending.prize == "helm~edge~herb" and "dwoma rytami" in Expedition.terms(pending),"Starsza oczekująca nagroda pozostaje bez zmian.")
+	L.apply("en")
+	var ready := Guide.mine_entry(Expedition.restore({"state":"ready","clears":2,"prize":Gear.SIGNATURES.mage}),0,2)
+	check("legendary weapon" in ready.reward and ready.reward.count(Gear.title(Gear.SIGNATURES.mage)) == 1,"Journal names the saved legendary once.")
+	L.apply("pl")
 
 func check_overseer(game, foe: Enemy):
 	game.camera.position = Vector3(foe.home.x,1.65,foe.home.y)
@@ -47,6 +78,7 @@ func check_overseer(game, foe: Enemy):
 	game.leave_world(3)
 
 func run():
+	check_legendaries()
 	var game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
@@ -179,14 +211,40 @@ func run():
 			check(game.cave_run == old_run and game.lives.get_value("world","excavation") == old_run and p.expedition == old_contract and first.hp == 0,"Nieudane wejście zachowuje stan dotychczasowej komory i gracza.")
 			game.save_path = save_path
 		check(game.join_cave_run(1) and game.cave_run.tier == expected,"Rozpoczęcie głębi %d." % expected)
+		if revision == 2:
+			game.add_player(2,{"id":"mag","name":"Ina","model":20})
+			var guest: Dictionary = game.players[2]
+			guest.expedition = Expedition.restore({"state":"active","clears":2})
+			check(game.join_cave_run(2),"Mag dołącza do wspólnej wyprawy.")
+			guest.p = first.home
 		for foe in game.enemies:
 			check(foe.expedition_tier == expected and foe.hp == foe.max_health(),"Nowa wyprawa przywraca pełne zdrowie potwora.")
 			if revision == 3 and foe.cave_id == "GornikZyly": check_overseer(game,foe)
 			p.p = foe.home
 			game.deal_damage(1,foe,foe.hp)
-		check(p.expedition.state == "ready" and Gear.tier(p.expedition.prize) == 2,"Wyrobisko ukończone na głębi %d." % expected)
+		var tier := Gear.Rarity.LEGENDARY if revision % 2 == 0 else Gear.Rarity.EPIC
+		check(p.expedition.state == "ready" and Gear.tier(p.expedition.prize) == tier,"Nagroda po wyprawie %d na głębi %d." % [revision,expected])
+		if revision == 2:
+			check(p.expedition.prize == Gear.SIGNATURES.knight and game.players[2].expedition.prize == Gear.SIGNATURES.mage,
+				"Drużyna z tej samej wyprawy odbiera osobne nagrody klasowe.")
+			game.leave_world(2)
+		if revision == 4:
+			var rolled: String = p.expedition.prize
+			var bag: Dictionary = p.bag.duplicate()
+			for i in Bag.SIZE: p.bag[Bag.bag_key(i)] = "helm"
+			p.p = watch
+			game.apply_item(1,"cave/claim/4")
+			check(p.expedition.prize == rolled and rolled not in p.owned,"Pełny plecak zachowuje legendę do odbioru.")
+			p.bag = bag
+			game.leave_world(1)
+			game.lives.clear()
+			game.lives.load(save_path)
+			game.add_player(1,hero)
+			p = game.players[1]
+			check(p.expedition.prize == rolled and p.expedition.state == "ready","Ponowne wejście nie losuje nagrody od nowa.")
 		var expected_gold := Expedition.gold(p.expedition)
 		var expected_xp := Expedition.xp(p.expedition)
+		var payout: String = p.expedition.prize
 		if p.expedition.prize in p.owned: expected_gold += Economy.sell_price(p.expedition.prize)
 		start_gold = p.gold
 		var start_xp: int = p.xp
@@ -195,6 +253,8 @@ func run():
 		check(p.gold == start_gold + expected_gold and p.xp == start_xp + expected_xp and p.expedition.clears == revision + 1,"Właściwa zapłata za głębię %d." % expected)
 		game.apply_item(1,"cave/claim/%d" % revision)
 		check(p.gold == start_gold + expected_gold,"Wielokrotne żądanie nie powiela zapłaty.")
+		if tier == Gear.Rarity.LEGENDARY:
+			check(p.owned.count(payout) == 1 and p.bag.values().count(payout) == 1,"Do plecaka trafia jedna legendarna broń.")
 		if revision in [2,3]:
 			p.p = Economy.SHOP
 			game.apply_item(1,"buy/miners_knot")

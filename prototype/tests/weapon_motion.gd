@@ -54,11 +54,14 @@ func check_blades():
 	verify(first.x > 0 and hand.right.position.x < 0,"Naprzemienne cięcia")
 
 func check_bows():
-	for id in ["hunting_bow","war_bow"]:
+	for id in ["hunting_bow","war_bow","thorn_bow"]:
 		hand.set_weapon(id)
 		var bow := hand.equipped_mesh
 		var string: MeshInstance3D = bow.get_meta("bow_string")
 		var arrow: Node3D = bow.get_meta("bow_arrow")
+		if id == "thorn_bow":
+			var shaft: MeshInstance3D = arrow.find_children("*","MeshInstance3D",true,false).front()
+			verify(shaft.get_active_material(0) == string.get_active_material(0),"Lotki i cięciwa Ciernia Kniei")
 		for tension in [0.0,0.5,1.0]:
 			hand.combat_pose(1,tension,0,false,false,0,"ranger")
 			# Check the limb at the reticle's height in camera space.
@@ -75,6 +78,21 @@ func check_bows():
 		verify(palm.is_equal_approx(hand.right.position) and not arrow.visible and is_zero_approx(string.get_blend_shape_value(0)),id+" · cięciwa oddziela się od dłoni")
 		hand.pose(1)
 		verify(arrow.visible and is_equal_approx(string.get_blend_shape_value(0),0.18),id+" · kolejna strzała")
+
+func check_legends():
+	for id: String in Data.SILHOUETTES:
+		var regular := Data.model(Data.silhouette(id))
+		var legend := Data.model(id)
+		var plain: MeshInstance3D = regular.find_children("*","MeshInstance3D",true,false).front()
+		var rare: MeshInstance3D = legend.find_children("*","MeshInstance3D",true,false).front()
+		verify(plain.mesh == rare.mesh and plain.get_active_material(0) != rare.get_active_material(0),id+" · własna paleta bez zmiany zwykłej broni")
+		verify(legend.has_node("Inlay") and not regular.has_node("Inlay"),id+" · własne zdobienie")
+		hand.set_weapon(id)
+		var equipped: MeshInstance3D = hand.equipped_mesh.find_children("*","MeshInstance3D",true,false).front()
+		verify(equipped.get_active_material(0) == rare.get_active_material(0),id+" · zgodne barwy w obu widokach")
+		verify(hand.equipped_mesh.has_node("Inlay"),id+" · zdobienie na modelu w dłoni")
+		legend.free()
+		regular.free()
 
 func check_spell():
 	var orb := Node3D.new()
@@ -99,6 +117,7 @@ func run():
 	hand.set_gloves("leather_gloves")
 	check_blades()
 	check_bows()
+	check_legends()
 	hand.set_gloves("mage_gloves")
 	check_spell()
 	hand.free()

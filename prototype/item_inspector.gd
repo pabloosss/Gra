@@ -50,6 +50,21 @@ class Socket extends Control:
 		canvas.draw_colored_polygon(PackedVector2Array([point+Vector2.UP*3,point+Vector2.LEFT*2,
 			point+Vector2.DOWN*3,point+Vector2.RIGHT*2]),Color("#ffe6a4"))
 
+	# A matching seal on the item and its effect also identifies legendary
+	# gear while a selection or drag highlight overrides the rim colour.
+	static func seal(canvas: Control, center: Vector2, radius: float):
+		var jewel := PackedVector2Array()
+		var star := PackedVector2Array()
+		for i in 8:
+			var ray := Vector2.UP.rotated(i*PI/4)*radius
+			jewel.append(center+ray*(0.78 if i%2 else 1.0))
+			star.append(center+ray*(0.22 if i%2 else 0.73))
+		canvas.draw_circle(center,radius,Color("#120d0af0"),true,-1,true)
+		canvas.draw_colored_polygon(jewel,Color("#923417"))
+		jewel.append(jewel[0])
+		canvas.draw_polyline(jewel,Color("#ffb657"),1.1,true)
+		canvas.draw_colored_polygon(star,Color("#fff6bc"))
+
 	static func paint(canvas: Control, texture: Texture2D, tier: int, emphasis := Color.TRANSPARENT):
 		var rect := Rect2(Vector2.ZERO,canvas.size)
 		var center := rect.get_center()
@@ -76,6 +91,29 @@ class Socket extends Control:
 			for signum in [Vector2(-1,-1),Vector2(-1,1),Vector2(1,-1),Vector2(1,1)]:
 				var pos: Vector2 = center+signum*(center-Vector2.ONE*1.2)
 				canvas.draw_polyline(PackedVector2Array([pos-Vector2(signum.x*6,0),pos,pos-Vector2(0,signum.y*6)]),edge,1.5,true)
+		if tier == Gear.Rarity.LEGENDARY and texture:
+			var radius := clampf(rect.size.x*0.14,4,8)
+			seal(canvas,Vector2.ONE*(radius+1),radius)
+
+class LegendEffect extends Label:
+	func _init(effect: String, width := 0):
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if width > 0: size.x = width
+		text = effect
+		add_theme_constant_override("line_spacing",0)
+		add_theme_font_size_override("font_size",13)
+		add_theme_color_override("font_color",Color("#ffdb9c"))
+		var frame := Style.surface(Color("#301c14"),Color("#854921"),7)
+		frame.set_content_margin(SIDE_LEFT,28)
+		frame.border_width_left = 2
+		add_theme_stylebox_override("normal",frame)
+
+	func _draw():
+		var center := Vector2(14,roundf(size.y*0.5))
+		for step in 4:
+			draw_circle(center,12-step,Color("#ff871010"),true,-1,true)
+		Socket.seal(self,center,9)
 
 # The same card is used in the shop, in Godot popups and at the crosshair.
 class Details extends PanelContainer:
@@ -109,10 +147,16 @@ class Details extends PanelContainer:
 		body.add_theme_constant_override("separation",1 if compact else 3)
 		add_child(body)
 		header(item,lines[0].text,lines[1].text,compact)
+		var after_header := body.get_child_count()
 		var price := ""
 		for row in lines.slice(2):
 			if row.kind == "price":
 				price = row.text
+			elif row.kind == "legend":
+				# Keep the power above the fold in the narrow inventory pane.
+				var effect := LegendEffect.new(row.text,text_width)
+				body.add_child(effect)
+				body.move_child(effect,after_header)
 			elif row.kind == "scaling":
 				scaling_badge(Gear.WeaponData.scaling(item),wearer)
 			elif row.kind == "compare" and Gear.slot(item) == "melee_weapon" and wearer.get("melee_weapon","") != item:
@@ -128,7 +172,9 @@ class Details extends PanelContainer:
 			else:
 				if row.kind == "compare": divider()
 				var small: bool = compact or row.kind in ["note","requirement"]
-				line(body,row.text,COLORS.get(row.kind,Style.PAPER),13 if small else 14,text_width)
+				var words: String = row.text
+				if text_width < 228: words = words.replace("  ·  "," · ")
+				line(body,words,COLORS.get(row.kind,Style.PAPER),13 if small else 14,text_width)
 		if table:
 			# The grid's value columns keep their natural widths. Size the wrapping
 			# first column now so a tooltip can reserve its height before layout.

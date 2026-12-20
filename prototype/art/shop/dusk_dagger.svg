@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
+ <defs>
+  <radialGradient id="haze">
+   <stop stop-color="#ff6385" stop-opacity=".75"/><stop offset=".44" stop-color="#f62a58" stop-opacity=".45"/><stop offset="1" stop-color="#c2082b" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="silver" x2=".95" y2=".5">
+   <stop stop-color="#fff5ec"/><stop offset=".18" stop-color="#b0b3ce"/><stop offset=".45" stop-color="#575774"/><stop offset=".69" stop-color="#ebf6ff"/><stop offset=".94" stop-color="#7f7898"/><stop offset="1" stop-color="#b7cfe9"/>
+  </linearGradient>
+  <linearGradient id="blood" x2=".19" y2="1">
+   <stop stop-color="#ffceae"/><stop offset=".24" stop-color="#ff4b5c"/><stop offset=".66" stop-color="#b5093f"/><stop offset="1" stop-color="#571438"/>
+  </linearGradient>
+ </defs>
+ <circle cx="59" cy="44" r="39" fill="url(#haze)"/>
+ <g transform="translate(36 64) rotate(38) scale(.97)" stroke="#1a1025" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-5-3H5V29H-5Z" fill="#511534" stroke="#b09cb4"/>
+  <path d="M-5 8L5 12M-5 15L5 19M-5 22L5 26" stroke="#ef495f"/>
+  <path d="M-7 25L7 29 10 35 1 41-9 35Z" fill="url(#silver)"/>
+  <path d="M-5 30L3 32 0 37-6 34Z" fill="#fd5363" stroke="none"/>
+  <path d="M-10-1L-14-26-7-28-13-34Q-12-53 13-76Q4-47 15-24L9-1Z" fill="url(#silver)" stroke="#d4e4ff"/>
+  <path d="M-6-4L-8-21-1-26-7-34Q-6-51 10-69Q0-45 8-23L3-6Z" fill="url(#blood)" stroke="#702045" stroke-width="1"/>
+  <path d="M-7-36Q-5-52 10-69L3-55-1-42Z" fill="#fff1d2" stroke="none"/>
+  <path d="M-25-24L-16-10-7-8 0-15 9-5 21-12 29-11 20-6 13 3 0 10-8 3-23 0-20-5Z" fill="url(#silver)" stroke="#f8d3d5" stroke-width="1.5"/>
+  <path d="M0-12L8-2 0 8-8-2Z" fill="url(#blood)" stroke="#52112c"/>
+  <path d="M0-9L2-3 6-2 2-1 0 4-2-1-6-2-2-3Z" fill="#fff5cf" stroke="none"/>
+ </g>
+ <path d="M83 33Q75 40 84 54Q83 45 89 36L83 38ZM38 26L45 18 42 27 35 32ZM58 65L63 59 64 66 56 74Z" fill="url(#blood)"/>
+ <path d="M63 15L65 21 71 23 65 25 63 31 61 25 55 23 61 21ZM40 32L42 36 46 38 42 39 40 44 38 39 34 38 38 36Z" fill="#ffdbc7"/>
+</svg>

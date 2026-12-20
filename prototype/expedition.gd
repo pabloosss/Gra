@@ -3,6 +3,7 @@ extends RefCounted
 const L := preload("res://language.gd")
 
 const Gear := preload("res://gear.gd")
+const Classes := preload("res://hero_classes.gd")
 const Bag := preload("res://backpack.gd")
 const Economy := preload("res://economy.gd")
 const Journey := preload("res://journey.gd")
@@ -37,10 +38,21 @@ static func objective(contract: Dictionary, total: int, chapel: int) -> String:
 	if chapel < 2: return L.t("Ukończ „Milczący dzwon”, aby otworzyć drogę na pierwszą głębię.")
 	return L.t("Warta przy bramie wydaje zlecenie na głębię %d.") % depth(contract)
 
+# Keep counting completed contracts after the mine stops scaling at depth 5.
+static func legendary_turn(contract: Dictionary) -> bool:
+	return contract.clears >= 2 and contract.clears % 2 == 0
+
 static func terms(contract: Dictionary) -> String:
 	var reward := L.t("%d złota · %d PD") % [gold(contract),xp(contract)]
-	if depth(contract) > 0: reward += L.t(" · przedmiot z dwoma rytami")
-	return reward
+	if depth(contract) == 0: return reward
+	# QuestGuide shows the saved item's name next to these terms.
+	if contract.get("state","") == "ready":
+		if Gear.tier(contract.get("prize","")) == Gear.Rarity.LEGENDARY:
+			return reward + (" · legendary weapon" if L.english() else " · legendarna broń")
+	elif legendary_turn(contract):
+		return reward + (" · legendary weapon or an item with two engravings if you own all six" if L.english()
+			else " · legendarna broń lub łup z dwoma rytami, jeśli masz już komplet")
+	return reward + L.t(" · przedmiot z dwoma rytami")
 
 static func accept(contract: Dictionary, chapel: int) -> bool:
 	if contract.state != "idle" or (contract.clears > 0 and chapel < 2): return false
@@ -51,9 +63,20 @@ static func accept(contract: Dictionary, chapel: int) -> bool:
 static func sample_available(contract: Dictionary, run_id: String) -> bool:
 	return contract.state == "ready" and not contract.get("ore_taken",false) and not run_id.is_empty() and contract.run == run_id
 
-static func finish(contract: Dictionary):
+static func finish(contract: Dictionary, actor: Dictionary):
+	if contract.state != "active": return
 	contract.state = "ready"
-	if depth(contract) > 0: contract.prize = Gear.roll("warden")
+	if depth(contract) == 0: return
+	# Resolve each participant's prize once, before the party leaves the mine.
+	if legendary_turn(contract):
+		var missing := Gear.SIGNATURES.values()
+		for item in actor.owned: missing.erase(Gear.base(item))
+		for item in actor.get("vault",[]): missing.erase(Gear.base(item))
+		if not missing.is_empty():
+			var preferred: String = Gear.SIGNATURES[Classes.id(actor)]
+			contract.prize = preferred if preferred in missing else missing.pick_random()
+			return
+	contract.prize = Gear.roll("warden")
 
 static func claim(p: Dictionary) -> bool:
 	var contract: Dictionary = p.expedition

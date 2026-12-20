@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
+ <defs>
+  <radialGradient id="fire">
+   <stop stop-color="#ffab23" stop-opacity=".85"/><stop offset=".53" stop-color="#ff5012" stop-opacity=".42"/><stop offset="1" stop-color="#ff3109" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="iron" x2=".28" y2="1">
+   <stop stop-color="#f8d3ad"/><stop offset=".18" stop-color="#87778a"/><stop offset=".55" stop-color="#2c1f31"/><stop offset="1" stop-color="#693225"/>
+  </linearGradient>
+  <linearGradient id="ember" x2=".3" y2="1">
+   <stop stop-color="#ff6222"/><stop offset=".45" stop-color="#fff5a2"/><stop offset=".8" stop-color="#ff771d"/><stop offset="1" stop-color="#d12c13"/>
+  </linearGradient>
+ </defs>
+ <circle cx="58" cy="39" r="38" fill="url(#fire)"/>
+ <g transform="translate(59 36) rotate(39)" stroke="#220e1a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M-5-17H5V65L0 72-5 65Z" fill="#723426" stroke="#f5aa5e"/>
+  <path d="M-3 15V66L0 70V15Z" fill="#b45931" stroke="none"/>
+  <path d="M-6 34L6 31V56L-6 59Z" fill="url(#iron)"/>
+  <path d="M-5 40L5 37M-5 47L5 44M-5 54L5 51" fill="none" stroke="#ecad65"/>
+  <path d="M-9 63L0 59 9 63 5 71 0 75-5 71Z" fill="url(#iron)" stroke="#fda043"/>
+  <path d="M-1-8Q-15-7-28-19L-36-5-33-2-38 2Q-39 17-28 33Q-23 13-7 10H7Q23 13 28 33Q39 17 38 2L33-2 36-5 28-19Q15-7 1-8Z" fill="url(#iron)" stroke="#ff8c35"/>
+  <path d="M-28-19L-36-5-33-2-38 2Q-39 17-28 33L-31 6-24-2-28-5ZM28-19L36-5 33-2 38 2Q39 17 28 33L31 6 24-2 28-5Z" fill="url(#ember)" stroke="none"/>
+  <path d="M-28 23L-24 6-14 3-17-2-7-1M28 23L24 6 14 3 17-2 7-1" fill="none" stroke="#ff671c" stroke-width="3"/>
+  <path d="M-34 5L-35 12M34 5L35 12M-24 6L-14 3M24 6L14 3" fill="none" stroke="#fff1a8"/>
+  <path d="M0-20L9-12 8 10 5 18H-5L-8 10-9-12Z" fill="url(#iron)" stroke="#ffba59"/>
+  <path d="M0-10L6 1 0 13-6 1Z" fill="#ff5111" stroke="#ffab2d"/>
+  <path d="M0-6L3 1 0 9-3 1Z" fill="#fffcbe" stroke="none"/>
+ </g>
+ <path d="M12 32L15 25 16 32 13 35ZM79 10L88 4 84 12 78 15ZM86 69L90 62 89 71 85 74ZM45 55L50 51 48 57Z" fill="#ff982c"/>
+</svg>

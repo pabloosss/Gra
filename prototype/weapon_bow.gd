@@ -1,12 +1,14 @@
 extends RefCounted
 
+const Weapons := preload("res://weapon_data.gd")
+
 # Coordinates are in the KayKit bow model. +X runs along the limbs and +Z points downrange.
 const DRAW_TRAVEL := 0.26
 const NOCK_HEIGHT := 0.08
 const GUARD_CLEARANCE := 0.045
 
 static func nock_position(bow_id: String, pull: float) -> Vector3:
-	var longbow := bow_id.get_slice("~",0) == "war_bow"
+	var longbow := Weapons.silhouette(bow_id) == "war_bow"
 	var string_z := -0.195 if longbow else -0.280
 	# Both strings have their maximum deflection in the middle. Nock just above the grip.
 	var weight := 1.0 - NOCK_HEIGHT / 0.851 if longbow else (0.810 - NOCK_HEIGHT) / (0.810 - 0.062)
@@ -14,10 +16,11 @@ static func nock_position(bow_id: String, pull: float) -> Vector3:
 
 static func mount(bow_model: Node3D, bow_id: String):
 	if bow_model.has_meta("bow_arrow"): return
-	var id := bow_id.get_slice("~",0)
+	var id := Weapons.silhouette(bow_id)
 	var longbow := id == "war_bow"
 	var arrow_file := "arrow_B" if longbow else "arrow_A"
 	var arrow: Node3D = load("res://art/weapons/%s.gltf" % arrow_file).instantiate()
+	if Weapons.id_for(bow_id) == "thorn_bow": Weapons.LegendaryVisual.tint(arrow,"thorn_bow")
 	arrow.name = "NockedArrow"
 	var string_mesh: MeshInstance3D = bow_model.find_children("*","MeshInstance3D",true,false).front()
 	bow_model.set_meta("bow_string",string_mesh)

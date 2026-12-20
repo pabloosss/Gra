@@ -2,6 +2,7 @@ extends RefCounted
 ## View-model sockets in metres. In the hand frame +Y follows the shaft and
 ## -Z is the striking edge. The imported meshes and their world pivots stay intact.
 const Bow := preload("res://weapon_bow.gd")
+const Weapons := preload("res://weapon_data.gd")
 
 # Source X/Z scale, shaft scale, yaw, and grip centre on the source Y axis.
 # Separate longitudinal scaling leaves ~35 mm for the fingers to wrap around
@@ -56,9 +57,10 @@ const SHIELDS := {
 }
 
 static func support(id: String) -> float:
-	return SUPPORT.get(id, 0.0)
+	return SUPPORT.get(Weapons.silhouette(id), 0.0)
 
-static func mount(model: Node3D, id: String) -> void:
+static func mount(model: Node3D, item: String) -> void:
+	var id := Weapons.silhouette(item)
 	if SHIELDS.has(id):
 		var board: Vector3 = SHIELDS[id]
 		model.basis = Basis(Vector3.UP, PI).scaled(Vector3.ONE * board.x)
@@ -70,7 +72,7 @@ static func mount(model: Node3D, id: String) -> void:
 		var size := 0.50 if id == "hunting_bow" else 0.53
 		model.basis = Basis(Vector3(-0.15,0.989,0).normalized(), Vector3(0.989,0.15,0).normalized(), Vector3.FORWARD).scaled(Vector3.ONE * size)
 		model.position = model.basis.x * 0.052
-		Bow.mount(model, id)
+		Bow.mount(model, item)
 	elif id in ["brass_knuckles", "claw_knuckles"]:
 		# Strike along source -X with the bar running down the four fingers.
 		model.basis = Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP).scaled(Vector3.ONE * 0.44)

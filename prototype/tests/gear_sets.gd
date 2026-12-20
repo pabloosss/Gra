@@ -61,7 +61,7 @@ func check_swing(game, p: Dictionary):
 	p.melee_weapon = "guard_sword"
 	check("Koszt 3 → 2 kondycji" in Economy.compare_tip(p,"iron_armor"),"Podgląd kosztu zamachu.")
 	p.armor = "iron_armor~edge"
-	check(Economy.weapon_stats("scout_dagger",p).stamina == 2 and Economy.weapon_stats("war_bow",p).stamina == 5,"Zręczność nie korzysta z premii żelaza.")
+	check(Economy.weapon_stats("scout_dagger",p).stamina == 2 and Economy.weapon_stats("war_bow",p).stamina == 4,"Zręczność nie korzysta z premii żelaza.")
 	check(Economy.weapon_stats("brass_knuckles",p).stamina == 1 and Economy.weapon_stats("ash_staff",p).mana == 2,"Minimalny koszt i magia.")
 	p.stamina = 2
 	p.p = Vector2(0,-6)

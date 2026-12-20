@@ -121,6 +121,8 @@ func build_model(id: String) -> Node3D:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for surface in mesh.mesh.get_surface_count():
 			var source := mesh.get_active_material(surface)
+			# Legendary finishes already carry their own coloured emission map.
+			if source is StandardMaterial3D and source.emission_enabled and source.emission_texture: continue
 			if not finishes.has(source):
 				var material := source.duplicate() as StandardMaterial3D
 				material.emission_enabled = true

@@ -291,6 +291,8 @@ func spend(id: int, p: Dictionary, stamina: int, mana: int, heavy: bool) -> Dict
 func bonus(move: Dictionary, victim: Enemy, damage: int) -> int:
 	var kind: String = move.style
 	var extra := 0
+	if move.get("legend","") == "dusk_dagger" and victim.hp*2 <= victim.max_health():
+		extra += 2
 	if move.counter: extra += damage if kind == "knight" else ceili(damage*0.5)
 	if not move.power: return extra
 	extra += ceili(damage*0.5)
@@ -314,7 +316,7 @@ func stagger(victim: Enemy, duration: int) -> bool:
 	return true
 
 func splash(id: int, target: Enemy, amount: int, radius: float, limit: int):
-	var candidates: Array[Enemy] = world.skills.around(target.pos,radius)
+	var candidates: Array[Enemy] = world.skills.around(target.pos,radius,id)
 	candidates.erase(target)
 	candidates.sort_custom(func(a,b): return target.pos.distance_squared_to(a.pos) < target.pos.distance_squared_to(b.pos))
 	for i in mini(limit,candidates.size()):
@@ -328,14 +330,36 @@ func pierce(id: int, target: Enemy, shot: Dictionary, amount: int) -> bool:
 	var end := start + ray*reach
 	var wall: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,end))
 	if not wall.is_empty(): end = wall.position
-	var next: Enemy = world.projectile_target(start,end,target)
+	var next: Enemy = world.projectile_target(start,end,target,shot.get("origin",Vector2.INF),id)
 	if not next or (next.pos-target.pos).dot(Vector2(ray.x,ray.z)) <= 0: return false
+	if target.pos.distance_squared_to(next.pos) > 49.0: return false
 	world.deal_damage(id,next,amount,"arrow_hit",true)
 	return true
+
+# Only a direct weapon hit carries the original move. Side shots, free Spark,
+# summoned units and secondary damage cannot trigger another weapon effect.
+func legendary_hit(id: int, p: Dictionary, target: Enemy, move: Dictionary, amount: int, shot: Dictionary):
+	match move.legend:
+		"pyre_axe":
+			if not move.power: splash(id,target,ceili(amount*0.4),2.0,1)
+		"oath_blade":
+			if move.counter:
+				p.hp = mini(p.max_hp,p.hp+1)
+				Economy.restore_stamina(p,3)
+		"star_staff":
+			if move.power: p.mana = mini(p.max_mana,p.mana+2)
+		"thorn_bow":
+			if not move.power and pierce(id,target,shot,ceili(amount*0.6)):
+				note(state(id),"pierce")
+		"grave_wand":
+			if target.hp == 0:
+				p.hp = mini(p.max_hp,p.hp+1)
+				p.mana = mini(p.max_mana,p.mana+2)
 
 func landed(id: int, victim: Enemy, move: Dictionary, amount: int, shot := {}):
 	var p: Dictionary = world.players.get(id,{})
 	if p.is_empty() or p.hp <= 0: return
+	if move.has("legend"): legendary_hit(id,p,victim,move,amount,shot)
 	var s := state(id)
 	var kind: String = move.style
 	if move.magic and kind in ["mage","necromancer"]:

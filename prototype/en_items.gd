@@ -1,6 +1,20 @@
 extends RefCounted
 
 const TEXT := {
+	"Wypicie mikstury zdrowia odnawia też 3 pkt many.": "Drinking a health potion also restores 3 mana.",
+	"Wypicie mikstury zdrowia odnawia też 4 pkt kondycji.": "Drinking a health potion also restores 4 stamina.",
+	"Gniew Kuźni": "Forgewrath",
+	"Przysięga Warty": "Warta's Oath",
+	"Gwiazda Popiołu": "Star of Ash",
+	"Cierń Kniei": "Wildwood Thorn",
+	"Ostatni Szept": "Last Whisper",
+	"Dłoń Grabarza": "Gravedigger's Hand",
+	"Zwykły cios zadaje też 40% obrażeń najbliższemu wrogowi w promieniu 2 m od celu.": "A light attack also deals 40% damage to the nearest other enemy within 2 m of the target.",
+	"Trafienie ripostą odnawia 1 pkt życia i 3 pkt kondycji.": "A successful counter restores 1 HP and 3 stamina.",
+	"Naładowany pocisk przy trafieniu zwraca 2 pkt many.": "A charged bolt restores 2 mana on hit.",
+	"Zwykła strzała przebija cel i zadaje 60% obrażeń drugiemu wrogowi do 7 m za nim.": "An uncharged arrow pierces its target and deals 60% damage to a second enemy up to 7 m behind it.",
+	"Cios zadaje 2 dodatkowe obrażenia, gdy cel ma najwyżej połowę życia.": "Deal 2 extra damage to targets at or below half health.",
+	"Zabicie głównym pociskiem odnawia 1 pkt życia i 2 pkt many. Iskra nie daje tej premii.": "Kills with the primary bolt restore 1 HP and 2 mana. Spark does not trigger this effect.",
 	"Styl walki": "Combat style",
 	"Wszystkie style": "All styles",
 	"Walka wręcz": "Melee",

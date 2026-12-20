@@ -38,7 +38,7 @@ func _initialize():
 	check(contains(Economy.item_lines("potion",p),"bonus","6 pkt życia"),"Leczenie uwzględnia przysięgę i ryt.")
 	var staff := Economy.item_lines("ember_staff",p)
 	check(contains(staff,"stat","Obrażenia 7"),"Karta podaje faktyczne obrażenia na trafienie po zmianie broni.")
-	check(contains(staff,"note","Tarcza herbowa") and contains(staff,"neutral","3 kondycji → 5 many"),"Zmiana zasobu i zdjęcie tarczy.")
+	check(contains(staff,"note","Tarcza herbowa") and contains(staff,"neutral","3 kondycji → 4 many"),"Zmiana zasobu i zdjęcie tarczy.")
 	check(contains(staff,"gain","Obrażenia 6 → 7") and contains(staff,"loss","Obrona 3 → 1")
 		and contains(staff,"loss","Kula ognia 5 → 4") and contains(staff,"loss","Mikstura +6 → +5"),"Zmiana obrażeń, obrony i obu rytów tarczy.")
 	check(contains(staff,"loss","Odstęp") and contains(staff,"gain","Zasięg"),"Dłuższa przerwa pogarsza tempo ataków.")

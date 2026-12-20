@@ -12,6 +12,8 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 U Dobromira wybierz **Styl walki**, żeby znaleźć sprzęt pasujący do twojej broni. [Zobacz trzy zestawy](reference/screenshots/zbroje.webp) i [premie za ich skompletowanie](prototype/README.md#ekwipunek).
 
+[**Sześć legendarnych broni**](prototype/README.md#legendarne-bronie) można zdobyć w wyrobisku i w starciach z orkami. Za ukończenie głębi 2 Warta da ci broń dla twojej klasy lub inną brakującą legendę. [Porównaj karty broni](reference/screenshots/legendarne.webp).
+
 **Dolina Traktu** ma teraz 268 × 640 m. Z osady do wrót krypty prowadzi około 620 m bruku. Na pierwszych rozstajach droga w lewo prowadzi do rozbitego wozu, [most nad strumieniem](reference/screenshots/zepsucie-most.webp) do młyna, a wschodni trakt do Starego Sadu. Po drodze możesz przebudzić kamienie podróży.
 
 **[Mapa kamieni podróży](reference/screenshots/kamienie-podrozy.webp)** otwiera się po naciśnięciu **E** przy aktywnym kamieniu. Kliknij turkusowy symbol lub nazwę miejsca, żeby się tam przenieść. **Esc** zamyka mapę. Kamień z kłódką trzeba najpierw odwiedzić i przebudzić.
@@ -40,7 +42,7 @@ Na [mapie w grze](reference/screenshots/zepsucie-dolina.webp) sprawdzisz trasę 
 
 **Walka** · Kliknij **LPM** lub przytrzymaj go do wypełnienia łuku i puść. Naciśnij **PPM** tuż przed trafieniem, żeby zyskać 1,8 s na kontrę. Każda klasa ma własny [mocny atak i obronę](prototype/README.md#walka-i-kontrataki). W grze otwórz **Jak grać → Walka**.
 
-**[Broń w dłoniach](reference/screenshots/zbrojownia.webp)** · Dziewięć broni zajmuje obie ręce. Topór łupieżcy wymaga odłożenia tarczy. Na karcie **C** możesz wytrenować kondycję. Pierwsze 2 punkty kosztują 10 złota. Przy młynie wypatruj [szczurów](reference/screenshots/szczur.webp), które przywierają do ziemi tuż przed skokiem.
+**[Broń w dłoniach](reference/screenshots/zbrojownia.webp)** · Dwanaście broni zajmuje obie ręce. Topór łupieżcy wymaga odłożenia tarczy. Na karcie **C** możesz wytrenować kondycję. Pierwsze 2 punkty kosztują 10 złota. Przy młynie wypatruj [szczurów](reference/screenshots/szczur.webp), które przywierają do ziemi tuż przed skokiem.
 
 Pod **T** znajdziesz trzy gałęzie talentów i 60 punktów do zdobycia. [Nekromanta](reference/screenshots/talenty.webp) może poprowadzić pięciu kościanych strażników. [Zobacz drzewka wszystkich klas](prototype/README.md#klasa-i-wygląd-bohatera).
 

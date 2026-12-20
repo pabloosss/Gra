@@ -4,6 +4,17 @@ const L := preload("res://language.gd")
 # Item keys in saves have the form base, base~mark or base~mark~mark.
 const TrinketArt := preload("res://trinket_art.gd")
 const WeaponData := preload("res://weapon_data.gd")
+const SIGNATURES := WeaponData.SIGNATURES
+const LEGEND_EFFECTS := {
+	"bellheart":"Wypicie mikstury zdrowia odnawia też 3 pkt many.",
+	"miners_knot":"Wypicie mikstury zdrowia odnawia też 4 pkt kondycji.",
+	"pyre_axe":"Zwykły cios zadaje też 40% obrażeń najbliższemu wrogowi w promieniu 2 m od celu.",
+	"oath_blade":"Trafienie ripostą odnawia 1 pkt życia i 3 pkt kondycji.",
+	"star_staff":"Naładowany pocisk przy trafieniu zwraca 2 pkt many.",
+	"thorn_bow":"Zwykła strzała przebija cel i zadaje 60% obrażeń drugiemu wrogowi do 7 m za nim.",
+	"dusk_dagger":"Cios zadaje 2 dodatkowe obrażenia, gdy cel ma najwyżej połowę życia.",
+	"grave_wand":"Zabicie głównym pociskiem odnawia 1 pkt życia i 2 pkt many. Iskra nie daje tej premii."
+}
 const SLOTS := {
 	"arcanist_robe":"armor","weave_legs":"legs",
 	"leather_armor":"armor","iron_armor":"armor","leather_gloves":"gloves","mage_gloves":"gloves",
@@ -57,6 +68,9 @@ const BASE_RARITY := {
 static func base(item: String) -> String:
 	return item.get_slice("~",0)
 
+static func legend_effect(item: String) -> String:
+	return L.t(LEGEND_EFFECTS.get(base(item),""))
+
 const STYLE_LABELS := {"melee":"Walka wręcz","caster":"Magia","agility":"Zręczność","universal":"Uniwersalne"}
 const STYLE_COLORS := {"melee":Color("#ffb37d"),"caster":Color("#b9abff"),
 	"agility":Color("#8ce1ba"),"universal":Color("#dacdb0")}
@@ -96,6 +110,7 @@ static func rune_count(item: String) -> int:
 	return mini(item.count("~"),2)
 
 static func tier(item: String) -> int:
+	if LEGEND_EFFECTS.has(base(item)): return Rarity.LEGENDARY
 	return maxi(BASE_RARITY.get(base(item),Rarity.COMMON),rune_count(item))
 
 static func rune_names(item: String) -> String:
@@ -119,7 +134,8 @@ static func ui_texture(item: String) -> Texture2D:
 static func texture_path(item: String) -> String:
 	if item.is_empty(): return "res://art/shop/starter_weapon.png"
 	var icon := base(item)
-	if icon in ["portal_scroll","arcanist_robe","weave_legs"]: return "res://art/shop/%s.svg" % icon
+	if WeaponData.SILHOUETTES.has(icon) or icon in ["portal_scroll","arcanist_robe","weave_legs"]:
+		return "res://art/shop/%s.svg" % icon
 	if icon == "iron_sample": return "res://art/mine/iron_sample.png"
 	if MASTERWORKS.has(icon): icon = MASTERWORKS[icon].icon
 	if not BASE_NAMES.has(icon) and not WeaponData.STATS.has(icon): return ""
@@ -146,6 +162,18 @@ const LOOT_POOLS := {
 	"orc_mage":["seer_mask","well_ring","magic","mage_gloves","weave_legs","arcanist_robe"],
 	"warden":["ember_ring","iron_ring","runner_legs","weave_legs","iron_armor"]
 }
+
+# This second roll only occurs after the enemy has dropped an item. Quests,
+# training and guaranteed two-rune prizes do not use these probabilities.
+const HUNTS := {
+	"orc":["pyre_axe","oath_blade"], "orc_archer":["thorn_bow","dusk_dagger"],
+	"orc_mage":["star_staff","grave_wand"]
+}
+
+static func encounter_roll(kind: String, chance := randf()) -> String:
+	if kind == "warden" and chance < 0.12: return SIGNATURES.values().pick_random()
+	if HUNTS.has(kind) and chance < 0.02: return HUNTS[kind].pick_random()
+	return roll(kind)
 
 static func roll(kind: String) -> String:
 	var pool: Array = LOOT_POOLS[kind]
