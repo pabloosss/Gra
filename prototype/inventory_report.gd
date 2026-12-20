@@ -52,7 +52,7 @@ func refresh(p: Dictionary):
 		rows.remove_child(child)
 		child.queue_free()
 	var item: String = p.get("melee_weapon","")
-	var weapon := Gear.WeaponData.stats(item)
+	var weapon := Economy.weapon_stats(item,p)
 	var attr := Gear.WeaponData.scaling(item)
 	var magic := attr == "spell_power"
 	var total := Economy.main_damage(p)
@@ -60,7 +60,7 @@ func refresh(p: Dictionary):
 	var runes := Gear.mark_bonus(p,"cinder" if magic else "edge")
 	var oath := int(p.oath == ("ember" if magic else "iron"))
 	var gear := total - power - runes - oath - int(weapon.damage)
-	line(L.t(weapon.name),str(total),Emblems.tint(attr),Economy.item_tip(item),attr)
+	line(L.t(weapon.name),str(total),Emblems.tint(attr),Economy.compare_tip(p,item),attr)
 	line(L.t(Economy.NAMES[attr]),str(power),Emblems.tint(attr),L.t(Economy.DETAILS[attr]))
 	line(L.t("Premia broni"),"+%d" % weapon.damage)
 	line(L.t("Pozostały sprzęt"),"+%d" % gear)
@@ -69,6 +69,10 @@ func refresh(p: Dictionary):
 	line(L.t("Zasięg"),Skills.decimal(weapon.reach)+" m")
 	line(L.t("Odstęp"),Skills.decimal(weapon.ticks/20.0)+" s")
 	line(L.t("Koszt ataku"),Economy._attack_cost(weapon),Emblems.tint("max_mana" if magic else "max_stamina"))
+	var pair := Economy.active_set(p)
+	if not pair.is_empty():
+		line(L.t("Zestaw 2/2"),Gear.style_label(pair),Gear.style_color(pair))
+		line(L.t(Economy.SETS[pair][1]),"")
 
 	var kind := Classes.id(p)
 	var skill: Dictionary = Skills.SKILLS[kind]
@@ -77,6 +81,7 @@ func refresh(p: Dictionary):
 		line(L.t(Economy.NAMES[key]),str(p.get(key,2)),Emblems.tint(key),L.t(Economy.DETAILS[key]))
 	line(L.t("Premie do obrażeń"),"",Style.GOLD,"","fireball")
 	line(L.t("Obrażenia fizyczne"),"+%d" % (Economy.physical_power(p,"strength")-p.strength))
+	if pair == "leather_armor": line(L.t("Łuki i sztylety"),"+1",Gear.style_color(pair))
 	line(L.t("Obrażenia magiczne"),"+%d" % (Economy.spell_damage(p)-p.spell_power))
 	if Journey.OATHS.has(p.oath):
 		var pledge: Array = Journey.OATHS[p.oath]

@@ -93,7 +93,7 @@ class Details extends PanelContainer:
 	var heading := HBoxContainer.new()
 
 	func _init(item: String, wearer := {}, warning := "", width := 300, embedded := false):
-		var pad := 8 if embedded else 11
+		var pad := (6 if width < 255 else 8) if embedded else 11
 		custom_minimum_size.x = width
 		text_width = width - 2*pad
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -124,7 +124,7 @@ class Details extends PanelContainer:
 				old.add_child(attribute_icon(Gear.WeaponData.scaling(wearer.get("melee_weapon","")),17))
 				line(old,row.text,COLORS.compare,13 if compact else 14,text_width-21).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			elif row.has("before"):
-				comparison(row,13 if compact else 14)
+				comparison(row,12 if text_width < 228 else 13 if compact else 14)
 			else:
 				if row.kind == "compare": divider()
 				var small: bool = compact or row.kind in ["note","requirement"]
@@ -176,7 +176,24 @@ class Details extends PanelContainer:
 		if not title_font: title_font = Style.heading_font()
 		name_label.add_theme_font_override("font",title_font)
 		line(words,category.replace("  ·  "," · "),Style.MUTED,12 if compact else 13,available)
+		if not Gear.slot(item).is_empty() or item.is_empty():
+			var tags := HFlowContainer.new()
+			tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tags.add_theme_constant_override("h_separation",4)
+			tags.add_theme_constant_override("v_separation",1)
+			tags.size.x = available
+			words.add_child(tags)
+			style_tag(tags,Gear.style(item))
+			if Gear.base(item) in Gear.PHYSICAL: style_tag(tags,"agility")
 		divider()
+
+	func style_tag(tags: Control, style: String):
+		var ink: Color = Gear.STYLE_COLORS[style]
+		var tag := line(tags,L.t(Gear.STYLE_LABELS[style]),ink,12)
+		var skin := Style.surface(Color("#100f14").lerp(ink,0.10),ink.darkened(0.64),5)
+		skin.set_content_margin(SIDE_TOP,0)
+		skin.set_content_margin(SIDE_BOTTOM,0)
+		tag.add_theme_stylebox_override("normal",skin)
 
 	func attribute_icon(key: String, pixels: int) -> TextureRect:
 		var symbol := TextureRect.new()
@@ -231,7 +248,7 @@ class Details extends PanelContainer:
 			table.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			table.columns = 4
 			table.add_theme_constant_override("v_separation",0)
-			table.add_theme_constant_override("h_separation",5)
+			table.add_theme_constant_override("h_separation",3 if text_width < 228 else 5)
 			body.add_child(table)
 		var key := line(table,row.label,Style.PAPER,pixels,text_width)
 		key.size_flags_horizontal = Control.SIZE_EXPAND_FILL

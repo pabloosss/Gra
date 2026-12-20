@@ -22,13 +22,15 @@ Po aktualizacji gry uruchom ponownie serwer z tej samej wersji projektu co klien
 
 ### Tworzenie postaci przy ognisku
 
-Na leśnej polanie stoi sześć postaci. Kliknij sylwetkę lub podpis. Wybrany bohater robi krok do przodu, kiwa głową i zyskuje delikatną złotą poświatę. Przeciągnij myszą po modelu, żeby go obrócić. Po zaznaczeniu możesz też przełączać klasy strzałkami **←** i **→**. Zmiana klasy zachowuje imię i rozdzielone punkty. Podświetlenie wskazuje główną statystykę wybranej klasy.
+Przy ognisku zobaczysz [sześć klas w strojach pokazowych](../reference/screenshots/kreator.webp). Kliknij sylwetkę lub podpis. Bohater zrobi krok do przodu, kiwnie głową i zyska złotą poświatę. Przeciągnij myszą, żeby go obrócić. Klasy możesz też przełączać strzałkami **←** i **→**.
+
+Kliknij **Wybierz klasę**. Teraz widzisz swoją postać w lnianej tunice, z pustymi polami wyposażenia. **Zmień klasę** lub **Esc** wraca do wyboru klasy i zachowuje imię oraz rozdzielone punkty.
 
 Wpisz imię (2–20 znaków) i rozdaj **4 punkty startowe** przyciskami **+** i **−**. Możesz wzmocnić jedną cechę albo podzielić punkty między kilka. Każdy punkt zwiększa Siłę, Zręczność lub Moc zaklęć o 1 albo maksymalne życie, manę lub kondycję o 2. Przykładowo Tropiciel może zyskać 2 pkt Zręczności do strzałów z łuku i 4 pkt kondycji do sprintu.
 
-Kiedy zobaczysz **Rozdano 4 punkty**, wybierz **Stwórz postać**. Możesz też wrócić do obozu klawiszem **Esc** bez zapisywania. Punkty startowe są darmowe i nie podnoszą ceny późniejszych treningów.
+Kiedy zobaczysz **Rozdano 4 punkty**, wybierz **Stwórz postać**. Z ekranu wyboru klasy możesz wrócić do obozu bez zapisywania. Punkty startowe są darmowe i nie podnoszą ceny późniejszych treningów.
 
-![Wybór klasy i podział czterech punktów przy ognisku](../reference/screenshots/zepsucie-kreator.webp)
+![Mag w tunice po rozdaniu czterech punktów](../reference/screenshots/zepsucie-kreator.webp)
 
 ### Obóz wędrowców
 
@@ -38,12 +40,12 @@ Przed namiotami stoją twoi zapisani bohaterowie, maksymalnie czterej. Kliknij m
 
 ### Klasa i wygląd bohatera
 
-Klasa wybrana przy ognisku określa sprzęt startowy oraz trzy gałęzie talentów. Każda postać może później używać wszystkich broni i kuli ognia. Kliknij nazwę klasy w tabeli, żeby zobaczyć jej drzewko.
+Na start dostajesz do plecaka przedmiot klasowy, miksturę zdrowia i zwój teleportacji. Wciśnij **I**, wybierz broń lub tarczę i kliknij **Załóż**. Gdy pole broni jest puste, podczas walki możesz używać Miecza traktu. Każda klasa może korzystać ze wszystkich typów broni i kuli ognia. Kliknij nazwę klasy w tabeli, żeby zobaczyć jej drzewko.
 
-| Klasa | Sprzęt na start | Gałęzie | Przykład działania |
+| Klasa | W plecaku | Gałęzie | Przykład działania |
 | --- | --- | --- | --- |
 | [Barbarzyńca](../reference/screenshots/talenty_barbarian.webp) | Topór drwala | Szał berserkera, Łamacz szyków, Krwawy wir | Tornado powtarza wir po 0,6 s. W tym czasie możesz wbiec między kolejnych wrogów. |
-| [Rycerz](../reference/screenshots/talenty_knight.webp) | Miecz traktu i Puklerz nowicjusza | Mur tarcz, Straż przysięgi, Święta tarcza | Braterstwo chroni też innych graczy do 5 m od rycerza. Sąd uderza ponownie po wygaśnięciu tarczy. |
+| [Rycerz](../reference/screenshots/talenty_knight.webp) | Puklerz nowicjusza | Mur tarcz, Straż przysięgi, Święta tarcza | Braterstwo chroni też innych graczy do 5 m od rycerza. Sąd uderza ponownie po wygaśnięciu tarczy. |
 | [Mag](../reference/screenshots/talenty_mage.webp) | Jesionowy kostur | Splot płomieni, Lód i rozproszenie, Władca burzy | Błyskawica może dosięgnąć siedmiu wrogów. Jeśli znajdzie tylko jednego, Przeciążenie zwiększa obrażenia. |
 | [Tropiciel](../reference/screenshots/talenty_ranger.webp) | Łuk myśliwski | Sokole oko, Trop krwi, Grad strzał | Ciemne niebo pozwala oddać sześć salw. Dobitka wzmacnia ostatnią przeciwko rannym wrogom. |
 | [Łotrzyk](../reference/screenshots/talenty_rogue.webp) | Sztylet zwiadowcy | Ostrza z zaułka, Taniec cieni, Skok cienia | Miazmat zatruwa grupę wokół lądowania. Sobowtór po chwili powtarza cięcie. |
@@ -53,9 +55,7 @@ Klasa wybrana przy ognisku określa sprzęt startowy oraz trzy gałęzie talent�
 
 Starsze sylwetki Low Poly People korzystają z animacji ruchu i walki Quaterniusa. U innych graczy możesz też zobaczyć postawę z tarczą oraz ruch podczas rzucania zaklęcia kosturem.
 
-Nekromanta ma srebrne włosy, śliwkowy kaptur z zieloną lamówką i kościaną zapinkę. Po założeniu hełmu lub maski kaptur znika. Po zdjęciu przedmiotu wraca. Ten sam mechanizm zastępuje kapelusz Maga, czapę Barbarzyńcy oraz hełm z przyłbicą Rycerza.
-
-![Nekromanta w kapturze, w Żelaznym hełmie i w Masce jasnowidza](../reference/screenshots/nekromanta.webp)
+Kaptur Nekromanty, kapelusz Maga, czapa Barbarzyńcy i przyłbica Rycerza należą do strojów pokazowych. W obozie i podczas wyprawy widać założone przedmioty. Po zdjęciu hełmu lub maski znów widać twarz i włosy bohatera.
 
 W obozie wybierz zapisanego bohatera i **Zmień wygląd**. Obejrzyj model i zatwierdź zmianę przed wejściem na Trakt. Klasa i drzewko pozostają takie same. W tym oknie możesz później przywrócić pierwotną sylwetkę. Złoto, statystyki, ekwipunek i stan zadań są przypisane do postaci.
 
@@ -282,13 +282,13 @@ Skieruj celownik na ikonę lub nazwę łupu na ziemi. W plecaku, schowku, sklepi
 
 Przedmiot z jednym rytem jest co najmniej rzadki, a z dwoma co najmniej epicki. Rzadkość pomaga rozpoznać sprzęt. O cenie skupu decydują rodzaj przedmiotu i liczba rytów. Głos Popiołu to osobista nagroda, której nie można sprzedać.
 
-U Dobromira wybierz **Pokaż towary**. W zakładce **Kup** zobaczysz całą ofertę, a w **Mistrzowskie** tylko specjalne zamówienia. Możesz przełączać siatkę i listę, sortować towary oraz łączyć filtry typu i rzadkości z wyszukiwaniem. Wpisz np. `luk`, żeby znaleźć łuki. **Tylko dostępne** ukrywa rzeczy, których nie da się teraz kupić, sprzedać lub odebrać. Przy zmianie zakładki gra pamięta filtry i pozycję przewijania do powrotu do gry.
+U Dobromira wybierz **Pokaż towary**. W zakładce **Kup** zobaczysz całą ofertę, a w **Mistrzowskie** tylko specjalne zamówienia. Możesz przełączać siatkę i listę, sortować towary oraz łączyć filtry typu, stylu walki i rzadkości z wyszukiwaniem. Wybierz **Magię**, żeby zobaczyć sprzęt dla rzucających zaklęcia. Przedmioty uniwersalne pasują do każdego stylu. Wpisz np. `luk`, żeby znaleźć łuki. **Tylko dostępne** ukrywa rzeczy, których nie da się teraz kupić, sprzedać lub odebrać. Przy zmianie zakładki gra pamięta filtry i pozycję przewijania do powrotu do gry.
 
 - Kliknij nazwę lub ikonę, żeby przypiąć porównanie. Najechanie na inny przedmiot pozwala chwilowo podejrzeć jego statystyki.
 - **Kup** wkłada przedmiot do plecaka. **Kup i załóż** od razu wyposaża postać i odkłada poprzedni sprzęt do plecaka. Jeśli brakuje miejsca na zdejmowane rzeczy, zakup z założeniem jest zablokowany.
 - W zakładce **Sprzedaj** mikstury sprzedajesz pojedynczo. Sprzedaż sprzętu epickiego, legendarnego lub z rytem wymaga potwierdzenia. Cena obok monety dotyczy jednej sztuki.
 
-![Kram Dobromira z porównaniem łuku z założonym mieczem i tarczą](../reference/screenshots/kram_dobromira.webp)
+![Kram Dobromira z filtrem Magia i kartą Szaty zaklinacza](../reference/screenshots/kram_dobromira.webp)
 
 ![Potwierdzenie sprzedaży sygnetu z dwoma rytami](../reference/screenshots/sprzedaz.webp)
 
@@ -298,28 +298,36 @@ U Dobromira wybierz **Pokaż towary**. W zakładce **Kup** zobaczysz całą ofer
 
 Otwórz ekwipunek klawiszem **I**. Kliknij przedmiot, żeby przypiąć jego opis. Prawy przycisk myszy, dwuklik lub **Enter** zakłada sprzęt, zdejmuje go, wypija miksturę lub aktywuje zwój. Możesz też przeciągać przedmioty między polami lub na model postaci. Pasujące miejsca podświetlają się na zielono. Przeciągnij sylwetkę, żeby ją obrócić. Kółko myszy przybliża i oddala postać, a dwuklik na modelu przywraca początkowy widok. Tak samo obejrzysz wyposażenie na karcie postaci oraz podczas zmiany wyglądu.
 
-Wśród ośmiu pól wyposażenia znajdziesz **Zbroję** po lewej i **Rękawice** po prawej. W starszych zapisach oba pola zaczynają puste. Możesz mieszać elementy obu zestawów. Każda klasa może nosić wszystkie cztery przedmioty.
+Każda klasa może mieszać elementy wyposażenia. Gdy założysz oba przedmioty z jednego wiersza, dostajesz dodatkową premię. Na karcie przedmiotu zobaczysz, czego brakuje do pary, a w panelu **Statystyki i modyfikatory** sprawdzisz aktywny zestaw.
 
-![Barbarzyńca bez dodatkowego sprzętu, w skórzanym zestawie oraz w żelaznym napierśniku i rękawicach maga](../reference/screenshots/zbroje.webp)
+| Styl walki | Para przedmiotów | Premia za komplet |
+| --- | --- | --- |
+| Walka wręcz | Żelazny napierśnik i Żelazny hełm | Atak bronią skalującą się z Siłą kosztuje o 1 pkt kondycji mniej. Koszt nie spada poniżej 1. |
+| Magia | Szata zaklinacza i Nogawice splotu | +1 do obrażeń magicznych |
+| Zręczność | Skórzana zbroja i Nogawice gońca | +1 do obrażeń łuków i sztyletów |
 
-U Dobromira wybierz **Zbroje** lub **Rękawice**. Wersje z rytami wypadają z przeciwników. Na arenie testowej wszystkie warianty znajdziesz w skrzyni.
+![Ten sam Mag w stroju bazowym oraz w trzech zestawach](../reference/screenshots/zbroje.webp)
+
+U Dobromira wybierz **Zbroje**, **Nogawice** lub **Rękawice**. Wersje z rytami wypadają z przeciwników. Sprzęt magiczny może mieć Iskrę, fizyczny Ostrze, a oba rodzaje Bylicę. Starsze przedmioty zachowują swoje ryty. W skrzyni treningowej nadal znajdziesz też mieszane warianty.
 
 | Przedmiot | Cena w złocie | Premia | Kto może upuścić wersję z rytem |
 | --- | ---: | --- | --- |
 | Skórzana zbroja | 14 | +1 do obrony | Szkielet |
-| Żelazny napierśnik | 36 | +2 do obrony | Ork wojownik |
+| Żelazny napierśnik | 36 | +2 do obrony | Ork wojownik, Dzwonnik |
+| Szata zaklinacza | 14 | +1 do obrony | Zombie, ork mag |
+| Nogawice splotu | 30 | +1 do regeneracji many co 3 s | Ork mag, Dzwonnik |
 | Skórzane rękawice | 15 | +1 do obrażeń fizycznych, w tym łuków i sztyletów | Ork łucznik |
 | Rękawice maga | 24 | +1 do obrażeń broni magicznej i kuli ognia | Ork mag |
 
-Obrona zbroi sumuje się z obroną hełmu i tarczy. Podczas gry zobaczysz [skórzane rękawice na rękojeści miecza](../reference/screenshots/rekawice_skora.webp) i [rękawice maga przy rzucaniu zaklęć](../reference/screenshots/rekawice_maga.webp). [Tak wygląda napierśnik z amuletem z perspektywy drugiego gracza](../reference/screenshots/gracz_zbroja.webp).
+Obrona zbroi sumuje się z obroną hełmu i tarczy. Podczas gry zobaczysz [skórzane rękawice na rękojeści miecza](../reference/screenshots/rekawice_skora.webp) i [rękawice maga przy rzucaniu zaklęć](../reference/screenshots/rekawice_maga.webp).
 
 [Żelazny hełm](../reference/screenshots/zelazny_helm.webp) ma stalowy nosal i złote nity. [Maska jasnowidza](../reference/screenshots/maska_jasnowidza.webp) ma złotą koronę i świecące oczy. Widać też różnicę między skórzanymi spodniami a zielonymi nogawicami gońca. Każdy z czterech amuletów ma swój kształt i porusza się razem z tułowiem. Pierścienie pozostają widoczne w polu ekwipunku. Ryty zmieniają właściwości przedmiotu i zachowują jego podstawowy wygląd.
 
-Strój jest widoczny w obozie, a podczas wyprawy widzą go też inni gracze. Porównaj tego samego Nekromantę z perspektywy drugiego gracza [w hełmie](../reference/screenshots/gracz_helm.webp), [w masce](../reference/screenshots/gracz_maska.webp) oraz [po zdjęciu sprzętu](../reference/screenshots/gracz_kaptur.webp).
+Strój jest widoczny w obozie i na karcie postaci. Podczas wyprawy widzą go też inni gracze.
 
 Plecak ma 16 pól. Przyciski **Typu** i **Rzadkości** porządkują zawartość bez zmian w założonym zestawie. Przy Dobromirze przycisk **Do skupu** otwiera zakładkę sprzedaży na wybranym przedmiocie. Samo otwarcie skupu niczego nie sprzedaje.
 
-![Osiem pól ekwipunku i porównanie obrażeń po zamianie rękawic skórzanych na rękawice maga](../reference/screenshots/ekwipunek.webp)
+![Szata zaklinacza i Nogawice splotu z aktywną premią za komplet](../reference/screenshots/ekwipunek.webp)
 
 Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczenie miksturą. Przy ladzie kupca naciśnij **E** i wybierz **Pokaż towary**, żeby kupić wyposażenie lub sprzedać rzeczy z plecaka. Mikstura kosztuje 3 złota, spodnie 7, a hełm 10. Za *Ostatnie zapasy* dostaniesz 8 złota. To wystarczy na spodnie albo na miksturę i zwój teleportacji.
 
@@ -611,6 +619,8 @@ Polecenie `godot --headless --script res://tests/character_camp.gd` sprawdza wyb
 Uruchom `godot --headless --script res://tests/headgear.gd`, a następnie analogicznie `tests/legwear.gd`, `tests/pendants.gd`, `tests/body_armor.gd` i `tests/gloves.gd`. Testy obejmują 24 sylwetki, wymianę przedmiotów oraz powrót do pierwotnego stroju. Test `tests/armor_inventory.gd` sprawdza zakupy, premie i modele dłoni w pierwszej osobie. Test `tests/loadout_view.gd` sprawdza także przybliżanie i zmianę stroju w otwartym plecaku.
 
 Test `godot --headless --script res://tests/treasure.gd` sprawdza dojście do zamków, łup sześciu klas, pełny plecak, zapis i ponowne wejście do gry. Testy `treasure_model.gd`, `treasure_fx.gd`, `treasure_audio.gd` i `treasure_toast.gd` sprawdzają animację, efekty, dźwięk i powiadomienia.
+
+Test `godot --headless --script res://tests/gear_sets.gd` sprawdza ryty, premie zestawów, porównania i koszt ataku na serwerze.
 
 Test `godot --headless --script res://tests/merchant.gd` sprawdza filtry, podgląd ofert, zakup, potwierdzanie sprzedaży i odbiór ze skrzyni. Uruchom w ten sam sposób `tests/loadout_view.gd` dla obsługi plecaka i skalowania interfejsu oraz `tests/trade_actions.gd` dla zakupu z założeniem, sortowania i cofania zmian po błędzie zapisu. Uruchom `godot --headless --script res://tests/item_descriptions.gd`, aby porównać opisy z efektami po założeniu przedmiotów.
 

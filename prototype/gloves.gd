@@ -24,9 +24,8 @@ static func dress(actor: Node3D, base_id: String):
 		return
 	var legacy := model < Classes.FIRST
 	var build := model / 6 if legacy else 3
-	var fit := build if legacy else model
-	# Knight, mage and necromancer use the same wide cuffs.
-	if fit in [20,23]: fit = 19
+	# All heroes now share the same bare arm and fist, including casters.
+	var fit := build if legacy else Classes.FIRST
 	var key := Vector2i(fit,int(id == "mage_gloves"))
 	if not skins.has(build):
 		var skin := Skin.new()
@@ -157,15 +156,14 @@ class Pattern:
 			tri(inner[i],inner[(i+1)%4],center,tone.darkened([0.13,0.4,0.2,0.0][i]))
 
 	func adventurer():
-		var r := 171 if build == 21 else 154 if build == 22 else 146
-		var c := 170 if build == 19 else 157
-		cuff(c,c,144)
-		var lower := row(-26,142,142)
+		var r := 126
+		cuff(108,108,136)
+		var lower := row(-26,102,102)
 		for i in PANELS: tri(lower[i],lower[(i+1)%PANELS],Vector3(0,-95,0),fabric.darkened(0.3))
 		var palm := row(43,r,r,-6)
 		var knuckle := row(114,r,r,-7)
-		var fingers := row(164,112,112,-6)
-		var tip := row(198,61,62,-7)
+		var fingers := row(164,98,98,-6)
+		var tip := row(193,58,58,-7)
 		join(lower,palm,fabric.darkened(0.22))
 		join(palm,knuckle,fabric)
 		join(knuckle,fingers,fabric.lightened(0.07))

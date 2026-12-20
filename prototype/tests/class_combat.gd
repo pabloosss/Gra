@@ -19,10 +19,17 @@ func hero(profession: String, build: Array) -> Dictionary:
 	game.tick += 500
 	var model := Classes.FIRST + Classes.IDS.find(profession)
 	var entry := {"id":profession,"model":model,"class_id":profession,"name":"Iga"}
-	if not game.lives.has_section(profession):
-		game.equip_starter(profession,profession)
+	var fresh: bool = not game.lives.has_section(profession)
+	if fresh: game.equip_starter(profession,profession)
 	game.add_player(1,entry)
 	var p: Dictionary = game.players[1]
+	var item: String = Classes.INFO[profession][2]
+	if fresh:
+		for slot in game.Bag.NAMES:
+			check(p[slot].is_empty(),"Pusty slot %s · %s" % [slot,profession])
+		check(p.bag.get("bag0") == item and p.owned == [item],"Sprzęt startowy w plecaku · "+profession)
+		game.apply_item(1,"move/bag0/%s/%s/" % [game.Gear.slot(item),item])
+		check(not p.bag.values().has(item),"Po założeniu przedmiot znika z plecaka · "+profession)
 	p.p = Origin
 	p.xp = 600
 	p.hp = 10
@@ -31,7 +38,6 @@ func hero(profession: String, build: Array) -> Dictionary:
 	p.max_mana = 12
 	p.talents = Talents.restore(p,build)
 	check(p.talents == build,"Drzewko nie pozwala na zestaw " + str(build))
-	var item: String = Classes.INFO[profession][2]
 	check((p.melee_weapon == item or p.offhand == item) and item in p.owned,"Startowy sprzęt · "+profession)
 	return p
 

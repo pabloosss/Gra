@@ -97,6 +97,7 @@ var top_cards: Array[Control] = [location_card,quest_card]
 var in_refuge := true
 var spark := false
 var weapon_cost := 0
+var swing_cost := 0
 var prompt := PanelContainer.new()
 var prompt_key := Label.new()
 var prompt_text := Label.new()
@@ -627,7 +628,8 @@ func set_action(key: String, action: String):
 	prompt.visible = not action.is_empty()
 	align_prompt()
 
-func set_weapon(code: int, safe: bool, alive: bool, item_id := "", stamina := INF, mana := INF):
+func set_weapon(code: int, safe: bool, alive: bool, item_id := "", stamina := INF, mana := INF, wearer := {}):
+	swing_cost = Economy.weapon_stats(item_id,wearer).stamina
 	if item_id != melee_item:
 		melee_item = item_id
 		melee_icon.texture = Emblems.icon("strength") if item_id.is_empty() else Gear.texture(item_id)
@@ -644,9 +646,9 @@ func refresh_hand(safe: bool, stamina: float, mana: float):
 	var exhausted: bool = caster and stats.kind == "magic" and mana < stats.mana
 	var empty := caster and mana < Economy.CAST_COST
 	spark = exhausted if chosen_weapon == 0 else chosen_weapon == 1 and empty
-	weapon_cost = stats.stamina if chosen_weapon == 0 else 0
+	weapon_cost = swing_cost if chosen_weapon == 0 else 0
 	var ready := stamina >= Combat.SPARK_COST
-	var main_ready: bool = ready if exhausted else stamina >= stats.stamina and mana >= stats.mana
+	var main_ready: bool = ready if exhausted else stamina >= swing_cost and mana >= stats.mana
 	var fire_ready := ready if empty else mana >= Economy.CAST_COST
 	slots[0].modulate = Color.WHITE if main_ready else MUTED.darkened(0.35)
 	slots[1].modulate = Color.WHITE if fire_ready else MUTED.darkened(0.35)

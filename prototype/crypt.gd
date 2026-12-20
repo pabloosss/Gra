@@ -583,9 +583,10 @@ func request_deletion(character_id: String):
 func load_outfit(character_id: String, actor: Dictionary) -> Array:
 	var charm: String = lives.get_value(character_id,"charm","")
 	var owned: Array = lives.get_value(character_id,"owned",[charm] if charm in ["power","magic"] else [])
-	for slot in ["head","armor","gloves","legs","charm"]:
+	for slot in Bag.NAMES:
 		var item: String = charm if slot == "charm" else lives.get_value(character_id,slot,"")
 		actor[slot] = item if Gear.slot(item) == slot and item in owned else ""
+	if not WeaponData.can_use_shield(actor.melee_weapon): actor.offhand = ""
 	return owned
 
 const QUEST_SCHEMA := 2
@@ -693,7 +694,6 @@ func create_character(character_name:String, model:int, points: Variant):
 	var new_id: String = entry.id
 	equip_starter(new_id,entry.class_id)
 	set_starting_stats(new_id,stats)
-	lives.set_value(new_id,"scrolls",1)
 	lives.set_value(sessions[id],"roster",updated)
 	if lives.save(save_path) != OK:
 		lives.set_value(sessions[id],"roster",list)
@@ -714,10 +714,11 @@ func set_starting_stats(new_id: String, stats: Dictionary):
 	lives.set_value(new_id,"training_ranks",ranks)
 
 func equip_starter(new_id: String, profession: String):
+	# Bag.restore places owned items without a slot in the backpack on first entry.
 	var item: String = Classes.INFO[profession][2]
 	lives.set_value(new_id,"potions",1)
+	lives.set_value(new_id,"scrolls",1)
 	lives.set_value(new_id,"owned",[item])
-	lives.set_value(new_id,Gear.slot(item),item)
 
 @rpc("any_peer","reliable")
 func change_appearance(character_id: String, model: int):
@@ -897,9 +898,6 @@ func add_player(id:int,entry:Dictionary):
 	p.mana = lives.get_value(entry.id,"mana",p.max_mana)
 	p.chest_claimed = lives.get_value(entry.id,"chest_claimed",[])
 	p.treasures = lives.get_value(entry.id,"treasures",[]).duplicate()
-	p.melee_weapon = lives.get_value(entry.id,"melee_weapon","")
-	p.offhand = lives.get_value(entry.id,"offhand","")
-	p.ring = lives.get_value(entry.id,"ring","")
 	p.owned = load_outfit(entry.id,p)
 	p.scrolls = lives.get_value(entry.id,"scrolls",0)
 	Bag.restore(p,lives.get_value(entry.id,"bag",{}))
@@ -1209,7 +1207,7 @@ func attack(id: int, angle: float, vertical := 0.0, heavy := false):
 	if not is_finite(angle) or not is_finite(vertical) or not may_attack(id): return
 	var p: Dictionary = players[id]
 	var item := Gear.base(p.get("melee_weapon",""))
-	var stats := WeaponData.stats(item)
+	var stats := Economy.weapon_stats(item,p)
 	if stats.kind == "shield": return
 	var move_data := combat.spend(id,p,stats.stamina,stats.mana,heavy)
 	if move_data.is_empty(): return
@@ -1813,7 +1811,7 @@ func equip(slot: Weapon):
 	aim.visible = alive and not in_refuge and show_crosshair and slot != Weapon.SKULL
 	sword.visible = alive and not in_refuge and slot == Weapon.SWORD
 	held_fire.visible = alive and not in_refuge and slot == Weapon.FIREBALL
-	hud.set_weapon(slot,in_refuge,alive,held_item,shown_stamina,shown_mana)
+	hud.set_weapon(slot,in_refuge,alive,held_item,shown_stamina,shown_mana,panel.wearer)
 	if chatting(): hud.belt.hide()
 
 func nearby_treasure(p: Dictionary) -> String:

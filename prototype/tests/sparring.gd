@@ -39,6 +39,8 @@ func prepare(profession: String, kind: String) -> Dictionary:
 	game.equip_starter(profession,profession)
 	game.add_player(PEER,{"name":"Iga","id":profession,"class_id":profession,"model":Classes.FIRST+Classes.IDS.find(profession)})
 	var p: Dictionary = game.players[PEER]
+	var item: String = Classes.INFO[profession][2]
+	check(game.Bag.transfer(p,"bag0",game.Gear.slot(item),item,""),"Uzbrojenie do sparingu · "+profession)
 	# Test the boss after three level-ups and two ranks of the main stat.
 	# Keep the same starter weapon, Spring oath, no talents or consumables.
 	if kind == "warden":

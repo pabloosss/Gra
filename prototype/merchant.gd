@@ -18,6 +18,7 @@ signal close
 var mode: Mode
 var offers := {}
 var category_picker := OptionButton.new()
+var style_picker := OptionButton.new()
 var rarity_picker := OptionButton.new()
 var sort_picker := OptionButton.new()
 var search := LineEdit.new()
@@ -53,7 +54,7 @@ var result_count := 0
 var notice_timer := Timer.new()
 
 func filters() -> Dictionary:
-	return {"category":category_picker.selected,"rarity":rarity_picker.selected,"order":sort_picker.selected,
+	return {"category":category_picker.selected,"style":style_picker.selected,"rarity":rarity_picker.selected,"order":sort_picker.selected,
 		"search":search.text,"english":L.english(),"available":available.button_pressed,"list":layout.button_pressed,
 		"selected":pinned,"scroll":listing.scroll_vertical}
 
@@ -112,6 +113,11 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 	var categories := ["Wszystkie typy"] + Economy.CATEGORIES.values() + Economy.TYPES.values() + ["Mikstury","Zwoje"]
 	if mode in [Mode.SELL,Mode.CHEST]: categories.append_array(["Materiały","Z rytami"])
 	picker(bar,category_picker,categories)
+	picker(bar,style_picker,["Wszystkie style"] + Gear.STYLE_LABELS.values())
+	style_picker.tooltip_text = L.t("Styl walki")
+	style_picker.set_item_metadata(0,"")
+	for i in Gear.STYLE_LABELS.size():
+		style_picker.set_item_metadata(i+1,Gear.STYLE_LABELS.keys()[i])
 	picker(bar,rarity_picker,["Rzadkość","Zwykłe","Rzadkie","Epickie","Legendarne"])
 	for i in Gear.TIERS.size():
 		var swatch := GradientTexture2D.new()
@@ -125,6 +131,7 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 		sort_picker.set_item_disabled(Order.CHEAPEST,true)
 		sort_picker.set_item_disabled(Order.EXPENSIVE,true)
 	category_picker.select(saved.get("category",0))
+	style_picker.select(saved.get("style",0))
 	rarity_picker.select(saved.get("rarity",0))
 	sort_picker.select(saved.get("order",Order.NAME if mode == Mode.CHEST else Order.CHEAPEST))
 	search.placeholder_text = L.t("Szukaj…")
@@ -209,6 +216,16 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 
 func fit(viewport_size: Vector2):
 	custom_minimum_size.x = clampf(viewport_size.x-104,660,1060)
+	# Reserve space for the search field even at 120% UI scale. The full
+	# text of each option remains available in the drop-down.
+	var compact := custom_minimum_size.x < 825
+	var widths := {category_picker:132,style_picker:130,rarity_picker:126,sort_picker:118}
+	for input: OptionButton in widths:
+		input.fit_to_longest_item = not compact
+		input.clip_text = compact
+		input.custom_minimum_size.x = widths[input] if compact else 0
+		input.add_theme_font_size_override("font_size",12 if compact else 14)
+		input.add_theme_constant_override("h_separation",3 if compact else 8)
 	listing.custom_minimum_size.y = clampf(viewport_size.y-210,230,470)
 	card_width = clampi(int(custom_minimum_size.x*0.36),246,339)
 	detail.custom_minimum_size.x = card_width+12
@@ -219,12 +236,12 @@ func picker(parent: Control, input: OptionButton, options: Array):
 	for option in options:
 		input.add_item(L.t(option))
 		input.set_item_metadata(input.item_count-1,option)
-	input.add_theme_font_size_override("font_size",14)
 	input.item_selected.connect(func(_i): filter_rows())
 	parent.add_child(input)
 
 func clear_filters():
 	category_picker.select(0)
+	style_picker.select(0)
 	rarity_picker.select(0)
 	sort_picker.select(Order.NAME if mode == Mode.CHEST else Order.CHEAPEST)
 	search.text = ""
@@ -262,6 +279,8 @@ func precedes(a: Row, b: Row) -> bool:
 func filter_rows(preserve := false):
 	cancel_sale()
 	var group: String = category_picker.get_item_metadata(category_picker.selected)
+	var preferred: String = style_picker.get_item_metadata(style_picker.selected)
+	style_picker.add_theme_color_override("font_color",Gear.STYLE_COLORS.get(preferred,Style.PAPER))
 	var tier := rarity_picker.selected - 1
 	rarity_picker.add_theme_color_override("font_color",Gear.COLORS[tier] if tier >= 0 else Style.PAPER)
 	var term := Row.simplified(search.text.strip_edges())
@@ -271,7 +290,7 @@ func filter_rows(preserve := false):
 	result_count = 0
 	for row: Row in ordered:
 		var matches_type := category_picker.selected == 0 or row.category == group or (group == "Z rytami" and Gear.rune_count(row.item) > 0)
-		var shown := matches_type and (tier < 0 or row.tier == tier) and (term.is_empty() or term in row.keyword)
+		var shown := matches_type and Gear.fits_style(row.item,preferred) and (tier < 0 or row.tier == tier) and (term.is_empty() or term in row.keyword)
 		row.visible = shown and (not available.button_pressed or row.actionable)
 		row.product.visible = row.visible
 		row.button.visible = row.visible

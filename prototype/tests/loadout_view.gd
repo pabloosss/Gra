@@ -113,9 +113,14 @@ func check_outfit():
 	look.head = ""
 	look.armor = ""
 	look.gloves = ""
+	look.melee_weapon = ""
+	look.offhand = ""
 	menu.update_inventory(look)
-	check(slot.get_child_count()==0 and rig.get_node("Barbarian_BearHat").visible,"Zdjęcie maski przywraca czapę.")
+	check(slot.get_child_count()==0 and not rig.get_node("Barbarian_BearHat").visible,
+		"Zdjęcie maski zostawia odkrytą głowę, bez czapy z wyboru klasy.")
 	check(not (plate and plate.visible) and not (gloves and gloves.visible),"Zdjęte zbroja i rękawice znikają z podglądu.")
+	check(not rig.get_node("SwordHand").visible and not rig.get_node("LeftHand").visible,
+		"Po odłożeniu miecza i tarczy obie dłonie w podglądzie są puste.")
 	click(display,MOUSE_BUTTON_LEFT,true)
 	check(is_equal_approx(camera.fov,fov) and commands.is_empty(),"Dwuklik przywraca widok bez użycia przedmiotu.")
 	menu.update_inventory(hero)
@@ -144,6 +149,14 @@ func check_armor():
 	state.bag.merge(items)
 	state.owned.append_array(items.values())
 	menu.update_inventory(state)
+	view.inspect("bag9")
+	var tags := view.detail.get_child(0).find_children("*","Label",true,false)
+	check(tags.any(func(label): return label.text == "Walka wręcz") and tags.any(func(label): return label.text == "Zręczność"),
+		"Premię fizyczną rękawic oznaczono dla obu stylów.")
+	view.inspect("bag11")
+	tags = view.detail.get_child(0).find_children("*","Label",true,false)
+	check(tags.any(func(label): return label.text == "Magia") and not tags.any(func(label): return label.text == "Walka wręcz"),
+		"Rękawice maga mają oznaczenie magii.")
 	for key in items:
 		var slot := "armor" if key in ["bag8","bag10"] else "gloves"
 		var other := "gloves" if slot == "armor" else "armor"
@@ -164,6 +177,22 @@ func check_armor():
 	expect("move/armor/bag0/iron_armor/")
 	click(cells.gloves,MOUSE_BUTTON_RIGHT)
 	expect("move/gloves/bag0/mage_gloves/")
+	menu.update_inventory(hero)
+
+func check_set_card():
+	var state := hero.duplicate(true)
+	state.merge({"melee_weapon":"ash_staff","offhand":"","legs":"weave_legs","head":"",
+		"owned":["ash_staff","weave_legs","arcanist_robe"],"bag":{"bag0":"arcanist_robe","bag1":"potion"}},true)
+	menu.update_inventory(state)
+	var view := menu.loadout
+	view.inspect("bag0")
+	for i in 5: await process_frame
+	var card := view.detail.get_child(0)
+	var labels := card.find_children("*","Label",true,false)
+	check(labels.any(func(label): return "Zestaw 2/2" in label.text and "Nogawice splotu" in label.text),
+		"Szata zapowiada premię z założonymi nogawicami.")
+	check(view.detail.get_global_rect().grow(1).encloses(card.get_global_rect()),
+		"Karta zestawu mieści się w kolumnie przy 120% skali UI.")
 	menu.update_inventory(hero)
 
 func check_scrolls_and_stats():
@@ -281,12 +310,19 @@ func run():
 	menu.home()
 	menu.item_requested.connect(func(command): commands.append(command))
 	menu.inventory()
+	var fresh := hero.duplicate(true)
+	fresh.merge({"melee_weapon":"","offhand":"","head":"","owned":["buckler"],"bag":{"bag0":"buckler","bag1":"potion"}},true)
+	menu.update_inventory(fresh)
+	check(menu.loadout.selected == "bag0" and not menu.loadout.use.disabled and menu.cells.melee_weapon.art == null
+		and menu.cells.melee_weapon.attribute.is_empty() and "Miecz traktu" in menu.cells.melee_weapon.get_tooltip(),
+		"Nowa postać widzi w plecaku sprzęt do założenia, a opis broni podstawowej pozostaje na pustym polu.")
 	menu.update_inventory(hero)
 	check(menu.cells.size() == Bag.SIZE+Bag.NAMES.size(),"Wszystkie pola ekwipunku i plecaka.")
 	await check_layout()
 	await check_outfit()
 	check_scaling()
 	check_armor()
+	await check_set_card()
 	await check_scrolls_and_stats()
 	await check_actions()
 	menu.queue_free()

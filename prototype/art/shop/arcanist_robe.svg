@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100">
+ <defs>
+  <linearGradient id="silk" x2="1" y2=".6">
+   <stop stop-color="#cab8ff"/><stop offset=".26" stop-color="#8065cd"/><stop offset=".62" stop-color="#3a336d"/><stop offset=".84" stop-color="#241e45"/><stop offset="1" stop-color="#64539b"/>
+  </linearGradient>
+  <linearGradient id="brass" x2=".8" y2=".4">
+   <stop stop-color="#fff5c3"/><stop offset=".32" stop-color="#ffce76"/><stop offset=".7" stop-color="#a55e27"/><stop offset="1" stop-color="#ffe29a"/>
+  </linearGradient>
+ </defs>
+ <g stroke="#191128" stroke-width="2" stroke-linejoin="round">
+  <path fill="url(#silk)" d="m36 11 28 0 17 10 16 36-19 10-9-24-4 9 14 35-29 9-29-9 14-35-4-9-9 24L3 57l16-36Z"/>
+  <path fill="#292343" d="M37 9h26L50 35Zm2 44h22l7 34-18 7-18-7Z"/>
+  <path fill="url(#brass)" d="m3 57 19 10 3-7L6 50Zm94 0L78 67l-3-7 19-10ZM35 5l15 23L65 5l7 6-22 31-22-31ZM30 44l20 4 20-4-2 9-18 4-18-4Zm-6 36 26 9 26-9 3 7-29 9-29-9Z"/>
+  <path fill="none" stroke="#ffe0a2" d="M10 44 24 22l8-5m57 28L77 22l-9-5M43 57l-7 27m21-27 7 27"/>
+  <path fill="#1fbcbf" stroke="#ffd681" d="m50 35 8 12-8 12-8-12Zm0 28 4 10-4 8-4-8Z"/>
+  <path fill="#eaffff" stroke="none" d="m50 38 3 7 5 2-6 1-2 8-2-8-6-1 6-2Z"/>
+ </g>
+</svg>

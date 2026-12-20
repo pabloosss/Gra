@@ -10,13 +10,8 @@ const FIT := [
 	[-100,337,276,242,341,290,217],
 	[-190,339,367,492,451,306,248],
 	[-107,332,333,429,465,362,239],
-	# Barbarian, Knight, Mage, Ranger, Rogue and Necromancer.
-	[-201,170,396,391,349,285,335],
-	[-310,159,394,405,380,311,298],
-	[-168,166,382,423,372,336,288],
-	[-273,170,393,420,340,324,310],
-	[-310,154,419,385,372,337,305],
-	[-146,143,394,430,455,403,289]
+	# All six modern heroes wear the same fitted base under their gear.
+	[-393,180,359,281,265,233,281]
 ]
 
 static var meshes := {}
@@ -31,7 +26,7 @@ static func release():
 static func dress(actor: Node3D, base_id: String):
 	var model: int = actor.get_meta("model_id",-1)
 	if model < 0 or model >= 24 or not actor.has_meta("rig"): return
-	var id := base_id if base_id in ["leather_armor","iron_armor"] else ""
+	var id := base_id if base_id in ["leather_armor","iron_armor","arcanist_robe"] else ""
 	if actor.get_meta("armor_id","") == id: return
 	var rig: Skeleton3D = actor.get_meta("rig")
 	var bone := rig.find_bone("Chest" if model < 18 else "chest")
@@ -50,7 +45,7 @@ static func dress(actor: Node3D, base_id: String):
 		socket.skin = skins[build]
 		socket.skeleton = NodePath("..")
 		rig.add_child(socket)
-	var fit := model / 3 if model < 18 else model - 12
+	var fit := mini(model / 3,6)
 	var key := "%s/%d" % [id,fit]
 	if not meshes.has(key):
 		if not finish:
@@ -59,12 +54,12 @@ static func dress(actor: Node3D, base_id: String):
 			finish.vertex_color_is_srgb = true
 			finish.metallic = 0.14
 			finish.roughness = 0.51
-		meshes[key] = Cuirass.new(fit).build(id == "iron_armor",finish)
+		meshes[key] = Cuirass.new(fit).build(id,finish)
 	socket.mesh = meshes[key]
 	socket.show()
 
-# Points are already in chest coordinates. Bind the lower plates to the
-# waist and rotate pauldrons out into the skeleton's T-pose for skinning.
+# Hero sleeves are already built in the same T-pose as the base shirt.
+# Only the old rigs still need their pauldrons rotated out for skinning.
 static func make_skin(rig: Skeleton3D, chest: int, hero: bool) -> Skin:
 	var skin := Skin.new()
 	var rest := rig.get_bone_global_rest(chest)
@@ -75,20 +70,21 @@ static func make_skin(rig: Skeleton3D, chest: int, hero: bool) -> Skin:
 		var arm := "UpperArm.L" if side > 0 else "UpperArm.R"
 		if hero: arm = arm.to_lower()
 		var bind := rig.get_bone_global_rest(rig.find_bone(arm)).affine_inverse()*rest
-		var pivot := bind.affine_inverse().origin
-		var rot := Basis(Vector3.BACK,side*deg_to_rad(52 if hero else 70))
-		if hero: rot *= Basis(Vector3.RIGHT,deg_to_rad(-25))
-		skin.add_named_bind(arm,bind*Transform3D(rot,pivot-rot*pivot))
+		if not hero:
+			var pivot := bind.affine_inverse().origin
+			var rot := Basis(Vector3.BACK,side*deg_to_rad(70))
+			bind *= Transform3D(rot,pivot-rot*pivot)
+		skin.add_named_bind(arm,bind)
 	return skin
 
-# Both armours share the same neckline. Lay the necklace over that surface.
+# All outfits share the same neckline. Lay the necklace over that surface.
 static func pendant_fit(fit: int) -> Array:
 	var shell := Cuirass.new(fit)
-	var centre := shell.point(0,.74,32)
-	var top := shell.point(0,.88,32)
+	var centre := shell.point(0,.78,29)
+	var top := shell.point(0,.88,29)
 	var slope := (top.z - centre.z)/(top.y - centre.y)
-	return [centre,shell.width*.155,slope,shell.point(.19,.87,32),
-			shell.point(.35,1,19),shell.point(.50,1,-105)]
+	return [centre,shell.width*.155,slope,shell.point(.19,.91,25),
+			shell.point(.35,1,19),shell.point(.50,1.13,-116)]
 
 class Cuirass:
 	const LINER := Color("#28232b")
@@ -96,6 +92,9 @@ class Cuirass:
 	const GOLD := Color("#ffd179")
 	const STRAP := Color("#5d3024")
 	const EDGE := Color("#311c1e")
+	const INDIGO := Color("#493781")
+	const INK := Color("#231c42")
+	const THREAD := Color("#39dbcf")
 	var tool := SurfaceTool.new()
 	var hem: float
 	var shoulder: float
@@ -115,15 +114,34 @@ class Cuirass:
 		back = dim[6]
 		hero = fit >= 6
 
-	func build(steel: bool, material: Material) -> ArrayMesh:
+	func build(id: String, material: Material) -> ArrayMesh:
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		tool.set_material(material)
 		tool.set_bones(PackedInt32Array([0,1,0,0]))
-		var main := Color("#7799b7") if steel else Color("#a3502c")
-		var rim := Color("#c4deec") if steel else Color("#cd7940")
+		var steel := id == "iron_armor"
+		var robe := id == "arcanist_robe"
+		var main := INDIGO if robe else Color("#7799b7") if steel else Color("#a3502c")
+		var rim := GOLD if robe else Color("#c4deec") if steel else Color("#cd7940")
+		if robe:
+			vestment()
+		else:
+			breastplate(main,rim,steel)
+		shoulder_plate = true
+		var sleeve := 1.0 if hero else .84
+		tool.set_weights(PackedFloat32Array([1-sleeve,0,sleeve,0]))
+		for side in [-1,1]:
+			tool.set_bones(PackedInt32Array([0,1,3 if side < 0 else 2,0]))
+			if hero:
+				sleeve_cap(side,main,rim,steel,robe)
+			else:
+				pauldron(side,main,rim,steel,robe)
+		tool.index()
+		return tool.commit()
+
+	func breastplate(main: Color, rim: Color, steel: bool):
 		var low := Color("#455777") if steel else STRAP
 		# Overlapping lames, breastplate and a turned inner edge at the neck.
-		band(0,-38,0,0,LINER)
+		band(0,-78,0,0,LINER)
 		band(0,0,.06,0,LINER)
 		band(.06,0,.09,7,rim)
 		band(.09,7,.21,0,low)
@@ -149,23 +167,43 @@ class Cuirass:
 			sash()
 			stud(point(-.57,.33,26),width*.05,BRASS)
 			stud(point(.57,.7,24),width*.05,BRASS)
-		shoulder_plate = true
-		var sleeve := .62 if hero else .84
-		tool.set_weights(PackedFloat32Array([1-sleeve,0,sleeve,0]))
-		for side in [-1,1]:
-			tool.set_bones(PackedInt32Array([0,1,3 if side < 0 else 2,0]))
-			pauldron(side,main,rim,steel)
-		return tool.commit()
+
+	func vestment():
+		band(0,-78,0,0,INK)
+		band(0,0,.03,0,BRASS)
+		band(.03,0,.09,0,INK)
+		band(.09,0,.11,0,THREAD)
+		band(.11,0,.28,-7,INDIGO)
+		band(.28,-7,.30,6,GOLD)
+		band(.30,6,.41,6,INK)
+		band(.41,6,.44,0,BRASS)
+		band(.44,0,.86,0,INDIGO)
+		band(.86,0,.89,2,THREAD)
+		band(.89,2,.97,7,INK)
+		band(.97,7,1,4,GOLD)
+		band(1,4,1.13,-116,INK)
+		for angle: float in [0.0,PI]:
+			for row in [[.17,.145,10,BRASS],[.13,.115,16,GOLD],[.10,.086,22,INK],[.067,.056,27,THREAD]]:
+				# Keep the clasp upright even on a deeply curved hem.
+				var centre := point(angle,.35,row[2])
+				var offset := Vector3.RIGHT * cos(angle) * width * float(row[0])
+				quad(centre-offset,point(angle,.35+row[1],row[2]),
+					centre+offset,point(angle,.35-row[1],row[2]),row[3])
 
 	# Angle around the chest, relative height from the waist, surface relief.
 	func point(angle: float, h: float, relief := 0.0) -> Vector3:
 		var x := sin(angle)
 		var z := cos(angle)
 		var dip := maxf(0,1.0-absf(x)*1.5) if z > 0 else 0.0
-		var y := lerpf(hem,shoulder,h-dip*(.08+.1*h+.093*sin(h*PI))-.22*pow(absf(x),5)*h)
+		# Close the collar above the shirt without covering the chin.
+		if hero and h >= 1.13:
+			return Vector3(x*228,246-24*dip,z*179)
+		var cut := dip*(.08+.1*h+.093*sin(h*PI))+.22*pow(absf(x),5)*h
+		if hero: cut = dip*(.04+.04*h)+.10*pow(absf(x),5)*h
+		var y := lerpf(hem,shoulder,h-cut)
 		var w := width * (1-.05*maxf(0,h-.51)*2)
 		var d := front.x + (front.y-front.x)*h*2 if h < .5 else lerpf(front.y,front.z,h*2-1)
-		if z < 0: d = back * (1-.10*h)
+		if z < 0 and not hero: d = back * (1-.10*h)
 		return Vector3(x*(w+relief),y,z*(d+relief))
 
 	func vertex(p: Vector3):
@@ -219,11 +257,27 @@ class Cuirass:
 			var b := TAU*(i+1)/6
 			tri(p+Vector3(sin(a),cos(a),-.4)*r,p+Vector3(sin(b),cos(b),-.4)*r,p+Vector3(0,0,.8)*r,color)
 
-	func pauldron(side: int,main: Color,rim: Color,steel: bool):
-		var size := minf(width * (.525 if hero else .59),210.0 if hero else 160.0)
-		var pivot := Vector3(side*width*.91,shoulder-size*(.39 if hero else .36),18)
+	func sleeve_cap(side: int,main: Color,rim: Color,steel: bool,robe: bool):
+		var edge := INK if robe else BRASS if steel else EDGE
+		var padding := 18.0 if steel else -10.0 if robe else 0.0
+		var previous := PackedVector3Array()
+		for row in [[118,96,main],[196,158,main],[242,163,rim],[363,158,main],
+				[374,171,rim],[407,171,edge],[414,158,rim],[414,68,LINER]]:
+			var ring := PackedVector3Array()
+			for i in 12:
+				var phase := side*TAU*i/12
+				var r: float = row[1] + padding
+				ring.append(Vector3(side*row[0],134+r*sin(phase),r*cos(phase)-6))
+			if not previous.is_empty():
+				for i in 12:
+					quad(previous[i-1],previous[i],ring[i],ring[i-1],row[2])
+			previous = ring
+
+	func pauldron(side: int,main: Color,rim: Color,steel: bool,robe: bool):
+		var size := minf(width * .59,160.0)
+		var pivot := Vector3(side*width*.91,shoulder-size*.36,18)
 		var last := PackedVector3Array()
-		for row in [[0,-.52,LINER],[1,-.47,LINER],[1,-.18,BRASS if steel else EDGE],
+		for row in [[0,-.52,LINER],[1,-.47,LINER],[1,-.18,INK if robe else BRASS if steel else EDGE],
 				[.96,-.11,GOLD if steel else rim],[.8,.26,main],[.56,.44,rim],[0,.49,main]]:
 			var ring := PackedVector3Array()
 			for i in 8:
@@ -234,4 +288,4 @@ class Cuirass:
 					if ring[i] != ring[i-1]: tri(last[i-1],ring[i-1],ring[i],row[2])
 					if last[i] != last[i-1]: tri(ring[i],last[i],last[i-1],row[2])
 			last = ring
-		if not steel: stud(pivot+size*Vector3(0,-.25,1.31),size*.12,GOLD)
+		if not steel: stud(pivot+size*Vector3(0,-.25,1.31),size*.12,THREAD if robe else GOLD)

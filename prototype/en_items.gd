@@ -1,6 +1,18 @@
 extends RefCounted
 
 const TEXT := {
+	"Styl walki": "Combat style",
+	"Wszystkie style": "All styles",
+	"Walka wręcz": "Melee",
+	"Magia": "Magic",
+	"Uniwersalne": "Universal",
+	"Szata zaklinacza": "Arcanist's Robe",
+	"Nogawice splotu": "Weave Leggings",
+	"Do pary": "Pair with",
+	"Zestaw 2/2": "Set 2/2",
+	"Broń na Siłę zużywa o 1 pkt kondycji mniej (min. 1).": "Strength weapons cost 1 less stamina (min. 1).",
+	"+1 do obrażeń łuków i sztyletów.": "+1 damage with bows and daggers.",
+	"Łuki i sztylety": "Bows and daggers",
 	"Zwój teleportacji": "Town Portal Scroll",
 	"Zwoje": "Scrolls",
 	"Przenosi cię do osady.": "Takes you to town.",

@@ -2,6 +2,7 @@ extends RefCounted
 
 const L := preload("res://language.gd")
 const Gear := preload("res://gear.gd")
+const TravellerBody := preload("res://traveller_body.gd")
 const Headgear := preload("res://headgear.gd")
 const Legwear := preload("res://legwear.gd")
 const BodyArmor := preload("res://body_armor.gd")
@@ -47,6 +48,7 @@ static func path_for(i: int) -> String:
 	return "res://art/characters/people/gltf/%s.glb" % file
 
 static func release():
+	TravellerBody.release()
 	Headgear.release()
 	Legwear.release()
 	BodyArmor.release()
@@ -134,27 +136,40 @@ static func portrait(entry: Dictionary) -> Array:
 		"armor":entry.get("armor",""),"gloves":entry.get("gloves","")}]
 
 static func set_outfit(actor: Node3D, entry: Dictionary):
+	var model: int = actor.get_meta("model_id")
+	if model >= COUNT or actor.get_meta("class_showcase",false): return
 	var legs := Gear.base(entry.get("legs",""))
 	# Legacy characters have a single mesh. Start with the untucked hair
 	# before dyeing the trousers, then fit the hair to the new outfit.
-	if actor.get_meta("legs_id","") != legs and actor.get_meta("model_id") < FIRST_HERO and actor.get_meta("head_id","") == "helm":
+	if actor.get_meta("legs_id","") != legs and model < FIRST_HERO and actor.get_meta("head_id","") == "helm":
 		Headgear.dress(actor,"")
+	if model >= FIRST_HERO: TravellerBody.fit(actor,Legwear.TINT.get(legs,Color.TRANSPARENT))
 	Legwear.dress(actor,legs)
 	Headgear.dress(actor,Gear.base(entry.get("head","")))
 	BodyArmor.dress(actor,Gear.base(entry.get("armor","")))
 	Gloves.dress(actor,Gear.base(entry.get("gloves","")))
 	Pendants.dress(actor,Gear.base(entry.get("charm","")))
 
-# Draw state comes from the server. An unequipped roster preview has empty hands.
-static func set_weapon(actor: Node3D, item: String, drawn: bool = true, offhand: String = ""):
+# The reserve sword is for combat only. In previews even a shield on its
+# own should leave the right hand empty.
+static func preview_outfit(actor: Node3D, entry: Dictionary):
+	set_outfit(actor,entry)
+	var weapon: String = entry.get("melee_weapon","")
+	var shield: String = entry.get("offhand","")
+	set_weapon(actor,weapon,not weapon.is_empty() or not shield.is_empty(),shield,false)
+
+static func set_weapon(actor: Node3D, item: String, drawn: bool = true, offhand: String = "", reserve := true):
 	var id := Weapons.id_for(item)
 	var shield := Weapons.compatible_offhand(id,offhand)
-	if actor.get_meta("weapon_id","") == id and actor.get_meta("offhand_id","") == shield and actor.has_meta("weapon_drawn") and actor.get_meta("weapon_drawn") == drawn: return
+	if (actor.get_meta("weapon_id","") == id and actor.get_meta("offhand_id","") == shield
+			and actor.has_meta("weapon_drawn") and actor.get_meta("weapon_drawn") == drawn
+			and actor.get_meta("reserve_sword",true) == reserve): return
+	actor.set_meta("reserve_sword",reserve)
 	actor.set_meta("weapon_id",id)
 	actor.set_meta("offhand_id",shield)
 	actor.set_meta("weapon_drawn",drawn)
 	var bow: bool = Weapons.stats(id).kind == "bow"
-	update_hand(actor,id,drawn and not bow,false)
+	update_hand(actor,id,drawn and not bow and (reserve or not id.is_empty()),false)
 	update_hand(actor,id if bow else shield,drawn and (bow or not shield.is_empty()),true)
 	animate(actor,actor.get_meta("action",&"idle"))
 

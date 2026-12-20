@@ -5,6 +5,7 @@ const L := preload("res://language.gd")
 const TrinketArt := preload("res://trinket_art.gd")
 const WeaponData := preload("res://weapon_data.gd")
 const SLOTS := {
+	"arcanist_robe":"armor","weave_legs":"legs",
 	"leather_armor":"armor","iron_armor":"armor","leather_gloves":"gloves","mage_gloves":"gloves",
 	"helm":"head","seer_mask":"head","pants":"legs","runner_legs":"legs",
 	"power":"charm","magic":"charm","bellheart":"charm",
@@ -22,6 +23,7 @@ const MASTERWORKS := {
 	"miners_knot":{"icon":"power","depth":3,"edge":2,"cinder":2,"herb":2}
 }
 const BASE_NAMES := {
+	"arcanist_robe":"Szata zaklinacza","weave_legs":"Nogawice splotu",
 	"leather_armor":"Skórzana zbroja","iron_armor":"Żelazny napierśnik",
 	"leather_gloves":"Skórzane rękawice","mage_gloves":"Rękawice maga",
 	"iron_sample":"Ruda z wyrobiska","portal_scroll":"Zwój teleportacji",
@@ -38,6 +40,7 @@ const COLORS := [Color("#f2eee7"),Color("#61b6ff"),Color("#cf8aff"),Color("#ffa4
 # Rarity is a property of the item, independent of price and acquisition route.
 # Unlisted equipment and supplies are common. Runes can raise the minimum tier.
 const BASE_RARITY := {
+	"weave_legs":Rarity.RARE,
 	"iron_armor":Rarity.RARE, "mage_gloves":Rarity.RARE,
 	"duelist_rapier":Rarity.RARE, "raider_axe":Rarity.RARE, "bearded_axe":Rarity.RARE,
 	"iron_mace":Rarity.RARE, "claw_knuckles":Rarity.RARE, "watch_spear":Rarity.RARE,
@@ -53,6 +56,35 @@ const BASE_RARITY := {
 
 static func base(item: String) -> String:
 	return item.get_slice("~",0)
+
+const STYLE_LABELS := {"melee":"Walka wręcz","caster":"Magia","agility":"Zręczność","universal":"Uniwersalne"}
+const STYLE_COLORS := {"melee":Color("#ffb37d"),"caster":Color("#b9abff"),
+	"agility":Color("#8ce1ba"),"universal":Color("#dacdb0")}
+const PHYSICAL := ["power","iron_ring","seam_signet","leather_gloves"]
+
+# Affinities guide shopping and loot. They never restrict equipping or loading old items.
+static func style(item: String) -> String:
+	var id := base(item)
+	if WeaponData.STATS.has(id):
+		match WeaponData.scaling(id):
+			"spell_power": return "caster"
+			"dexterity": return "agility"
+			_: return "melee"
+	if id in PHYSICAL or id in ["helm","iron_armor"]: return "melee"
+	if id in ["leather_armor","runner_legs"]: return "agility"
+	if id in ["arcanist_robe","weave_legs","seer_mask","mage_gloves","magic","well_ring","ember_ring","slag_ring"]:
+		return "caster"
+	return "universal"
+
+static func fits_style(item: String, preferred: String) -> bool:
+	var group := style(item)
+	return preferred.is_empty() or preferred == group or group == "universal" or (preferred == "agility" and base(item) in PHYSICAL)
+
+static func style_label(item: String) -> String:
+	return L.t(STYLE_LABELS[style(item)])
+
+static func style_color(item: String) -> Color:
+	return STYLE_COLORS[style(item)]
 
 static func slot(item: String) -> String:
 	var id := base(item)
@@ -87,7 +119,7 @@ static func ui_texture(item: String) -> Texture2D:
 static func texture_path(item: String) -> String:
 	if item.is_empty(): return "res://art/shop/starter_weapon.png"
 	var icon := base(item)
-	if icon == "portal_scroll": return "res://art/shop/portal_scroll.svg"
+	if icon in ["portal_scroll","arcanist_robe","weave_legs"]: return "res://art/shop/%s.svg" % icon
 	if icon == "iron_sample": return "res://art/mine/iron_sample.png"
 	if MASTERWORKS.has(icon): icon = MASTERWORKS[icon].icon
 	if not BASE_NAMES.has(icon) and not WeaponData.STATS.has(icon): return ""
@@ -108,24 +140,29 @@ static func mark_bonus(p: Dictionary, mark: String) -> int:
 const LOOT_POOLS := {
 	"rat":["pants","helm"],
 	"skeleton":["helm","iron_ring","power","leather_armor"],
-	"zombie":["seer_mask","magic","well_ring"],
+	"zombie":["seer_mask","magic","well_ring","arcanist_robe"],
 	"orc":["helm","iron_ring","power","iron_armor"],
 	"orc_archer":["runner_legs","power","iron_ring","leather_gloves"],
-	"orc_mage":["seer_mask","well_ring","magic","mage_gloves"],
-	"warden":["ember_ring","iron_ring","runner_legs"]
+	"orc_mage":["seer_mask","well_ring","magic","mage_gloves","weave_legs","arcanist_robe"],
+	"warden":["ember_ring","iron_ring","runner_legs","weave_legs","iron_armor"]
 }
 
 static func roll(kind: String) -> String:
 	var pool: Array = LOOT_POOLS[kind]
+	var item: String = pool.pick_random()
 	var marks := MARKS.keys()
+	match style(item):
+		"caster": marks.erase("edge")
+		"melee","agility": marks.erase("cinder")
 	marks.shuffle()
 	var count := 1
 	if kind == "warden" or (kind != "rat" and randf() < 0.25): count = 2
 	var chosen := marks.slice(0,count)
 	chosen.sort()
-	return str(pool.pick_random()) + "~" + "~".join(chosen)
+	return item + "~" + "~".join(chosen)
 
 
+# The practice chest can still reproduce legacy and hybrid rolls.
 static func training_variants() -> Array:
 	var variants := {}
 	var marks := MARKS.keys()

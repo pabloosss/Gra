@@ -419,6 +419,14 @@ func refresh(p: Dictionary):
 		if not tracked.is_empty() and item == tracked: pinned = key
 	if cells.has(pinned) and cells[pinned].item != tracked: pinned = ""
 	if not pinned.is_empty(): selected = pinned
+	# A fresh hero's starter is in the bag. Show the real item and its equip
+	# action first, keeping the fallback sword's tooltip on the empty slot.
+	if selected.is_empty() and cells.melee_weapon.item.is_empty() and cells.offhand.item.is_empty():
+		for i in Bag.SIZE:
+			var key := Bag.bag_key(i)
+			if Gear.slot(cells[key].item) in ["melee_weapon","offhand"]:
+				selected = key
+				break
 	if selected.is_empty() or cells[selected].item.is_empty(): selected = "melee_weapon"
 	cells[selected].selected = true
 	show_details()

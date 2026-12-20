@@ -4,9 +4,9 @@ const Menu := preload("res://crypt_menu.gd")
 const Stage := preload("res://camp_stage.gd")
 const HEROES := [
 	{"id":"a","name":"Wędrowiec","cloak":5},
-	{"id":"b","name":"Bruna","model":19,"class_id":"knight","appearance":20,"head":"helm~edge","armor":"iron_armor~edge","gloves":"mage_gloves~cinder","legs":"runner_legs~herb","charm":"magic~cinder","oath":"ember","xp":24},
-	{"id":"c","name":"Władysław Wielkooki","model":23,"class_id":"necromancer","head":"seer_mask","armor":"leather_armor","gloves":"leather_gloves","legs":"pants","charm":"bellheart"},
-	{"id":"d","name":"Mira","model":22,"oath":""},
+	{"id":"b","name":"Bruna","model":19,"class_id":"knight","appearance":20,"head":"helm~edge","armor":"iron_armor~edge","gloves":"mage_gloves~cinder","legs":"runner_legs~herb","charm":"magic~cinder","melee_weapon":"ash_staff~cinder","oath":"ember","xp":24},
+	{"id":"c","name":"Władysław Wielkooki","model":23,"class_id":"necromancer","head":"seer_mask","armor":"leather_armor","gloves":"leather_gloves","legs":"pants","charm":"bellheart","offhand":"buckler"},
+	{"id":"d","name":"Mira","model":22,"oath":"","melee_weapon":"","offhand":""},
 ]
 var failures := PackedStringArray()
 var entered := []
@@ -82,6 +82,17 @@ func check_stage(menu: Menu):
 			var text_width := button.get_theme_font("font").get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size")).x
 			check(text_width + button.get_theme_stylebox("normal").get_minimum_size().x <= plate.size.x,"Pełny podpis · " + context)
 			if not person.actor: continue
+			check(person.actor.get_meta("class_showcase",false) == (builder != null),"Tylko wybór klasy pokazuje strój pokazowy · "+context)
+			if person.model >= Menu.People.FIRST_HERO:
+				check(person.actor.get_meta("rig").has_node("Linen") == (builder == null),"Poza wyborem klasy bohater nosi bazowy strój · "+context)
+			if not builder:
+				var loadout: Dictionary = menu.roster[i]
+				var equipped: bool = loadout.get("melee_weapon","") != "" or loadout.get("offhand","") != ""
+				check(person.actor.get_meta("weapon_drawn",false) == equipped,"Broń w obozie tylko po założeniu · "+context)
+				check(person.actor.get_meta("offhand_id","") == loadout.get("offhand",""),"Tarcza w obozie tylko po założeniu · "+context)
+				if loadout.get("melee_weapon","").is_empty():
+					var rig: Skeleton3D = person.actor.get_meta("rig")
+					check(not rig.has_node("SwordHand") or not rig.get_node("SwordHand").visible,"Prawa dłoń bez zapasowego miecza · "+context)
 			for slot in ["head","armor","gloves","legs","charm"]:
 				var expected := "" if builder else Menu.Gear.base(menu.roster[i].get(slot,""))
 				check(person.actor.get_meta(slot+"_id","") == expected,"Strój zgadza się z zapisem · %s · %s" % [slot,context])
@@ -96,16 +107,28 @@ func check_stage(menu: Menu):
 				check(Menu.Classes.title(entry) in builder.heading.text and builder.specialty.text == Menu.Classes.specialty(entry)
 					and builder.description.text == Menu.Classes.description(entry) and builder.emblem.texture == Menu.CryptTheme.Emblems.icon(Menu.Classes.stat(entry)),
 					"Wybór klasy aktualizuje styl walki i ikonę statystyki · " + context)
+				var item: String = Menu.Classes.INFO[Menu.Classes.id(entry)][2]
+				check(Menu.Gear.title(item) in builder.starter.text and builder.starter_icon.texture != null,"Przedmiot startowy odpowiada klasie · "+context)
 		if builder:
 			await process_frame
 			var bounds := root.get_visible_rect()
+			check(bounds.encloses(builder.choose_class.get_global_rect()) and builder.class_bar.visible and not builder.info.visible,"Najpierw wybieramy klasę.")
+			click(builder.choose_class.get_global_rect().get_center())
+			for i in 4: await process_frame
+			check(builder.info.visible and not builder.class_bar.visible and builder.name_input.has_focus(),"Drugim krokiem są imię i statystyki.")
+			check(stage.preview and stage.preview.actor and stage.preview.model == builder.model and stage.preview.actor.get_meta("rig").has_node("Linen")
+				and not stage.preview.actor.get_meta("class_showcase",false) and not stage.preview.actor.get_meta("weapon_drawn",false),"Podgląd startowy jest bez wyposażenia.")
+			for person in stage.travellers: check(not person.visible,"Pozostałe stroje znikają na etapie tworzenia postaci.")
 			check(bounds.encloses(builder.submit.get_global_rect()) and bounds.encloses(builder.name_input.get_global_rect()),"Imię i zatwierdzenie mieszczą się na ekranie.")
 			check(builder.stage.get_global_rect().end.y <= builder.footer.get_global_rect().position.y+1,"Punkty nie zasłaniają modeli.")
 			for row in builder.rows.values():
 				check(bounds.encloses(row.minus.get_global_rect()) and bounds.encloses(row.plus.get_global_rect()),"Przyciski statystyk są widoczne.")
 				check(not row.minus.get_global_rect().intersects(row.value.get_global_rect()),"Wartości nie nachodzą na przyciski.")
-			check(not builder.specialty.get_global_rect().intersects(builder.back.get_global_rect()),"Specjalizacja nie nachodzi na powrót do obozu.")
+			check(not builder.specialty.get_global_rect().intersects(builder.change_class.get_global_rect()),"Specjalizacja nie nachodzi na powrót do klas.")
 			check(builder.description.get_global_rect().end.y <= menu.feedback.get_global_rect().position.y,"Komunikat o imieniu ma własny wiersz.")
+			click(builder.change_class.get_global_rect().get_center())
+			for i in 3: await process_frame
+			check(not stage.preview and stage.names[5].visible and builder.back.visible,"Można wrócić do wyboru klasy.")
 			for i in stage.names.size():
 				click(stage.names[i].get_global_rect().get_center())
 				check(builder.model == Menu.People.FIRST_HERO+i,"Wybór przez podpis · " + stage.names[i].text)
@@ -142,6 +165,13 @@ func check_creator(menu: Menu):
 	check(builder.model == Menu.People.FIRST_HERO+5,"Strzałka w lewo wraca do ostatniego modelu.")
 	press(KEY_RIGHT)
 	check(builder.model == Menu.People.FIRST_HERO,"Strzałka w prawo wybiera pierwszy model.")
+	press(KEY_ENTER)
+	for i in 4: await process_frame
+	check(stage.preview and stage.preview.model == Menu.People.FIRST_HERO,"Enter otwiera podgląd wybranej klasy.")
+	var body := stage.preview.actor
+	var facing := body.rotation.y
+	click(stage.get_global_rect().get_center(),Vector2(75,0))
+	check(not is_equal_approx(facing,body.rotation.y) and builder.model == Menu.People.FIRST_HERO,"Obrót nowej postaci zachowuje klasę.")
 	var edit := builder.name_input
 	click(edit.get_global_rect().get_center())
 	type_text(" E")
@@ -168,9 +198,12 @@ func check_creator(menu: Menu):
 	click(builder.rows.max_hp.minus.get_global_rect().get_center())
 	check(builder.left == 1 and builder.submit.disabled,"Cofnięcie zwraca punkt i blokuje zapis.")
 	click(builder.rows.max_mana.plus.get_global_rect().get_center())
+	press(KEY_ESCAPE)
+	for i in 4: await process_frame
 	click(stage.names[3].get_global_rect().get_center())
 	press(KEY_ENTER)
-	check(created.is_empty() and entered.is_empty() and not builder.submit.disabled,"Zmiana klasy nie tworzy bohatera.")
+	for i in 4: await process_frame
+	check(created.is_empty() and entered.is_empty() and not builder.submit.disabled and stage.preview.model == Menu.People.FIRST_HERO+3,"Zmiana klasy nie tworzy bohatera.")
 	click(builder.submit.get_global_rect().get_center())
 	var distribution := {"strength":0,"dexterity":2,"spell_power":0,"max_hp":0,"max_mana":1,"max_stamina":1}
 	check(created == [["Ewa",Menu.People.FIRST_HERO+3,distribution]],"Wysłano raz imię bez spacji, wybrany model i punkty.")
@@ -185,10 +218,14 @@ func check_cancel(menu: Menu):
 	for i in 4: await process_frame
 	var builder := menu.builder
 	check(builder.left == 4,"Nowa postać ma własną pulę punktów.")
+	click(builder.choose_class.get_global_rect().get_center())
+	for i in 3: await process_frame
 	for i in 4: click(builder.rows.strength.plus.get_global_rect().get_center())
 	click(builder.name_input.get_global_rect().get_center())
 	type_text("Lena")
 	await process_frame
+	click(builder.change_class.get_global_rect().get_center())
+	for i in 3: await process_frame
 	click(builder.stage.names[4].get_global_rect().get_center())
 	check(builder.points.strength == 4 and not builder.submit.disabled,"Można rozdać punkty przed wpisaniem imienia.")
 	click(builder.back.get_global_rect().get_center())
@@ -281,6 +318,8 @@ func run():
 	await process_frame
 	var studio := menu.page.find_children("*","SubViewport",true,false).front() as SubViewport
 	check(studio.size.x >= 500 and studio.size.y >= 352,"Edycja wyglądu używa fizycznych pikseli w Full HD.")
+	var portrait := studio.find_child("Motion",true,false).get_parent()
+	check(portrait.get_meta("rig").has_node("Linen") and not portrait.get_meta("weapon_drawn",true),"Zmiana wyglądu nie dodaje ekwipunku postaci z pustymi slotami.")
 	menu.training = true
 	menu.roster = HEROES.slice(0,1)
 	menu.home()

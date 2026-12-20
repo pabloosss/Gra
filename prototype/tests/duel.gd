@@ -30,6 +30,8 @@ func hero(kind: String) -> Dictionary:
 	game.equip_starter(kind,kind)
 	game.add_player(ID,{"class_id":kind,"name":"Rita","id":kind,"model":game.Classes.IDS.find(kind)+18})
 	var player: Dictionary = game.players[ID]
+	var item: String = game.Classes.INFO[kind][2]
+	check(game.Bag.transfer(player,"bag0",game.Gear.slot(item),item,""),"Uzbrojenie do pojedynku · "+kind)
 	player.p = HERE
 	player.facing = PI
 	return player

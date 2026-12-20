@@ -11,13 +11,8 @@ const FIT := [
 	[Vector3(0,166,260),44,-0.5,Vector3(49,222,228),Vector3(86,258,197),Vector3(101,294,127)],
 	[Vector3(0,157,303),43,-0.75,Vector3(50,216,259),Vector3(89,256,215),Vector3(105,299,151)],
 	[Vector3(0,164,333),44,-0.92,Vector3(48,222,284),Vector3(80,255,248),Vector3(96,288,135)],
-	# Barbarian, Knight, Mage, Ranger, Rogue and Necromancer.
-	[Vector3(0,-49,304),61,-0.15,Vector3(76,53,276),Vector3(139,101,267),Vector3(166,169,224)],
-	[Vector3(0,-49,349),63,-0.19,Vector3(72,49,271),Vector3(122,100,254),Vector3(148,173,192)],
-	[Vector3(0,14,345),65,-0.30,Vector3(81,103,288),Vector3(136,150,277),Vector3(165,189,203)],
-	[Vector3(0,-54,314),60,-0.12,Vector3(80,51,298),Vector3(137,101,273),Vector3(157,157,200)],
-	[Vector3(0,-35,341),58,0.07,Vector3(77,53,320),Vector3(141,105,289),Vector3(168,161,190)],
-	[Vector3(0,-60,416),63,0.0,Vector3(75,21,385),Vector3(130,61,390),Vector3(163,85,290)]
+	# Undressed heroes have a common chest, free of class costume accessories.
+	[Vector3(0,-48,235),55,-0.10,Vector3(67,49,215),Vector3(121,117,185),Vector3(140,173,112)]
 ]
 const METAL := {"power":Color("#e59148"),"magic":Color("#c6e4ff"),"bellheart":Color("#ffc354"),"miners_knot":Color("#ffbe4a")}
 const RUBY := Color("#fa2646")
@@ -40,9 +35,6 @@ static func dress(actor: Node3D, base_id: String):
 	var bone := rig.find_bone("Chest" if legacy else "chest")
 	if bone < 0: return
 	var hook := rig.get_node_or_null("Pendant") as BoneAttachment3D
-	if model == 20 or model == 23:
-		var clasp := rig.get_node_or_null("Mage_Clasp" if model == 20 else "Necromancer_Clasp") as MeshInstance3D
-		if clasp: clasp.visible = id.is_empty() and not armored
 	actor.set_meta("charm_id",id)
 	actor.set_meta("pendant_armored",armored)
 	if id.is_empty():
@@ -56,7 +48,7 @@ static func dress(actor: Node3D, base_id: String):
 		var jewel := MeshInstance3D.new()
 		jewel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		hook.add_child(jewel)
-	var fit := model / 3 if legacy else model - 12
+	var fit := mini(model / 3,6)
 	var key := "%s/%d/%s" % [id,fit,armored]
 	if not meshes.has(key):
 		if not alloy:

@@ -43,6 +43,10 @@ func run():
 		if model < People.FIRST_HERO:
 			var body := rig.find_child("char-*",false,false) as MeshInstance3D
 			check(body and body.mesh != original[body.name],"Kolor stroju postaci ze starszego zapisu · " + title)
+		var runner := layer.mesh
+		Legwear.dress(actor,"weave_legs")
+		check(layer.visible and layer.mesh != leather and layer.mesh != runner and actor.get_meta("legs_id") == "weave_legs",
+			"Spodnie dla postaci magicznych mają oddzielny krój · " + title)
 		for part in original:
 			check(twin.get_node(NodePath(part)).mesh == original[part],"Zmienił się strój drugiego gracza · " + title)
 		Legwear.dress(actor,"pants")
@@ -56,5 +60,5 @@ func run():
 	Legwear.release()
 	People.release()
 	for message in failures: printerr(message)
-	if failures.is_empty(): print("OK · Obie pary spodni, ruch i powrót do stroju początkowego na 24 modelach")
+	if failures.is_empty(): print("OK · Trzy pary spodni, ruch i powrót do stroju początkowego na 24 modelach")
 	quit(0 if failures.is_empty() else 1)

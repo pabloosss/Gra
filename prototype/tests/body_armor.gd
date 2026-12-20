@@ -14,7 +14,7 @@ func run():
 		test_fit(model)
 	People.release()
 	for message in failures: push_error(message)
-	if failures.is_empty(): print("OK · Obie zbroje i amulety na wszystkich modelach graczy.")
+	if failures.is_empty(): print("OK · Zbroje, szata i amulety na wszystkich modelach graczy.")
 	quit(0 if failures.is_empty() else 1)
 
 func check_shoulders(armor: MeshInstance3D, model: int):
@@ -37,6 +37,13 @@ func check_shoulders(armor: MeshInstance3D, model: int):
 		check(false,model,"Naramiennik porusza się z przeciwną ręką.")
 		return
 	check(left and right,model,"Oba naramienniki muszą poruszać się z ramionami.")
+	if model >= People.FIRST_HERO:
+		var rig := armor.get_node(armor.skeleton) as Skeleton3D
+		var chest := rig.get_bone_global_rest(rig.find_bone("chest"))
+		for i in armor.skin.get_bind_count():
+			var joint := rig.find_bone(armor.skin.get_bind_name(i))
+			var rest := rig.get_bone_global_rest(joint) * armor.skin.get_bind_pose(i)
+			check(rest.is_equal_approx(chest),model,"Rękaw i naramiennik nie mają wspólnej pozycji spoczynkowej.")
 
 func test_fit(model: int):
 	var actor := People.spawn(model)
@@ -52,7 +59,7 @@ func test_fit(model: int):
 	var original := pendant.mesh
 	var fitted: Mesh
 	var versions := {}
-	for id in ["leather_armor","iron_armor"]:
+	for id in ["leather_armor","iron_armor","arcanist_robe"]:
 		People.set_outfit(actor,{"armor":id+"~edge","charm":"power"})
 		var armor := rig.get_node_or_null("BodyArmor") as MeshInstance3D
 		check(armor and armor.visible and armor.skin and armor.mesh,model,"Brak zbroi " + id)
@@ -79,5 +86,5 @@ func test_fit(model: int):
 		People.set_outfit(actor,{"charm":"power"})
 		check(not armor.visible and pendant.mesh == original,model,"Nie przywrócono amuletu po zdjęciu zbroi.")
 		People.set_outfit(actor,{})
-		if clasp: check(clasp.visible,model,"Nie przywrócono zapinki po zdjęciu stroju.")
+		if clasp: check(not clasp.visible,model,"Po zdjęciu stroju pojawiła się zapinka z pokazu klas.")
 	actor.free()

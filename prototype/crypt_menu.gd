@@ -674,10 +674,7 @@ func preview(parent: Control = page, width := 280, height := 145, dressed := fal
 			camera.position.y = 0.86)
 	display.tooltip_text = L.t("Przeciągnij, aby obrócić postać.\nPrzybliż kółkiem myszy. Dwuklik przywraca widok.")
 	var equip := func(actor: Node3D):
-		var outfit: Dictionary = pivot.get_meta("outfit")
-		People.set_outfit(actor,outfit)
-		if dressed:
-			People.set_weapon(actor,outfit.get("melee_weapon",""),true,outfit.get("offhand",""))
+		People.preview_outfit(actor,pivot.get_meta("outfit"))
 	return func(i: int, outfit: Dictionary = {}):
 		pivot.set_meta("outfit",outfit)
 		if pivot.get_meta("selection",-1) == i:

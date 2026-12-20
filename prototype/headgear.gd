@@ -5,7 +5,6 @@ const MODELS := {
 	"helm": preload("res://art/armor/IronHelm.glb"),
 	"seer_mask": preload("res://art/armor/SeerMask.glb")
 }
-const HATS := ["Barbarian_BearHat","Knight_Helmet","Knight_HelmetVisor","Mage_Hat","Necromancer_Hood"]
 static var tucked := {}
 
 static func release():
@@ -22,9 +21,6 @@ static func dress(actor: Node3D, item: String):
 		socket.name = "Headgear"
 		rig.add_child(socket)
 		socket.bone_name = "head" if rig.find_bone("head") != -1 else "Head"
-	for hat in HATS:
-		var part := rig.get_node_or_null(hat) as MeshInstance3D
-		if part: part.visible = id.is_empty()
 	if socket.get_child_count():
 		var old := socket.get_child(0)
 		socket.remove_child(old)

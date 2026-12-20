@@ -68,6 +68,7 @@ class Traveller extends Node3D:
 	var hero_id: String
 	var model: int
 	var outfit: Dictionary
+	var class_showcase := false
 	var actor: Node3D
 	var rest: Vector3
 	var greeting: Greeting
@@ -77,11 +78,30 @@ class Traveller extends Node3D:
 	var chosen := false
 	var amount := 0.0
 
+	func prepare(entry: Dictionary, point: Vector2, rim_shader: Shader, shadow_shader: Shader):
+		hero_id = entry.id
+		model = People.index(entry)
+		outfit = entry
+		rest = Vector3(point.x,0,point.y)
+		position = rest
+		rotation.y = -point.x * 0.19
+		rim.shader = rim_shader
+		shadow.shader = shadow_shader
+		var contact := MeshInstance3D.new()
+		var disc := PlaneMesh.new()
+		disc.size = Vector2(1.56,1.34)
+		disc.material = shadow
+		contact.mesh = disc
+		contact.position.y = 0.009
+		add_child(contact)
+		People.ready_to_show(model)
+
 	func show_model():
 		actor = People.spawn(model)
 		add_child(actor)
 		# Attach equipment before applying the selection glow to all visible meshes.
-		People.set_outfit(actor,outfit)
+		if class_showcase: actor.set_meta("class_showcase",true)
+		else: People.preview_outfit(actor,outfit)
 		var rig: Skeleton3D = actor.get_meta("rig")
 		greeting = Greeting.new()
 		greeting.head = rig.find_bone("head" if model >= People.FIRST_HERO else "Head")
@@ -126,11 +146,14 @@ class Traveller extends Node3D:
 
 var travellers: Array[Traveller] = []
 var names: Array[Button] = []
-var selected := ""
+var current: Traveller
+var selected: String:
+	get: return current.hero_id if current else ""
 var camera := Camera3D.new()
 var clearing := Clearing.new()
 var choosing_look := false
 var rotating: Traveller
+var preview: Traveller
 
 func setup(roster: Array, creator := false):
 	choosing_look = creator
@@ -154,25 +177,10 @@ func setup(roster: Array, creator := false):
 	for i in roster.size():
 		var entry: Dictionary = roster[i]
 		var person := Traveller.new()
-		var point: Vector2 = places[i]
-		person.hero_id = entry.id
-		person.model = People.index(entry)
-		person.outfit = entry
-		person.rest = Vector3(point.x,0,point.y)
-		person.position = person.rest
-		person.rotation.y = -point.x * 0.19
-		person.rim.shader = rim_shader
-		person.shadow.shader = shadow_shader
-		var contact := MeshInstance3D.new()
-		var disc := PlaneMesh.new()
-		disc.size = Vector2(1.56,1.34)
-		disc.material = person.shadow
-		contact.mesh = disc
-		contact.position.y = 0.009
-		person.add_child(contact)
+		person.class_showcase = creator
+		person.prepare(entry,places[i],rim_shader,shadow_shader)
 		view.add_child(person)
 		travellers.append(person)
-		People.ready_to_show(person.model)
 		var button := Button.new()
 		button.clip_text = true
 		# Hero names are player input, even if they happen to match a UI label.
@@ -199,8 +207,33 @@ func setup(roster: Array, creator := false):
 	mouse_exited.connect(func(): mouse_default_cursor_shape = Control.CURSOR_ARROW)
 	compose()
 
+func show_starting_look(show_preview: bool):
+	if not choosing_look or not current or show_preview == (preview != null): return
+	rotating = null
+	for i in travellers.size():
+		names[i].visible = not show_preview
+		travellers[i].visible = not show_preview
+		travellers[i].process_mode = Node.PROCESS_MODE_DISABLED if show_preview else Node.PROCESS_MODE_INHERIT
+	if show_preview:
+		# Keep the six display outfits separate from the actual new character.
+		preview = Traveller.new()
+		preview.prepare({"id":selected,"model":current.model},Vector2(-0.2,0.28),current.rim.shader,current.shadow.shader)
+		view.add_child(preview)
+	else:
+		view.remove_child(preview)
+		preview.queue_free()
+		preview = null
+	clearing.fire.position.x = 0.96 if show_preview else 0.0
+	set_process(true)
+	compose()
+
 func _process(_delta: float):
 	# All resources are requested together. Instantiate at most one rig per frame.
+	if preview:
+		if People.ready_to_show(preview.model):
+			preview.show_model()
+			set_process(false)
+		return
 	for person in travellers:
 		if person.actor: continue
 		if People.ready_to_show(person.model):
@@ -213,6 +246,9 @@ func _process(_delta: float):
 func compose():
 	if not camera.is_inside_tree() or size.y <= 0 or size.x <= 0: return
 	var aspect := float(view.size.x)/view.size.y
+	if preview:
+		camera.fov = rad_to_deg(2.0 * atan(maxf(2.67,3.8/aspect) / 11.5))
+		return
 	var min_width := 6.62 if travellers.size() == 4 else 5.85
 	if choosing_look: min_width = 8.6
 	camera.fov = rad_to_deg(2.0 * atan(maxf(3.12,min_width/aspect) / 11.5))
@@ -250,6 +286,12 @@ func at_point(point: Vector2) -> int:
 	return -1
 
 func _gui_input(event):
+	if preview:
+		mouse_default_cursor_shape = Control.CURSOR_HSIZE
+		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			if preview.actor: preview.actor.rotate_y(event.relative.x * 0.016)
+			accept_event()
+		return
 	if event is InputEventMouseMotion:
 		if rotating and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			if rotating.actor: rotating.actor.rotate_y(event.relative.x * 0.016)
@@ -266,8 +308,9 @@ func _gui_input(event):
 			accept_event()
 
 func choose(index: int, focus := true):
+	if preview: return
 	rotating = null
-	selected = travellers[index].hero_id
+	current = travellers[index]
 	for i in travellers.size():
 		names[i].set_pressed_no_signal(i == index)
 		if travellers[i].chosen or i == index: travellers[i].select(i == index)

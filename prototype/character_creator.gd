@@ -1,6 +1,7 @@
 extends "res://camp_screen.gd"
 
 const Classes := preload("res://hero_classes.gd")
+const Gear := preload("res://gear.gd")
 
 const Economy := preload("res://economy.gd")
 const Stats := preload("res://character_stats.gd")
@@ -21,6 +22,11 @@ var model := People.FIRST_HERO
 var specialty := Label.new()
 var description := Label.new()
 var emblem := TextureRect.new()
+var class_bar := HBoxContainer.new()
+var starter_icon := TextureRect.new()
+var starter := Label.new()
+var choose_class := Button.new()
+var change_class := Button.new()
 
 func setup():
 	var looks: Array = []
@@ -29,6 +35,7 @@ func setup():
 		looks.append({"id":str(id),"model":id,"name":People.caption(id)})
 	build(looks,true)
 	build_class_header()
+	build_class_bar()
 	stage.picked.connect(show_class)
 	stage.choose(0,false)
 	back.text = L.t("Wróć do obozu")
@@ -36,6 +43,11 @@ func setup():
 	back.flat = true
 	Style.set_action_icon(back,"back",20)
 	tools.add_child(back)
+	change_class.set_meta("caption","Change class" if L.english() else "Zmień klasę")
+	change_class.flat = true
+	Style.set_action_icon(change_class,"back",20)
+	change_class.pressed.connect(show_details.bind(false))
+	tools.add_child(change_class)
 
 	identity.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.add_child(identity)
@@ -74,11 +86,55 @@ func setup():
 	Style.primary(submit)
 	submit.disabled = true
 	submit.pressed.connect(func():
-		if not submit.disabled: submitted.emit(name_input.text.strip_edges(),model,points.duplicate()))
+		if info.visible and not submit.disabled: submitted.emit(name_input.text.strip_edges(),model,points.duplicate()))
 	finish.add_child(submit)
 	refresh_points()
+	show_details(false)
+
+func build_class_bar():
+	footer.add_child(class_bar)
+	class_bar.add_theme_constant_override("separation",16)
+	var socket := PanelContainer.new()
+	socket.add_theme_stylebox_override("panel",Style.item_socket(false))
+	socket.size_flags_vertical = SIZE_SHRINK_CENTER
+	class_bar.add_child(socket)
+	starter_icon.custom_minimum_size = Vector2(57,57)
+	starter_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	starter_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	starter_icon.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	socket.add_child(starter_icon)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = SIZE_EXPAND_FILL
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	class_bar.add_child(column)
+	label(column,starter,Style.GOLD,18,true)
+	var hint := Label.new()
+	label(column,hint,Style.PAPER,14)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.text = "You start in a tunic. Equip your gear from your bag." if L.english() else "Zaczynasz w tunice. Sprzęt założysz z plecaka."
+	choose_class.text = "Choose class" if L.english() else "Wybierz klasę"
+	choose_class.custom_minimum_size = Vector2(170,40)
+	choose_class.size_flags_vertical = SIZE_SHRINK_CENTER
+	Style.set_action_icon(choose_class,"play",20)
+	Style.primary(choose_class)
+	choose_class.pressed.connect(show_details.bind(true))
+	class_bar.add_child(choose_class)
+
+func show_details(active: bool):
+	stage.show_starting_look(active)
+	back.visible = not active
+	class_bar.visible = not active
+	info.visible = active
+	change_class.visible = active
 	fit()
-	name_input.grab_focus()
+	if active:
+		description.text = starter.text
+		name_input.grab_focus()
+		validate_name(name_input.text)
+	else:
+		name_feedback.emit("")
+		description.text = Classes.description({"model":model})
+		stage.names[model-People.FIRST_HERO].grab_focus()
 
 func build_class_header():
 	var column := VBoxContainer.new()
@@ -113,6 +169,9 @@ func show_class(id: String):
 	specialty.add_theme_color_override("font_color",Style.Emblems.tint(stat))
 	emblem.texture = Style.Emblems.icon(stat)
 	description.text = Classes.description(entry)
+	var item: String = Classes.INFO[Classes.id(entry)][2]
+	starter.text = ("In your bag · %s" if L.english() else "W plecaku · %s") % Gear.title(item)
+	starter_icon.texture = Gear.ui_texture(item)
 	refresh_points()
 
 func validate_name(value: String):
@@ -205,9 +264,18 @@ func fit():
 
 func _input(event):
 	if not is_visible_in_tree() or not event is InputEventKey or not event.pressed or event.echo: return
-	if event.keycode not in [KEY_LEFT,KEY_RIGHT]: return
+	if info.visible:
+		if event.keycode == KEY_ESCAPE:
+			show_details(false)
+			get_viewport().set_input_as_handled()
+		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if not focus is Button or focus not in stage.names: return
+	if event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
+		show_details(true)
+		get_viewport().set_input_as_handled()
+		return
+	if event.keycode not in [KEY_LEFT,KEY_RIGHT]: return
 	var step := 1 if event.keycode == KEY_RIGHT else -1
 	stage.choose(posmod(model - People.FIRST_HERO + step,stage.names.size()))
 	get_viewport().set_input_as_handled()

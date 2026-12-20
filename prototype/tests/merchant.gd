@@ -34,6 +34,14 @@ func search(value: String):
 	menu.merchant.search.text = value
 	menu.merchant.search.text_changed.emit(value)
 
+func fighting_style(style: String):
+	var picker := menu.merchant.style_picker
+	for i in picker.item_count:
+		if picker.get_item_metadata(i) == style:
+			choose(picker,i)
+			return
+	failures.append("Brak stylu walki " + style)
+
 func shown() -> Array:
 	return menu.offers.keys().filter(func(id): return menu.offers[id].is_visible_in_tree())
 
@@ -75,7 +83,22 @@ func check_catalog():
 	category("Zwoje")
 	check(shown() == ["portal_scroll"] and shop.entries.portal_scroll.subtitle.text.ends_with("0"),"Filtr zwojów i stan stosu w plecaku.")
 	category("Zbroje")
-	check(shown().size() == 2 and "iron_armor" in shown() and "leather_armor" in shown(),"Obie zbroje mają własny filtr.")
+	check(shown().size() == 3 and "iron_armor" in shown() and "leather_armor" in shown() and "arcanist_robe" in shown(),
+		"Zbroje obejmują pancerze oraz szatę zaklinacza.")
+	for style in ["melee","caster","agility"]:
+		fighting_style(style)
+		var expected: String = {"melee":"iron_armor","caster":"arcanist_robe","agility":"leather_armor"}[style]
+		check(shown() == [expected] and shop.selected == expected,"Połączenie typu ze stylem walki · "+style)
+		var tags := shop.detail.get_child(0).find_children("*","Label",true,false)
+		check(tags.any(func(tag): return tag.text == Gear.style_label(expected) and tag.get_theme_color("font_color") == Gear.style_color(expected)),
+			"Karta przedmiotu pokazuje odpowiedni styl · "+style)
+	choose(shop.category_picker,0)
+	check("war_bow" in shown() and "leather_gloves" in shown() and "potion" in shown() and "ember_staff" not in shown(),
+		"Przy zręczności widać łuki, premie fizyczne oraz zaopatrzenie.")
+	fighting_style("universal")
+	check("potion" in shown() and "war_bow" not in shown(),"Osobny widok przedmiotów uniwersalnych.")
+	shop.clear_filters()
+	check(shop.style_picker.selected == 0 and shown().size() == menu.offers.size(),"Reset usuwa także filtr stylu.")
 	category("Rękawice")
 	check(shown().size() == 2 and "leather_gloves" in shown() and "mage_gloves" in shown(),"Filtr rękawic pomija zbroje.")
 	choose(shop.category_picker,0)
@@ -171,6 +194,7 @@ func check_new_controls():
 	click(shop.layout)
 	for i in 4: await process_frame
 	check(shop.rows.columns == 1,"Zwarta lista towarów.")
+	fighting_style("melee")
 	search("ZELAZNY HELM")
 	for i in 4: await process_frame
 	check(shown() == ["helm"],"Wyszukiwanie działa bez polskich znaków.")
@@ -188,7 +212,8 @@ func check_new_controls():
 	await switch_tab("Sprzedaj")
 	await switch_tab("Kup")
 	shop = menu.merchant
-	check(shop.layout.button_pressed and shop.search.text == "ZELAZNY HELM" and shop.available.button_pressed,
+	check(shop.layout.button_pressed and shop.search.text == "ZELAZNY HELM" and shop.available.button_pressed
+		and shop.style_picker.get_item_metadata(shop.style_picker.selected) == "melee",
 		"Filtry i układ każdej zakładki wracają po przełączeniu.")
 	click(shop.reset)
 	for i in 4: await process_frame

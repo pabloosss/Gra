@@ -45,7 +45,8 @@ func show_item(value: String, quantity: int):
 	occupied_by_weapon = blocked
 	item = value
 	count = quantity
-	art = Gear.ui_texture(item) if not item.is_empty() or key == "melee_weapon" else null
+	# The fallback sword is usable in combat but isn't an equipped item.
+	art = Gear.ui_texture(item) if not item.is_empty() else null
 	attribute = Gear.WeaponData.scaling(item) if art else ""
 	# Preserve hard edges on the hand-drawn 16 px sprites, smooth larger model renders.
 	texture_filter = TEXTURE_FILTER_NEAREST if art and art.get_width() <= 32 else TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -104,6 +105,13 @@ func draw_emblem(center: Vector2, side: float):
 	var scale_factor := side*0.69/32.0
 	draw_set_transform(center-Vector2.ONE*16*scale_factor,0,Vector2.ONE*scale_factor)
 	match key:
+		"melee_weapon":
+			draw_colored_polygon(PackedVector2Array([Vector2(9,18),Vector2(23,4),Vector2(30,2),
+				Vector2(28,9),Vector2(14,23)]),ink)
+			draw_line(Vector2(13,19),Vector2(26,6),cut,1.3,true)
+			draw_line(Vector2(5,15),Vector2(17,27),ink,3,true)
+			draw_line(Vector2(3,29),Vector2(11,21),ink,3.5,true)
+			draw_circle(Vector2(4,28),2.6,ink)
 		"head":
 			draw_colored_polygon(PackedVector2Array([Vector2(4,14),Vector2(7,7),Vector2(12,4),Vector2(20,4),
 				Vector2(25,7),Vector2(28,14),Vector2(26,24),Vector2(20,28),Vector2(20,18),Vector2(24,16),

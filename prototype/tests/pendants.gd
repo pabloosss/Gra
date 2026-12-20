@@ -33,7 +33,7 @@ func run():
 		People.set_outfit(actor,{})
 		var pendant := rig.get_node_or_null("Pendant") as BoneAttachment3D
 		check(not pendant or not pendant.visible,model,"Amulet pozostał po zdjęciu.")
-		if clasp: check(clasp.visible,model,"Zapinka nie wróciła po zdjęciu amuletu.")
+		if clasp: check(not clasp.visible,model,"Zapinka klasowa wróciła po zdjęciu amuletu.")
 		People.set_outfit(actor,{"charm":"power"})
 		if not jewels.is_empty():
 			check(rig.get_node("Pendant").get_child(0).mesh == jewels[0],model,"Ponowne założenie nie korzysta z pamięci podręcznej.")

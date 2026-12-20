@@ -8,7 +8,9 @@ W [ustawieniach](prototype/README.md#ustawienia) możesz zmienić [klawisze](ref
 
 W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Traktu](reference/screenshots/ekrany-ladowania.webp). Zobacz też [zmierzch w osadzie](reference/screenshots/zmierzch.webp) i [podziemny wyciąg](reference/screenshots/wyciag.webp).
 
-W [kreatorze postaci](reference/screenshots/zepsucie-kreator.webp) wybierasz klasę i rozdajesz **4 punkty**. Możesz postawić na jedną cechę albo podzielić punkty między kilka. Przed zatwierdzeniem możesz je swobodnie cofać. Starsze postacie zachowują premie z przysięgi.
+[Wybierz klasę przy ognisku](reference/screenshots/kreator.webp). W [drugim kroku](reference/screenshots/zepsucie-kreator.webp) bohater ma już tylko strój bazowy. Nadaj mu imię i rozdaj **4 punkty**. Broń klasową lub puklerz znajdziesz w plecaku pod **I**.
+
+U Dobromira wybierz **Styl walki**, żeby znaleźć sprzęt pasujący do twojej broni. [Zobacz trzy zestawy](reference/screenshots/zbroje.webp) i [premie za ich skompletowanie](prototype/README.md#ekwipunek).
 
 **Dolina Traktu** ma teraz 268 × 640 m. Z osady do wrót krypty prowadzi około 620 m bruku. Na pierwszych rozstajach droga w lewo prowadzi do rozbitego wozu, [most nad strumieniem](reference/screenshots/zepsucie-most.webp) do młyna, a wschodni trakt do Starego Sadu. Po drodze możesz przebudzić kamienie podróży.
 

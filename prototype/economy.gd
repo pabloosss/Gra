@@ -6,8 +6,9 @@ const CHEST := Vector2(-19, 12)
 const REACH := 2.0
 const WeaponData := preload("res://weapon_data.gd")
 const SUPPLIES := ["helm","pants","power","magic","seer_mask","runner_legs","ember_ring","iron_ring","well_ring",
-	"leather_armor","iron_armor","leather_gloves","mage_gloves","potion","portal_scroll"]
+	"leather_armor","iron_armor","arcanist_robe","weave_legs","leather_gloves","mage_gloves","potion","portal_scroll"]
 const SUPPLY_PRICES := {
+	"arcanist_robe":14, "weave_legs":30,
 	"leather_armor":14, "iron_armor":36, "leather_gloves":15, "mage_gloves":24,
 	"potion":3, "portal_scroll":5, "pants":7, "helm":10,
 	"power":16, "magic":16, "runner_legs":26, "seer_mask":28,
@@ -63,6 +64,8 @@ const DETAILS := {
 }
 
 const EFFECTS := {
+	"arcanist_robe":"Obrona +1",
+	"weave_legs":"+1 do regeneracji many co 3 s",
 	"leather_armor":"Obrona +1",
 	"iron_armor":"Obrona +2",
 	"leather_gloves":"+1 do obrażeń fizycznych",
@@ -126,11 +129,43 @@ static func buy_training(p: Dictionary, stat: String, quote: int) -> bool:
 		"max_stamina": restore_stamina(p,gain)
 	return true
 
+# The chest piece selects a set. Read the actual slots, including engraved items,
+# so a comparison, a save reload and the next attack all see the same bonuses.
+const SETS := {
+	"iron_armor":["helm","Broń na Siłę zużywa o 1 pkt kondycji mniej (min. 1)."],
+	"leather_armor":["runner_legs","+1 do obrażeń łuków i sztyletów."],
+	"arcanist_robe":["weave_legs","+1 do obrażeń magicznych"]
+}
+
+static func active_set(p: Dictionary) -> String:
+	var armor := Gear.base(p.get("armor",""))
+	if not SETS.has(armor): return ""
+	var other: String = SETS[armor][0]
+	return armor if Gear.base(p.get(Gear.SLOTS[other],"")) == other else ""
+
+static func set_line(id: String, preview: Dictionary) -> Dictionary:
+	for armor in SETS:
+		var pair: Array = SETS[armor]
+		if id != armor and id != pair[0]: continue
+		var other := Gear.title(pair[0] if id == armor else armor)
+		var complete: bool = active_set(preview) == armor
+		var label := L.t("Zestaw 2/2") if complete else L.t("Do pary")
+		return _line("bonus" if complete else "note","%s · %s\n%s" % [label,other,L.t(pair[1])])
+	return {}
+
+static func weapon_stats(item: String, p: Dictionary) -> Dictionary:
+	var weapon := WeaponData.stats(item)
+	if weapon.stamina > 1 and WeaponData.scaling(item) == "strength" and active_set(p) == "iron_armor":
+		weapon = weapon.duplicate()
+		weapon.stamina -= 1
+	return weapon
+
 static func spell_damage(p: Dictionary) -> int:
 	var charm := Gear.base(p.charm)
 	var bonus := int(charm == "magic") + 2 * int(charm == "bellheart")
 	bonus += int(Gear.base(p.head) == "seer_mask") + 2 * int(Gear.base(p.ring) == "ember_ring")
 	bonus += int(Gear.base(p.get("gloves","")) == "mage_gloves")
+	bonus += int(active_set(p) == "arcanist_robe")
 	return int(p.spell_power) + bonus + Gear.mark_bonus(p,"cinder") + int(p.oath == "ember")
 
 static func physical_power(p: Dictionary, attr: String) -> int:
@@ -142,7 +177,9 @@ static func physical_power(p: Dictionary, attr: String) -> int:
 
 static func sword_damage(p: Dictionary) -> int:
 	var item: String = p.get("melee_weapon","")
-	return physical_power(p,WeaponData.scaling(item)) + int(WeaponData.stats(item).damage)
+	var attr := WeaponData.scaling(item)
+	var bonus := int(attr == "dexterity" and active_set(p) == "leather_armor")
+	return physical_power(p,attr) + int(WeaponData.stats(item).damage) + bonus
 
 static func main_damage(p: Dictionary) -> int:
 	var weapon := WeaponData.stats(p.get("melee_weapon",""))
@@ -151,7 +188,7 @@ static func main_damage(p: Dictionary) -> int:
 static func armor_defense(p: Dictionary) -> int:
 	var result := int(Gear.base(p.get("head","")) == "helm")
 	match Gear.base(p.get("armor","")):
-		"leather_armor": result += 1
+		"leather_armor","arcanist_robe": result += 1
 		"iron_armor": result += 2
 	return result
 
@@ -174,7 +211,7 @@ static func sprint_cost(p: Dictionary) -> float:
 	return 0.20 if Gear.base(p.get("legs","")) == "pants" else 0.25
 
 static func mana_regen(p: Dictionary) -> int:
-	return 1 + int(Gear.base(p.ring) == "well_ring")
+	return 1 + int(Gear.base(p.ring) == "well_ring") + int(Gear.base(p.get("legs","")) == "weave_legs")
 
 # One description for the HUD, menu tooltips and their plain-text fallback.
 static func _line(kind: String, text: String) -> Dictionary:
@@ -195,7 +232,7 @@ static func _attack_cost(weapon: Dictionary) -> String:
 	return L.t("%d kondycji") % weapon.stamina
 
 static func _weapon_lines(lines: Array, id: String, preview: Dictionary):
-	var weapon := WeaponData.stats(id)
+	var weapon := weapon_stats(id,preview)
 	if weapon.kind == "shield":
 		lines.append(_line("stat",L.t("Obrona +%d") % weapon.defense))
 		lines.append(_line("note",L.t("Wymaga broni jednoręcznej.")))
@@ -252,6 +289,8 @@ static func item_lines(item: String, p: Dictionary = {}) -> Array[Dictionary]:
 		lines.append(_line("note",L.t("Dobromir skupuje rudę z wyrobiska.")))
 	elif EFFECTS.has(id):
 		lines.append(_line("bonus",L.t(EFFECTS[id])))
+		var pair := set_line(id,preview)
+		if not pair.is_empty(): lines.append(pair)
 		if id == "bellheart": lines.append(_line("note",L.t("Relikwia osobista  ·  Bez sprzedaży")))
 	else:
 		lines.append(_line("note",L.t("Przedmiot ze starszego zapisu.")))
@@ -285,9 +324,9 @@ static func _compare(lines: Array, p: Dictionary, after: Dictionary, slot: Strin
 	var empty := old.is_empty() and slot != "melee_weapon"
 	lines.append(_line("compare",L.t("Po założeniu") if empty else L.t("Zamiast  ·  ") + Gear.title(old)))
 	var start := lines.size()
-	var current := WeaponData.stats(p.get("melee_weapon",""))
-	var next := WeaponData.stats(after.get("melee_weapon",""))
-	if current == next:
+	var current := weapon_stats(p.get("melee_weapon",""),p)
+	var next := weapon_stats(after.get("melee_weapon",""),after)
+	if WeaponData.id_for(p.get("melee_weapon","")) == WeaponData.id_for(after.get("melee_weapon","")):
 		_change(lines,L.t(current.name),main_damage(p),main_damage(after),"%d",L.t(" obr."))
 	else:
 		_change(lines,L.t("Obrażenia"),main_damage(p),main_damage(after))

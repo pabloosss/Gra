@@ -18,6 +18,25 @@ func check_hat(rig: Skeleton3D, model: int, shown: bool):
 		var part := rig.get_node_or_null(NodePath(hat)) as MeshInstance3D
 		check(part and part.visible == shown,model,"Widoczność " + hat)
 
+func check_base(rig: Skeleton3D, model: int, original: Dictionary):
+	var body := rig.get_node_or_null("Linen") as MeshInstance3D
+	if model < People.FIRST_HERO:
+		check(not body,model,"Starsza postać zachowuje własną sylwetkę")
+		return
+	for part in original:
+		var mesh := rig.get_node(NodePath(part)) as MeshInstance3D
+		check(mesh.visible == part.ends_with("_Head"),model,"Widoczność pod strojem " + part)
+		if mesh.visible:
+			check(is_equal_approx(mesh.get_aabb().end.y * mesh.global_basis.get_scale().y,1.65),model,
+				"Wzrost postaci bez nakrycia głowy")
+	check(body and body.visible and body.mesh and body.skin and body.get_node(body.skeleton)==rig,model,
+		"Podstawowa sylwetka przypięta do szkieletu")
+	if not body or not body.skin: return
+	for i in body.skin.get_bind_count():
+		var joint := rig.find_bone(body.skin.get_bind_name(i))
+		check(joint >= 0 and (rig.get_bone_global_rest(joint)*body.skin.get_bind_pose(i)).is_equal_approx(Transform3D.IDENTITY),
+			model,"Pozycja spoczynkowa stroju")
+
 func check_model(model: int):
 	var actor := People.spawn(model)
 	var other := People.spawn(model)
@@ -30,6 +49,17 @@ func check_model(model: int):
 		original[part.name] = part.mesh
 	var socket_name := &"Head" if model < People.FIRST_HERO else &"head"
 	var state := {"head":"helm~edge~herb","legs":"","charm":"bellheart"}
+	if model >= People.FIRST_HERO:
+		other.set_meta("class_showcase",true)
+		People.set_outfit(other,state)
+		check(not twin.has_node("Linen") and not twin.has_node("Headgear"),model,"Pokaz klasy bez warstw gracza")
+		for part in original:
+			check(twin.get_node(NodePath(part)).visible,model,"Widoczny strój na ekranie wyboru klasy")
+		other.remove_meta("class_showcase")
+	People.set_outfit(actor,{})
+	check_base(rig,model,original)
+	var body := rig.get_node_or_null("Linen") as MeshInstance3D
+	var linen := body.mesh if body else null
 	People.set_outfit(actor,state)
 	var socket := rig.get_node_or_null("Headgear") as BoneAttachment3D
 	check(socket and socket.bone_name == socket_name,model,"Mocowanie do kości głowy")
@@ -44,6 +74,7 @@ func check_model(model: int):
 		check(socket.get_child_count()==1 and socket.get_child(0)==helmet,model,"Ten sam model bez ponownego tworzenia")
 		state.legs = "runner_legs"
 		People.set_outfit(actor,state)
+		if body: check(body.mesh != linen,model,"Kolor spodni na biodrach")
 		state.head = "seer_mask~cinder"
 		People.set_outfit(actor,state)
 		check(socket.get_child_count()==1 and socket.get_child(0).scene_file_path=="res://art/armor/SeerMask.glb",
@@ -58,7 +89,12 @@ func check_model(model: int):
 		People.set_outfit(actor,{})
 		People.set_outfit(other,{})
 		check(socket.get_child_count() == 0,model,"Zdjęcie przedmiotu")
-		check_hat(rig,model,true)
+		check_hat(rig,model,false)
+		check_base(rig,model,original)
+		check(rig.get_node_or_null("Linen") == body,model,"Zmiany stroju nie odtwarzają sylwetki")
+		if body:
+			check(body.mesh == linen,model,"Przywrócenie podstawowych spodni")
+			check(twin.get_node("Linen").mesh == body.mesh,model,"Współdzielona siatka")
 		for part in original:
 			check(rig.get_node(NodePath(part)).mesh == original[part],model,"Powrót do oryginalnego modelu")
 			check(twin.get_node(NodePath(part)).mesh == original[part],model,"Osobny strój u drugiego gracza")
