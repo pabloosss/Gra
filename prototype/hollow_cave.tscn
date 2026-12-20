@@ -84,7 +84,7 @@ size = Vector3(1, 1, 1)
 script = ExtResource("cave")
 
 [node name="Wejscie" type="Marker3D" parent="."]
-position = Vector3(23,0,-179)
+position = Vector3(31,0,-247)
 
 [node name="Wylom" type="Node3D" parent="Wejscie"]
 position = Vector3(0, 0, -1.7)

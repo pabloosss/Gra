@@ -3,7 +3,14 @@ extends SceneTree
 const Roads := preload("res://backroads.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 const Journey := preload("res://journey.gd")
+const Yards := preload("res://valley_yards.gd")
 const PEER := 42
+
+class PatrolProbe extends "res://guard_navigation.gd":
+	var surface_sweeps := 0
+	func clear(start: Vector2, dest: Vector2) -> bool:
+		if not Cave.inside(start): surface_sweeps += 1
+		return super.clear(start,dest)
 
 class Arena extends "res://crypt.gd":
 	func _ready():
@@ -52,7 +59,19 @@ func check_routes():
 	for key in [1,2,3,51,52]:
 		safe.append(game.Chapter.Sites.SITES[key])
 	safe.append_array(game.Chapter.Sites.HERBS)
+	var buildings := game.get_node("PopielnyTrakt/Zagrody")
+	check(buildings.get_child_count() == Yards.YARDS.size(),"Brak zabudowań przy szlaku")
+	for yard: Array in Yards.YARDS:
+		if yard[3] == "": continue
+		var door := Yards.doorstep(yard)
+		var center: Vector2 = yard[0]
+		var facing := (door-center).normalized()
+		safe.append(door)
+		check_road(PackedVector2Array([door+facing*2.6,door]),"Pulpit "+str(yard[3]))
+		check(game.Records.nearby(door) == yard[3],"Brak wpisu przy latarni "+str(yard[3]))
+		check(game.Records.nearby(door+facing*2.6).is_empty(),"Zbyt daleki odczyt "+str(yard[3]))
 	var packs := {}
+	var roaming := {}
 	var surface := 0
 	var mine := 0
 	for foe in game.enemies:
@@ -69,9 +88,11 @@ func check_routes():
 			check(not pack.is_empty() and packs[pack] <= 3,"Nieprawidłowa grupa "+name)
 		else:
 			mine += 1
+		var distance := 0.0
 		for i in range(1,route.size()):
 			var a := route[i-1]
 			var b := route[i]
+			distance += a.distance_to(b)
 			check(foe.patrol.in_bounds(b) and Journey.region(b) == Journey.region(foe.home),"Wyjście poza rejon "+name)
 			for landing: Vector2 in safe:
 				var p := Geometry2D.get_closest_point_to_segment(landing,a,b)
@@ -85,10 +106,20 @@ func check_routes():
 						var site := Vector2(relic.x,relic.z)
 						var p := Geometry2D.get_closest_point_to_segment(site,a,b)
 						check(p.distance_to(site) > Enemy.notice_radius(foe.kind)+game.QuestSites.REACH,"Ork za blisko relikwii "+name)
-	check(surface >= 35 and packs.size() >= 21 and mine == game.cave.get_node("Potwory").get_child_count(),"Obsada świata")
-	print("Na powierzchni · %d, grupy · %d, wyrobisko · %d" % [surface,packs.size(),mine])
+		if foe.cave_id.is_empty() and route.size() >= 4 and distance >= 9.0:
+			roaming[foe.patrol.pack] = true
+	# Count independent routes only after every member of each pack is known.
+	var solitary := 0
+	for pack in roaming:
+		if packs[pack] == 1: solitary += 1
+	check(solitary >= 18,"Za mało samotnych patroli na trasach liczących co najmniej 9 metrów")
+	check(surface >= 59 and packs.size() >= 45 and mine == game.cave.get_node("Potwory").get_child_count(),"Obsada świata")
+	print("Na powierzchni · %d, grupy · %d, długie samotne patrole · %d, wyrobisko · %d" % [surface,packs.size(),solitary,mine])
 
 func check_march():
+	var probe := PatrolProbe.new(game)
+	game.enemy_navigation = probe
+	var footsteps := 0
 	var departed := {}
 	var paused := {}
 	var returned := {}
@@ -100,6 +131,7 @@ func check_march():
 			var here := foe.pos
 			game.advance_enemy(foe)
 			if foe.pos != here:
+				if foe.cave_id.is_empty(): footsteps += 1
 				moving[foe] = true
 				check(foe.motion == "walk" and foe.patrol.walking,"Brak animacji "+str(foe.home))
 				check(here.distance_to(foe.pos) <= game.STEP * Enemy.SPEED[foe.kind] + 0.001,"Skok pozycji "+str(foe.home))
@@ -117,6 +149,8 @@ func check_march():
 				check(state.get("patrolling",false) == (state.motion == "walk") and not state.has("points"),"Nieprawidłowa animacja w pakiecie")
 	for foe in game.enemies:
 		check(moving.has(foe) and paused.has(foe) and returned.has(foe),"Brak pełnego obchodu "+str(foe.home))
+	check(probe.surface_sweeps > 0 and probe.surface_sweeps*5 < footsteps,"Zbędne testy kolizji na sprawdzonym odcinku")
+	print("Kroki na powierzchni · %d, sprawdzenia drogi · %d" % [footsteps,probe.surface_sweeps])
 
 func check_cart(p: Dictionary):
 	# The first cart is now a peaceful clue. Exercise obstacle avoidance

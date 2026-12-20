@@ -36,10 +36,34 @@ func check_routes(chart: Chart):
 		var cell := Vector2i(road[0].lerp(road[1],0.5).round())
 		check(is_equal_approx(chart.paths.get_point_weight_scale(cell),1.0),"Odnogi podniosły koszt drogi.")
 
-	check(chart.roads.size() >= 19 and main_metres > 650,"Brakuje odcinków drogi przez dolinę.")
-	check(Backroads.TRAILS.size() >= 8 and side_metres > 680,"Brakuje bocznych dróg.")
+	check(chart.roads.size() >= 19 and main_metres > 930,"Brakuje odcinków drogi przez dolinę.")
+	check(Backroads.TRAILS.size() >= 14 and side_metres > 960,"Brakuje bocznych dróg.")
 	print("Trakt · %d odcinków, %d m. Boczne drogi · %d tras, %d m." % [
 		chart.roads.size(),roundi(main_metres),Backroads.TRAILS.size(),roundi(side_metres)])
+
+func check_yards(chart: Chart):
+	var exhibits := 0
+	var spawn := chart.nearby_cell(Vector2(0,23.5))
+	for yard: Array in Chart.Yards.YARDS:
+		check(chart.paths.is_point_solid(Vector2i(yard[0])),"Przejście przez budynek przy %s." % yard[0])
+		if yard[3] == "": continue
+		exhibits += 1
+		var point := Chart.Yards.doorstep(yard)
+		var door := chart.nearby_cell(point)
+		check(not chart.paths.get_point_path(spawn,door).is_empty(),"Brak dojścia do latarni · "+yard[3])
+		for locale in ["pl","en"]:
+			L.apply(locale)
+			var title := Chart.Yards.title(yard[3])
+			chart.reset_view()
+			var pin := chart.to_page(yard[0])
+			check(chart._get_tooltip(pin) != title,"Latarnia zasłania plan doliny · "+title)
+			chart.zoom = Chart.DETAIL_ZOOM
+			chart.move_view(pin-chart.to_page(yard[0]))
+			check(not title.is_empty() and chart._get_tooltip(pin) == title,"Brak nazwy budynku · "+title)
+			check(chart._get_tooltip(chart.to_page(point)) == title,"Brak nazwy latarni · "+title)
+	check(exhibits == Chart.Yards.TITLES.size() and exhibits > 0,"Brak miejsca na notatkę.")
+	chart.reset_view()
+	L.apply("pl")
 
 func check_labels(chart: Chart):
 	for locale in ["pl","en"]:
@@ -139,6 +163,7 @@ func run():
 	chart.size = Vector2(832,363)
 	chart.setup(world)
 	check_routes(chart)
+	check_yards(chart)
 	check_labels(chart)
 	var markers := world.get_node("PunktyStartowe/Potwory")
 	var bell := markers.get_node("DzwonnikPrzyKaplicy")

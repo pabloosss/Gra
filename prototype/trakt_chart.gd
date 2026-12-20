@@ -12,6 +12,7 @@ const Training := preload("res://training_stone.gd")
 const CryptTheme := preload("res://crypt_theme.gd")
 const Backroads := preload("res://backroads.gd")
 const Road := preload("res://pilgrim_road.gd")
+const Yards := preload("res://valley_yards.gd")
 const AtlasInk := preload("res://atlas_ink.gd")
 const EnemySpawn := preload("res://enemy_spawn.gd")
 const Journey := preload("res://journey.gd")
@@ -175,6 +176,17 @@ func _get_tooltip(at: Vector2) -> String:
 			nearest = d
 			var state := "Kamień aktywny" if id in known_waystones else "Uśpiony"
 			title = L.t(Town.WAYSTONES[id]) + " · " + L.t(state)
+	# Only the public place name belongs on the map. The note itself
+	# remains at the threshold until the hero inspects it in person.
+	if zoom >= DETAIL_ZOOM:
+		for yard: Array in Yards.YARDS:
+			if yard[3] == "": continue
+			var box := yard_bounds(yard)
+			var door := to_page(Yards.doorstep(yard))
+			var d := minf(at.distance_to(door),at.distance_to(box.get_center()))
+			if (box.grow(2).has_point(at) or door.distance_to(at) <= 9) and (title.is_empty() or d < nearest):
+				nearest = d
+				title = Yards.title(yard[3])
 	if title.is_empty() and at.distance_to(to_page(ford)) < 13:
 		return "Bridge" if L.english() else "Most"
 	return title
@@ -269,7 +281,7 @@ func weigh_track(track: PackedVector2Array, cost: float, radius := 1):
 	for part in range(1,track.size()):
 		var a := track[part-1]
 		var b := track[part]
-		var steps := maxi(1,ceili(a.distance_to(b)*2))
+		var steps := maxi(1,ceili(a.distance_to(b)))*2
 		for i in steps+1:
 			var tile := Vector2i(a.lerp(b,float(i)/steps).round())
 			var strip := Rect2i(tile-Vector2i.ONE*radius,span).intersection(FIELD)
@@ -580,6 +592,10 @@ func draw_key(font: Font, below: bool):
 			if zoom >= DETAIL_ZOOM: draw_claws(key)
 			key_text(font,key,"Danger" if L.english() else "Zagrożenie")
 			key.x += 85 if L.english() else 101
+		if zoom >= DETAIL_ZOOM and key.x+100 < size.x:
+			ink.lantern(self,key)
+			key_text(font,key,"Lantern" if L.english() else "Latarnia")
+			key.x += 82
 		if key.x+255 < size.x:
 			draw_flag(key)
 			key_text(font,key,"Site" if L.english() else "Miejsce")
@@ -762,16 +778,43 @@ func draw_route(font: Font):
 		draw_polyline(track,Color("#94724d"),6,true)
 		draw_polyline(track,Color("#d1ac72"),2.8,true)
 	ink.bridge(self,crossing,deck)
+	var occupied: Array[Rect2] = []
+	if zoom >= DETAIL_ZOOM: draw_yards(occupied)
 	draw_trail()
-	draw_sites(font)
+	draw_sites(font,occupied)
 	draw_target()
 	draw_player(to_page(pos))
 
+func yard_bounds(yard: Array) -> Rect2:
+	var center := to_page(yard[0])
+	if zoom < DETAIL_ZOOM: return Rect2(center-Vector2(7,6),Vector2(14,12))
+	# Roof, including the overhang. A quarter turn swaps the axes.
+	var extent := Vector2(3.75,4.43) if absi(yard[1]) == 90 else Vector2(4.43,3.75)
+	var half: Vector2 = (to_page(yard[0]+extent)-center).max(Vector2(7,4))
+	return Rect2(center-half,2*half)
+
+func draw_yards(occupied: Array[Rect2]):
+	var window := Rect2(Vector2.ZERO,size-Vector2(0,KEY_HEIGHT))
+	var detailed := zoom >= DETAIL_ZOOM
+	for yard: Array in Yards.YARDS:
+		var box := yard_bounds(yard)
+		var door := to_page(Yards.doorstep(yard))
+		if not window.intersects(box.expand(door).grow(9)): continue
+		if not detailed:
+			if occupied.any(func(other): return box.intersects(other)): continue
+			if on_track(box.get_center(),trail): continue
+		ink.yard(self,box,yard[2],yard[1],detailed)
+		occupied.append(box.grow(2))
+		if detailed and yard[3] != "":
+			ink.lantern(self,door)
+			occupied.append(Rect2(door-Vector2(8,8),Vector2(16,16)))
+
 # Allocate captions after all the symbols so a nearby flag, waystone, hero
 # or objective can never be covered by the name of a different location.
-func draw_sites(font: Font):
+func draw_sites(font: Font, occupied: Array[Rect2]):
 	var player := to_page(pos)
-	var occupied: Array[Rect2] = [Rect2(16,12,66,79),Rect2(player-Vector2(12,12),Vector2(24,24))]
+	occupied.append(Rect2(16,12,66,79))
+	occupied.append(Rect2(player-Vector2(12,12),Vector2(24,24)))
 	if zoom > 1: occupied.append(Rect2(size.x-66,0,66,30))
 	if not trail.is_empty():
 		occupied.append(Rect2(to_page(trail[-1])-Vector2(17,17),Vector2(34,34)))
@@ -782,7 +825,7 @@ func draw_sites(font: Font):
 		var at := to_page(places[id])
 		# Anchor the foot of the settlement and chapel by the road, clear
 		# of the player at the landing and the destination at the crypt gate.
-		if id in ["Rynek/Ognisko","Kaplica"]: at.y -= 9*stamp
+		if id in ["Rynek/Ognisko","Kaplica"]: at.y -= 11*stamp
 		pins[id] = at
 		ink.landmark(self,at,stamp,id)
 		occupied.append(Rect2(at-Vector2(18,21)*stamp,Vector2(36,31)*stamp))
@@ -810,6 +853,7 @@ func draw_sites(font: Font):
 		var at := to_page(Backroads.CAMPS[id][0])
 		site_title(at,camp_name(id),at.x < size.x/2,get_theme_default_font(),occupied)
 	if zoom >= DETAIL_ZOOM: draw_patrol_signs(occupied)
+	else: draw_yards(occupied)
 
 func draw_patrol_signs(occupied: Array[Rect2]):
 	# Only add scratch marks where there's space between names and routes.

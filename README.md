@@ -10,9 +10,11 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 W [kreatorze postaci](reference/screenshots/zepsucie-kreator.webp) wybierasz klasę i rozdajesz **4 punkty**. Możesz postawić na jedną cechę albo podzielić punkty między kilka. Przed zatwierdzeniem możesz je swobodnie cofać. Starsze postacie zachowują premie z przysięgi.
 
-**Dolina Traktu** ma teraz 240 × 460 m. Od miejsca odrodzenia do wrót krypty jest 449 m. Na pierwszych rozstajach droga w lewo prowadzi do rozbitego wozu, [most nad strumieniem](reference/screenshots/zepsucie-most.webp) do młyna, a wschodni trakt do Starego Sadu. Po drodze obudź kamienie podróży. Jest ich sześć.
+**Dolina Traktu** ma teraz 268 × 640 m. Z osady do wrót krypty prowadzi około 620 m bruku. Na pierwszych rozstajach droga w lewo prowadzi do rozbitego wozu, [most nad strumieniem](reference/screenshots/zepsucie-most.webp) do młyna, a wschodni trakt do Starego Sadu. Po drodze obudź kamienie podróży. Jest ich sześć.
 
-![Mapa doliny i szlak z osady do wrót krypty](reference/screenshots/zepsucie-dolina.webp)
+**Zapiski przy latarniach** znajdziesz przy dziewięciu budynkach. Za bramą osady poszukaj strażnicy po prawej stronie drogi. Podejdź do pulpitu, naciśnij **E** i przeczytaj wpis Warty. Po kolejnych odkryciach wróć w to samo miejsce.
+
+![Plan doliny, boczne drogi i zapiski przy latarniach](reference/maps/dolina-traktu.svg)
 
 **[Akt I · Zepsucie](prototype/README.md#zlecenia-mieszkańców)** obejmuje osiem zadań i epilog. Zacznij u Dobromira w osadzie. **J** otwiera dziennik i odkryte rozmowy, **M** pokazuje cel, a **K** [rozświetla szlak pod stopami](reference/screenshots/szlak.webp) na sześć sekund.
 
@@ -24,11 +26,11 @@ W **[plecaku](prototype/README.md#zwój-teleportacji-i-statystyki)** pod **I** s
 
 ![Kostek w obręczy i po uwolnieniu, render z Godota](reference/screenshots/kostek-zepsucie.webp)
 
-Na [mapie Traktu](reference/screenshots/zepsucie-dolina.webp) sprawdzisz trasę i dystans do celu. Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy.
+Na [mapie w grze](reference/screenshots/zepsucie-dolina.webp) sprawdzisz trasę i dystans do celu. Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy.
 
 **[Skrzynie ze skarbami](prototype/README.md#skrzynie-ze-skarbami)** · Przy Spalonym Młynie wypatruj złotego zamka. Podejdź i naciśnij **E**. Na powierzchni znajdziesz sześć skrzyń, a pod ziemią dwie kolejne. [Zobacz otwarcie skrzyni przy kostnicy](reference/screenshots/skrzynie.webp).
 
-**Patrole na Trakcie** · Za młynem wypatruj samotnego popielnika przy gościńcu. Na drodze z kostnicy do wsi możesz spotkać kolejnych dwóch. Na zachodzie szkielety obchodzą kostnicę, a na wschodzie [orki](prototype/README.md#modele-orków) pilnują totemu i obozu. [Powiększ mapę](reference/screenshots/zepsucie-dolina.webp), żeby sprawdzić, gdzie spodziewać się patroli.
+**Patrole na Trakcie** · Na powierzchni wędruje 59 przeciwników. 33 z nich chodzą samotnie. Pierwszego popielnika możesz spotkać już za rozbitym wozem. Na zachodzie szkielety obchodzą kostnicę, a na wschodzie [orki](prototype/README.md#modele-orków) pilnują totemu i obozu. Otwórz mapę pod **M** i powiększ ją do 150%, żeby zobaczyć [ślady patroli i latarnie](reference/screenshots/latarnie-traktu.webp).
 
 **Walka** · Kliknij **LPM** lub przytrzymaj go do wypełnienia łuku i puść. Naciśnij **PPM** tuż przed trafieniem, żeby zyskać 1,8 s na kontrę. Każda klasa ma własny [mocny atak i obronę](prototype/README.md#walka-i-kontrataki). W grze otwórz **Jak grać → Walka**.
 

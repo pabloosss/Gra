@@ -6,13 +6,13 @@ const L := preload("res://language.gd")
 const Prop := preload("res://corruption_props.gd")
 const Roads := preload("res://backroads.gd")
 const MILL := preload("res://mill_layout.gd").HATCH - Vector2(1,5)
-const HERBS := [Vector2(38,-48),Vector2(53,-65)]
-const CRYPT := Vector2(0,-376)
+const HERBS := [Vector2(57,-68),Vector2(72,-85)]
+const CRYPT := Vector2(0,-540)
 const SITES := {
-	1:Roads.TRAILS.west[0], 2:Roads.CAMPS.west[0] + Vector2(1.25,0.35), 3:Vector2(-89,-91),
+	1:Roads.TRAILS.west[0], 2:Roads.CAMPS.west[0] + Vector2(1.25,0.35), 3:Vector2(-105,-113),
 	12:MILL + Vector2(-2.35,4.55), 32:Vector2(10.3,19.4), 33:Vector2(3.55,13.3),
 	41:HERBS[0], 44:Vector2(-2.2,3.8),
-	51:Roads.CAMPS.graves[0] + Vector2(2.28,1.7), 52:Vector2(54,-247),
+	51:Roads.CAMPS.graves[0] + Vector2(2.28,1.7), 52:Vector2(69,-347),
 	61:Vector2(-2.2,3.8), 63:Vector2(0,-7),
 	70:CRYPT, 73:CRYPT + Vector2(0,-9),
 }
@@ -156,7 +156,8 @@ func present(next: int, count := 0):
 	_piece(&"Suszarnia",Vector2(-4.72,21.88),step in [42,43])
 	_piece(&"Korba",SITES[44],step >= 44 and step <= 64)
 	_piece(&"Notatki",SITES[51],step == 51)
-	_piece(&"Lazaret",SITES[52],step >= 52)
+	_piece(&"Lazaret",SITES[52],step >= 52 and step < 74)
+	_piece(&"Opatrunki",SITES[52],step >= 74)
 	if has_node("Lazaret/BlaskPieczeci"): $Lazaret/BlaskPieczeci.visible = step == 52
 	_piece(&"Choragiew",SITES[63],step == 63)
 	_piece(&"Kruzganki",SITES[70],step >= 70)

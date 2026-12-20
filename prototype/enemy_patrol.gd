@@ -19,12 +19,18 @@ var phase: int
 var trail := PackedVector2Array()
 var detour := PackedVector2Array()
 var repath := 0
+var outdoors := false
+var cadence := 1.0
+var cleared_from := Vector2.INF
 
 func _init(marker: Spawn):
 	pack = marker.pack
 	phase = str(marker.name).hash()
 	var origin := marker.global_position
 	points.append(Vector2(origin.x,origin.z))
+	outdoors = not Navigation.Cave.inside(points[0])
+	# Only the idle walk varies. The pursuit speed stays tied to the species.
+	if outdoors: cadence = 0.96 + ((phase >> 8) % 9) * 0.01
 	for local: Vector2 in marker.patrol:
 		var point := marker.get_parent_node_3d().to_global(Vector3(local.x,0,local.y))
 		points.append(Vector2(point.x,point.z))
@@ -36,6 +42,7 @@ func reset():
 	waypoint = 1
 	direction = 1
 	rest = phase % 16
+	cleared_from = Vector2.INF
 	trail.clear()
 	detour.clear()
 	repath = 0
@@ -56,6 +63,7 @@ func pursue(nav: Navigation, here: Vector2, goal: Vector2, tick: int) -> Vector2
 	return goal if detour.is_empty() else detour[-1]
 
 func remember(nav: Navigation, here: Vector2, dest: Vector2):
+	cleared_from = Vector2.INF
 	# A direct segment replaces all intermediate steps. Keep only the bends
 	# the capsule actually needs to get back round scenery.
 	if trail.is_empty():
@@ -80,10 +88,18 @@ func advance(nav: Navigation, here: Vector2, step: float, tick: int) -> Vector2:
 	if rest > 0:
 		rest -= 1
 		return here
-	var dest := here.move_toward(points[waypoint],step*PACE)
-	if not nav.clear(here,dest): return here
+	var dest := here.move_toward(points[waypoint],step*PACE*cadence)
+	# A surface leg crosses static scenery. Sweep it once and reuse only if
+	# the actor is still at the predicted position. Check cave steps as usual.
+	if outdoors and here != cleared_from and nav.clear(here,points[waypoint]):
+		cleared_from = here
+	if cleared_from == here:
+		cleared_from = dest
+	elif not nav.clear(here,dest):
+		return here
 	walking = dest != here
 	if dest == points[waypoint]:
+		cleared_from = Vector2.INF
 		if waypoint == points.size()-1 or waypoint == 0:
 			direction = -direction
 			rest = 15 + (phase + tick) % 29

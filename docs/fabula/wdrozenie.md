@@ -16,7 +16,10 @@ Dawne zapisy `quests` nadal korzystają z migracji 1 → 2. Żadna dawna misja n
 
 ### Dziennik, teren i powrót do osady
 
-- Dolina ma 240 × 460 m. Na mapie od punktu odrodzenia do wrót krypty jest 449 m, a od szuflady w kostnicy do stołu w lazarecie 134 m. Trasa na wschód prowadzi bezpośrednio drogą pogrzebową. Granice terenu i próg oddzielający oba podziemia od doliny opisuje `valley_layout.gd`. Kamienie przy wozie i we wsi zwiększają liczbę węzłów podróży do sześciu. Położenie sadu, cmentarza i lazaretu uwzględnij także w odpowiedziach Kostka.
+- Dolina ma 268 × 640 m. Mapa wskazuje 620 m od miejsca odrodzenia do wrót krypty oraz 168 m z kostnicy do lazaretu drogą pogrzebową. Granice terenu i próg oddzielający oba podziemia od doliny opisuje `valley_layout.gd`. Kamienie przy wozie i we wsi zwiększają liczbę węzłów podróży do sześciu. Położenie sadu, cmentarza i lazaretu uwzględnij także w odpowiedziach Kostka.
+- Na powierzchni chodzi 59 przeciwników w 45 grupach, w tym 33 samotnych. W Z06 liczą się szkielety z rejonu cmentarza, także te patrolujące zachodni szlak. Podczas zwykłego marszu serwer sprawdza cały odcinek. Po zejściu z trasy i powrocie sprawdza pozostałą część ponownie.
+- [Plan doliny](../../reference/maps/dolina-traktu.svg) pokazuje 32 zabudowania i 9 pulpitów. Pozycje i nazwy definiuje [valley_yards.gd](../../prototype/valley_yards.gd). [valley_buildings.gd](../../prototype/valley_buildings.gd) dodaje jednakowe bryły kolizji na serwerze i kliencie. Tylko klient buduje wygląd z [trakt_architecture.gd](../../prototype/trakt_architecture.gd).
+- Wpisy z [valley_records.gd](../../prototype/valley_records.gd) są opcjonalne. Pierwszą stronę można przeczytać od razu. Druga zależy od odkrycia w kampanii. Trzecia pojawia się po rozbiciu korony (74). Zamknięcie lektury nie wysyła żądania postępu. Dopiski nie zmieniają wiedzy Kostka, nagród ani zapisu. W lazarecie przy 52 widać łóżka i konika, a od 74 czystą pościel oraz bandaże.
 - Oględziny wozu (2), składu (32) i tłoka w lazarecie (52) działają w oknie rozmowy. Gracz wybiera obiekty myszą lub klawiszami **1–3**. Przycisk następnego kroku prowadzi przez scenę. Wybory podczas samych oględzin są lokalne. Zamknięcie okna przed potwierdzeniem nie przesuwa śledztwa. Serwer sprawdza aktualny etap i położenie gracza.
 - Pieczęcie ukończonych zadań i etapów wynikają z postępu bohatera. Po wczytaniu zapisu dziennik odtwarza oznaczenia bez ponownego odgrywania nagrody. Szlak pod **K** gaśnie po sześciu sekundach.
 - W Z02 i Z06 serwer wskazuje do polowania tych samych przeciwników, których pokonanie zalicza. Decyduje miejsce pojawienia się przeciwnika. W Z03 piwnica ma 18 × 20 m. Położenia maszyn, obu bocznych pieczęci, kolizji i ścian na mapie wynikają z `mill_layout.gd`.
@@ -115,7 +118,9 @@ Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez 
 
 ### Testy automatyczne
 
-Po powiększeniu doliny w Godocie 4.8 na Linuksie przeszło 105 skryptów testowych. Próba przez WebSocket obejmowała odrzucenie nieprawidłowego przydziału, stworzenie bohatera z czterema punktami, przyjęcie Z01, pokazanie i wygaszenie szlaku oraz powrót do postaci. Oględziny wozu, składu i pieczęci sprawdzono również w trybie graficznym. W teście pełnej kampanii postacie są przenoszone do celów.
+Na mapie 268 × 640 m w Godocie 4.8 na Linuksie przeszło 105 skryptów po imporcie w czystym katalogu. Test patroli przeszedł również w trybie serwera. Obejmuje pełne obchody, pościg, powrót na drogę i dojścia do dziewięciu pulpitów. Test klienta sprawdza czytanie w PL i EN po zmianie klawisza interakcji. Testy lokacji sprawdzają oba stany lazaretu.
+
+We wcześniejszej wersji próba przez WebSocket obejmowała odrzucenie nieprawidłowego przydziału, stworzenie bohatera z czterema punktami, przyjęcie Z01, pokazanie i wygaszenie szlaku oraz powrót do postaci. Oględziny wozu, składu i pieczęci sprawdzono również w trybie graficznym. W teście pełnej kampanii postacie są przenoszone do celów.
 
 We wcześniejszej wersji w Godocie 4.7.2 na Linuksie sprawdzono przejście kampanii na serwerze testowym z dwiema postaciami, stan po wczytaniu, błędy zapisu, sterowanie, dialogi PL/EN i działanie lokalnego Bielika. Test kampanii przenosi graczy do punktów interakcji. Osobna próba po WebSocket objęła utworzenie postaci, dojście do kupca, przyjęcie Z01, odrzucenie próby pominięcia etapów i ponowne połączenie.
 

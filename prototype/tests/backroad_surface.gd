@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Backroads := preload("res://backroads.gd")
+const Yards := preload("res://valley_yards.gd")
 const Valley := preload("res://valley_layout.gd")
 var failures := PackedStringArray()
 
@@ -41,6 +42,12 @@ func check_routes(world: Node3D, ground: MeshInstance3D):
 					break
 	for site: Array in Backroads.CAMPS.values():
 		check(sample_at(field,bounds,site[0]).b > 0.94,"Brak polany przy %s." % site[1])
+	for yard: Array in Yards.YARDS:
+		var door: Vector2 = Yards.doorstep(yard)
+		var center: Vector2 = yard[0]
+		for i in 11:
+			var footprint := center.lerp(door,i*0.1)
+			check(sample_at(field,bounds,footprint).b > 0.94,"Zarośnięte wejście do budynku przy %s." % door)
 	var count := 0
 	for path in world.get_children():
 		if not path is MeshInstance3D or not path.name.begins_with("Droga"): continue

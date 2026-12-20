@@ -38,8 +38,8 @@ const TASKS := {
 		["Find a wheel track on the trail.", "Follow the paving to the first signpost beyond the gate. Find the broken rim at the fork.", "Inspect track"]
 	],
 	2: [
-		["Obejrzyj rozbity wóz.", "Idź za koleinami na zachód. Za kamieniem woźnicy wypatruj czerwonego daszku.", "Obejrzyj wóz"],
-		["Examine the wrecked cart.", "Follow the wheel ruts west. Look for a red awning past the Carter’s Waystone.", "Inspect cart"]
+		["Obejrzyj rozbity wóz.", "Na zachodniej ścieżce miń stajnię. Za kamieniem woźnicy wypatruj czerwonego daszku.", "Obejrzyj wóz"],
+		["Examine the wrecked cart.", "Take the western path past the stable. Look for a red awning beyond the Carter’s Waystone.", "Inspect cart"]
 	],
 	3: [
 		["Odszukaj woźnicę nad strumieniem.", "Przy rozsypanym ziarnie znajdź odcisk buta i bruzdę. Idź ich śladem na północny zachód, aż do wody.", "Zbadaj ciało"],
@@ -134,16 +134,16 @@ const TASKS := {
 		["Compare records by the fire.", "Check Ruta’s notes against the ration ledger at the village fire.", "Compare records"]
 	],
 	50: [
-		["Pokonaj królewskiego wartownika.", "Miń młyn i idź na północ do rozstajów przy wyrobisku. Wybierz zachodnią drogę na cmentarz.", "Pokonaj wartownika"],
-		["Defeat the royal sentry.", "Go north past the mill to the crossroads by the mine. Take the western road to the cemetery.", "Defeat sentry"]
+		["Pokonaj królewskiego wartownika.", "Za młynem skręć na rozstajach na zachód. Wartownicy patrolują drogę na cmentarz i ścieżki między grobami.", "Pokonaj wartownika"],
+		["Defeat the royal sentry.", "Turn west at the crossroads past the mill. Sentries patrol the cemetery road and the paths between the graves.", "Defeat sentry"]
 	],
 	51: [
 		["Odczytaj zapiski z lazaretu.", "Przy kracie kostnicy odszukaj szufladę z mosiężną dłonią.", "Czytaj zapiski"],
 		["Read the infirmary notes.", "Look for the drawer with a brass hand by the mortuary grate.", "Read notes"]
 	],
 	52: [
-		["Odtwórz pieczęć w lazarecie.", "Idź drogą pogrzebową na wschód do Wypalonej wsi. Szukaj stołu ze złotym listkiem na zielonym płótnie.", "Odtwórz odcisk"],
-		["Restore the seal at the infirmary.", "Take the funeral road east to the Burnt Village. Look for the table with a gold leaf on green cloth.", "Restore seal"]
+		["Odtwórz pieczęć w lazarecie.", "Idź drogą pogrzebową na wschód do Wypalonej wsi. Między polowymi łóżkami szukaj stołu ze złotym listkiem.", "Odtwórz odcisk"],
+		["Restore the seal at the infirmary.", "Take the funeral road east to the Burnt Village. Look between the cots for a table marked with a gold leaf.", "Restore seal"]
 	],
 	53: [
 		["Ostrzeż Wartę przed atakiem.", "Warta czeka przy bramie osady. Na południowy zachód od lazaretu znajdziesz kamień podróży.", "Przygotuj obronę"],

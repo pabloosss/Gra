@@ -296,7 +296,8 @@ func investigation():
 	action(43,44,watch)
 	action(44,45,Sites.SITES[44])
 	action(45,50,game.hearth_site)
-	check_patrol("skeleton",Vector2(-2,-247),Vector2(1,-247))
+	var crossing_z: float = Sites.SITES[52].y
+	check_patrol("skeleton",Vector2(-2,crossing_z),Vector2(1,crossing_z))
 	kill(Enemy.new("skeleton",Vector2(-1,-30)))
 	kill(Enemy.new("zombie",Chapter.HUNT[50]))
 	checkpoint(50)

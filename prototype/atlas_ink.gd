@@ -149,3 +149,53 @@ func bridge(canvas: Control, at: Vector2, deck: Vector2):
 			page.draw_circle(Vector2(edge,side),2.3,COAL,true,-1,true)
 			page.draw_circle(Vector2(edge,side),1.2,FLAME,true,-1,true)
 	page.draw_set_transform(Vector2.ZERO)
+
+# A small house on the overview opens into a roof plan at higher zoom.
+# The local ridge points down the page towards the front gable.
+func yard(canvas: Control, bounds: Rect2, style: String, yaw: int, detailed: bool):
+	page = canvas
+	var roof := Color("#4c718d")
+	match style:
+		"stable","granary": roof = RUST
+		"herb","infirmary": roof = Color("#477c68")
+		"abbey","vigil","house_graves","winch": roof = Color("#64567a")
+		"watch","sheds": roof = SHADE
+	var center := bounds.get_center()
+	if not detailed:
+		page.draw_set_transform(center,0,Vector2.ONE*0.68)
+		if style == "ruin":
+			stroke(Vector2(-6,4),Vector2(-6,-4),STONE,2.4)
+			stroke(Vector2(-6,4),Vector2(6,4),STONE,2.4)
+			stroke(Vector2(6,4),Vector2(6,-1),STONE,2.4)
+		else: house(0,6,6,roof)
+		page.draw_set_transform(Vector2.ZERO)
+		return
+	var angle := -deg_to_rad(yaw)
+	var half := bounds.size*0.5
+	if absi(yaw) == 90: half = Vector2(half.y,half.x)
+	page.draw_set_transform(center,angle)
+	var box := Rect2(-half,half*2)
+	page.draw_rect(box.grow(1.7),COAL)
+	if style == "ruin":
+		page.draw_rect(box,Color("#372c30"))
+		var edge := half*Vector2(1,-1)
+		page.draw_polyline([half,-edge,-half,edge*0.85],Color("#a7816c"),1.7,true)
+		page.draw_line(half,half*Vector2(1,0.48),STONE,1.8,true)
+	else:
+		page.draw_rect(box,roof)
+		page.draw_rect(Rect2(-half,Vector2(half.x,half.y*2)),roof.lightened(0.27))
+		page.draw_rect(box,STONE,false,1,true)
+		page.draw_line(Vector2(0,-half.y),Vector2(0,half.y),LIT,1.2,true)
+		# A dark lintel faces the real threshold, even on a rotated plan.
+		var eave := Vector2(0,half.y)
+		page.draw_line(eave-Vector2(2,0),eave+Vector2(2,0),COAL,2.8,true)
+	page.draw_set_transform(Vector2.ZERO)
+
+func lantern(canvas: Control, at: Vector2):
+	canvas.draw_circle(at,10,Color("#ffb03d45"),true,-1,true)
+	canvas.draw_circle(at,6,COAL,true,-1,true)
+	canvas.draw_arc(at-Vector2(0,5),2,PI,TAU,8,LIT,1,true)
+	canvas.draw_rect(Rect2(at-Vector2(3,4),Vector2(6,8)),FLAME)
+	canvas.draw_rect(Rect2(at-Vector2(1.5,3),Vector2(3,6)),LIT)
+	for sign_y in [-4,4]:
+		canvas.draw_line(at+Vector2(-4,sign_y),at+Vector2(4,sign_y),STONE,1.3,true)

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Backroads := preload("res://backroads.gd")
+const Yards := preload("res://valley_yards.gd")
 const DENSITY := 4 # texels per metre
 const RANGE := 3.2
 const CAMP_RANGE := 5.0
@@ -67,8 +68,8 @@ static func lay(world: Node3D):
 		path.material_override = road
 		path.hide()
 	var plaza := world.get_node("Dziedziniec") as MeshInstance3D
-	var yard := (plaza.mesh as BoxMesh).size
-	road.set_shader_parameter("courtyard",Vector4(plaza.position.x,plaza.position.z,yard.x*0.5,yard.z*0.5))
+	var plaza_size := (plaza.mesh as BoxMesh).size
+	road.set_shader_parameter("courtyard",Vector4(plaza.position.x,plaza.position.z,plaza_size.x*0.5,plaza_size.z*0.5))
 	plaza.material_override = road
 	plaza.hide()
 	for route: Array in Backroads.TRAILS.values():
@@ -77,6 +78,11 @@ static func lay(world: Node3D):
 	for camp: Array in Backroads.CAMPS.values():
 		var point: Vector2 = (camp[0]-origin)*DENSITY
 		mark(pixels,size,point,point,2)
+
+	# Continue each trampled yard out to its door. The blue channel also
+	# keeps grass off the doorstep where a trail passes close to a house.
+	for yard: Array in Yards.YARDS:
+		mark(pixels,size,(yard[0]-origin)*DENSITY,(Yards.doorstep(yard)-origin)*DENSITY,2)
 
 	# Worn earth around the existing orc bonfire, beside the eastern ridge.
 	var bonfire := (world.get_node("ObozOrkow") as Node3D).position
@@ -147,7 +153,7 @@ static func plant_verges(ground: MeshInstance3D, distances: Image, origin: Vecto
 	for i in points.size():
 		var p := points[i]
 		var tint := Color("#ceac66") if p.x < 0 else Color("#bc8560")
-		if p.x < -21: tint = Color("#99b371")
+		if p.x < -31: tint = Color("#99b371")
 		var basis := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(0.36,1.16))
 		batch.set_instance_transform(i,Transform3D(basis,Vector3(p.x,0,p.y)-ground.position))
 		batch.set_instance_color(i,tint.darkened(rng.randf_range(0.0,0.21)))

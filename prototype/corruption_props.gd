@@ -38,7 +38,7 @@ func _ready():
 		&"Korba": crank()
 		&"Krata": gate()
 		&"Notatki": notes()
-		&"Lazaret": infirmary()
+		&"Lazaret",&"Opatrunki": infirmary(key == &"Opatrunki")
 		&"Choragiew": standard_bearer()
 		&"Luk": crypt_arch()
 		&"Zamek": lock()
@@ -48,7 +48,7 @@ func _ready():
 		&"Gornik": miner()
 	finish(canvas,false)
 	finish(shadows,true)
-	if key in [&"Choragiew",&"Luk",&"Korona",&"Rusztowanie",&"Gornik",&"Kruzganki",&"Peta",&"Naprawa",&"Proporce",&"Uczta",&"Srebrnik",&"SrebrnikSad",&"Lazaret"]:
+	if key in [&"Choragiew",&"Luk",&"Korona",&"Rusztowanie",&"Gornik",&"Kruzganki",&"Peta",&"Naprawa",&"Proporce",&"Uczta",&"Srebrnik",&"SrebrnikSad",&"Lazaret",&"Opatrunki"]:
 		finish(glass,true)
 	for mesh in find_children("*","MeshInstance3D",true,false):
 		mesh.visibility_range_end = 36
@@ -323,7 +323,7 @@ func notes():
 		imprint(wax+Vector3.BACK*0.033,0.32)
 	glimmer(Vector3(0,1.15,0.4),MINT)
 
-func infirmary():
+func infirmary(fresh: bool):
 	# The olive cloth and brass sprig repeat the surgeons’ sign on the road.
 	rotation.y = -0.61
 	for side: int in [-1,1]:
@@ -350,10 +350,16 @@ func infirmary():
 	rod(seal-Vector3.BACK*0.16,seal,0.16,BRASS)
 	rod(seal,seal+Vector3.BACK*0.022,0.126,WAX)
 	imprint(seal+Vector3.BACK*0.027,0.96)
-	timber(Vector3(-0.65,0.99,0.12),Vector3(0.46,0.024,0.53),LINEN)
-	for i in 6:
-		var line := Vector3(-0.81,1.012,-0.05+0.061*i)
-		rod(line,line+Vector3.RIGHT*(0.31-0.018*(i%3)),0.009,INK)
+	if fresh:
+		# The fixed die stays on the table. Clean dressings replace the notes.
+		for band: Vector3 in [Vector3(-0.66,1.076,0),Vector3(-0.66,1.076,0.2),Vector3(-0.66,1.249,0.1)]:
+			rod(band-Vector3.RIGHT*0.17,band+Vector3.RIGHT*0.17,0.1,IVORY)
+			rod(band-Vector3.RIGHT*0.03,band+Vector3.RIGHT*0.03,0.104,SAGE)
+	else:
+		timber(Vector3(-0.65,0.99,0.12),Vector3(0.46,0.024,0.53),LINEN)
+		for i in 6:
+			var line := Vector3(-0.81,1.012,-0.05+0.061*i)
+			rod(line,line+Vector3.RIGHT*(0.31-0.018*(i%3)),0.009,INK)
 	for i in 3:
 		var base := Vector3(0.49+i*0.24,0.972,0.22-i*0.19)
 		rod(base,base+Vector3.UP*0.19,0.096,[ROYAL,cloth,STONE_BLUE][i])
@@ -363,8 +369,57 @@ func infirmary():
 	var lamp := Vector3(-1,1.204,-0.23)
 	beacon(lamp,AMBER)
 	glow(lamp+Vector3.UP*0.27,AMBER,3.8,1.85)
-	glimmer(seal+Vector3.BACK*0.11)
-	get_child(-1).name = "BlaskPieczeci"
+	if not fresh:
+		glimmer(seal+Vector3.BACK*0.11)
+		get_child(-1).name = "BlaskPieczeci"
+	# The two empty cots recall the patient at the end of the ward.
+	# Keep the approach clear. They share the same batches as the table.
+	field_cot(Vector3(-2.61,0,-1.16),0.61,1.0,fresh)
+	field_cot(Vector3(2.42,0,-1.53),-0.96,0.76,fresh)
+
+func field_cot(at: Vector3, yaw: float, length: float, fresh: bool):
+	contact(at,1.35,1.13)
+	pose = Transform3D(Basis(Vector3.UP,yaw),at)
+	var cloth := Color("#e8ebd3") if fresh else Color("#8f7664")
+	var wood := WOOD if fresh else ASH
+	var blanket := Color("#33796c") if fresh else Color("#64505a")
+	for side: int in [-1,1]:
+		var z := side*length*0.76
+		for tilt: int in [-1,1]:
+			timber(Vector3(0,0.26,z+tilt*0.042),Vector3(1.02,0.086,0.079),wood,tilt*0.52)
+		rod(Vector3(0,0.26,z-0.1),Vector3(0,0.26,z+0.1),0.067,BRASS)
+		var bar := Vector3(0.41*side,0.51,0)
+		rod(bar-Vector3.BACK*(length+0.13),bar+Vector3.BACK*(length+0.13),0.049,wood)
+	timber(Vector3(0,0.5,0),Vector3(0.79,0.109,length*1.94),cloth)
+	var pillow := Vector3(0,0.62,-0.73*length)
+	rod(pillow-Vector3.RIGHT*0.32,pillow+Vector3.RIGHT*0.32,0.128,cloth.lightened(0.17))
+	# Short folds and torn edges give way to a neatly tucked green blanket.
+	for i in 8:
+		var z := (-0.25+i*0.15)*length
+		var stripe := fresh and i in [1,6]
+		var tint := GRAIN if stripe else blanket.lightened(0.04*(i%2))
+		var span := Vector3(0,0,0.15*length)
+		var top := Vector3(0,0.59,z)
+		var ridge := top+Vector3.UP*(0.008 if fresh else 0.028*absf(sin(i)))
+		var next_ridge := top+span+Vector3.UP*(0.008 if fresh else 0.028*absf(sin(i+1)))
+		for side: int in [-1,1]:
+			var edge := top+Vector3(0.43*side,-0.026,0)
+			var corner := edge+Vector3(0.034*side,-0.14 if fresh else -0.19-0.09*cos(i*side*1.57),0)
+			panel(tint,ridge,edge,edge+span,next_ridge)
+			if not fresh and i in [2,5]:
+				facet(tint,edge,edge+span,corner+span*0.31)
+			else:
+				panel(tint,edge,corner,corner+span,edge+span)
+	if length < 1:
+		# A carved horse, kept even after the linen is changed.
+		var toy := Vector3(-0.093,0.56,-0.36*length)
+		for side: int in [-1,1]:
+			timber(toy+Vector3(0.085*side,0.058,0),Vector3(0.037,0.12,0.063),SAND)
+		timber(toy+Vector3.UP*0.13,Vector3(0.26,0.1,0.085),SAND)
+		timber(toy+Vector3(0.102,0.206,0),Vector3(0.07,0.166,0.075),SAND,-0.36)
+		timber(toy+Vector3(0.166,0.26,0),Vector3(0.139,0.071,0.081),SAND,-0.25)
+		timber(toy+Vector3(0,0.151,0),Vector3(0.089,0.078,0.095),WINE)
+	pose = Transform3D.IDENTITY
 
 func imprint(at: Vector3, factor: float):
 	for side: int in [-1,1]:

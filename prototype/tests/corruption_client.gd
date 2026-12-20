@@ -44,6 +44,39 @@ func run():
 	game.panel.in_session = true
 	game.panel.hide()
 	var p: Dictionary = game.players[1]
+	# Visiting any lectern early is optional. Rebind E, read both languages
+	# and reopen after the crown. The checkpoint must never advance.
+	var exhibits := 0
+	var discoveries := {"gate":44,"relay":4,"orchard":43,"mill":14,"mine":53,
+		"graves":51,"crossing":52,"ward":53,"chapel":70}
+	for yard: Array in Game.Records.Yards.YARDS:
+		var id: String = yard[3]
+		if id.is_empty(): continue
+		exhibits += 1
+		var unlock: int = discoveries[id]
+		check(Game.Records.pages(id,unlock-1).size() == 1,"Clue appeared early "+id)
+		check(Game.Records.pages(id,unlock).size() == 2,"Missing discovery "+id)
+		check(Game.Records.pages(id,73).size() == 2,"Victory appeared early "+id)
+		p.p = Game.Records.Yards.doorstep(yard)
+		p.trakt_step = 0
+		sync()
+		check(game.world_action(p).begins_with("Czytaj"),"Missing prompt "+id)
+		key(KEY_R)
+		check(game.scene.visible and game.scene.lines.size() == 1,"Late text revealed early "+id)
+		key(KEY_R)
+		check(not game.scene.visible and p.trakt_step == 0,"Reading changed Z01 "+id)
+		L.apply("en")
+		p.trakt_step = 74
+		sync()
+		key(KEY_R)
+		check(game.scene.visible and game.scene.lines.size() == 3,"Peace entry missing "+id)
+		key(KEY_R)
+		key(KEY_R)
+		check("After the victory" in game.scene.words.text,"Epilogue page missing "+id)
+		key(KEY_ESCAPE)
+		check(not game.scene.visible and p.trakt_step == 74,"Story changed on close "+id)
+		L.apply("pl")
+	check(exhibits == 9,"Incomplete exhibits")
 	# Investigate in a different order, then leave before confirming.
 	p.trakt_step = 2
 	p.p = game.Chapter.Sites.SITES[2]

@@ -84,36 +84,42 @@ Zaczynasz w obozie pod Dzwonnicą z miksturą i zwojem teleportacji, bez przyję
 
 ### Drogi przez dolinę
 
-Dolina ma **240 × 460 m**. Główne drogi liczą łącznie 670 m, a osiem bocznych szlaków kolejne 703 m. Za bramą osady skręć na zachód do rozbitego wozu i dalej nad strumień albo na wschód do Starego sadu. Brukowana droga na północ prowadzi przez [most nad strumieniem](../reference/screenshots/zepsucie-most.webp) do Spalonego Młyna. Obie boczne ścieżki wracają na tę drogę.
+Dolina ma **268 × 640 m**. Główne drogi liczą łącznie 945 m, a czternaście bocznych szlaków kolejne 975 m. Z miejsca odrodzenia w osadzie do [wrót krypty](../reference/screenshots/zepsucie-dolina.webp) jest 620 m. Dokładna trasa pod **M** zależy od miejsca, z którego wyruszysz. Za bramą osady skręć na zachód do rozbitego wozu i dalej nad strumień albo na wschód do Starego sadu. Brukowana droga na północ prowadzi przez [most nad strumieniem](../reference/screenshots/zepsucie-most.webp) do Spalonego Młyna. Obie boczne ścieżki wracają na tę drogę.
 
-Za młynem dojdziesz do rozstajów przy wyrobisku. Zachodnia droga prowadzi na cmentarz i do kostnicy, wschodnia do Wypalonej wsi i obozu orków. Z kostnicy do lazaretu przejdziesz wprost na wschód bez wracania na rozstaje. Oba szlaki na północ łączą się przed Kaplicą Popiołu.
+Za młynem dojdziesz do rozstajów przy wyrobisku. Zachodnia droga prowadzi na cmentarz i do kostnicy, wschodnia do Wypalonej wsi i obozu orków. Od szuflady w kostnicy do stołu w lazarecie jest [168 m drogą pogrzebową](../reference/screenshots/latarnie-traktu.webp). Przejdziesz ją prosto na wschód bez wracania na rozstaje. Oba szlaki na północ łączą się przed Kaplicą Popiołu.
 
 Na mapie pod **M** przerywane linie oznaczają boczne ścieżki. Symbole drzew odpowiadają ich położeniu w terenie. Na drogach wypatruj kapliczek z lampionami. W dolinie jest siedem takich [miejsc postoju](../reference/screenshots/zepsucie-postoj.webp).
 
-**Odległości od miejsca odrodzenia w osadzie** według mapy. Przy innym punkcie startu gra wyznaczy trasę od nowa.
+### Zapiski przy latarniach
 
-| Cel | Długość szlaku |
-| --- | ---: |
-| Rozbity wóz | 142 m |
-| Próbka spod żaren młyna | 146 m |
-| Wejście do wyrobiska | 235 m |
-| Stół medyka w lazarecie | 307 m |
-| Szuflada w kostnicy | 316 m |
-| Obóz orków | 369 m |
-| Wrota krypty | 449 m |
+Wśród 32 zabudowań i ruin jest **9 miejsc z zapiskami**. Poznasz je po świetle nad kartką z czerwoną pieczęcią. Powiększ mapę doliny do co najmniej 150% i najedź kursorem na latarnię, żeby poznać nazwę miejsca.
 
-![Mapa doliny i droga z osady do wrót krypty](../reference/screenshots/zepsucie-dolina.webp)
+Podejdź do pulpitu i użyj **E**. Jeśli trzymasz Kostka, najpierw schowaj go klawiszem **5**. Kolejne naciśnięcie **E** przewraca stronę, **Esc** zamyka wpis. Możesz pominąć lekturę i wrócić później. Odkrycia w kampanii odsłaniają kolejną stronę, a po rozbiciu korony mieszkańcy dopisują zakończenia.
+
+| Gdzie szukać | Co zostawili mieszkańcy |
+| --- | --- |
+| Strażnica przy gościńcu, po prawej za bramą | Polecenie Warty dla drugiej zmiany |
+| Stajnia po drodze do rozbitego wozu | Kartka woźnicy do Dobromira |
+| Suszarnia w sadzie | Zielnik Ruty |
+| Spichlerz za młynem | Tabliczka nocnej zmiany |
+| Wyciąg górników | Liczba zjazdów i powrotów |
+| Dom grabarza przy cmentarzu | Rachunek za deski i gwoździe |
+| Dom czuwania na drodze pogrzebowej | Księga czuwania |
+| Izba opatrunkowa przy lazarecie | Historia drewnianego konika |
+| Dom pielgrzymów pod kaplicą | Modlitwa dzwonnika |
+
+![Plan doliny i dziewięć miejsc z zapiskami](../reference/maps/dolina-traktu.svg)
 
 ### Patrole i boczne drogi
 
-Dolinę patroluje **35 przeciwników w 21 grupach**. Zatrzymują się na krańcach tras, zawracają i ruszają w pościg, kiedy cię zauważą. Obserwuj ich przed walką. Czasem wystarczy poczekać, aż się rozdzielą.
+Po powierzchni wędruje **59 przeciwników**. 33 chodzi samotnie, a pozostali trzymają się w 12 parach i trójkach. Zatrzymują się na krańcach tras, zawracają i ruszają w pościg, kiedy cię zauważą. Obserwuj ich przed walką. Czasem wystarczy poczekać, aż się rozdzielą.
 
 | Teren | Patrol | Gdzie uważać |
 | --- | --- | --- |
 | Spalony Młyn | 6 szczurów | Jeden przy drodze, dwa za młynem przy ziarnie i trzy na zachodnim skraju młyna. |
-| Cmentarz i kopiec | 9 szkieletów | Jeden patroluje zachodnie podejście od rozstajów. Pary przy wejściu, katafalku i kostnicy. Pojedynczy wartownicy na północnym skraju cmentarza i przy kopcu. |
-| Rozstaje i Wypalona wieś | 11 popielników | Trzech wędruje samotnie w okolicy rozstajów. Pary spotkasz na polu, przy ruinie, przy pogorzelisku i na drodze z kostnicy do lazaretu. |
-| Obóz orków i przełęcz | 9 orków | Dwóch wojowników przy totemie, trójka przy namiotach i wojownik z łucznikiem na przełęczy. Na podejściu od wsi wypatruj zwiadowcy, a przed kaplicą łucznika na urwisku. |
+| Rozstaje, cmentarz i podejście pod kaplicę | 21 szkieletów | Samotny wartownik przecina gościniec przy drogowskazie. Na cmentarzu wypatruj par strażników i pojedynczych pielgrzymów. |
+| Szlak za wozem, bród i Wypalona wieś | 18 popielników | Wędrują od zakola za wozem aż po pola na skraju wsi. Pary spotkasz przy ruinie, pogorzelisku i na drodze pogrzebowej. |
+| Obóz orków i przełęcz | 14 orków | Wśród skał wypatruj łuczników. Za wąwozem krąży szaman. Pozostali pilnują totemu, namiotów i przejścia pod kaplicę. |
 
 Jeżeli ktoś cię zauważy, może wezwać pobliskich towarzyszy ze swojej grupy. Po zgubieniu celu przeciwnicy obchodzą przeszkody w drodze powrotnej i wznawiają przerwany patrol.
 

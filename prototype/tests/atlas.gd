@@ -63,7 +63,7 @@ func check_valley(world: Node3D):
 	var ground := world.get_node("Ziemia") as MeshInstance3D
 	var span := (ground.mesh as BoxMesh).size
 	check(Vector2(field.size) == Vector2(span.x,span.z),"Granice szlaku i świata nie pokrywają się.")
-	check(field.size.x >= 240 and field.size.y >= 460,"Brakuje przestrzeni za rozstajami.")
+	check(field.size.x >= 268 and field.size.y >= 640,"Brakuje przestrzeni za rozstajami.")
 	var sheet := Rect2(Vector2.ZERO,chart.size-Vector2(0,chart.KEY_HEIGHT))
 	for point in [field.position,field.end]:
 		check(sheet.has_point(chart.to_page(point)),"Skraj świata znajduje się poza arkuszem.")
@@ -79,8 +79,9 @@ func check_valley(world: Node3D):
 		check(points_to(at) and chart.routed_step == step,"Brak drogi z osady do celu %d." % step)
 		check(sheet.has_point(chart.to_page(at)),"Cel %d poza mapą." % step)
 		check(captions[-1].begins_with(chart.Sites.SIGNS[step][0]),"Niewłaściwa nazwa celu na etapie %d." % step)
+		if step in [2,12,41,51,52,70]: print("Osada → %s · %d m" % [chart.Sites.SIGNS[step][0],chart.distance])
 		if step == 70:
-			check(chart.distance > 420 and chart.distance < 480,"Droga z osady do wrót musi przejść przez dolinę.")
+			check(chart.distance > 570 and chart.distance < 690,"Droga z osady do wrót musi przejść przez dolinę.")
 			check(captions[-1].ends_with("%d m" % chart.distance),"Brak dystansu do wrót krypty.")
 	var start := chart.pos
 	chart.locate(chart.Sites.SITES[51],0,0)
@@ -88,7 +89,8 @@ func check_valley(world: Node3D):
 	target.position = Vector3(table.x,0,table.y)
 	target.set_meta(&"trakt_step",52)
 	chart.target = target
-	check(points_to(table) and chart.distance >= 125 and chart.distance < 150,
+	print("Kostnica → stół medyka · %d m" % chart.distance)
+	check(points_to(table) and chart.distance >= 155 and chart.distance < 200,
 		"Brakuje drogi z kostnicy bezpośrednio do stołu medyka.")
 	chart.locate(start,0,0)
 	L.apply("en")

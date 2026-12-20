@@ -1,6 +1,6 @@
 extends RefCounted
 
-const HATCH := Vector2(-29,-106)
+const HATCH := Vector2(-34,-148)
 const CENTER := Vector2(-160,-31)
 # Keep the machinery, chains, collisions and map anchored to the same walls.
 const HALF_WIDTH := 9.0

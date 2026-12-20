@@ -4,7 +4,8 @@ const Chart := preload("res://trakt_chart.gd")
 const Patch := preload("res://woodland_patch.gd")
 const Valley := preload("res://valley_layout.gd")
 const Roads := preload("res://backroads.gd")
-const REGIONS := Vector2i(5,10)
+const Yards := preload("res://valley_yards.gd")
+const REGIONS := Vector2i(5,14)
 
 func clear_of_roads(point: Vector2, chart: Chart) -> bool:
 	for road in chart.roads:
@@ -33,6 +34,7 @@ func run():
 	var failures := PackedStringArray()
 	var tree_count := 0
 	var covered := {}
+	var orchard := world.get_node("Sad") as Marker3D
 	var dedicated := "--server" in OS.get_cmdline_user_args()
 	for patch: Patch in woodland.get_children():
 		if dedicated and patch.multimesh != null:
@@ -40,11 +42,14 @@ func run():
 		if not dedicated and (patch.multimesh == null or patch.multimesh.instance_count != patch.placements.size()):
 			failures.append("Błędna liczba modeli w grupie " + str(patch.name))
 			continue
+		var fruit_trees := patch.has_node("Zbiory")
 		for point in patch.placements:
 			var center := patch.to_global(Vector3(point.x,0,point.y))
 			var xz := Vector2(center.x,center.z)
 			if not Valley.contains(xz):
 				failures.append("Roślina lub głaz poza skarpą przy " + str(xz))
+			if fruit_trees and center.distance_to(orchard.global_position) > 29.0:
+				failures.append("Owocujące drzewo poza obszarem sadu przy " + str(xz))
 			if patch.is_in_group("map_trees"):
 				tree_count += 1
 				var unit := (xz-Vector2(Valley.BOUNDS.position))/Vector2(Valley.BOUNDS.size)
@@ -52,6 +57,9 @@ func run():
 				if not chart.trees.has(xz):
 					failures.append("Drzewa brakuje na mapie przy " + str(center))
 			if patch.obstacle:
+				for yard: Array in Yards.YARDS:
+					if xz.distance_to(yard[0]) <= 8.0 or xz.distance_to(Yards.doorstep(yard)) <= 3.0:
+						failures.append("Pień lub głaz na dziedzińcu przy " + str(xz))
 				if not clear_of_roads(xz,chart):
 					failures.append("Pień lub głaz na szlaku przy " + str(xz))
 				query.position = center + Vector3.UP*0.16*point.w
@@ -70,10 +78,7 @@ func run():
 	if dedicated and not crop.is_empty(): failures.append("Serwer tworzy geometrię owoców.")
 	if not dedicated:
 		if crop.is_empty(): failures.append("Brak jabłek w sadzie.")
-		var orchard := world.get_node("Sad") as Marker3D
 		for row: MultiMeshInstance3D in crop:
-			if row.global_position.distance_to(orchard.global_position) > 25.0:
-				failures.append("Owocujące drzewa poza obszarem sadu.")
 			if not row.multimesh or row.multimesh.instance_count == 0:
 				failures.append("Pusty rząd jabłoni.")
 	var camp := world.get_node("ObozOrkow") as Node3D

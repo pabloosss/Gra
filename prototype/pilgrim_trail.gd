@@ -9,6 +9,17 @@ const AMBER := Color("#ff963a")
 const MINT := Color("#47edda")
 const COAL := Color("#ff5113")
 
+# Centre, facing and banner. Keep a bench off the paving on each long leg.
+const RESTS := [
+	[Vector3(-59,0,-71),2.52,WINE],
+	[Vector3(28,0,-89),-2.61,Color("#49613d")],
+	[Vector3(-24,0,-190),1.27,WINE],
+	[Vector3(-10,0,-350),-0.36,SLATE],
+	[Vector3(-68,0,-395),-1.51,SLATE],
+	[Vector3(64,0,-396),-1.44,WINE],
+	[Vector3(-5,0,-519),-1.2,WINE],
+]
+
 # Use existing landmarks as anchors. The road remains clear, with all new
 # masonry supported by the same footprints and colliders as before.
 func _ready():
@@ -143,31 +154,122 @@ func mill(world: Node3D):
 		timber(Vector3(2.93*side,3.32,0),Vector3(0.34,0.22,7.2),WOOD)
 		timber(Vector3(2.93*side,6.82,0),Vector3(0.32,0.24,7.3),WOOD)
 	facet(ASH,Vector3(-3.01,6.99,3.5),Vector3(0,8.52,3.5),Vector3(3.01,6.99,3.5))
-	waypost(Vector3(-25.9,0,-97.65),0.70,"Spalony Młyn","Rozstaje",AMBER,"Osada")
+	handcart()
+	waypost(Vector3(-30.9,0,-139.65),0.62,"Spalony Młyn","Rozstaje",AMBER,"Osada")
 
 func crossroads(world: Node3D):
-	waypost(Vector3(-0.54,0,-42.83),-0.18,"Spalony Młyn","Stary sad",AMBER)
-	waypost(Vector3(-7.3,0,-172.1),-0.36,"Rozstaje","Wyrobisko",MINT,"Osada")
-	waypost(Vector3(-4,0,-187.7),0,"Cmentarz","Wypalona wieś",MINT)
+	checkpoint()
+	waypost(Vector3(-0.54,0,-57.83),-0.18,"Spalony Młyn","Stary sad",AMBER)
+	waypost(Vector3(-7.3,0,-240.1),-0.36,"Rozstaje","Wyrobisko",MINT,"Osada")
+	waypost(Vector3(-4,0,-255.7),0,"Cmentarz","Wypalona wieś",MINT)
 	signboard("Kaplica Popiołu",1.27,0,LINEN)
 	var courtyard := world.get_node("Dziedziniec") as MeshInstance3D
 	var edge := courtyard.position.z + (courtyard.mesh as BoxMesh).size.z*0.5
 	for path in Road.main_roads(world):
 		if path.name != &"Droga0": verge(path,edge)
-	for point in [Vector3(1.69,0,-15),Vector3(-6.19,0,-29),Vector3(-4.4,0,-52),
-			Vector3(4.1,0,-65),Vector3(-19.1,0,-121),Vector3(-15.2,0,-132),Vector3(-5.3,0,-160)]:
-		milestone(point,AMBER)
-	milestone(Vector3(-19.3,0,-192.7),MINT)
-	milestone(Vector3(10.3,0,-185.7),COAL)
-	rest_stop(Vector3(-55,0,-53),2.71,WINE)
-	rest_stop(Vector3(15,0,-65),-2.9,Color("#49613d"))
-	rest_stop(Vector3(-18,0,-149),1.21,WINE)
-	rest_stop(Vector3(-8,0,-251),0.2,SLATE)
+	milestone(Vector3(2.1,0,-15),AMBER)
+	milestone(Vector3(-5.7,0,-38),AMBER)
+	milestone(Vector3(-5,0,-70),AMBER)
+	milestone(Vector3(3.3,0,-86),AMBER)
+	milestone(Vector3(-6.3,0,-105),AMBER)
+	milestone(Vector3(-17,0,-135),AMBER)
+	milestone(Vector3(-23.4,0,-166),AMBER)
+	milestone(Vector3(-18.6,0,-203),AMBER)
+	milestone(Vector3(-5.3,0,-224),AMBER)
+	milestone(Vector3(-14,0,-266),MINT)
+	milestone(Vector3(10.3,0,-260),COAL)
+	for i in 4: rest_stop(i)
+	wayside_shrine(Vector3(-20,0,-353),-0.25,MINT)
+
+# A pair of raised toll bars by the guardhouse. Their counterweights hang
+# outside the paving and both arms rise above head height before the road.
+func checkpoint():
+	pose = Transform3D(Basis(Vector3.UP,0.08),Vector3(-3.12,0,-44))
+	for side: int in [-1,1]:
+		var post := Vector3(3.27*side,0,0)
+		contact(pose*post,0.98,0.79)
+		timber(post+Vector3.UP*0.84,Vector3(0.35,1.68,0.42),WOOD)
+		timber(post+Vector3.UP*0.27,Vector3(0.56,0.54,0.56),SLATE)
+		beacon(post+Vector3.UP*1.89,AMBER)
+		var pin := post+Vector3(0,1.31,0.32)
+		var angle := side*1.26
+		var arm := Vector3(-side,0,0).rotated(Vector3.BACK,-angle)
+		timber(pin+arm*1.27,Vector3(3.94,0.176,0.16),WINE,-angle)
+		for stripe in 5:
+			timber(pin+arm*(0.39+stripe*0.66),Vector3(0.28,0.19,0.18),LINEN,-angle)
+		timber(pin-arm*0.63,Vector3(0.52,0.44,0.34),IRON,-angle)
+		rod(pin-Vector3.BACK*0.57,pin+Vector3.BACK*0.14,0.13,BRASS)
+		var rest := post+Vector3(1.13*side,0,0)
+		timber(rest+Vector3.UP*0.65,Vector3(0.22,1.3,0.22),WOOD)
+		for h: float in [0.51,1.13]:
+			timber(post+Vector3(0.55*side,h,0),Vector3(1.2,0.16,0.18),ASH)
+
+# The granary handcart is smaller than the wreck on the carter's trail.
+# Unthreshed sheaves are tied on top, without flour sacks or quest markings.
+func handcart():
+	pose = Transform3D(Basis(Vector3.UP,0.76),Vector3(-49,0,-143))
+	contact(pose.origin,1.58,1.65)
+	timber(Vector3(0,0.64,0),Vector3(1.23,0.15,1.75),ASH)
+	timber(Vector3(0,0.50,0),Vector3(1.88,0.14,0.14),IRON)
+	for side: int in [-1,1]:
+		var hub := Vector3(side*0.776,0.5,0)
+		rod(hub-Vector3.RIGHT*0.12,hub+Vector3.RIGHT*0.12,0.125,BRASS)
+		for i in 12:
+			var spoke := Vector3.UP.rotated(Vector3.RIGHT,TAU*i/12.0)*0.45
+			var edge := spoke.rotated(Vector3.RIGHT,TAU/12.0)
+			rod(hub+spoke,hub+edge,0.061,WOOD)
+			if i%2 == 0: rod(hub,hub+spoke,0.04,BRASS)
+		timber(Vector3(side*0.45,0.54,0.74),Vector3(0.093,0.11,2.9),WOOD)
+		timber(Vector3(side*0.45,0.255,0.71),Vector3(0.13,0.51,0.13),ASH)
+		for z: float in [-0.74,0.74]:
+			timber(Vector3(side*0.57,0.98,z),Vector3(0.093,0.8,0.093),ASH)
+		for height: float in [0.83,1.13]:
+			timber(Vector3(side*0.6,height,0),Vector3(0.09,0.19,1.77),WOOD)
+			timber(Vector3(0,height,side*0.83),Vector3(1.16,0.19,0.09),WOOD)
+	for bundle in 3:
+		var tie := Vector3((bundle-1)*0.25,1.02 if bundle != 1 else 1.43,0)
+		rod(tie-Vector3.BACK*0.81,tie,0.31,SAND,0.174)
+		rod(tie,tie+Vector3.BACK*0.83,0.174,SAND,0.27)
+		rod(tie-Vector3.BACK*0.11,tie+Vector3.BACK*0.11,0.215,ASH)
+		for i in 11:
+			var stalk := Vector3.UP.rotated(Vector3.BACK,TAU*i/11.0)*0.21
+			var tip := tie+stalk+Vector3.BACK*(0.74+0.12*sin(i*2.33))
+			rod(tip-Vector3.BACK*0.22,tip+Vector3.BACK*0.24,0.053,LINEN,0.018)
+
+# Broken roadside reliquaries repeat the diamond of the pilgrims' gates.
+func wayside_shrine(at: Vector3, yaw: float, tint: Color):
+	pose = Transform3D(Basis(Vector3.UP,yaw),at)
+	contact(at,2.1,1.65)
+	timber(Vector3(0,0.16,0),Vector3(2.5,0.32,1.32),SLATE)
+	timber(Vector3(0,0.52,0),Vector3(1.98,0.42,0.93),STONE)
+	timber(Vector3(0,0.81,0),Vector3(2.19,0.17,1.22),SLATE)
+	for side: int in [-1,1]:
+		var foot := Vector3(0.74*side,0.88,-0.23)
+		var count := 4 if side > 0 else 2
+		for i in count:
+			timber(foot+Vector3.UP*(0.183+i*0.366),Vector3(0.39,0.356,0.44),STONE.darkened(0.08*i))
+		timber(foot+Vector3.UP*(0.08+count*0.366),Vector3(0.55,0.16,0.53),SLATE)
+	timber(Vector3(0,1.23,-0.23),Vector3(0.54,0.7,0.48),ASH)
+	timber(Vector3(0,1.89,-0.23),Vector3(0.81,0.81,0.41),STONE,PI*0.25)
+	timber(Vector3(0,1.89,0),Vector3(0.53,0.53,0.048),BRASS,PI*0.25)
+	timber(Vector3(0,1.89,0.04),Vector3(0.41,0.41,0.044),SLATE,PI*0.25)
+	beacon(Vector3(0.74,2.71,-0.23),tint)
+	timber(Vector3(-1.51,0.215,0.61),Vector3(0.61,0.43,0.43),STONE)
+	timber(Vector3(-1.45,0.521,0.69),Vector3(0.64,0.19,0.54),SLATE)
+	for i in 5:
+		var wax := Vector3((i-2)*0.18,0.89,0.38)
+		var point := wax+Vector3.UP*(0.16+0.071*(i%3))
+		rod(wax,point,0.057,LINEN)
+		rod(point,point+Vector3.UP*0.11,0.034,tint,0.003,true)
+	glow(Vector3(0.41,1.35,0.69),tint,5.1,1.32)
 
 # The old pilgrim stops have a bench, a small hood over the lamp, a row
 # of votive candles and a cloth panel in the colours of the next landmark.
 # Bake into the adjoining area's three surfaces, with no physics bodies.
-func rest_stop(at: Vector3, yaw: float, cloth: Color):
+func rest_stop(index: int):
+	var at: Vector3 = RESTS[index][0]
+	var yaw: float = RESTS[index][1]
+	var cloth: Color = RESTS[index][2]
 	pose = Transform3D(Basis(Vector3.UP,yaw),at)
 	contact(at,2.1,1.64)
 	for side: int in [-1,1]:
@@ -374,12 +476,17 @@ func fork_marker(frame: Transform3D, infirmary: bool):
 
 func cemetery(world: Node3D):
 	fork_marker(Road.approach(world,8),false)
-	milestone(Vector3(-30.4,0,-211.4),MINT)
-	milestone(Vector3(-61.6,0,-268),MINT)
-	rest_stop(Vector3(-50,0,-280),-1.42,SLATE)
-	milestone(Vector3(-48.4,0,-297),MINT)
+	milestone(Vector3(-41.5,0,-285),MINT)
+	milestone(Vector3(-51.7,0,-301),MINT)
+	milestone(Vector3(-67.5,0,-329),MINT)
+	milestone(Vector3(-77.2,0,-367),MINT)
+	rest_stop(4)
+	milestone(Vector3(-67.3,0,-416),MINT)
+	milestone(Vector3(-57.1,0,-449),MINT)
+	milestone(Vector3(-46,0,-465),MINT)
 	pilgrims_gate(Road.approach(world,11))
-	milestone(Vector3(-14.6,0,-350),AMBER)
+	wayside_shrine(Vector3(-38,0,-479),1.08,AMBER)
+	milestone(Vector3(-19.6,0,-493),AMBER)
 	for i in 14:
 		var grave := world.get_node("Nagrobek%d" % i) as MeshInstance3D
 		grave.hide()
@@ -418,12 +525,16 @@ func smoke(at: Vector3):
 
 func village(world: Node3D):
 	fork_marker(Road.approach(world,14),true)
-	milestone(Vector3(31.3,0,-201),COAL)
-	milestone(Vector3(43.1,0,-269),COAL)
-	rest_stop(Vector3(47,0,-283),-1.34,WINE)
-	milestone(Vector3(35.9,0,-301),COAL)
+	milestone(Vector3(36,0,-280),COAL)
+	milestone(Vector3(55,0,-308),COAL)
+	milestone(Vector3(67.5,0,-369),COAL)
+	rest_stop(5)
+	milestone(Vector3(52,0,-417),COAL)
+	milestone(Vector3(49,0,-442),COAL)
+	milestone(Vector3(23,0,-472),COAL)
 	pilgrims_gate(Road.approach(world,17))
-	milestone(Vector3(11.2,0,-351),AMBER)
+	wayside_shrine(Vector3(37,0,-464),-1.11,AMBER)
+	milestone(Vector3(8.6,0,-499),AMBER)
 	var house := world.get_node("Ruina") as Node3D
 	pose = house.transform
 	contact(house.position,5.2,5.6)
@@ -495,7 +606,7 @@ func lancet(at: Vector3):
 		timber(at+Vector3(0,dy,0.24),Vector3(1.06,0.10,0.17),IRON)
 
 func chapel(world: Node3D):
-	rest_stop(Vector3(-10,0,-363),1.16,WINE)
+	rest_stop(6)
 	var church := world.get_node("Kaplica") as Node3D
 	var tower := world.get_node("Dzwonnica") as Node3D
 	pose = church.transform

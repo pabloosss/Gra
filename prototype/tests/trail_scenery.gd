@@ -24,12 +24,42 @@ func check_signs(trail: Node3D):
 	# A destination may appear both at the first turn and at a later fork.
 	var roads := preload("res://backroads.gd")
 	var junctions := {"Stary sad":roads.TRAILS.orchard.front(),"Wyrobisko":roads.TRAILS.pit.front(),
-		"Spalony Młyn":roads.TRAILS.west.back(),"Kaplica Popiołu":Vector2(-4,-183)}
+		"Spalony Młyn":roads.TRAILS.west.back(),"Kaplica Popiołu":Vector2(-4,-251)}
 	for label: Label3D in trail.find_children("*","Label3D",true,false):
 		if not junctions.has(label.text): continue
 		var point := Vector2(label.position.x,label.position.z)
 		if point.distance_to(junctions[label.text]) < 9.0: junctions.erase(label.text)
 	for title in junctions: failures.append("Drogowskaz z dala od rozwidlenia · "+title)
+
+func check_rests(world: Node3D, trail: Node3D):
+	var road := preload("res://pilgrim_road.gd")
+	var scenery := preload("res://pilgrim_trail.gd")
+	var yards := preload("res://valley_yards.gd")
+	var lights := trail.find_children("*","OmniLight3D",true,false)
+	if scenery.RESTS.size() != 7: failures.append("Brakuje postoju na szlaku.")
+	for stop: Array in scenery.RESTS:
+		var at: Vector3 = stop[0]
+		var point := Vector2(at.x,at.z)
+		var distance := INF
+		for path: MeshInstance3D in road.main_roads(world):
+			var half := path.basis.z * (path.mesh as BoxMesh).size.z * 0.5
+			var start := path.position-half
+			var end := path.position+half
+			var closest := Geometry2D.get_closest_point_to_segment(point,Vector2(start.x,start.z),Vector2(end.x,end.z))
+			distance = minf(distance,point.distance_to(closest))
+		for route: Array in road.Backroads.TRAILS.values():
+			for i in range(1,route.size()):
+				var closest := Geometry2D.get_closest_point_to_segment(point,route[i-1],route[i])
+				distance = minf(distance,point.distance_to(closest))
+		if distance < 3.2 or distance > 7.0:
+			failures.append("Postój poza poboczem przy %s." % point)
+		for yard: Array in yards.YARDS:
+			if point.distance_to(yard[0]) < 8.0:
+				failures.append("Postój zbyt blisko budynku przy %s." % point)
+		var lit := false
+		for light: OmniLight3D in lights:
+			if light.position.distance_to(at+Vector3.UP*1.78) < 1.0: lit = true
+		if not lit: failures.append("Brak lampy postoju przy %s." % point)
 
 func check_surface(world: Node3D, trail: Node3D):
 	if not trail.find_children("*","CollisionObject3D",true,false).is_empty():
@@ -64,6 +94,7 @@ func run():
 		failures.append("Brak dekoracji traktu.")
 	else:
 		check_signs(trail)
+		check_rests(world,trail)
 		check_surface(world,trail)
 	# Let the renderer finish the procedural textures before tearing down the world.
 	for frame in 8: await process_frame

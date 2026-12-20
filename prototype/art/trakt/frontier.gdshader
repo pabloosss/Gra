@@ -27,8 +27,8 @@ void fragment() {
 	float earth = patch.r + loam.r * 0.62 + wear * 0.5;
 	// Dry ochre pasture gives way to boggy ground in the west and a scar of
 	// cinders cutting through the ruined eastern village towards the chapel.
-	float bog = smoothstep(22.0, 58.0, -p.x + patch.b * 18.0);
-	float burn = smoothstep(188.0, 249.0, -p.y + patch.g * 26.0)
+	float bog = smoothstep(31.0, 75.0, -p.x + patch.b * 18.0);
+	float burn = smoothstep(267.0, 349.0, -p.y + patch.g * 26.0)
 		* smoothstep(-16.0, 9.0, p.x + patch.r * 21.0);
 	vec3 soil = mix(vec3(0.202,0.242,0.165), vec3(0.433,0.372,0.233), smoothstep(-0.15,0.31,earth));
 	vec3 mire = mix(vec3(0.115,0.176,0.177), vec3(0.319,0.39,0.253), smoothstep(-0.15,0.24,earth));
@@ -36,12 +36,12 @@ void fragment() {
 	soil = mix(mix(soil, mire, bog), ash, burn);
 	// The two branches climb out of the ash fields into cooler shale
 	// scree, with moss left only in pockets of the high pass.
-	float highland = smoothstep(288.0,354.0,-p.y+patch.b*34.0);
+	float highland = smoothstep(402.0,501.0,-p.y+patch.b*34.0);
 	vec3 shale = mix(vec3(0.152,0.175,0.228),vec3(0.43,0.443,0.458),smoothstep(-0.18,0.36,earth));
 	soil = mix(soil,shale,highland * (0.82 + loam.b * 0.34));
 	soil *= 0.96 + 0.45 * loam.g + 0.38 * grit.r + 0.39 * fine.r;
 
-	// Wheel ruts dissolve into the wider trampled ground around campfires.
+	// Wheel ruts dissolve into the trampled ground around camps and doorways.
 	float clearing = 1.0 - smoothstep(1.7, 3.65, d.b + 1.87 * crumbling);
 	float trail = 1.0 - smoothstep(0.75, 1.62, d.g + crumbling + 0.41 * patch.r);
 	float rut = abs(d.g - 0.54 + 0.25 * loam.r + 0.13 * grit.g);

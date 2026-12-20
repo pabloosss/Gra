@@ -108,7 +108,7 @@ func check_valley():
 	player.p = Vector2(0,23.5)
 	route.toggle(menu)
 	route.sync(menu,player,[])
-	check(points_to(gate) and chart.distance > 420,"Ślad nie prowadzi przez całą dolinę.")
+	check(points_to(gate) and chart.distance > 570,"Ślad nie prowadzi przez całą dolinę.")
 	if not points_to(gate): return
 	var cells := chart.surface_cells
 	var full := chart.distance
@@ -117,6 +117,12 @@ func check_valley():
 		var foot := Geometry2D.get_closest_point_to_segment(chart.ford,chart.trail[i-1],chart.trail[i])
 		clearance = minf(clearance,foot.distance_to(chart.ford))
 	check(clearance < 1.0,"Ślad omija pokład mostu.")
+	for yard: Array in chart.Yards.YARDS:
+		var center: Vector2 = yard[0]
+		for point in cells:
+			if point.distance_squared_to(center) < 9.0:
+				check(false,"Szlak K wchodzi do budynku przy %s." % center)
+				break
 	player.p = cells[cells.size()/2]
 	route.sync(menu,player,[])
 	check(chart.surface_cells == cells and chart.trail[0] == player.p and points_to(gate)

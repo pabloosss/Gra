@@ -8,27 +8,27 @@ const REACH := 2.1
 # client use the same positions, but only the local client reveals a prop.
 const SITES := {
 	"Kupiec":{
-		2:["Worek","Zabezpiecz worek żyta","Ostatni worek żyta",Vector2(-30.65,-116.95),1.53],
-		3:["Bochen","Zabierz czarny bochen","Czarny bochen",Vector2(-31.9,-106.2),1.56]
+		2:["Worek","Zabezpiecz worek żyta","Ostatni worek żyta",Vector2(-35.65,-158.95),1.53],
+		3:["Bochen","Zabierz czarny bochen","Czarny bochen",Vector2(-36.9,-148.2),1.56]
 	},
 	"Zielarka":{
-		0:["Bandaz","Zbadaj zakrwawiony bandaż","Zakrwawiony bandaż",Vector2(41.2,-239.6),1.6],
+		0:["Bandaz","Zbadaj zakrwawiony bandaż","Zakrwawiony bandaż",Vector2(56.2,-339.6),1.6],
 		2:["Srebrnik","Zerwij gałązkę srebrnika"],
-		3:["Kociol","Uwarz odtrutkę","Kocioł zielarki",Vector2(51.8,-248.5),1.53]
+		3:["Kociol","Uwarz odtrutkę","Kocioł zielarki",Vector2(66.8,-348.5),1.53]
 	},
 	"Strazniczka":{
 		1:["Ksiega","Zabierz księgę warty"],
-		2:["Znicz","Zapal znicz","Bezimienny grób",Vector2(-68.94,-244.14),1.21],
-		3:["Pieczec","Zdejmij pieczęć z kraty","Pieczęć na kracie",Vector2(-74.95,-248.05),1.98]
+		2:["Znicz","Zapal znicz","Bezimienny grób",Vector2(-83.94,-344.14),1.21],
+		3:["Pieczec","Zdejmij pieczęć z kraty","Pieczęć na kracie",Vector2(-89.95,-348.05),1.98]
 	},
 	Quests.RAID:{
-		0:["Torba","Przeszukaj torbę gońca","Torba gońca",Vector2(55.8,-257.4),1.25],
-		1:["Rog","Ucisz róg strażnika","Róg strażnika",Vector2(87.62,-279.04),1.81],
-		3:["Rozkaz","Zabierz zapieczętowany rozkaz","Czerwony rozkaz",Vector2(93.7,-294.2),1.25]
+		0:["Torba","Przeszukaj torbę gońca","Torba gońca",Vector2(70.8,-357.4),1.25],
+		1:["Rog","Ucisz róg strażnika","Róg strażnika",Vector2(99.62,-393.04),1.81],
+		3:["Rozkaz","Zabierz zapieczętowany rozkaz","Czerwony rozkaz",Vector2(105.7,-408.2),1.25]
 	},
 	Quests.STORY:{
-		0:["Oltarz","Rozpal błękitny ogień","Błękitny ołtarz",Vector2(1.7,-368.6),1.91],
-		1:["Lancuch","Zerwij łańcuch rytualny","Łańcuch rytualny",Vector2(0,-374.3),1.88]
+		0:["Oltarz","Rozpal błękitny ogień","Błękitny ołtarz",Vector2(1.7,-532.6),1.91],
+		1:["Lancuch","Zerwij łańcuch rytualny","Łańcuch rytualny",Vector2(0,-538.3),1.88]
 	}
 }
 

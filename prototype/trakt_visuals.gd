@@ -10,6 +10,9 @@ func _ready():
 	sites.name = "NaUboczu"
 	add_child(sites)
 	for site in WildSite.Roads.CAMPS: sites.add_child(WildSite.new(site))
+	var hamlets := preload("res://valley_buildings.gd").new()
+	hamlets.name = "Zagrody"
+	add_child(hamlets)
 	if "--server" in OS.get_cmdline_user_args(): return
 	# The older ridgeline serves as foothills between the crags and the sky.
 	$ZabudowaniaTraktu/Wzgorza.scale.y = 0.63

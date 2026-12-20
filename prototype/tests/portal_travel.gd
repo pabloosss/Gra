@@ -27,10 +27,10 @@ func reload():
 
 func outer_valley():
 	# Both new banks cross the former cutoffs for the underground scenes.
-	for point in [Vector2(-111,-245),Vector2(111,-245),Vector2(0,-401)]:
+	for point in [Vector2(-127,-345),Vector2(127,-345),Vector2(0,-585)]:
 		check(not Mill.inside(point) and not Session.Cave.inside(point),"Skraj doliny zaklasyfikowany jako podziemie")
 		check(game.projectile_in_world(Vector3(point.x,1.5,point.y)),"Pocisk znika na skraju doliny")
-	for point in [Vector3(-124,1,-245),Vector3(124,1,-245),Vector3(0,1,-430)]:
+	for point in [Vector3(-136,1,-345),Vector3(136,1,-345),Vector3(0,1,-610)]:
 		check(not game.projectile_in_world(point),"Pocisk poza urwiskiem")
 
 func portals():
@@ -39,7 +39,7 @@ func portals():
 	login()
 	game.apply_item(1,"portal_scroll")
 	check(p.scrolls == 2,"Zakaz wydawania zwojów w osadzie")
-	var where := Vector2(111,-245)
+	var where := Vector2(127,-345)
 	p.p = where
 	game.apply_item(1,"portal_scroll")
 	var view := {}

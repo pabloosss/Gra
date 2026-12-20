@@ -30,8 +30,10 @@ func run():
 		var origin: Vector3 = marker.global_position
 		var point := Vector2(origin.x,origin.z)
 		var expected: String = regions[marker.species]
-		if marker.pack in ["rozstaje","gosciniec","wloczega"]: expected = "Rozstaje przy wyrobisku"
-		if marker.pack == "urwisko": expected = "Kaplica Popiołu"
+		if marker.pack in ["rozstaje","gosciniec","wloczega","rozwidlenie","goscina","straznica","nasyp"]: expected = "Rozstaje przy wyrobisku"
+		if marker.pack in ["urwisko","opactwo","pokuta"]: expected = "Kaplica Popiołu"
+		if marker.pack in ["tartak","brod","szopa"]: expected = "Spalony Młyn"
+		if marker.pack == "zakole": expected = "Rozbity wóz"
 		check(Journey.region(point) == expected,"Gatunek poza rejonem: "+str(marker.name))
 		query.transform = Transform3D(Basis.IDENTITY,origin+Vector3.UP*0.95)
 		check(space.intersect_shape(query,1).is_empty(),"Nieprzechodnie miejsce odrodzenia: "+str(marker.name))

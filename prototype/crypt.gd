@@ -113,6 +113,7 @@ enum Weapon { SWORD, FIREBALL, SKULL = 4 }
 const Chapter := preload("res://corruption.gd")
 const Story := preload("res://corruption_script.gd")
 const Scene := preload("res://corruption_scene.gd")
+const Records := preload("res://valley_records.gd")
 const Cellar := preload("res://mill_cellar.gd")
 const Sites := preload("res://corruption_sites.gd")
 var chapter := Chapter.new(self)
@@ -2188,6 +2189,19 @@ func _input(event):
 				panel.show()
 				return
 			var hero := panel.wearer
+			var entry := field_record(hero)
+			if not entry.is_empty():
+				cancel_combat()
+				sprint_latched = false
+				if skull_events: skull_events.silence()
+				arms.gesture(&"reach")
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+				hud.set_action("","")
+				hud.hide()
+				panel.quest_audio.turn()
+				scene.read_record(entry,hero.trakt_step)
+				get_viewport().set_input_as_handled()
+				return
 			if not hero.is_empty() and not world_action(hero).is_empty() and nearby_treasure(hero).is_empty():
 				var pull: bool = not Chapter.campaign(hero) and hero.chapel == 1 and bell_site.distance_to(location) <= Journey.BELL_REACH
 				arms.gesture(&"pull" if pull else &"reach")
@@ -2709,6 +2723,12 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			if me==1: new_life(1)
 			else: rebirth.rpc_id(1)
 
+func field_record(p: Dictionary) -> String:
+	if training_server or not Chapter.campaign(p) or not nearby_site.is_empty(): return ""
+	var record := Records.nearby(p.p)
+	if not record.is_empty() and not nearby_treasure(p).is_empty(): return ""
+	return record
+
 func world_action(p: Dictionary) -> String:
 	if Portal.available(p): return L.t("Wróć przez portal · %d s") % p.return_seconds
 	var story_prompt := chapter.prompt(p)
@@ -2736,6 +2756,9 @@ func world_action(p: Dictionary) -> String:
 		var seal := Treasure.seal(treasure,p)
 		if not seal.is_empty(): return L.t("Pieczęć · %s") % L.t(seal)
 		return L.t("Otwórz · %s") % L.t(Treasure.SITES[treasure].title)
+	var entry := field_record(p)
+	if not entry.is_empty():
+		return ("Read · " if L.english() else "Czytaj · ") + Records.Yards.title(entry)
 	if training_server:
 		if Economy.CHEST.distance_to(p.p) <= Economy.REACH: return L.t("Otwórz skrzynię treningową")
 		var summoning := Training.nearby(p.p)

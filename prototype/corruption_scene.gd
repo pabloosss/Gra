@@ -17,6 +17,7 @@ var index := 0
 var relic: Node
 var age := 0.0
 var forced := false
+var field_title := ""
 
 func _ready():
 	hide()
@@ -65,7 +66,21 @@ func layout():
 	offset_bottom = -18
 	offset_top = -19
 
+# Field notes are public scenery. They never confirm a campaign action.
+func read_record(id: String, checkpoint: int):
+	const Records := preload("res://valley_records.gd")
+	field_title = Records.Yards.title(id)
+	step = -1
+	relic = null
+	evidence.hide()
+	lines = Records.pages(id,checkpoint)
+	index = 0
+	show()
+	_line()
+	next.grab_focus()
+
 func start(code: int, actor: Node, volume: float):
+	field_title = ""
 	step = code
 	lines = Story.scene(code)
 	index = 0
@@ -97,6 +112,17 @@ func _finding():
 
 func _line():
 	_stop_voice()
+	if not field_title.is_empty():
+		speaker.text = field_title
+		speaker.add_theme_color_override("font_color",Style.GOLD)
+		page.text = "%d / %d" % [index+1,lines.size()]
+		words.text = str(lines[index][0]) + "\n" + str(lines[index][1])
+		back.text = "Leave  Esc" if L.english() else "Odejdź  Esc"
+		back.show()
+		next.text = "Continue" if L.english() else "Dalej"
+		if index+1 == lines.size(): next.text = "Close" if L.english() else "Zamknij"
+		layout()
+		return
 	var nameplate: String = lines[index][0]
 	forced = nameplate in ["Głos z postumentu","Voice from the pedestal","Voice from the plinth","Martwy Król","Dead King","The Dead King"]
 	var skull_line := nameplate in ["Kostek","???"] or forced
@@ -169,4 +195,6 @@ func end(accept: bool):
 	evidence.hide()
 	hide()
 	step = -1
-	finished.emit(code,accept)
+	var confirm_action := accept and field_title.is_empty()
+	field_title = ""
+	finished.emit(code,confirm_action)
