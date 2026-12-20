@@ -139,6 +139,7 @@ func warm_up_combat(game: Node, preview: Camera3D):
 static func combat_paths() -> Array:
 	var paths := COMBAT + Orc.MODELS.values() + Weapons.MODELS.values() + Weapons.ARROWS.values()
 	paths.append_array(Audio.clip_paths())
+	paths.append_array(preload("res://soundscape.gd").clip_paths())
 	for build in People.BUILDS: paths.append("res://art/animations/ual/%s.res" % build)
 	paths.append(Rat.ART)
 	for id in Weapons.MODELS.keys() + Gear.BASE_NAMES.keys():

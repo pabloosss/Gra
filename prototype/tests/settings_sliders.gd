@@ -36,7 +36,7 @@ func run():
 		return
 	menu.prefs.reset_options()
 	menu.preferences_changed.connect(func(): updates += 1)
-	var keys := ["distance","volume","effects","world_volume","skull_volume","sensitivity","fov","reticle_size"]
+	var keys := ["distance","volume","music","effects","world_volume","skull_volume","sensitivity","fov","reticle_size"]
 	var index := 0
 	for tab in 5:
 		menu.settings(tab)
@@ -70,7 +70,7 @@ func run():
 		return
 	menu.prefs.reset_options()
 	if (menu.prefs.option("distance") != 180 or menu.prefs.option("volume") != 100
-			or menu.prefs.option("skull_volume") != 55 or menu.prefs.option("fov") != 75):
+			or menu.prefs.option("music") != 55 or menu.prefs.option("skull_volume") != 55 or menu.prefs.option("fov") != 75):
 		printerr("Reset nie przywrócił domyślnych wartości.")
 		quit(1)
 		return

@@ -72,7 +72,7 @@ const TEXT := {
 	"Cienie":"Shadows", "Wyłączone":"Off", "Bliskie":"Near", "Dalekie":"Far",
 	"Bardzo dalekie":"Very far", "Wygładzanie":"Anti-aliasing", "Zasięg widzenia":"View distance",
 	"FPS w tle":"Background FPS", "Bez zmian":"Same as game",
-	"Głośność":"Volume", "Głośność główna":"Master volume",
+	"Głośność":"Volume", "Głośność główna":"Master volume", "Muzyka":"Music",
 	"Walka i zaklęcia":"Combat and spells", "Otoczenie i interakcje":"World and interactions",
 	"Szept czaszki":"Skull whisper", "Odsłuchaj szept":"Preview whisper",
 	"Odsłuch":"Sound check", "Dźwięk zaklęcia":"Preview spell", "Dźwięk skrzyni":"Preview chest",

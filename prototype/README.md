@@ -396,6 +396,12 @@ W plecaku (**I**) przeciągnij przedmiot na pole broni lub tarczy. Przy zmianie 
 
 Zamach, wypuszczenie strzały, czar i trafienie mają oddzielne odgłosy. Słychać je też u pobliskich graczy. Nagrania z zestawu **Free Fantasy SFX Pack by TomMusic** towarzyszą również podniesieniu rudy i otwieraniu kufra.
 
+### Muzyka i odgłosy świata
+
+W menu i osadzie usłyszysz „Żar pod dzwonnicą”. Za bramą zaczyna się „Trakt pielgrzymów”, a w piwnicy młyna i kopalni grają „Głuche żyły”. Walka wprowadza „Szczęk żelaza”. Przy starciu ze strażnikiem lub nadzorcą rozbrzmiewa „Pod martwą koroną”. Po walce wraca przerwany motyw lokacji. Podczas rozmów i szeptów Kostka muzyka cichnie.
+
+Przy ognisku słychać trzask ognia, a przy moście szum wody. Rytm kroków zależy od przebytej drogi. Kamień, drewno i ziemia brzmią inaczej. Odgłosy otoczenia, kroków oraz dobycia miecza i łuku pochodzą z [paczki TomMusic](../assets/source/audio/free-fantasy-sfx-tommusic). Pięć utworów oraz sygnały zdobycia łupu, awansu, teleportacji, śmierci, wypicia mikstury i przygotowania magii powstały do gry.
+
 ### Walka i kontrataki
 
 **Kliknij LPM** na szybki atak. Przytrzymaj LPM do zapełnienia łuku przy celowniku, potem puść. Mocny atak kosztuje o 2 pkt kondycji więcej. Trafienie następuje w chwili cięcia lub wypuszczenia pocisku. Zmiana broni przed trafieniem przerywa zamach.
@@ -594,7 +600,7 @@ Przycisk **Jak grać** otwiera krótki przewodnik po pierwszym zadaniu, walce, r
 | Zakładka | Co możesz zmienić |
 | --- | --- |
 | **Obraz** | Profil grafiki, rozmiar okna, pełny ekran, synchronizację pionową, cienie, wygładzanie, zasięg widzenia i osobny limit FPS w tle. |
-| **Dźwięk** | Głośność całej gry, walki, otoczenia i szeptu Kostka. Odsłuchaj próbki lub włącz wyciszanie po przełączeniu do innej aplikacji. |
+| **Dźwięk** | Głośność całej gry, muzyki (domyślnie 55%), walki, otoczenia i szeptu Kostka. Odsłuchaj próbki lub włącz wyciszanie po przełączeniu do innej aplikacji. |
 | **Gra** | Czułość i oś Y myszy, pole widzenia, przełączanie sprintu, drgania kamery, pauzę broni po ciosie, znacznik trafienia, liczby obrażeń i kręgi wykrycia. |
 | [**Interfejs**](../reference/screenshots/settings_en.webp) | Skalę menu i HUD, kursor, licznik FPS, śledzenie zadań oraz kształt, kolor i rozmiar celownika z podglądem. |
 | [**Sterowanie**](../reference/screenshots/sterowanie.webp) | Dwanaście klawiszy ruchu, walki i nawigacji. Domyślnie **W, S, A, D** odpowiadają za ruch, **Shift** za sprint, **1, 2, 3** za broń, kulę ognia i zdolność klasy, **E** za interakcję, **Q** za miksturę, **5** za czaszkę, a **K** za sześć sekund podświetlenia szlaku. |

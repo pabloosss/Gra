@@ -24,7 +24,7 @@ func run():
 	var world = game.get_node("PopielnyTrakt")
 	check(world.find_children("*","SubViewport",true,false).is_empty(),"Nie zwolniono podglądu świata.")
 	if "--server" in OS.get_cmdline_user_args():
-		check(game.server_only and not game.has_meta("startup_resources") and not game.sword and not game.battle_audio and not game.summon_view,
+		check(game.server_only and not game.has_meta("startup_resources") and not game.sword and not game.battle_audio and not game.soundscape and not game.summon_view,
 			"Serwer utworzył zasoby klienta.")
 	else:
 		check(game.panel.visible and root.disable_3d and world.surface_visible and not game.cave.get_node("Wnetrze").visible,

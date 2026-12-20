@@ -1068,8 +1068,9 @@ func settings(tab := 0):
 			option_row(world,"FPS w tle","background_fps",[15,30,60,0],["15","30","60","Bez zmian"])
 		1:
 			var sound := options_group(columns,"Głośność")
-			sound.add_theme_constant_override("separation",4)
+			sound.add_theme_constant_override("separation",2)
 			slider(sound,"Głośność główna","volume",0,100)
+			slider(sound,"Muzyka","music",0,100)
 			slider(sound,"Walka i zaklęcia","effects",0,100)
 			slider(sound,"Otoczenie i interakcje","world_volume",0,100)
 			slider(sound,"Szept czaszki","skull_volume",0,100)

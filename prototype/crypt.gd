@@ -143,6 +143,8 @@ var arms: FirstPerson
 var held_flame: Orb
 const BattleAudio := preload("res://battle_audio.gd")
 var battle_audio: BattleAudio
+const Soundscape := preload("res://soundscape.gd")
+var soundscape: Soundscape
 var idle_numbers: Array[Label3D] = []
 const NOTICE_RADIUS := Enemy.NOTICE_RADIUS
 const CHASE_RADIUS := Enemy.CHASE_RADIUS
@@ -230,6 +232,9 @@ func _ready():
 	arms.setup(sword)
 	battle_audio = BattleAudio.new()
 	add_child(battle_audio)
+	soundscape = Soundscape.new()
+	add_child(soundscape)
+	soundscape.prepare(town.get_parent(),hearth_site)
 	sword.hide()
 	held_fire = Node3D.new()
 	arms.rig.add_child(held_fire)
@@ -348,6 +353,7 @@ func apply_settings(update_window := true):
 	background_limit = maxi(0,int(prefs.option("background_fps")))
 	update_mute(get_window().has_focus())
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(master_volume,0.0001)))
+	soundscape.apply_settings(prefs)
 	battle_audio.set_gain(float(prefs.option("effects")) / 100.0,float(prefs.option("world_volume")) / 100.0)
 	bell_audio.volume_db = linear_to_db(maxf(0.00001,float(prefs.option("world_volume"))/100.0))
 	if update_window: prefs.apply_window(get_window())
@@ -445,6 +451,7 @@ func clear_world_view():
 	skill_hint = false
 	bell_audio.stop()
 	battle_audio.stop_all()
+	soundscape.menu()
 	treasure_toast.clear()
 	for chest: TreasureChest in chests.values():
 		chest.hide()
@@ -1825,6 +1832,9 @@ func close_skull_chat():
 func equip(slot: Weapon):
 	if slot == Weapon.SKULL and (not alive or not Chapter.companion(panel.wearer)): slot = before_skull
 	if equipped != slot:
+		if alive and not in_refuge and slot != Weapon.SKULL:
+			if slot == Weapon.FIREBALL: soundscape.play_fx("focus",-12.0)
+			else: soundscape.draw_weapon(held_item)
 		if slot == Weapon.SKULL:
 			before_skull = equipped
 			arms.reset()
@@ -2638,6 +2648,7 @@ func apply_view(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	var was_armed := alive and not in_refuge
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
+	soundscape.sync(p,encounters,indoors,below,in_refuge,not panel.visible and not scene.visible and not chatting(),panel.shop_open)
 	if not alive: arms.reset()
 	elif not in_refuge and not was_armed and equipped != Weapon.SKULL: arms.draw_weapon()
 	if not alive or in_refuge: cancel_combat()
@@ -2869,6 +2880,7 @@ func _process(dt):
 			idle_time = idle_time + dt if multiplayer.get_peers().is_empty() else 0.0
 			if idle_time > 20.0: get_tree().quit()
 		return
+	soundscape.speaking = scene.visible or chatting() or skull_events.voice.playing or scene.voice.playing or panel.sample.playing or not panel.dialog_npc.is_empty()
 	if not notice.text.is_empty() and Time.get_ticks_msec() >= notice_until:
 		notice.text = ""
 		if panel.tree_panel: panel.tree_panel.notice.text = ""
