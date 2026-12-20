@@ -9,7 +9,8 @@ const WINDOW_MARGIN := Vector2i(16,64)
 const DEFAULTS := {
 	"fullscreen": false, "resolution": FULL_HD.x, "limit": 165, "vsync": false,
 	"shadows": 100, "msaa": 0, "distance": 180,
-	"volume": 100, "effects": 100, "world_volume": 100, "mute_all": false, "mute_background": false,
+	"volume": 100, "effects": 100, "world_volume": 100, "skull_volume": 55,
+	"mute_all": false, "mute_background": false,
 	"invert_y": false, "toggle_sprint": false, "hit_stop": true,
 	"reticle": 0, "reticle_color": 0, "reticle_size": 100, "hit_marker": true,
 	"quest_tracker": true, "background_fps": 30,

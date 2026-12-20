@@ -420,7 +420,7 @@ Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many.
 
 Naciśnij **5**, również w osadzie. Postać schowa broń, tarczę lub magię i uniesie czaszkę. Możesz chodzić i rozglądać się. **E** lub **LPM** otwiera rozmowę. Wpisz pytanie i naciśnij **Enter** albo wybierz jedno z trzech pytań. **Esc** zamyka rozmowę. Kolejne **5** przywraca poprzedni przedmiot. **1** i **2** pozwalają od razu wybrać broń lub kulę ognia.
 
-W czasie rozmowy postać stoi, a świat nadal działa. Po zamknięciu okna schowaj czaszkę, żeby użyć **E** na obiektach w świecie. Kostek dostaje aktualne informacje o okolicy, najbliższym zagrożeniu, zadaniu, statystykach i skrótach. Potrafi się pomylić. Odpowiedzi są tekstem i nie uruchamiają akcji. Ruch żuchwy i pomruki towarzyszą pojawiającym się literom. Głośność zależy od ustawienia efektów.
+W czasie rozmowy postać stoi, a świat nadal działa. Po zamknięciu okna schowaj czaszkę, żeby użyć **E** na obiektach w świecie. Kostek dostaje aktualne informacje o okolicy, najbliższym zagrożeniu, zadaniu, statystykach i skrótach. Potrafi się pomylić. Odpowiedzi są tekstem i nie uruchamiają akcji. Na początku wypowiedzi słychać jeden krótki szept. Podczas dalszej rozmowy Kostek porusza żuchwą i rozświetla oczy. W **Ustawienia → Dźwięk** wybierz **Odsłuchaj szept**, żeby sprawdzić brzmienie. Suwak **Szept Kostka** reguluje tylko jego głos. Przesuń go na 0%, żeby całkiem wyciszyć czaszkę.
 
 ### Pierwsza rozmowa i wersja do dystrybucji
 
@@ -448,7 +448,7 @@ Przycisk **Jak grać** otwiera krótki przewodnik po pierwszym zadaniu, walce, r
 | Zakładka | Co możesz zmienić |
 | --- | --- |
 | **Obraz** | Profil grafiki, rozmiar okna, pełny ekran, synchronizację pionową, cienie, wygładzanie, zasięg widzenia i osobny limit FPS w tle. |
-| **Dźwięk** | Głośność całej gry, walki i otoczenia. Odsłuchaj obie grupy efektów lub włącz wyciszanie po przełączeniu do innej aplikacji. |
+| **Dźwięk** | Głośność całej gry, walki, otoczenia i szeptu Kostka. Odsłuchaj próbki lub włącz wyciszanie po przełączeniu do innej aplikacji. |
 | **Gra** | Czułość i oś Y myszy, pole widzenia, przełączanie sprintu, drgania kamery, pauzę broni po ciosie, znacznik trafienia, liczby obrażeń i kręgi wykrycia. |
 | [**Interfejs**](../reference/screenshots/settings_en.webp) | Skalę menu i HUD, kursor, licznik FPS, śledzenie zadań oraz kształt, kolor i rozmiar celownika z podglądem. |
 | [**Sterowanie**](../reference/screenshots/sterowanie.webp) | Dwanaście klawiszy ruchu, walki i nawigacji. Domyślnie **W, S, A, D** odpowiadają za ruch, **Shift** za sprint, **1, 2, 3** za broń, kulę ognia i zdolność klasy, **E** za interakcję, **Q** za miksturę, **5** za czaszkę, a **K** za szlak. |

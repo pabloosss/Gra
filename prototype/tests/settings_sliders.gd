@@ -36,7 +36,7 @@ func run():
 		return
 	menu.prefs.reset_options()
 	menu.preferences_changed.connect(func(): updates += 1)
-	var keys := ["distance","volume","effects","world_volume","sensitivity","fov","reticle_size"]
+	var keys := ["distance","volume","effects","world_volume","skull_volume","sensitivity","fov","reticle_size"]
 	var index := 0
 	for tab in 5:
 		menu.settings(tab)
@@ -69,7 +69,8 @@ func run():
 		quit(1)
 		return
 	menu.prefs.reset_options()
-	if menu.prefs.option("distance") != 180 or menu.prefs.option("volume") != 100 or menu.prefs.option("fov") != 75:
+	if (menu.prefs.option("distance") != 180 or menu.prefs.option("volume") != 100
+			or menu.prefs.option("skull_volume") != 55 or menu.prefs.option("fov") != 75):
 		printerr("Reset nie przywrócił domyślnych wartości.")
 		quit(1)
 		return
@@ -77,6 +78,20 @@ func run():
 			or menu.prefs.get_value("game", "last_character") != "hero"
 			or menu.prefs.get_value("journal", "hero") != "quest"):
 		printerr("Reset naruszył dane gracza.")
+		quit(1)
+		return
+	menu.settings(1)
+	var preview := menu.page.find_child("WhisperPreview",true,false) as Button
+	var voice := menu.page.find_child("skull_volume",true,false) as HSlider
+	preview.pressed.emit()
+	if not menu.sample.playing or not is_equal_approx(menu.sample.volume_db,linear_to_db(0.55)):
+		printerr("Odsłuch nie uwzględnia głośności szeptu.")
+		quit(1)
+		return
+	voice.value = 0
+	preview.pressed.emit()
+	if menu.sample.playing or menu.prefs.option("effects") != 100 or menu.prefs.option("world_volume") != 100:
+		printerr("Wyciszenie szeptu ma dotyczyć tylko Kostka.")
 		quit(1)
 		return
 	for session in [false,true]:

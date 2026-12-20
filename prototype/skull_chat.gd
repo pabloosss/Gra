@@ -181,6 +181,7 @@ func _send(value: String):
 	var text := value.strip_edges()
 	if not visible or not input_row.visible or ai.busy or text.is_empty(): return
 	_finish_speaking()
+	voice.stop()
 	_history()
 	_speaker(true)
 	transcript.add_text(text)
@@ -201,6 +202,7 @@ func _speak(text: String):
 	_pause = 0.0
 	status.text = "Kostek is speaking…" if L.english() else "Kostek mówi…"
 	_set_busy(false)
+	voice.whisper()
 	skull.set_talking(true)
 	set_process(true)
 
@@ -217,7 +219,6 @@ func _process(delta: float):
 	if "." in segment or "?" in segment or "!" in segment or "…" in segment:
 		_pause = 0.17
 		skull.set_talking(false)
-	for index in range(_revealed,count): voice.say_syllable(_reply,index)
 	_revealed = count
 	if count >= _reply.length(): _finish_speaking()
 

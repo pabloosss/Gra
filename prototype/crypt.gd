@@ -1684,7 +1684,7 @@ func open_skull_chat():
 	hud.belt.hide()
 	hud.set_action("","")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	skull_chat.voice.volume_db = linear_to_db(maxf(0.00001,float(panel.prefs.option("effects"))/100.0))
+	skull_chat.voice.set_volume(panel.prefs.option("skull_volume"))
 	skull_chat.open(skull)
 	get_viewport().set_input_as_handled()
 

@@ -40,6 +40,8 @@ func run():
 	game.tick = 100
 	var p: Dictionary = game.players[1]
 	p.p = Vector2(0,-6)
+	game.panel.prefs.set_value("game","effects",0)
+	game.panel.prefs.set_value("game","skull_volume",55)
 	game.panel.in_session = true
 	game.panel.hide()
 	sync()
@@ -79,16 +81,25 @@ func run():
 		key(code)
 	check(game.chatting() and not game.panel.visible and game.skull.visible,"Pisanie nie włącza akcji, menu ani broni.")
 	check(chat.ai._pid == -1 and not chat.ai.setup.is_installing(),"Samo otwarcie okna niczego nie pobiera ani nie uruchamia.")
+	check(is_equal_approx(chat.voice.volume_linear,0.55),"Głos ma własną głośność niezależną od dźwięków walki.")
 	chat._speak("Witaj. [b]Brak znaczników[/b]")
+	var first := chat.voice.stream
+	check(chat.voice.playing and first is AudioStreamOggVorbis and first.get_length() < 1.3,"Krótki szept rozpoczyna odpowiedź.")
+	chat.voice.stop()
 	chat._process(0.1)
 	game.skull._process(0.15)
 	check(game.skull.talking and game.skull.speech > 0 and game.skull.jaw.rotation.x > 0.05,"Ruch żuchwy podczas mowy.")
 	for i in 30: chat._process(0.1)
-	check(chat.voice.stream is AudioStreamWAV,"Samogłoski uruchamiają pomruk.")
-	# Text advances instantly in this test, but the audio mixer still uses real time.
-	var audio_deadline := Time.get_ticks_msec() + 1000
-	while chat.voice.playing and Time.get_ticks_msec() < audio_deadline: await process_frame
+	check(not chat.voice.playing,"Litery i przerwy między zdaniami nie ponawiają szeptu.")
 	check(not game.skull.talking and "[b]" in chat.transcript.get_parsed_text(),"Zakończono mowę. Tekst modelu jest zwykłym tekstem.")
+	chat._speak("Kolejna odpowiedź.")
+	check(chat.voice.playing and chat.voice.stream != first,"Kolejne wypowiedzi mają różne szepty.")
+	key(KEY_ESCAPE)
+	check(not chat.voice.playing,"Zamknięcie rozmowy ucisza szept.")
+	game.panel.prefs.set_value("game","skull_volume",0)
+	key(KEY_E)
+	chat._speak("Cisza.")
+	check(not chat.voice.playing and game.skull.talking,"Po wyciszeniu działa sama animacja.")
 	if "--test-bielik" in OS.get_cmdline_user_args():
 		await test_model()
 	p.hp = 0

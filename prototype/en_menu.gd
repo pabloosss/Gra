@@ -74,6 +74,7 @@ const TEXT := {
 	"FPS w tle":"Background FPS", "Bez zmian":"Same as game",
 	"Głośność":"Volume", "Głośność główna":"Master volume",
 	"Walka i zaklęcia":"Combat and spells", "Otoczenie i interakcje":"World and interactions",
+	"Szept Kostka":"Kostek's whisper", "Odsłuchaj szept":"Preview whisper",
 	"Odsłuch":"Sound check", "Dźwięk zaklęcia":"Preview spell", "Dźwięk skrzyni":"Preview chest",
 	"Wycisz grę w tle":"Mute when unfocused", "Wycisz wszystko":"Mute all",
 	"Kamera i ruch":"Camera and movement", "Czułość myszy":"Mouse sensitivity",

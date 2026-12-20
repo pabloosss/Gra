@@ -1035,12 +1035,16 @@ func settings(tab := 0):
 			option_row(world,"FPS w tle","background_fps",[15,30,60,0],["15","30","60","Bez zmian"])
 		1:
 			var sound := options_group(columns,"Głośność")
+			sound.add_theme_constant_override("separation",4)
 			slider(sound,"Głośność główna","volume",0,100)
 			slider(sound,"Walka i zaklęcia","effects",0,100)
 			slider(sound,"Otoczenie i interakcje","world_volume",0,100)
+			slider(sound,"Szept Kostka","skull_volume",0,100)
 			var listen := options_group(columns,"Odsłuch")
+			listen.add_theme_constant_override("separation",4)
 			action(listen,"Dźwięk zaklęcia","play",preview_audio.bind(false))
 			action(listen,"Dźwięk skrzyni","play",preview_audio.bind(true))
+			action(listen,"Odsłuchaj szept","play",preview_whisper).name = "WhisperPreview"
 			toggle(listen,"Wycisz grę w tle","mute_background")
 			toggle(listen,"Wycisz wszystko","mute_all")
 		2:
@@ -1108,6 +1112,14 @@ func preview_audio(ambient: bool):
 	sample.stop()
 	sample.stream = preload("res://art/audio/tommusic/chest.res") if ambient else preload("res://art/audio/tommusic/cast.res")
 	sample.volume_db = -4.0 + linear_to_db(maxf(0.00001,prefs.option("world_volume" if ambient else "effects")/100.0))
+	sample.play()
+
+func preview_whisper():
+	sample.stop()
+	var level := clampf(float(prefs.option("skull_volume"))/100.0,0.0,1.0)
+	if level <= 0.0: return
+	sample.stream = preload("res://skull_voice.gd").preview()
+	sample.volume_db = linear_to_db(level)
 	sample.play()
 
 func confirm_reset(tab: int):
