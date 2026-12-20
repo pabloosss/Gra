@@ -84,6 +84,10 @@ func run():
 	game.skull._process(0.15)
 	check(game.skull.talking and game.skull.speech > 0 and game.skull.jaw.rotation.x > 0.05,"Ruch żuchwy podczas mowy.")
 	for i in 30: chat._process(0.1)
+	check(chat.voice.stream is AudioStreamWAV,"Samogłoski uruchamiają pomruk.")
+	# Text advances instantly in this test, but the audio mixer still uses real time.
+	var audio_deadline := Time.get_ticks_msec() + 1000
+	while chat.voice.playing and Time.get_ticks_msec() < audio_deadline: await process_frame
 	check(not game.skull.talking and "[b]" in chat.transcript.get_parsed_text(),"Zakończono mowę. Tekst modelu jest zwykłym tekstem.")
 	if "--test-bielik" in OS.get_cmdline_user_args():
 		await test_model()
@@ -93,8 +97,8 @@ func run():
 	game.clear_world_view()
 	check(chat.ai.history.is_empty() and chat.ai._pid == -1 and chat.entry.text.is_empty(),"Wylogowanie kończy proces i czyści pamięć.")
 	game.queue_free()
-	# Let the audio mixer release the last syllable before shutting down.
-	await create_timer(0.12).timeout
+	await process_frame
+	await create_timer(0.18).timeout
 	for error in failures: printerr(error)
 	if failures.is_empty(): print("OK · Czaszka, dłonie, walka, rozmowa, HUD i powrót do gry")
 	quit(0 if failures.is_empty() else 1)
