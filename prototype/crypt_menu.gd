@@ -23,6 +23,9 @@ signal item_requested(item: String)
 signal waypoint_requested(source: String, destination: String)
 var waypoint_source := ""
 var vault_open := false
+const TrophyPage := preload("res://trophy_page.gd")
+var trophy_page: TrophyPage
+var trophy_button: Button
 var vault_lists: Array[VBoxContainer] = []
 var vault_snapshot := {}
 var vault_counts: Array[Label] = []
@@ -231,6 +234,7 @@ func fit_front():
 	if loadout: loadout.fit(size)
 	if tree_panel: tree_panel.fit(size)
 	if stats_panel: stats_panel.fit(size)
+	if trophy_page: trophy_page.fit(size)
 	var narrow := size.x < 620
 	for side in ["margin_left","margin_right"]:
 		frame.add_theme_constant_override(side,10 if narrow else 34)
@@ -318,6 +322,8 @@ func clear_page():
 	profiles = null
 	session_actions = null
 	merchant = null
+	trophy_page = null
+	trophy_button = null
 	loadout = null
 	stats_panel = null
 	stats_open = false
@@ -413,6 +419,10 @@ func home():
 			player.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			player.size_flags_horizontal = SIZE_EXPAND_FILL
 			header.add_child(player)
+		if wearer.has("trophies") and not training:
+			trophy_button = action(header,L.t("Trofea %d/10") % TrophyPage.Trophies.count(wearer),"bag",open_trophies.bind(true))
+			trophy_button.size_flags_horizontal = SIZE_SHRINK_END
+			trophy_button.add_theme_font_size_override("font_size",13)
 		session_actions = GridContainer.new()
 		session_actions.columns = 1 if size.x < 590 else 2
 		session_actions.add_theme_constant_override("h_separation",8)
@@ -797,7 +807,10 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 	if wearer.has("training_ranks"): update_inventory(wearer)
 
 func update_inventory(p: Dictionary):
+	if trophy_button and TrophyPage.Trophies.count(p) != TrophyPage.Trophies.count(wearer):
+		trophy_button.text = L.t("Trofea %d/10") % TrophyPage.Trophies.count(p)
 	wearer = p
+	if trophy_page: trophy_page.refresh(p)
 	if tree_panel: tree_panel.refresh(p)
 	if not inventory_open: return
 	purse.text = L.t("%d złota") % p.gold
@@ -1578,6 +1591,16 @@ func open_journal():
 		select_track(id)
 		book.tracked = tracked_npc
 		book.inspect(book.step))
+
+func open_trophies(preview := false):
+	clear_page()
+	inventory_open = false
+	heading.text = L.t("Trofea Traktu")
+	trophy_page = TrophyPage.new()
+	page.add_child(trophy_page)
+	trophy_page.build(wearer,size,preview)
+	trophy_page.requested.connect(item_requested.emit)
+	trophy_page.closed.connect(resume_requested.emit)
 
 func open_vault():
 	clear_page()

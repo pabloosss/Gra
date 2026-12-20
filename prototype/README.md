@@ -158,6 +158,24 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 
 Modele [Warty](art/characters/adventurers/Warta.glb), [Ruty](art/characters/adventurers/Ruta.glb) i [Dobromira](art/characters/adventurers/Dobromir.glb) powstały na bazie zestawu KayKit Adventurers 2.0 (Kay Lousberg, CC0). Warta korzysta ze szkieletu Rycerza, a Ruta i Dobromir ze szkieletu Łotrzyka. Każda z tych postaci ma własny strój i gest powitania. Wyglądy w kreatorze pozostają bez zmian.
 
+### Trofea Traktu
+
+Przy rozbitym wozie przebudź kamień podróży i otwórz Zapasy karawany. Po oddaniu pierwszego zadania u Dobromira masz już co najmniej trzy trofea. Możesz wymienić je przy ognisku albo ruszyć do młyna i zbierać na lepszy sprzęt.
+
+Za pokonanie wroga, za którego dostajesz PD, zyskujesz **1 trofeum**. Jeśli poprzednim przeciwnikiem był inny rodzaj potwora, zdobywasz **2 zamiast 1**. W drużynie liczy się udział w walce na takich samych zasadach jak przy PD. Każda nowa skrzynia ze skarbem, przebudzony kamień i zakończone zadanie aktu I dają po jednym trofeum. Na arenie treningowej trofea się nie naliczają.
+
+Pod nazwą lokacji zobaczysz postęp, a po walce także zdobyte PD i złoto. **Esc → Trofea** pozwala podejrzeć nagrody w terenie. Przy ognisku w osadzie naciśnij **E** i wybierz próg oraz jedną nagrodę. Jeśli przy ogniu czeka scena fabularna, najpierw ją dokończ.
+
+| Koszt | Wybierz jedną nagrodę |
+| --- | --- |
+| 3 trofea | 2 mikstury zdrowia, zwój teleportacji albo 4 złota |
+| 6 trofeów | Rzadki element stroju lub biżuteria z jednym rytem albo 8 złota |
+| 10 trofeów | Epicki element stroju lub biżuteria z dwoma rytami albo 14 złota |
+
+Sprzęt zależy od klasy. Gra najpierw szuka brakującej części noszonego zestawu, potem przedmiotu na wolne miejsce. Pomija identyczne przedmioty z wyposażenia, plecaka i schowka. Najedź na ofertę, aby porównać statystyki. Przy pełnym plecaku nadal możesz odebrać złoto lub uzupełnić istniejący stos.
+
+**Limit wynosi 10 trofeów na postać.** Płacisz tylko wybrany koszt. Przy stanie 8/10 po odebraniu rzadkiego przedmiotu zostają 2 trofea. Po wymianie oferta się odnawia. Zamknięcie okna, śmierć i wylogowanie zachowują trofea.
+
 ### Kamienie podróży
 
 Kamień osady znasz od początku. Pozostałe pięć znajdziesz przy rozbitym wozie, przy Spalonym Młynie, na rozstajach obok wyrobiska, w Wypalonej wsi i przy Kaplicy Popiołu. Każda postać odkrywa je osobno.

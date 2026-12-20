@@ -24,6 +24,7 @@ var portals := Scrolls.new(self)
 const QuestPath := preload("res://quest_path.gd")
 var quest_path: QuestPath
 const Treasure := preload("res://treasure.gd")
+const Trophies := preload("res://trophies.gd")
 const TreasureChest := preload("res://treasure_chest.gd")
 const TreasureToast := preload("res://treasure_toast.gd")
 var chests := {}
@@ -307,7 +308,9 @@ func _ready():
 	panel.waypoint_requested.connect(func(source: String, destination: String):
 		if multiplayer.is_server(): travel_stone(1,source,destination)
 		else: request_waypoint.rpc_id(1,source,destination))
-	panel.item_requested.connect(func(item: String): use_item.rpc_id(1,item))
+	panel.item_requested.connect(func(item: String):
+		if multiplayer.is_server(): apply_item(1,item)
+		else: use_item.rpc_id(1,item))
 	panel.resume_requested.connect(resume_game)
 	panel.arena_requested.connect(join_game.bind(true))
 	panel.switch_requested.connect(func(): choose_another.rpc_id(1))
@@ -398,7 +401,7 @@ func _notification(what: int):
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: update_mute(true)
 
 func resume_game():
-	if panel.tree_panel or panel.inventory_open or panel.journal_open or panel.map_open: panel.clear_page()
+	if panel.tree_panel or panel.inventory_open or panel.journal_open or panel.map_open or panel.trophy_page: panel.clear_page()
 	panel.shop_views.clear()
 	panel.waypoint_source = ""
 	panel.dialog_npc = ""
@@ -452,6 +455,7 @@ func clear_world_view():
 	bell_audio.stop()
 	battle_audio.stop_all()
 	soundscape.menu()
+	hud.trophies.reset()
 	treasure_toast.clear()
 	for chest: TreasureChest in chests.values():
 		chest.hide()
@@ -878,6 +882,7 @@ func add_player(id:int,entry:Dictionary):
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
 	p.talent_training = training_server
+	if not training_server: p.trophies = Trophies.restore(lives.get_value(entry.id,"trophies",{}))
 	p.quest_schema = QUEST_SCHEMA
 	p.talent_schema = Talents.SCHEMA
 	p.talents = Talents.restore(p,lives.get_value(entry.id,"talents",[]),lives.get_value(entry.id,"talent_schema",1) != Talents.SCHEMA)
@@ -931,6 +936,9 @@ func apply_item(id: int, item: String):
 	var p: Dictionary = players[id]
 	if item == "portal_scroll":
 		portals.scroll(id)
+		return
+	if item.begins_with("trophy/"):
+		claim_trophy(id,item)
 		return
 	if item.begins_with("talent/"):
 		change_talents(id,item)
@@ -1142,6 +1150,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
+	if players[id].has("trophies"): lives.set_value(tokens[id],"trophies",players[id].trophies)
 	lives.set_value(tokens[id],"scrolls",players[id].get("scrolls",0))
 	if Chapter.campaign(players[id]):
 		lives.set_value(tokens[id],"zepsucie",Chapter.state(players[id]))
@@ -1351,6 +1360,7 @@ func reward_encounter(enemy: Enemy, killer: int):
 		var job := Quests.record_kill(p.quests,enemy.kind,enemy.home) if enemy.cave_id.is_empty() and not Chapter.campaign(p) else ""
 		var before := Journey.level(p.xp)
 		Journey.gain_xp(p,Enemy.XP[enemy.kind])
+		Trophies.earn(p,enemy.kind)
 		if id == killer: p.kills += 1
 		var message := ""
 		if before < Journey.level(p.xp): message = "Nowy poziom %d    ·    +1 życia i many    ·    Talenty [T]" % Journey.level(p.xp)
@@ -1384,6 +1394,7 @@ func receive_notice(message: String, brief := false):
 	if panel.tree_panel: panel.tree_panel.notice.text = message
 	elif panel.loadout: panel.loadout.notify(message)
 	elif panel.merchant: panel.merchant.notify(message)
+	elif panel.trophy_page and message == L.t(Trophies.SAVE_ERROR): panel.trophy_page.hint.text = message
 	elif not panel.dialog_npc.is_empty():
 		panel.feedback.text = message
 		panel.feedback.show()
@@ -1866,6 +1877,38 @@ func nearby_treasure(p: Dictionary) -> String:
 		if key not in p.treasures and chests[key].in_reach(p.p): return key
 	return ""
 
+func at_hearth(p: Dictionary) -> bool:
+	return not training_server and p.hp > 0 and p.p.distance_to(hearth_site) <= Economy.REACH
+
+func claim_trophy(id: int, action: String):
+	var p: Dictionary = players[id]
+	if not at_hearth(p): return
+	var reward := Trophies.prepare(p,action)
+	if reward.is_empty(): return
+	var previous_gold: int = p.gold
+	if not commit_loot(id,reward):
+		tell_player(id,Trophies.SAVE_ERROR)
+		return
+	var item := action.get_slice("/",4)
+	if item == "gold":
+		tell_player(id,"Za trofea otrzymujesz · %d złota" % (reward.gold - previous_gold))
+		return
+	var title := Gear.title(item)
+	if item == "potion": title = "2 mikstury zdrowia"
+	tell_player(id,"Za trofea otrzymujesz · %s" % title)
+
+# Commit both sides of the exchange together, including the claim counter.
+func commit_loot(id: int, progress: Dictionary) -> bool:
+	var p: Dictionary = players[id]
+	var previous := {}
+	for field in progress: previous[field] = p[field]
+	p.merge(progress,true)
+	cache_gear(id)
+	if replace_character_save() == OK: return true
+	p.merge(previous,true)
+	cache_gear(id)
+	return false
+
 # As with other stations the client sends only the interaction, never a reward or position.
 func open_treasure(id: int):
 	var p: Dictionary = players[id]
@@ -1876,13 +1919,10 @@ func open_treasure(id: int):
 	if loot.has("error"):
 		tell_player(id,loot.error)
 		return
-	var previous := {}
-	for field in loot.progress: previous[field] = p[field]
-	p.merge(loot.progress,true)
-	cache_gear(id)
-	if replace_character_save() != OK:
-		p.merge(previous,true)
-		cache_gear(id)
+	if p.has("trophies"):
+		loot.progress.trophies = p.trophies
+		Trophies.earn(loot.progress)
+	if not commit_loot(id,loot.progress):
 		tell_player(id,"Nie udało się zapisać łupu. Skrzynia pozostała zamknięta.")
 		return
 	# Send the animation and receipt only to the owner, once the save is durable.
@@ -2022,10 +2062,13 @@ func travel_stone(id: int, site: String, destination := ""):
 	if site not in known:
 		var updated := known.duplicate()
 		updated.append(site)
+		var previous_trophies: Dictionary = p.get("trophies",{})
+		Trophies.earn(p)
 		p.waystones = updated
 		p.mill_known = "KamienMlyna" in updated
 		if save_gear(id) != OK:
 			p.waystones = known
+			if p.has("trophies"): p.trophies = previous_trophies
 			p.mill_known = "KamienMlyna" in known
 			cache_gear(id)
 			tell_player(id,"Nie udało się zapisać odkrycia. Dotknij kamienia ponownie.")
@@ -2254,6 +2297,10 @@ func _input(event):
 				arms.gesture(&"pull" if pull else &"reach")
 			if multiplayer.is_server(): activate_station(1)
 			else: press_station.rpc_id(1)
+			if not hero.is_empty() and at_hearth(hero) and Trophies.count(hero) >= Trophies.COSTS[0]:
+				panel.open_trophies()
+				panel.show()
+				get_viewport().set_input_as_handled()
 		if event.keycode == Bindings.active.weapon: equip(Weapon.SWORD)
 		if event.keycode == Bindings.active.fireball: equip(Weapon.FIREBALL)
 		if event.keycode == Bindings.active.skill and equipped != Weapon.SKULL: request_skill()
@@ -2670,6 +2717,11 @@ func apply_view(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		swing = 0
 		impact_pause = 0
 		strike_pending = false
+	if panel.trophy_page:
+		if not alive or (not panel.trophy_page.preview_only and not at_hearth(p)): resume_game()
+		elif panel.trophy_page.serial != p.trophies.round:
+			resume_game()
+			soundscape.play_fx("coin" if p.gold > panel.wearer.gold else "pack",-9.0)
 	panel.update_inventory(p)
 	hud.slots[4].visible = Chapter.companion(p)
 	if not alive and scene.visible: scene.end(false)
@@ -2814,7 +2866,9 @@ func world_action(p: Dictionary) -> String:
 			if nearby_site not in p.waystones: return L.t("Przebudź kamień · %s") % L.t(Town.WAYSTONES[nearby_site])
 			return "Waystone map" if L.english() else "Mapa podróży"
 		return L.t(str(Town.PROMPTS[nearby_site]).trim_prefix("[E] "))
-	if hearth_site.distance_to(p.p) <= Economy.REACH: return L.t("Odpocznij przy ogniu")
+	if hearth_site.distance_to(p.p) <= Economy.REACH:
+		if Trophies.count(p) >= Trophies.COSTS[0]: return L.t("Odpocznij i wymień trofea")
+		return L.t("Odpocznij przy ogniu")
 	if not Chapter.campaign(p) and p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH: return L.t("Pociągnij za linę dzwonu")
 	var treasure := nearby_treasure(p)
 	if not treasure.is_empty():

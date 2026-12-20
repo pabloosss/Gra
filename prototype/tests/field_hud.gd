@@ -194,7 +194,7 @@ func run():
 	root.add_child(hud)
 	hud.show()
 	var hero := {"hp":12,"max_hp":17,"mana":8,"max_mana":14,"stamina":15.5,"xp":212,
-		"talents":["dodge","leech","frenzy","interrupt"],"gold":243,"potions":4,"combo":2}
+		"talents":["dodge","leech","frenzy","interrupt"],"gold":243,"potions":4,"combo":2,"character_id":"hud","trophies":{"count":10}}
 	hud.fps.text = "144 FPS"
 	hud.set_weapon(0,false,true,"watch_halberd")
 	hud.set_action("E","Otwórz skrzynię treningową")
@@ -207,6 +207,16 @@ func run():
 	check("22 / 95 PD" in hud.region_status.text and hud.experience.visible and absf(hud.experience.value-100.0*22/95) < 0.1,"Postęp względem progów bieżącego poziomu.")
 	check(hud.melee_icon.texture == HUD.Gear.texture("watch_halberd") and hud.quantity.text == "4","Broń i zapas mikstur.")
 	await check_layout(hud)
+	var combat_loot := hero.duplicate(true)
+	combat_loot.xp += 7
+	hud.trophies.refresh(combat_loot,false)
+	combat_loot.gold += 5
+	hud.trophies.refresh(combat_loot,false)
+	hud.trophies.refresh(combat_loot,false)
+	check(hud.trophies.totals == Vector2i(7,5),"Łączny zysk z walki i późniejszego podniesienia monet.")
+	hud.trophies._process(2.1)
+	check(not hud.trophies.is_processing() and hud.trophies.totals == Vector2i.ZERO,"Powrót do progu nagrody.")
+	hud.trophies.refresh(hero,true)
 	await check_skills(hud,hero)
 	await check_summons(hud,hero)
 	hero.hp = 5

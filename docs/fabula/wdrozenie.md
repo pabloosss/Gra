@@ -26,6 +26,12 @@ Dawne zapisy `quests` nadal korzystają z migracji 1 → 2. Żadna dawna misja n
 - Po rozbiciu korony znikają łańcuchy przy kaplicy. Widać naprawy młyna, dostawę ziarna i przygotowania do uczty. Widok zależy od postępu konkretnej postaci.
 - Pole `scrolls` przechowuje liczbę zwojów. Nowy bohater otrzymuje jeden zwój, a przy braku pola w starszym zapisie stan wynosi zero. Serwer przechowuje jednorazowe przejście tylko w bieżącej sesji przez 90 sekund. Powrót do wyrobiska wymaga zgodności identyfikatora wyprawy. Plan osady i mapa pokazują prywatny licznik gracza.
 
+### Trofea Traktu
+
+Serwer zapisuje osobisty licznik, ostatni rodzaj wroga i numer wymiany w polu `trophies`. Starszy zapis zaczyna od zera. Każdy z ośmiu potwierdzonych etapów z `corruption_rewards.gd` daje jedno trofeum w tym samym zapisie co PD i złoto. Pozostałe źródła to udział w walce nagradzanej PD, skrzynie oraz pierwsze przebudzenie kamienia. Prywatne fale oblężenia i trening nie pozwalają wielokrotnie odbierać nagród za zadanie.
+
+Przy ogniu pierwszeństwo mają sceny Z05 i epilogu. Wymiana nie przesuwa śledztwa ani nie otwiera wyrobiska. Próg 3, 6 lub 10 wybiera gracz. Serwer sprawdza odległość, postać, numer wymiany, ofertę i pojemność plecaka. [Instrukcja dla gracza](../../prototype/README.md#trofea-traktu) opisuje zasady.
+
 ### Punkty kontrolne dla dialogów
 
 | Zatwierdzony stan | Co wolno pokazać |
@@ -128,7 +134,7 @@ We wcześniejszej wersji w Godocie 4.7.2 na Linuksie sprawdzono przejście kampa
 ```bash
 cd prototype
 godot --headless --import || exit 1
-for test in starting_stats character_camp patrols surface_encounters woodland backroad_surface trail_scenery corruption_campaign corruption_client corruption_script corruption_journal corruption_sites mill_cellar royal_effects skull_companion skull_context skull_dialogue skull_events skull_lore skull_field skull_places skull_trade skull_view npc_quests quest_interface quest_completion quest_path portal_travel loadout_view atlas controls language language_notices cave_expedition
+for test in starting_stats character_camp trophies patrols surface_encounters woodland backroad_surface trail_scenery corruption_campaign corruption_client corruption_script corruption_journal corruption_sites mill_cellar royal_effects skull_companion skull_context skull_dialogue skull_events skull_lore skull_field skull_places skull_trade skull_view npc_quests quest_interface quest_completion quest_path portal_travel loadout_view atlas controls language language_notices cave_expedition
 do
   godot --headless --script "res://tests/$test.gd" || exit 1
 done

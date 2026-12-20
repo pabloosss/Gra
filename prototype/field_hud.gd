@@ -87,6 +87,7 @@ var show_tracker := true:
 var area := Label.new()
 var region_status := Label.new()
 var experience := ProgressBar.new()
+var trophies := preload("res://trophy_meter.gd").new()
 var last_xp := -1
 var fps := Label.new()
 var online := Label.new()
@@ -242,6 +243,7 @@ func build_location():
 	telemetry.custom_minimum_size.y = 18
 	telemetry.add_theme_constant_override("separation",8)
 	stack.add_child(telemetry)
+	stack.add_child(trophies)
 	label(online,11,MUTED)
 	telemetry.add_child(online)
 	label(fps,11,MUTED)
@@ -498,6 +500,7 @@ func combat(p: Dictionary, charge: float, guard: float, accent: Color, note: Str
 func refresh(p: Dictionary, region: String, zone: String, title: String, task: String, peers: int, safe: bool):
 	in_refuge = safe
 	vitals.refresh(p)
+	trophies.refresh(p,safe)
 	refresh_keys()
 	refresh_talents(p)
 	refresh_skill(p,safe)

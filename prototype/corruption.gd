@@ -4,6 +4,7 @@ extends RefCounted
 ## expedition stay intact; neither is evidence of meeting the companion.
 const ScriptData := preload("res://corruption_script.gd")
 const Rewards := preload("res://corruption_rewards.gd")
+const Trophies := preload("res://trophies.gd")
 const Cellar := preload("res://mill_cellar.gd")
 const Sites := preload("res://corruption_sites.gd")
 const Enemy := preload("res://trakt_enemy.gd")
@@ -156,6 +157,7 @@ func confirm(id: int, step: int, seal: int = 0) -> bool:
 		var amounts: Array = Rewards.REWARDS[step]
 		p.gold += amounts[0]
 		Journey.gain_xp(p,amounts[1])
+		Trophies.earn(p)
 	advance(p)
 	if not commit(id,previous): return false
 	return true
