@@ -240,19 +240,25 @@ static func _stone(game: Node, p: Dictionary, q: String) -> String:
 		limit = distance
 		closest = key
 	if closest.is_empty(): return _t("Wszystkie kamienie już działają.","All the waystones are awake.")
-	var stone := L.t(Town.PROMPTS[closest].trim_prefix("[E] ")) + ". "
-	var bearing := _bearing(game,game.town.point(closest),Town.REACH)
+	var lead := L.t(Town.PROMPTS[closest].trim_prefix("[E] ")) + ". "
+	# [M] opens the ordinary atlas. Only interacting at the stone offers travel.
+	if limit > Town.REACH * Town.REACH:
+		lead += _bearing(game,game.town.point(closest),Town.REACH).get_slice(" [M]",0) + " "
+	if not Field.threat(game).is_empty() or _has(q,["sciga","poscig","nie dziala","nie moge","pursu","chase","not work","can t"]):
+		lead += _t("Jeśli ktoś cię ściga, najpierw go zgub. ","Lose any pursuers first. ")
+	lead += _interact()
 	if closest not in known:
-		return stone + bearing + " " + _interact() + _t(" Pierwszy dotyk go budzi. Drugi pozwala podróżować.",
-			" The first touch wakes it. The next lets you travel.")
+		return lead + _t(" Pierwszy dotyk budzi kamień, drugi otwiera mapę podróży.",
+			" The first touch wakes the stone. The next opens the waystone map.")
 	if known.size() < 2:
-		return stone + bearing + _t(" Ten już działa. Przebudź jeszcze jeden, choćby przy młynie.",
-			" Already awake. Awaken a second one, for instance at the mill.")
-	var choice := _t(" Wybierz przebudzony kamień z listy."," Choose an awakened stone from the list.")
+		return lead + _t(" Zobaczysz mapę podróży. Przebudź jeszcze jeden kamień, choćby przy młynie.",
+			" You'll see the waystone map. Awaken a second stone, for instance at the mill.")
+	var choice := _t(" Na mapie podróży kliknij inny aktywny kamień lub jego nazwę.",
+		" On the waystone map, click another active stone or its name.")
 	if known.size() == 2:
 		var other: String = known[1] if closest == known[0] else known[0]
-		choice = _t(" Przeniesiesz się od razu do miejsca „%s”."," You'll travel straight to %s.") % L.t(Town.WAYSTONES[other])
-	return stone + bearing + " " + _interact() + choice + _t(" Najpierw zgub pościg."," Lose any pursuers first.")
+		choice = _t(" Na mapie podróży kliknij „%s”."," On the waystone map, click “%s”.") % L.t(Town.WAYSTONES[other])
+	return lead + choice + _t(" [Esc] zamyka mapę."," [Esc] closes the map.")
 
 static func _seal(key: String, p: Dictionary) -> String:
 	if key == "chapel":
@@ -345,7 +351,7 @@ static func answer(game: Node, question: String) -> String:
 	if (location or _has(q,["otworzyc","zejsc","open "])) and _has(q,["piwnic","wlaz","klap","cellar","hatch ","basement"]):
 		if Cellar.inside(p.p): return here(game)
 		return _t("Właz jest pod młynem. Po naszym wyjściu już się nie otwiera. ","The hatch is under the mill. It won't open again now that we're out. ") + _bearing(game,Cellar.HATCH,Chapter.REACH)
-	if _has(q,["kamien","teleport","szybka podroz","szybko podroz","waystone","fast travel"]) and not _has(q,["pieczec","gornik","wounded miner","your seal"]):
+	if _has(q,["kamien","teleport","szybka podroz","szybko podroz","mapa podroz","mape podroz","mapy podroz","waystone","fast travel"]) and not _has(q,["pieczec","gornik","wounded miner","your seal"]):
 		return _stone(game,p,q)
 	if location and _has(q,SERVICES.Schowek): return _service(game,"Schowek")
 	if _has(q,["skrzyn","skarb","kufer","kufr","zapasy karawany","lup wodza","skrytka sztygara","relikwiarz","chest","treasure","caravan supplies","hoard ","spoils ","foreman","reliquary"]):

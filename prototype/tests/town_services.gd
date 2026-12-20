@@ -10,30 +10,58 @@ func check(ok: bool, message: String):
 func _initialize():
 	call_deferred("run")
 
-func check_waypoint_menu():
-	var menu := preload("res://crypt_menu.gd").new()
-	root.add_child(menu)
-	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
+func check_waypoint_menu(game, p: Dictionary, foe: Enemy):
+	var menu = game.panel
 	menu.in_session = true
 	menu.home()
+	menu.hide()
 	var trips := []
 	menu.waypoint_requested.connect(func(source, destination): trips.append([source,destination]))
-	menu.resume_requested.connect(menu.home)
-	menu.open_waypoints("KamienOsady",["KamienMlyna","KamienRozstajow","KamienOsady","KamienMlyna"])
-	var buttons := menu.page.find_children("*","Button",true,false)
-	check(buttons.size() == 3,"Przy kamieniu są dwa różne odkryte cele i powrót.")
-	if buttons.size() == 3:
-		buttons[2].pressed.emit()
-		check(trips.is_empty() and menu.waypoint_source.is_empty(),"Anulowanie zamyka kartę bez podróży.")
-		menu.open_waypoints("KamienOsady",["KamienMlyna","KamienRozstajow"])
-		var choices := menu.page.find_children("*","Button",true,false)
-		choices[1].pressed.emit()
-		choices[1].pressed.emit()
-		check(trips == [["KamienOsady","KamienRozstajow"]],"Karta wysyła wybrany cel tylko raz.")
-	menu.free()
+	p.p = game.town.point("KamienOsady")
+	game.send_view(1,game.public_players(),[])
+	game.activate_station(1)
+	check(menu.visible and menu.map_open and menu.waypoint_source == "KamienOsady","Przy pierwszym kamieniu widać sieć bez dostępnych celów.")
+	menu.choose_waypoint("KamienOsady","KamienOsady")
+	menu.choose_waypoint("KamienOsady","KamienMlyna")
+	check(trips.is_empty() and not p.mill_known and p.p == game.town.point("KamienOsady"),"Źródło i uśpiony kamień nie uruchamiają podróży.")
+	menu.resume_requested.emit()
+	check(not menu.visible and menu.chart == null and menu.waypoint_source.is_empty(),"Anulowanie zamyka mapę bez podróży.")
+	game.activate_station(1)
+	p.p = game.town.point("KamienMlyna")
+	game.send_view(1,game.public_players(),[])
+	check(not menu.visible and menu.waypoint_source.is_empty(),"Oddalenie od kamienia kończy wybór.")
+	game.offer_waypoints("KamienOsady",["KamienMlyna"])
+	check(not menu.visible,"Spóźniona odpowiedź z poprzedniego kamienia nie otwiera mapy.")
+	game.activate_station(1)
+	check(not menu.visible and p.mill_known and p.p == game.town.point("KamienMlyna"),"Pierwszy kontakt tylko odkrywa kamień.")
+	game.tick += 30
+	game.send_view(1,game.public_players(),[])
+	game.offer_waypoints("KamienMlyna",["KamienOsady","KamienOsady","KamienMlyna"])
+	check(menu.chart != null and menu.chart.known_waystones.size() == 2,"Jeden znacznik na każdy odkryty kamień.")
+	p.hp = 0
+	game.send_view(1,game.public_players(),[])
+	check(not menu.visible and menu.waypoint_source.is_empty(),"Śmierć zamyka mapę podróży.")
+	p.hp = p.max_hp
+	game.send_view(1,game.public_players(),[])
+	foe.target = 1
+	game.activate_station(1)
+	check(not menu.visible and p.p == game.town.point("KamienMlyna"),"Pościg blokuje podróż.")
+	foe.target = 0
+	game.activate_station(1)
+	check(menu.map_open and menu.waypoint_source == "KamienMlyna" and p.p == game.town.point("KamienMlyna"),"Jeden możliwy cel nadal wymaga wyboru na mapie.")
+	menu.choose_waypoint("KamienMlyna","KamienOsady")
+	menu.choose_waypoint("KamienMlyna","KamienOsady")
+	check(trips == [["KamienMlyna","KamienOsady"]] and game.town.nearby(p.p) == "KamienOsady","Wybór przenosi do osady dokładnie raz.")
+	check(not menu.visible and not menu.map_open and menu.chart == null,"Po podróży mapa zostaje zamknięta.")
+	game.travel_stone(1,"KamienOsady","KamienMlyna")
+	check(game.town.nearby(p.p) == "KamienOsady","Ochrona przed podwójną podróżą.")
+	game.tick += 30
+	game.send_view(1,game.public_players(),[])
+	game.activate_station(1)
+	menu.choose_waypoint("KamienOsady","KamienMlyna")
+	check(game.town.nearby(p.p) == "KamienMlyna","Powrót na odkrytą trasę.")
 
 func run():
-	check_waypoint_menu()
 	var game = load("res://crypt.tscn").instantiate()
 	root.add_child(game)
 	await physics_frame
@@ -90,22 +118,7 @@ func run():
 	game.resolve_enemy_strike(foe)
 	game.advance_enemy(foe)
 	check(p.hp == p.max_hp and foe.target == 0,"Brama przerywa pościg i chroni przed rozpoczętym atakiem.")
-	p.p = game.town.point("KamienOsady")
-	game.activate_station(1)
-	check(not p.mill_known and p.p == game.town.point("KamienOsady"),"Wymagane odkrycie młyna.")
-	p.p = game.town.point("KamienMlyna")
-	game.activate_station(1)
-	check(p.mill_known and p.p == game.town.point("KamienMlyna"),"Pierwszy kontakt odkrywa kamień.")
-	game.tick += 30
-	foe.target = 1
-	game.activate_station(1)
-	check(p.p == game.town.point("KamienMlyna"),"Pościg blokuje podróż.")
-	foe.target = 0
-	game.activate_station(1)
-	check(game.town.nearby(p.p) == "KamienOsady","Powrót do osady.")
-	game.tick += 30
-	game.activate_station(1)
-	check(game.town.nearby(p.p) == "KamienMlyna","Powrót na odkrytą trasę.")
+	check_waypoint_menu(game,p,foe)
 	game.leave_world(1)
 	game.lives.clear()
 	game.lives.load(game.save_path)

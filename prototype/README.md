@@ -151,13 +151,26 @@ Za bramą osady możesz bezpiecznie przygotować się do wyprawy. Potwory przery
 - [Ruta przy szałasie](../reference/screenshots/powitanie-ruty.webp) nosi zielony kaptur z rumiankiem i fiolkę przy pasie. Na powitanie kłania się i wyciąga dłonie. Wybierz **Poproś o leczenie**, żeby bezpłatnie odnowić życie i manę.
 - [Warta przy bramie](../reference/screenshots/powitanie-warty.webp) ma stalowy hełm, jasny warkocz i granatowy płaszcz z dzwonem. Czuwa ze skrzyżowanymi rękami, a na powitanie przykłada pięść do serca. W trakcie śledztwa opowie ci, co dzieje się z załogą bramy.
 - Kufer obok szałasu Ruty przechowuje 16 sztuk sprzętu dla jednej postaci. Przedmioty możesz przenosić między kufrem i plecakiem. Mikstury i zwoje zostają w plecaku.
-- W dolinie jest **6 kamieni podróży**. Kamień osady znasz od początku. Pozostałe znajdziesz przy rozbitym wozie, przy Spalonym Młynie, na rozstajach obok wyrobiska, w Wypalonej wsi i przy Kaplicy Popiołu. Podejdź do każdego i naciśnij **E**, żeby go przebudzić dla swojej postaci. Turkusowe runy i poświata oznaczają odkryty kamień. Uśpiony kamień ma miedziane runy i pusty znacznik na mapie. Przy dwóch odkrytych kamieniach **E** przenosi bezpośrednio do drugiego. Od trzech wybierasz cel z listy. Przed podróżą zgub pościg.
 
 ![Dobromir wita gracza przy swoim stoisku](../reference/screenshots/dobromir.webp)
 
 ![Warta i Ruta w scenie pokazowej](../reference/screenshots/warta-ruta.webp)
 
 Modele [Warty](art/characters/adventurers/Warta.glb), [Ruty](art/characters/adventurers/Ruta.glb) i [Dobromira](art/characters/adventurers/Dobromir.glb) powstały na bazie zestawu KayKit Adventurers 2.0 (Kay Lousberg, CC0). Warta korzysta ze szkieletu Rycerza, a Ruta i Dobromir ze szkieletu Łotrzyka. Każda z tych postaci ma własny strój i gest powitania. Wyglądy w kreatorze pozostają bez zmian.
+
+### Kamienie podróży
+
+Kamień osady znasz od początku. Pozostałe pięć znajdziesz przy rozbitym wozie, przy Spalonym Młynie, na rozstajach obok wyrobiska, w Wypalonej wsi i przy Kaplicy Popiołu. Każda postać odkrywa je osobno.
+
+Podejdź do uśpionego kamienia i naciśnij **E**, żeby go przebudzić. Przy aktywnym kamieniu **E** otwiera mapę podróży. Wybierasz cel także wtedy, gdy masz tylko jedną dostępną trasę. Jeśli ścigają cię przeciwnicy, najpierw zgub pościg.
+
+- **Złota strzałka** wskazuje kamień, przy którym stoisz.
+- **Turkusowa runa** oznacza dostępny cel. Najedź na nią, żeby zobaczyć połączenie. Kliknij runę lub nazwę miejsca, żeby się przenieść.
+- **Kłódka** oznacza kamień, który trzeba odwiedzić i przebudzić.
+
+**Esc** zamyka okno bez podróży. Zwykła mapa pod **M** nadal służy do sprawdzania drogi do celu.
+
+![Mapa podróży z osady do Wypalonej wsi](../reference/screenshots/kamienie-podrozy.webp)
 
 ### Zlecenia mieszkańców
 

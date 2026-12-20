@@ -489,6 +489,9 @@ func to_page(point: Vector2) -> Vector2:
 	var uv := (point-Vector2(FIELD.position))/Vector2(FIELD.size)
 	return pan + (pad+span*uv)*zoom
 
+func waypoint_position(id: String) -> Vector2:
+	return to_page(waystones[id])
+
 func town_page(point: Vector2) -> Vector2:
 	var x := (point.x+32.0)/57.0 if training_ground else (point.x+25.0)/50.0
 	return pan + Vector2(size.x*x,12 + point.y*(size.y-KEY_HEIGHT-24.0)/31.0)*zoom
@@ -507,7 +510,6 @@ func project(point: Vector2) -> Vector2:
 func _draw():
 	portal_badge = Rect2()
 	if not is_instance_valid(cave) or size.x < 120 or size.y < 90: return
-	var sheet := Rect2(Vector2.ZERO,size)
 	var below := (Cave.inside(pos) or Cellar.inside(pos)) and not town_plan
 	draw_terrain(below)
 	var font := get_theme_default_font()
@@ -520,6 +522,10 @@ func _draw():
 		draw_string_outline(font,Vector2(size.x-66,23),"%d%%" % roundi(zoom*100),HORIZONTAL_ALIGNMENT_RIGHT,52,13,4,INK)
 		draw_string(font,Vector2(size.x-66,23),"%d%%" % roundi(zoom*100),HORIZONTAL_ALIGNMENT_RIGHT,52,13,GOLD)
 	draw_key(font,below)
+	draw_frame()
+
+func draw_frame():
+	var sheet := Rect2(Vector2.ZERO,size)
 	draw_rect(sheet.grow(-1),FADED,false,1)
 	for corner in [Vector2(2,2),Vector2(size.x-2,2)]:
 		var side := Vector2.RIGHT if corner.x < 3 else Vector2.LEFT
@@ -754,8 +760,17 @@ func draw_backroads():
 			draw_dashed_line(a,b,Color("#f1c77f"),1.45,4.2,true,true)
 
 func draw_route(font: Font):
+	draw_landscape(true)
+	var occupied: Array[Rect2] = []
+	if zoom >= DETAIL_ZOOM: draw_yards(occupied)
+	draw_trail()
+	draw_sites(font,occupied)
+	draw_target()
+	draw_player(to_page(pos))
+
+func draw_landscape(show_patrols: bool):
 	draw_ridges()
-	draw_territories()
+	if show_patrols: draw_territories()
 	draw_forest()
 	var crossing := to_page(ford)
 	var bank := to_page(ford+bridge_axis.orthogonal()*12)-crossing
@@ -778,12 +793,6 @@ func draw_route(font: Font):
 		draw_polyline(track,Color("#94724d"),6,true)
 		draw_polyline(track,Color("#d1ac72"),2.8,true)
 	ink.bridge(self,crossing,deck)
-	var occupied: Array[Rect2] = []
-	if zoom >= DETAIL_ZOOM: draw_yards(occupied)
-	draw_trail()
-	draw_sites(font,occupied)
-	draw_target()
-	draw_player(to_page(pos))
 
 func yard_bounds(yard: Array) -> Rect2:
 	var center := to_page(yard[0])

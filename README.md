@@ -10,7 +10,9 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 W [kreatorze postaci](reference/screenshots/zepsucie-kreator.webp) wybierasz klasę i rozdajesz **4 punkty**. Możesz postawić na jedną cechę albo podzielić punkty między kilka. Przed zatwierdzeniem możesz je swobodnie cofać. Starsze postacie zachowują premie z przysięgi.
 
-**Dolina Traktu** ma teraz 268 × 640 m. Z osady do wrót krypty prowadzi około 620 m bruku. Na pierwszych rozstajach droga w lewo prowadzi do rozbitego wozu, [most nad strumieniem](reference/screenshots/zepsucie-most.webp) do młyna, a wschodni trakt do Starego Sadu. Po drodze obudź kamienie podróży. Jest ich sześć.
+**Dolina Traktu** ma teraz 268 × 640 m. Z osady do wrót krypty prowadzi około 620 m bruku. Na pierwszych rozstajach droga w lewo prowadzi do rozbitego wozu, [most nad strumieniem](reference/screenshots/zepsucie-most.webp) do młyna, a wschodni trakt do Starego Sadu. Po drodze możesz przebudzić kamienie podróży.
+
+**[Mapa kamieni podróży](reference/screenshots/kamienie-podrozy.webp)** otwiera się po naciśnięciu **E** przy aktywnym kamieniu. Kliknij turkusowy symbol lub nazwę miejsca, żeby się tam przenieść. **Esc** zamyka mapę. Kamień z kłódką trzeba najpierw odwiedzić i przebudzić.
 
 **Zapiski przy latarniach** znajdziesz przy dziewięciu budynkach. Za bramą osady poszukaj strażnicy po prawej stronie drogi. Podejdź do pulpitu, naciśnij **E** i przeczytaj wpis Warty. Po kolejnych odkryciach wróć w to samo miejsce.
 

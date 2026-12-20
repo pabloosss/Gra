@@ -49,6 +49,7 @@ const Creator := preload("res://character_creator.gd")
 var builder: Creator
 const CryptTheme := preload("res://crypt_theme.gd")
 const Chart := preload("res://trakt_chart.gd")
+const WaypointChart := preload("res://waypoint_chart.gd")
 const Town := preload("res://town.gd")
 var chart: Chart
 var map_open := false
@@ -812,29 +813,42 @@ func update_inventory(p: Dictionary):
 		if loadout: loadout.refresh(p)
 
 func open_waypoints(source: String, destinations: Array):
-	if not in_session or not Town.WAYSTONES.has(source): return
+	if not in_session or not is_instance_valid(map_world) or not Town.WAYSTONES.has(source): return
 	clear_page()
 	inventory_open = false
 	settings_open = false
+	map_open = true
 	waypoint_source = source
-	heading.text = Town.WAYSTONES[source]
-	caption(page,"Wybierz kamień podróży")
-	var routes := VBoxContainer.new()
-	routes.add_theme_constant_override("separation",5)
-	page.add_child(routes)
-	for id: String in Town.WAYSTONES:
-		if id == source or id not in destinations: continue
-		var route := action(routes,Town.WAYSTONES[id],"play",choose_waypoint.bind(source,id))
-		route.custom_minimum_size.y = 40
-	var cancel := action(page,"Zostań tutaj  [Esc]","back",func(): resume_requested.emit())
-	if routes.get_child_count() == 0:
-		caption(routes,"Odkryj kolejny kamień na Trakcie.")
-		focus_when_shown.call_deferred(cancel)
-	else:
-		focus_when_shown.call_deferred(routes.get_child(0))
+	heading.text = "Waystones" if L.english() else "Kamienie podróży"
+	var travel := WaypointChart.new()
+	chart = travel
+	page.add_child(travel)
+	travel.setup(map_world,training)
+	travel.offer(source,destinations)
+	travel.chosen.connect(func(id: String): choose_waypoint(source,id))
+	var count := Label.new()
+	count.size_flags_horizontal = SIZE_EXPAND_FILL
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	count.add_theme_color_override("font_color",Chart.GOLD)
+	count.text = ("Awakened   %d / %d" if L.english() else "Odkryte   %d / %d") % [travel.known_waystones.size(),travel.waystones.size()]
+	header.add_child(count)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation",12)
+	page.add_child(footer)
+	var hint := Label.new()
+	hint.size_flags_horizontal = SIZE_EXPAND_FILL
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_color_override("font_color",Chart.PAPER)
+	hint.text = travel.hint()
+	footer.add_child(hint)
+	travel.preview_changed.connect(func(description: String): hint.text = description)
+	var cancel := action(footer,L.t("Zostań tutaj  [Esc]"),"back",func(): resume_requested.emit())
+	cancel.size_flags_horizontal = SIZE_SHRINK_END
+	fit_map()
 
 func choose_waypoint(source: String, destination: String):
-	if waypoint_source != source or not in_session: return
+	if not in_session or not map_open or waypoint_source != source: return
+	if not chart is WaypointChart or not chart.can_travel(destination): return
 	waypoint_source = ""
 	waypoint_requested.emit(source,destination)
 	resume_requested.emit()
@@ -879,7 +893,8 @@ func open_map():
 
 func fit_map():
 	if not map_open or not is_instance_valid(chart): return
-	chart.custom_minimum_size = Vector2(clampf(size.x-(68 if size.x < 620 else 128),240,960),clampf(size.y-177,200,490))
+	var reserved := 154 if chart is WaypointChart else 177
+	chart.custom_minimum_size = Vector2(clampf(size.x-(68 if size.x < 620 else 128),240,960),clampf(size.y-reserved,200,490))
 
 # An invitation can guide the player to its giver without accepting the
 # quest or changing a saved HUD preference.
@@ -894,7 +909,7 @@ func next_offer() -> String:
 	return Expedition.TRACK if quest_entry(Expedition.TRACK).status == "offered" else ""
 
 func refresh_map_quest():
-	if not map_open or not is_instance_valid(chart): return
+	if not map_open or not is_instance_valid(chart) or chart is WaypointChart: return
 	chart.cellar_seals = quest_states.get("seals",0)
 	var id := tracked_npc
 	if not offer_route.is_empty() and quest_entry(offer_route).status == "offered": id = offer_route
@@ -913,7 +928,7 @@ func map_heading(at: Vector2) -> String:
 	return "Plan wyrobiska" if Chart.Cave.inside(at) else "Mapa Traktu"
 
 func update_map(p: Dictionary, angle: float):
-	if not map_open: return
+	if not map_open or chart is WaypointChart: return
 	chart.return_seconds = p.get("return_seconds",0)
 	chart.locate(p.p,angle,p.chapel,p.get("waystones",[]))
 	if not chart.town_plan: heading.text = map_heading(p.p)

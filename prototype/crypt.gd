@@ -294,7 +294,9 @@ func _ready():
 	panel.enter_requested.connect(request_entry)
 	panel.preferences_changed.connect(apply_settings)
 	panel.heal_requested.connect(func(): press_station.rpc_id(1))
-	panel.waypoint_requested.connect(func(source: String, destination: String): request_waypoint.rpc_id(1,source,destination))
+	panel.waypoint_requested.connect(func(source: String, destination: String):
+		if multiplayer.is_server(): travel_stone(1,source,destination)
+		else: request_waypoint.rpc_id(1,source,destination))
 	panel.item_requested.connect(func(item: String): use_item.rpc_id(1,item))
 	panel.resume_requested.connect(resume_game)
 	panel.arena_requested.connect(join_game.bind(true))
@@ -385,7 +387,7 @@ func _notification(what: int):
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: update_mute(true)
 
 func resume_game():
-	if panel.tree_panel or panel.inventory_open or panel.journal_open: panel.clear_page()
+	if panel.tree_panel or panel.inventory_open or panel.journal_open or panel.map_open: panel.clear_page()
 	panel.shop_views.clear()
 	panel.waypoint_source = ""
 	panel.dialog_npc = ""
@@ -1955,7 +1957,9 @@ func request_waypoint(source: String, destination: String):
 
 @rpc("authority","reliable")
 func offer_waypoints(source: String, destinations: Array):
-	if not panel.in_session or panel.visible or not alive or nearby_site != source: return
+	# The reply can arrive after the player moved away or opened another screen.
+	if server_only or not panel.in_session or panel.visible or scene.visible or chatting(): return
+	if not alive or nearby_site != source or not Town.WAYSTONES.has(source): return
 	panel.open_waypoints(source,destinations)
 	panel.show()
 
@@ -1964,7 +1968,9 @@ func travel_stone(id: int, site: String, destination := ""):
 	var p: Dictionary = players[id]
 	if p.hp <= 0 or tick < p.travel_after or town.nearby(p.p) != site: return
 	var known: Array = p.waystones
-	if not destination.is_empty() and (site not in known or destination not in known or destination == site): return
+	if not destination.is_empty():
+		if site not in known or destination == site: return
+		if not Town.WAYSTONES.has(destination) or destination not in known: return
 	for foe in enemies:
 		if foe.hp > 0 and (necromancy.owns(id,foe.target) or foe.strike_at > 0 and necromancy.owns(id,foe.swing_target)):
 			tell_player(id,"Zgub pościg, aby użyć kamienia.")
@@ -1984,16 +1990,13 @@ func travel_stone(id: int, site: String, destination := ""):
 		tell_player(id,"Odkryto kamień: %s. Użyj go ponownie, by podróżować." % Town.WAYSTONES[site])
 		return
 	if destination.is_empty():
+		# Using a known stone always previews the network, even with one exit.
+		# A separate click goes through every proximity and pursuit check again.
 		var options := known.duplicate()
 		options.erase(site)
-		if options.is_empty():
-			tell_player(id,"Dotknij kamienia przy młynie, na rozstajach lub przy kaplicy, by odkryć trasę.")
-			return
-		if options.size() > 1:
-			if id == 1: offer_waypoints(site,options)
-			else: offer_waypoints.rpc_id(id,site,options)
-			return
-		destination = options.front()
+		if id == 1: offer_waypoints(site,options)
+		elif id in multiplayer.get_peers(): offer_waypoints.rpc_id(id,site,options)
+		return
 	skills.clear_actor(id)
 	combat.clear_actor(id)
 	p.p = town.point(destination) + Vector2(0,1.45)
@@ -2679,7 +2682,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	quest_path.sync(panel,p,encounters)
 	hud.set_route(quest_path.enabled)
 	panel.update_map(p,yaw)
-	if panel.map_open:
+	if panel.map_open and panel.waypoint_source.is_empty():
 		if below: panel.chart.mark_cave_enemies(encounters)
 		else: panel.chart.mark_surface_enemies(encounters)
 	if panel.vault_open:
@@ -2744,10 +2747,7 @@ func world_action(p: Dictionary) -> String:
 	if not nearby_site.is_empty():
 		if Town.WAYSTONES.has(nearby_site):
 			if nearby_site not in p.waystones: return L.t("Przebudź kamień · %s") % L.t(Town.WAYSTONES[nearby_site])
-			if p.waystones.size() > 2: return L.t("Wybierz cel podróży")
-			if p.waystones.size() == 2:
-				var other: String = p.waystones[1] if nearby_site == p.waystones[0] else p.waystones[0]
-				return L.t("Podróż · %s") % L.t(Town.WAYSTONES[other])
+			return "Waystone map" if L.english() else "Mapa podróży"
 		return L.t(str(Town.PROMPTS[nearby_site]).trim_prefix("[E] "))
 	if hearth_site.distance_to(p.p) <= Economy.REACH: return L.t("Odpocznij przy ogniu")
 	if not Chapter.campaign(p) and p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH: return L.t("Pociągnij za linę dzwonu")
