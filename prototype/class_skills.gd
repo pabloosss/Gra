@@ -1,5 +1,6 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
 const Paths := preload("res://skill_paths.gd")
 const Classes := preload("res://hero_classes.gd")
 const Necromancy := preload("res://necromancy.gd")
@@ -48,34 +49,35 @@ static func radius(p: Dictionary) -> float:
 		_: return 0.0
 
 static func decimal(value: float) -> String:
-	return str(value).trim_suffix(".0").replace(".",",")
+	var amount := str(value).trim_suffix(".0")
+	return amount if L.english() else amount.replace(".",",")
 
 static func tooltip(p: Dictionary) -> String:
 	var kind := Classes.id(p)
 	var spec: Dictionary = SKILLS[kind]
 	var amount := damage(p)
-	var result := "%d pkt obrażeń" % amount
+	var result := L.t("%d pkt obrażeń") % amount
 	var description := ""
 	match kind:
 		"barbarian":
-			description = "Wir tnie wokół ciebie w promieniu %s m.\nKrwawienie trwa %d s." % [decimal(radius(p)),Paths.value(p,"spin_scars",3)]
+			description = L.t("Wir tnie wokół ciebie w promieniu %s m.\nKrwawienie trwa %d s.") % [decimal(radius(p)),Paths.value(p,"spin_scars",3)]
 		"knight":
-			description = "Tarcza chroni przez %s s. Fala w promieniu %s m\nprzerywa ataki zwykłych wrogów." % [decimal(Paths.value(p,"ward_hold",2)),decimal(radius(p))]
+			description = L.t("Tarcza chroni przez %s s. Fala w promieniu %s m\nprzerywa ataki zwykłych wrogów.") % [decimal(Paths.value(p,"ward_hold",2)),decimal(radius(p))]
 		"ranger":
-			description = "Wskaż cel do 16 m. Salwy spadają w to samo miejsce\ni przyszpilają zwykłych wrogów w promieniu %s m." % decimal(radius(p))
-			result = "%d × %d pkt obrażeń" % [Paths.value(p,"rain_echo",3),amount]
+			description = L.t("Wskaż cel do 16 m. Salwy spadają w to samo miejsce\ni przyszpilają zwykłych wrogów w promieniu %s m.") % decimal(radius(p))
+			result = L.t("%d × %d pkt obrażeń") % [Paths.value(p,"rain_echo",3),amount]
 		"rogue":
-			description = "Skok do celu w zasięgu %d m. Cięcie zatruwa ofiarę na %d s." % [reach(p),Paths.value(p,"step_venom",4)]
+			description = L.t("Skok do celu w zasięgu %d m. Cięcie zatruwa ofiarę na %d s.") % [reach(p),Paths.value(p,"step_venom",4)]
 		"mage":
-			description = "Wskaż wroga do %d m. Piorun razi do %d celów.\nZasięg przeskoku wynosi %d m." % [reach(p),Paths.value(p,"bolt_extra",4),Paths.value(p,"bolt_leap",5)]
-			result += " w pierwszy cel, potem o 1 mniej (min. 1)"
+			description = L.t("Wskaż wroga do %d m. Piorun razi do %d celów.\nZasięg przeskoku wynosi %d m.") % [reach(p),Paths.value(p,"bolt_extra",4),Paths.value(p,"bolt_leap",5)]
+			result += L.t(" w pierwszy cel, potem o 1 mniej (min. 1)")
 		"necromancer":
-			description = "Liczba szkieletów · %d   Czas · %d s   Życie · %d\nAtakując wroga, wskazujesz im cel." % [
+			description = L.t("Liczba szkieletów · %d   Czas · %d s   Życie · %d\nAtakując wroga, wskazujesz im cel.") % [
 				Paths.value(p,"army_legion",Necromancy.COUNT),Paths.value(p,"army_bind",Necromancy.DURATION/20.0),Paths.value(p,"army_armor",Necromancy.HEALTH)]
-			result = "Cios szkieletu · %d" % amount
-	return "[3] %s   ·   %d pkt %s   ·   Odnowienie %d s\n%s\n%s   ·   %s" % [
-		spec.name,spec.cost,"many" if spec.resource == "mana" else "kondycji",cooldown(p)/20.0,
-		description,Economy.NAMES[Classes.stat(p)],result]
+			result = L.t("Cios szkieletu · %d") % amount
+	return L.t("[3] %s   ·   %d pkt %s   ·   Odnowienie %d s\n%s\n%s   ·   %s") % [
+		L.t(spec.name),spec.cost,L.t("many") if spec.resource == "mana" else L.t("kondycji"),cooldown(p)/20.0,
+		description,L.t(Economy.NAMES[Classes.stat(p)]),result]
 
 static func damage(p: Dictionary) -> int:
 	if Classes.id(p) == "necromancer": return Necromancy.guard_damage(p)

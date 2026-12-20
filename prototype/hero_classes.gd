@@ -1,5 +1,6 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
 # The roster holds a permanent profession. Appearance is only a cosmetic override.
 const IDS := ["barbarian","knight","mage","ranger","rogue","necromancer"]
 const NAMES := ["Barbarzyńca","Rycerz","Mag","Tropiciel","Łotrzyk","Nekromanta"]
@@ -20,10 +21,10 @@ static func id(entry: Dictionary) -> String:
 	return IDS[i] if i >= 0 and i < IDS.size() else "knight"
 
 static func title(entry: Dictionary) -> String:
-	return NAMES[IDS.find(id(entry))]
+	return L.t(NAMES[IDS.find(id(entry))])
 
 static func specialty(entry: Dictionary) -> String:
-	return INFO[id(entry)][0]
+	return L.t(INFO[id(entry)][0])
 
 static func stat(entry: Dictionary) -> String:
 	match id(entry):
@@ -32,7 +33,7 @@ static func stat(entry: Dictionary) -> String:
 		_: return "strength"
 
 static func description(entry: Dictionary) -> String:
-	return INFO[id(entry)][1]
+	return L.t(INFO[id(entry)][1])
 
 # Only unversioned roster rows used model 23 for the hooded rogue. Never
 # reinterpret a new necromancer, or a cosmetic change made after migration.

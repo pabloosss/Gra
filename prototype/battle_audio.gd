@@ -22,6 +22,7 @@ var voices: Array[AudioStreamPlayer3D] = []
 var random := RandomNumberGenerator.new()
 var next_voice := 0
 var gain_db := -4.0
+var world_db := -4.0
 
 static func clip_paths() -> Array[String]:
 	var paths: Array[String] = []
@@ -43,9 +44,10 @@ func add_voice() -> AudioStreamPlayer3D:
 	voices.append(voice)
 	return voice
 
-func set_gain(level: float):
+func set_gain(level: float, world_level := 1.0):
 	gain_db = -4.0 + linear_to_db(maxf(level,0.00001))
-	for voice in voices: voice.volume_db = gain_db
+	world_db = -4.0 + linear_to_db(maxf(world_level,0.00001))
+	for voice in voices: voice.volume_db = world_db if voice.get_meta("ambient",false) else gain_db
 
 func stop_all():
 	for voice in voices:
@@ -74,6 +76,9 @@ func play_at(cue: String, place: Vector2):
 			voice = voices[next_voice]
 			next_voice = (next_voice+1) % MAX_VOICES
 	voice.global_position = Vector3(place.x,1.3,place.y)
+	var ambient := cue in ["chest","mine"]
+	voice.set_meta("ambient",ambient)
+	voice.volume_db = world_db if ambient else gain_db
 	voice.stream = streams[clip]
 	voice.pitch_scale = random.randf_range(0.95,1.04)
 	voice.play()

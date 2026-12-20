@@ -2,6 +2,10 @@
 
 Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osady przez Spalony Młyn do Kaplicy Popiołu. Wybierz przysięgę, zdobądź wyposażenie i przywróć głos dzwonnicy, samotnie lub z innymi graczami. Przy rozstajach można też zejść do Wyrobiska Głuchych Żył. Pierwszą wyprawę zleca Warta przy bramie osady. Po oczyszczeniu wyrobiska i uruchomieniu dzwonu otwierają się trudniejsze zejścia i mistrzowskie zamówienia u kupca.
 
+**English** · Select **EN** at the top right of the [main menu](reference/screenshots/menu_en.webp) or open **Esc → Ustawienia → EN** during play. The game remembers your choice. Select **How to play** for a quick introduction.
+
+W [ustawieniach](prototype/README.md#ustawienia) możesz zmienić [klawisze](reference/screenshots/sterowanie.webp), dopasować [celownik](reference/screenshots/settings_en.webp) i odsłuchać efekty walki oraz otoczenia.
+
 ![Rozstaje i przebudzony kamień podróży](reference/screenshots/rozstaje.webp)
 
 Wybierz zadanie pod **J** i wciśnij **M**, żeby zobaczyć [trasę i dystans do celu](reference/screenshots/atlas_traktu.webp). Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy. Po oddaniu księgi z cmentarza zapytaj Wartę o [Czerwony rozkaz](reference/screenshots/czerwony_rozkaz.webp).
@@ -27,6 +31,7 @@ Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuj
 | Zdrowie, zasięg lub nagrodę za potwora | [trakt_enemy.gd](prototype/trakt_enemy.gd) zawiera statystyki i tworzy dane dla klienta w `snapshot()`. | `skeleton_encounter.gd` |
 | Widoczność, animację lub kręgi przeciwnika | [enemy_view.gd](prototype/enemy_view.gd) tworzy modele, aktualizuje ich wygląd i usuwa je po wyjściu ze świata. [field_hud.gd](prototype/field_hud.gd) dodaje paski zdrowia. | `enemy_presentation.gd` |
 | Domyślne ustawienia i profile grafiki | [game_settings.gd](prototype/game_settings.gd) przechowuje wartości domyślne i profile. [crypt_menu.gd](prototype/crypt_menu.gd) buduje kontrolki. | `settings_sliders.gd` |
+| Język i klawisze | [language.gd](prototype/language.gd) korzysta ze słowników `en_*.gd`. [bindings.gd](prototype/bindings.gd) łączy klawisze z podpowiedziami. | `language.gd`, `language_notices.gd`, `controls.gd` |
 | Ceny i zakupy | [economy.gd](prototype/economy.gd) zawiera reguły handlu. | `economy_balance.gd` |
 | Zdolności klas na klawiszu 3 | [class_skills.gd](prototype/class_skills.gd) obsługuje celowanie, koszty i obrażenia, [necromancy.gd](prototype/necromancy.gd) przywołania, a [skill_visual.gd](prototype/skill_visual.gd) efekty walki. | `class_skills.gd`, `necromancy.gd`, `skill_visual.gd` |
 | Szlaki i plan świata | [pilgrim_trail.gd](prototype/pilgrim_trail.gd) tworzy dekoracje, a [trakt_chart.gd](prototype/trakt_chart.gd) wytycza i rysuje trasę. | `atlas.gd`, `trail_scenery.gd`, `prop_routes.gd` |
@@ -34,7 +39,7 @@ Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuj
 
 ### Dwa przykłady zmian
 
-- **Nowa opcja w menu.** Dodaj klucz i jego wartość domyślną do `GameSettings.DEFAULTS`, kontrolkę w `crypt_menu.gd → settings()` i odczyt przez `prefs.option()` w `crypt.gd → apply_settings()`. Przycisk **Domyślne** resetuje wszystkie klucze z tej tabeli. Adres serwera, ostatnia postać i śledzone zadania pozostają poza nią.
+- **Nowa opcja w menu.** Dodaj klucz i jego wartość domyślną do `GameSettings.DEFAULTS`, kontrolkę w `crypt_menu.gd → settings()` i odczyt przez `prefs.option()` w `crypt.gd → apply_settings()`. Przycisk **Domyślne** resetuje wszystkie klucze z tej tabeli. Język, adres serwera, ostatnia postać i śledzone zadania pozostają poza nią.
 - **Nowa informacja nad przeciwnikiem.** Sprawdź najpierw, co zwraca `snapshot()`. Jeśli potrzebujesz dodatkowego pola, dodaj je tam i odczytaj w `enemy_view.gd`. Przy zmianie podpisu uwzględnij nowe pole w warunku odświeżania `update_identity()`. Ten sam model może pozostać na ekranie po zmianie głębi.
 
 ### Jak sprawdzić zmiany

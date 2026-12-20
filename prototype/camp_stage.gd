@@ -2,6 +2,7 @@ extends "res://crisp_view.gd"
 
 signal picked(id: String)
 
+const L := preload("res://language.gd")
 const Classes := preload("res://hero_classes.gd")
 const People := preload("res://people.gd")
 const Style := preload("res://crypt_theme.gd")
@@ -174,9 +175,11 @@ func setup(roster: Array, creator := false):
 		People.ready_to_show(person.model)
 		var button := Button.new()
 		button.clip_text = true
+		# Hero names are player input, even if they happen to match a UI label.
+		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		button.text = entry.name
 		if not creator:
-			button.tooltip_text = "%s\nKlasa · %s\nWygląd · %s" % [entry.name,Classes.title(entry),People.caption(person.model)]
+			button.tooltip_text = L.t("%s\nKlasa · %s\nWygląd · %s") % [entry.name,Classes.title(entry),People.caption(person.model)]
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.toggle_mode = true
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

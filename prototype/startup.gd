@@ -1,5 +1,6 @@
 extends Control
 
+const L := preload("res://language.gd")
 const GAME := "res://crypt.tscn"
 # Resolve the trail and its camp_outpost base on the main thread. Loading
 # embedded props and smoke first in the world loader leaks references on 4.8.
@@ -35,6 +36,7 @@ func _ready():
 		return
 	var prefs := GameSettings.new()
 	prefs.load(GameSettings.PATH)
+	L.apply(prefs.language())
 	prefs.apply_window(get_window())
 	stage = Label.new()
 	stage.add_theme_color_override("font_color",Style.PAPER)

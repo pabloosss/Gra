@@ -5,11 +5,14 @@ const FULL_HD := Vector2i(1920,1080)
 # Leave space for the title bar and frame inside the desktop work area.
 const WINDOW_MARGIN := Vector2i(16,64)
 
-# Only these options belong to the three resettable settings tabs.
+# Reset gameplay settings without losing language, account or journal preferences.
 const DEFAULTS := {
 	"fullscreen": false, "resolution": FULL_HD.x, "limit": 165, "vsync": false,
 	"shadows": 100, "msaa": 0, "distance": 180,
-	"volume": 100, "effects": 100, "mute_background": false,
+	"volume": 100, "effects": 100, "world_volume": 100, "mute_all": false, "mute_background": false,
+	"invert_y": false, "toggle_sprint": false, "hit_stop": true,
+	"reticle": 0, "reticle_color": 0, "reticle_size": 100, "hit_marker": true,
+	"quest_tracker": true, "background_fps": 30,
 	"sensitivity": 100, "fov": 75, "ui_scale": 100, "fps": true,
 	"game_cursor": true, "crosshair": true, "numbers": true, "shake": true, "ranges": true,
 }
@@ -21,6 +24,9 @@ const PROFILES := {
 }
 
 var applied_width := -1
+
+func language() -> String:
+	return "en" if get_value("game","language","pl") == "en" else "pl"
 
 func option(key: String) -> Variant:
 	return get_value("game", key, DEFAULTS[key])

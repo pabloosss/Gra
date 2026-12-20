@@ -1,5 +1,6 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
 # Item keys in saves have the form base, base~mark or base~mark~mark.
 const TrinketArt := preload("res://trinket_art.gd")
 const WeaponData := preload("res://weapon_data.gd")
@@ -68,12 +69,13 @@ static func tier(item: String) -> int:
 static func rune_names(item: String) -> String:
 	var names := PackedStringArray()
 	for mark in item.split("~").slice(1):
-		if MARKS.has(mark): names.append(MARKS[mark][0])
+		if MARKS.has(mark): names.append(L.t(MARKS[mark][0]))
 	return " · ".join(names)
 
 static func title(item: String) -> String:
 	var id := base(item)
 	var result: String = WeaponData.stats(id).name if WeaponData.STATS.has(id) else BASE_NAMES.get(id,id)
+	result = L.t(result)
 	if id == item: return result
 	var runes := rune_names(item)
 	return result if runes.is_empty() else result + " · " + runes

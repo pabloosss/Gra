@@ -36,11 +36,15 @@ func run():
 		return
 	menu.prefs.reset_options()
 	menu.preferences_changed.connect(func(): updates += 1)
-	var keys := ["distance","volume","effects","sensitivity","fov"]
+	var keys := ["distance","volume","effects","world_volume","sensitivity","fov","reticle_size"]
 	var index := 0
-	for tab in 3:
+	for tab in 5:
 		menu.settings(tab)
 		for bar: HSlider in menu.page.find_children("*","HSlider",true,false):
+			if index >= keys.size() or bar.name != keys[index]:
+				printerr("Nieoczekiwany suwak ",bar.name)
+				quit(1)
+				return
 			var before := menu.saves
 			var previous := updates
 			bar.drag_started.emit()
@@ -78,10 +82,12 @@ func run():
 	for session in [false,true]:
 		menu.in_session = session
 		menu.home()
-		for tab in 3:
-			menu.settings(tab)
-			for scale in [0.8,1.0,1.2]:
-				root.content_scale_factor = scale
+		# Exercise same-height tabs consecutively without a window resize
+		# masking a missing layout invalidation.
+		for scale in [0.8,1.0,1.2]:
+			root.content_scale_factor = scale
+			for tab in 5:
+				menu.settings(tab)
 				for frame in 6: await process_frame
 				var bounds := menu.card.get_global_rect()
 				if not root.get_visible_rect().grow(-7).encloses(bounds):

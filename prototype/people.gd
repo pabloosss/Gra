@@ -1,5 +1,6 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
 const Gear := preload("res://gear.gd")
 const Headgear := preload("res://headgear.gd")
 const Legwear := preload("res://legwear.gd")
@@ -31,8 +32,9 @@ static func index(entry: Dictionary) -> int:
 
 static func caption(i: int) -> String:
 	if VILLAGERS.has(i): return VILLAGERS[i].name
-	if i >= FIRST_HERO: return HERO_NAMES[i - FIRST_HERO]
-	return "%s · %s · %s" % [LABELS[i / 6], "M" if i % 6 < 3 else "K", ["A","B","C"][i % 3]]
+	if i >= FIRST_HERO: return L.t(HERO_NAMES[i - FIRST_HERO])
+	var gender := "M" if i % 6 < 3 else ("F" if L.english() else "K")
+	return "%s · %s · %s" % [L.t(LABELS[i / 6]), gender, ["A","B","C"][i % 3]]
 
 static var scenes := {}
 static var pending := {}

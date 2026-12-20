@@ -1,5 +1,7 @@
 extends Control
 
+const L := preload("res://language.gd")
+
 signal route_changed(description: String)
 
 const Cave := preload("res://cave.gd")
@@ -218,7 +220,7 @@ func rebuild_route():
 	var metres := 0.0
 	for i in range(1,trail.size()): metres += trail[i-1].distance_to(trail[i])
 	distance = roundi(metres)
-	route_changed.emit("%s   ·   %d m" % [destination,distance] if not trail.is_empty() else "")
+	route_changed.emit("%s   ·   %d m" % [L.t(destination),distance] if not trail.is_empty() else "")
 	queue_redraw()
 
 func reset_view():
@@ -329,7 +331,7 @@ func draw_key(font: Font, below: bool):
 		key.x += 52
 	if below:
 		draw_foe(key)
-		key_text(font,key,"Wrogowie · %d" % cave_foes.size())
+		key_text(font,key,L.t("Wrogowie · %d") % cave_foes.size())
 		key.x += 118
 	elif town_plan:
 		for item in [["!","Zadanie",85],["?","Odbiór",77],["active","W toku",78]]:
@@ -349,10 +351,10 @@ func draw_key(font: Font, below: bool):
 	var hint := "Rolka · zoom     LPM · przesuń     PPM · reset"
 	if size.x-key.x < 285: hint = "Rolka · zoom    PPM · reset"
 	if size.x-key.x >= 170:
-		draw_string(font,Vector2(key.x,key.y+4),hint,HORIZONTAL_ALIGNMENT_RIGHT,size.x-key.x-13,12,BRASS)
+		draw_string(font,Vector2(key.x,key.y+4),L.t(hint),HORIZONTAL_ALIGNMENT_RIGHT,size.x-key.x-13,12,BRASS)
 
 func key_text(font: Font, at: Vector2, text: String):
-	draw_string(font,at+Vector2(13,4),text,HORIZONTAL_ALIGNMENT_LEFT,-1,12,PAPER)
+	draw_string(font,at+Vector2(13,4),L.t(text),HORIZONTAL_ALIGNMENT_LEFT,-1,12,PAPER)
 
 func draw_compass():
 	var center := Vector2(49,58)
@@ -501,6 +503,7 @@ func mark_place(at: Vector2, id: String):
 
 func label_place(at: Vector2, title: String, left: bool, font: Font):
 	if not Rect2(Vector2.ZERO,size-Vector2(0,KEY_HEIGHT)).has_point(at): return
+	title = L.t(title)
 	var text_size := 15 if size.x >= 740 else 14
 	var width := font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x
 	var x := at.x - 16 - width if left else at.x + 16
@@ -574,7 +577,7 @@ func draw_town(font: Font):
 			draw_circle(at,6,INK)
 			draw_circle(at,3.8,BRASS)
 		else: draw_job(at,status,font)
-		var title: String = SERVICES[id]
+		var title := L.t(SERVICES[id])
 		if size.x < 480: title = title.get_slice(" ",0)
 		if id == "Schowek": at.y += 10
 		label_place(at,title,id in ["Schowek","Zielarka"],font)

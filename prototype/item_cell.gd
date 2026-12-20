@@ -1,5 +1,6 @@
 extends Button
 
+const L := preload("res://language.gd")
 const Gear := preload("res://gear.gd")
 const Bag := preload("res://backpack.gd")
 const Economy := preload("res://economy.gd")
@@ -49,9 +50,9 @@ func show_item(value: String, quantity: int):
 	# Preserve hard edges on the hand-drawn 16 px sprites, smooth larger model renders.
 	texture_filter = TEXTURE_FILTER_NEAREST if art and art.get_width() <= 32 else TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if not item.is_empty() else CURSOR_ARROW
-	tooltip_text = Bag.NAMES.get(key,"Wolne pole") if item.is_empty() else Economy.item_tip(item)
+	tooltip_text = L.t(Bag.NAMES.get(key,"Wolne pole")) if item.is_empty() else Economy.item_tip(item)
 	if key == "melee_weapon" and item.is_empty(): tooltip_text = Economy.item_tip("")
-	if occupied_by_weapon: tooltip_text = "Obie ręce zajmuje broń. Założenie tarczy przeniesie ją do plecaka."
+	if occupied_by_weapon: tooltip_text = L.t("Obie ręce zajmuje broń. Założenie tarczy przeniesie ją do plecaka.")
 	if is_inside_tree() and get_viewport().gui_is_dragging():
 		drop_target = _can_drop_data(Vector2.ZERO,get_viewport().gui_get_drag_data())
 	queue_redraw()
@@ -73,7 +74,7 @@ func _draw():
 		if not item.is_empty(): stamp("?",center,16)
 		elif not Bag.is_bag(key): draw_emblem(center,side)
 	if occupied_by_weapon:
-		stamp("2R",center,13)
+		stamp(L.t("2R"),center,13)
 	if item == "potion":
 		var font := get_theme_font("font")
 		var pos := Vector2(0,size.y-5)
@@ -150,7 +151,7 @@ func equip_warning() -> String:
 	if wearer.is_empty() or not Bag.is_bag(key): return ""
 	var target := Gear.slot(item)
 	if not target.is_empty() and not Bag.transfer(wearer,key,target,item,Bag.item_at(wearer,target),true):
-		return "Zwolnij pole w plecaku na zdejmowany przedmiot."
+		return L.t("Zwolnij pole w plecaku na zdejmowany przedmiot.")
 	return ""
 
 func _get_tooltip(_position: Vector2) -> String:

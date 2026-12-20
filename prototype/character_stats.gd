@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+const L := preload("res://language.gd")
 signal requested(command: String)
 signal equipment
 signal talents
@@ -93,6 +94,7 @@ func setup(screen: Vector2, preview: Callable):
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		label.add_theme_constant_override("outline_size",3)
+	identity.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	identity.add_theme_font_override("font",Style.heading_font())
 	identity.add_theme_font_size_override("font_size",22)
 	oath.add_theme_color_override("font_color",Style.GOLD)
@@ -124,9 +126,9 @@ func setup(screen: Vector2, preview: Callable):
 		add_meter(data[0],Color(data[1]))
 	body.add_child(report)
 	report.size_flags_horizontal = SIZE_EXPAND_FILL
-	section("Trening",scaling)
+	section(L.t("Trening"),scaling)
 	for key in Economy.ATTRIBUTES: add_lesson(key)
-	section("W walce",weapon)
+	section(L.t("W walce"),weapon)
 	var results := HBoxContainer.new()
 	results.add_theme_constant_override("separation",0)
 	report.add_child(results)
@@ -137,7 +139,7 @@ func setup(screen: Vector2, preview: Callable):
 	add_child(footer)
 	for item in [["bag","Ekwipunek  [I]",equipment],["talents","Talenty  [T]",talents],["back","Wróć do gry  [Esc]",close]]:
 		var button := Button.new()
-		button.text = item[1]
+		button.text = L.t(item[1])
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		Style.set_action_icon(button,item[0],21)
 		button.pressed.connect(item[2].emit)
@@ -195,13 +197,13 @@ func add_meter(key: String, tint: Color):
 	text.offset_right = -8
 	text.mouse_filter = MOUSE_FILTER_IGNORE
 	var caption := Label.new()
-	caption.text = Economy.NAMES[key]
+	caption.text = L.t(Economy.NAMES[key])
 	caption.size_flags_horizontal = SIZE_EXPAND_FILL
 	for label in [caption,meter.amount]:
 		label.add_theme_constant_override("outline_size",3)
 		label.add_theme_font_size_override("font_size",13)
 		text.add_child(label)
-	meter.tooltip_text = Economy.DETAILS[key]
+	meter.tooltip_text = L.t(Economy.DETAILS[key])
 
 func section(title: String, extra: Label = null):
 	var line := HBoxContainer.new()
@@ -241,12 +243,12 @@ func add_lesson(key: String):
 	labels.add_theme_constant_override("separation",0)
 	line.add_child(labels)
 	var title := Label.new()
-	title.text = Economy.NAMES[key]
+	title.text = L.t(Economy.NAMES[key])
 	title.add_theme_color_override("font_color",tint)
 	title.add_theme_font_size_override("font_size",16)
 	labels.add_child(title)
 	var detail := Label.new()
-	detail.text = LESSONS[key]
+	detail.text = L.t(LESSONS[key])
 	detail.add_theme_color_override("font_color",Style.MUTED)
 	detail.add_theme_font_size_override("font_size",13)
 	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -299,7 +301,7 @@ func add_total(parent: Control, key: String, title: String):
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.add_theme_font_size_override("font_size",14)
 	caption.add_theme_color_override("font_color",Style.MUTED)
-	caption.text = title
+	caption.text = L.t(title)
 	pair.add_child(caption)
 
 func refresh(p: Dictionary):
@@ -319,37 +321,37 @@ func refresh(p: Dictionary):
 	identity.text = p.name
 	fit_name()
 	identity.tooltip_text = p.name
-	oath.text = "%s  ·  %s" % [hero_class,Journey.OATHS[p.oath][0]]
-	oath.tooltip_text = "%s  ·  %s\n%s\n\nPrzysięga · %s\n%s" % [
-		hero_class,Classes.specialty(p),Classes.description(p),Journey.OATHS[p.oath][0],Journey.OATHS[p.oath][1]]
+	oath.text = "%s  ·  %s" % [hero_class,L.t(Journey.OATHS[p.oath][0])]
+	oath.tooltip_text = L.t("%s  ·  %s\n%s\n\nPrzysięga · %s\n%s") % [
+		hero_class,Classes.specialty(p),Classes.description(p),L.t(Journey.OATHS[p.oath][0]),L.t(Journey.OATHS[p.oath][1])]
 	var kind := Classes.id(p)
-	skill_name.text = "[3] " + Skills.SKILLS[kind].name
+	skill_name.text = L.t("[3] ") + L.t(Skills.SKILLS[kind].name)
 	skill_name.add_theme_color_override("font_color",Emblems.tint("skill_"+kind))
 	skill_icon.texture = Emblems.icon("skill_"+kind)
 	skill_strip.tooltip_text = Skills.tooltip(p)
 	identity.mouse_filter = MOUSE_FILTER_STOP
 	oath.mouse_filter = MOUSE_FILTER_STOP
 	var rank := Journey.level(p.xp)
-	level.text = "Poziom %d" % rank
+	level.text = L.t("Poziom %d") % rank
 	var score := Journey.level_xp(p.xp)
 	if score.y == 0:
 		xp.set_amount(1,1)
-		xp.amount.text = "Maksymalny"
+		xp.amount.text = L.t("Maksymalny")
 	else:
 		xp.set_amount(score.x,score.y)
-		xp.amount.text = "%d / %d PD" % [score.x,score.y]
-	xp.tooltip_text = "Łącznie %d PD" % p.xp
-	if score.y > 0: xp.tooltip_text += "\nDo kolejnego poziomu brakuje %d PD." % (score.y-score.x)
+		xp.amount.text = L.t("%d / %d PD") % [score.x,score.y]
+	xp.tooltip_text = L.t("Łącznie %d PD") % p.xp
+	if score.y > 0: xp.tooltip_text += L.t("\nDo kolejnego poziomu brakuje %d PD.") % (score.y-score.x)
 	xp.amount.mouse_filter = MOUSE_FILTER_STOP
 	xp.amount.tooltip_text = xp.tooltip_text
 	var points := Talents.available(p)
-	talent_button.text = "Talenty  [T]" + ("   ·   %d pkt" % points if points > 0 else "")
+	talent_button.text = L.t("Talenty  [T]") + (L.t("   ·   %d pkt") % points if points > 0 else "")
 	var main_hand: String = p.get("melee_weapon","")
-	weapon.text = Gear.WeaponData.stats(main_hand).name
+	weapon.text = L.t(Gear.WeaponData.stats(main_hand).name)
 	var key_stat := Gear.WeaponData.scaling(Gear.WeaponData.id_for(main_hand))
 	var damage := Economy.main_damage(p)
-	var hint := "%s  ·  Obrażenia %d\n%s" % [weapon.text,damage,Economy.DETAILS[key_stat]]
-	scaling.text = "Skalowanie broni  ·  " + Economy.NAMES[key_stat]
+	var hint := L.t("%s  ·  Obrażenia %d\n%s") % [weapon.text,damage,L.t(Economy.DETAILS[key_stat])]
+	scaling.text = L.t("Skalowanie broni  ·  ") + L.t(Economy.NAMES[key_stat])
 	scaling.add_theme_color_override("font_color",Emblems.tint(key_stat))
 	for region in [scaling,weapon,attack_group]:
 		region.mouse_filter = MOUSE_FILTER_STOP
@@ -359,7 +361,7 @@ func refresh(p: Dictionary):
 	totals.fireball.text = str(Economy.spell_damage(p))
 	totals.defense.text = str(Economy.defense(p))
 	totals.potion.text = "+%d" % Economy.potion_heal(p)
-	meters.max_mana.tooltip_text = "Kula ognia kosztuje %d many. Odnowa wynosi %d co 3 s." % [Economy.CAST_COST,Economy.mana_regen(p)]
+	meters.max_mana.tooltip_text = L.t("Kula ognia kosztuje %d many. Odnowa wynosi %d co 3 s.") % [Economy.CAST_COST,Economy.mana_regen(p)]
 	for key in offers:
 		var price := Economy.training_price(p,key)
 		var train: Button = offers[key]
@@ -368,13 +370,13 @@ func refresh(p: Dictionary):
 		values[key].text = str(current)
 		future[key].text = str(current+gain)
 		train.set_meta("price",price)
-		train.text = "Trenuj  %d" % price
+		train.text = L.t("Trenuj  %d") % price
 		train.disabled = p.hp <= 0 or p.gold < price
 		var why := ""
-		if p.hp <= 0: why = "Wróć do życia, aby trenować."
-		elif p.gold < price: why = "Brakuje %d szt. złota." % (price-p.gold)
-		else: why = "Po treningu zostanie %d szt. złota." % (p.gold-price)
-		var effect: String = Economy.DETAILS[key] if key != "max_mana" else "Otrzymasz 2 many i zwiększysz jej limit o 2."
-		if key == key_stat: effect += "\n%s  ·  Obrażenia %d → %d" % [weapon.text,damage,damage+gain]
-		train.tooltip_text = effect + "\n" + why + "\nCena rośnie po każdym treningu."
+		if p.hp <= 0: why = L.t("Wróć do życia, aby trenować.")
+		elif p.gold < price: why = L.t("Brakuje %d szt. złota.") % (price-p.gold)
+		else: why = L.t("Po treningu zostanie %d szt. złota.") % (p.gold-price)
+		var effect: String = L.t(Economy.DETAILS[key]) if key != "max_mana" else L.t("Otrzymasz 2 many i zwiększysz jej limit o 2.")
+		if key == key_stat: effect += L.t("\n%s  ·  Obrażenia %d → %d") % [weapon.text,damage,damage+gain]
+		train.tooltip_text = effect + "\n" + why + L.t("\nCena rośnie po każdym treningu.")
 		rows[Economy.ATTRIBUTES.find(key)].tooltip_text = effect

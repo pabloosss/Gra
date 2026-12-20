@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+const L := preload("res://language.gd")
 const Style := preload("res://crypt_theme.gd")
 const Economy := preload("res://economy.gd")
 const Gear := preload("res://gear.gd")
@@ -53,7 +54,7 @@ var notice_timer := Timer.new()
 
 func filters() -> Dictionary:
 	return {"category":category_picker.selected,"rarity":rarity_picker.selected,"order":sort_picker.selected,
-		"search":search.text,"available":available.button_pressed,"list":layout.button_pressed,
+		"search":search.text,"english":L.english(),"available":available.button_pressed,"list":layout.button_pressed,
 		"selected":pinned,"scroll":listing.scroll_vertical}
 
 func setup(tab: Mode, viewport_size: Vector2, saved := {}):
@@ -67,7 +68,7 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 		var names := ["Kup","Mistrzowskie","Sprzedaj"]
 		for i in names.size():
 			var button := Button.new()
-			button.text = names[i]
+			button.text = L.t(names[i])
 			button.custom_minimum_size.x = 82
 			button.toggle_mode = true
 			button.button_pressed = mode == i
@@ -83,7 +84,7 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 			nav.add_child(button)
 	else:
 		var hint := Label.new()
-		hint.text = "Po jednej sztuce na postać"
+		hint.text = L.t("Po jednej sztuce na postać")
 		nav.add_child(hint)
 	count_label.size_flags_horizontal = SIZE_EXPAND_FILL
 	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -91,7 +92,7 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 	count_label.add_theme_font_size_override("font_size",13)
 	nav.add_child(count_label)
 	available.toggle_mode = true
-	available.text = "Tylko dostępne"
+	available.text = L.t("Tylko dostępne")
 	available.add_theme_color_override("font_pressed_color",Color("#b0edbb"))
 	available.add_theme_stylebox_override("pressed",Style.surface(Color("#18362d"),Color("#64967a"),10))
 	available.button_pressed = saved.get("available",false)
@@ -126,15 +127,17 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 	category_picker.select(saved.get("category",0))
 	rarity_picker.select(saved.get("rarity",0))
 	sort_picker.select(saved.get("order",Order.NAME if mode == Mode.CHEST else Order.CHEAPEST))
-	search.placeholder_text = "Szukaj…"
-	search.tooltip_text = "Wpisz nazwę przedmiotu lub cechy, np. Zręczność."
+	search.placeholder_text = L.t("Szukaj…")
+	search.tooltip_text = L.t("Wpisz nazwę przedmiotu lub cechy, np. Zręczność.")
 	search.clear_button_enabled = true
-	search.text = saved.get("search","")
+	# Preserve numeric filters across languages, but don't search translated
+	# item names for an old query in the other language.
+	if saved.get("english",L.english()) == L.english(): search.text = saved.get("search","")
 	search.max_length = 60
 	search.size_flags_horizontal = SIZE_EXPAND_FILL
 	search.text_changed.connect(func(_value): filter_rows())
 	bar.add_child(search)
-	reset.text = "Wyczyść"
+	reset.text = L.t("Wyczyść")
 	reset.add_theme_font_size_override("font_size",13)
 	reset.pressed.connect(clear_filters)
 	bar.add_child(reset)
@@ -152,7 +155,7 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 	confirm_bar.hide()
 	Style.primary(accept)
 	accept.size_flags_horizontal = SIZE_EXPAND_FILL
-	cancel.text = "Anuluj"
+	cancel.text = L.t("Anuluj")
 	confirm_bar.add_child(accept)
 	confirm_bar.add_child(cancel)
 	accept.pressed.connect(confirm_sale)
@@ -188,7 +191,7 @@ func setup(tab: Mode, viewport_size: Vector2, saved := {}):
 	accept.custom_minimum_size.y = 35
 	for command in [["Ekwipunek  [I]","bag",equipment],["Wróć  [Esc]","back",close]]:
 		var button := Button.new()
-		button.text = command[0]
+		button.text = L.t(command[0])
 		Style.set_action_icon(button,command[1],18)
 		button.pressed.connect(command[2].emit)
 		footer.add_child(button)
@@ -213,7 +216,9 @@ func fit(viewport_size: Vector2):
 	if not selected.is_empty(): show_details()
 
 func picker(parent: Control, input: OptionButton, options: Array):
-	for option in options: input.add_item(option)
+	for option in options:
+		input.add_item(L.t(option))
+		input.set_item_metadata(input.item_count-1,option)
 	input.add_theme_font_size_override("font_size",14)
 	input.item_selected.connect(func(_i): filter_rows())
 	parent.add_child(input)
@@ -256,7 +261,7 @@ func precedes(a: Row, b: Row) -> bool:
 
 func filter_rows(preserve := false):
 	cancel_sale()
-	var group := category_picker.get_item_text(category_picker.selected)
+	var group: String = category_picker.get_item_metadata(category_picker.selected)
 	var tier := rarity_picker.selected - 1
 	rarity_picker.add_theme_color_override("font_color",Gear.COLORS[tier] if tier >= 0 else Style.PAPER)
 	var term := Row.simplified(search.text.strip_edges())
@@ -276,8 +281,8 @@ func filter_rows(preserve := false):
 			if row.get_index() != result_count: rows.move_child(row,result_count)
 			result_count += 1
 	empty.visible = result_count == 0
-	empty.text = "Plecak jest pusty." if entries.is_empty() else "Brak pasujących przedmiotów. Wyczyść filtry lub zmień nazwę."
-	count_label.text = "Wyniki  %d / %d" % [result_count,entries.size()]
+	empty.text = L.t("Plecak jest pusty.") if entries.is_empty() else L.t("Brak pasujących przedmiotów. Wyczyść filtry lub zmień nazwę.")
+	count_label.text = L.t("Wyniki  %d / %d") % [result_count,entries.size()]
 	arrange_rows()
 	if not preserve: listing.scroll_vertical = 0
 	if not entries.has(pinned) or not entries[pinned].visible: pinned = ""
@@ -289,7 +294,7 @@ func filter_rows(preserve := false):
 func arrange_rows():
 	var width := int(custom_minimum_size.x)-int(detail.custom_minimum_size.x)-24
 	rows.columns = 1 if layout.button_pressed or result_count <= 2 else 3 if width >= 480 else 2
-	layout.text = "Siatka" if layout.button_pressed else "Lista"
+	layout.text = L.t("Siatka") if layout.button_pressed else L.t("Lista")
 	layout.disabled = result_count <= 2
 	for row: Row in entries.values():
 		row.fit(rows.columns > 1,floori(width/float(rows.columns))-5)
@@ -342,11 +347,11 @@ func update_action():
 		return
 	equip.show()
 	var reason := Economy.equip_status(hero,selected)
-	equip.text = "Kup i załóż   ·   %d złota" % entries[selected].price if reason.is_empty() else reason
+	equip.text = L.t("Kup i załóż   ·   %d złota") % entries[selected].price if reason.is_empty() else L.t(reason)
 	# Only a deliberate selection may spend gold on a combined transaction.
 	equip.disabled = not reason.is_empty() or pinned != selected
-	equip.tooltip_text = "Kliknij nazwę lub ikonę przedmiotu." if pinned != selected and reason.is_empty() else ""
-	equip.add_theme_font_size_override("font_size",13 if reason.length() > 19 else 15)
+	equip.tooltip_text = L.t("Kliknij nazwę lub ikonę przedmiotu.") if pinned != selected and reason.is_empty() else ""
+	equip.add_theme_font_size_override("font_size",13 if equip.text.length() > 19 else 15)
 
 func buy_and_equip():
 	if equip.disabled or not equip.visible or selected != pinned or not Economy.equip_status(hero,selected).is_empty(): return
@@ -363,7 +368,7 @@ func transact(item: String):
 	if mode == Mode.SELL:
 		if row.tier >= Gear.Rarity.EPIC or Gear.rune_count(item) > 0:
 			pending = item
-			accept.text = "Sprzedaj za %d złota" % row.price
+			accept.text = L.t("Sprzedaj za %d złota") % row.price
 			notice_timer.stop()
 			confirm_bar.show()
 			cancel.grab_focus()
@@ -392,10 +397,10 @@ func notify(message: String):
 func update_hint():
 	if not notice_timer.is_stopped(): return
 	summary.add_theme_color_override("font_color",Style.MUTED if pending.is_empty() else Color("#ffbf91"))
-	if not pending.is_empty(): summary.text = "Sprzedać przedmiot „%s”?" % Gear.title(Gear.base(pending))
-	elif mode == Mode.MASTER: summary.text = "Rozliczone głębie  ·  %d" % Economy.veteran_clears(hero)
-	elif not pinned.is_empty(): summary.text = "Przypięto  ·  "+entries[pinned].title
-	else: summary.text = "Kliknij, aby przypiąć przedmiot."
+	if not pending.is_empty(): summary.text = L.t("Sprzedać przedmiot „%s”?") % Gear.title(Gear.base(pending))
+	elif mode == Mode.MASTER: summary.text = L.t("Rozliczone głębie  ·  %d") % Economy.veteran_clears(hero)
+	elif not pinned.is_empty(): summary.text = L.t("Przypięto  ·  ")+entries[pinned].title
+	else: summary.text = L.t("Kliknij, aby przypiąć przedmiot.")
 	summary.tooltip_text = summary.text
 
 func sale_rows(bag: Dictionary):
@@ -433,11 +438,11 @@ func refresh(p: Dictionary):
 			arrived = p.potions > stock.potions
 			gone = p.potions < stock.potions
 		if action == "sell" and gone:
-			notify("Sprzedano  ·  "+Gear.title(key))
+			notify(L.t("Sprzedano  ·  ")+Gear.title(key))
 			last_request = ""
 		elif action != "sell" and arrived:
 			var verb: String = {"buy":"Kupiono","buy_equip":"Założono","take":"Odebrano"}[action]
-			notify(verb+"  ·  "+Gear.title(key))
+			notify(L.t(verb)+"  ·  "+Gear.title(key))
 			last_request = ""
 	var rebuild: bool = mode == Mode.SELL and p.bag != stock.get("bag")
 	if rebuild:
@@ -462,7 +467,7 @@ func refresh(p: Dictionary):
 			if not row.actionable and mode != Mode.CHEST and reason == "Pełny plecak":
 				row.actionable = Economy.equip_status(hero,row.item).is_empty()
 	if entries.has("potion"):
-		entries.potion.subtitle.text = "W plecaku  %d" % p.potions
+		entries.potion.subtitle.text = L.t("W plecaku  %d") % p.potions
 	if rebuild or available.button_pressed: filter_rows(true)
 	if not pending.is_empty() and offers[pending].disabled: cancel_sale()
 	if not restore.is_empty():

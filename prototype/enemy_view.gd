@@ -1,5 +1,6 @@
 extends Node3D
 
+const L := preload("res://language.gd")
 const Cave := preload("res://cave.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 const SkeletonFoe := preload("res://skeleton_visual.gd")
@@ -182,6 +183,16 @@ func present(i: int, entry: Dictionary, foe: Node3D, show_ranges: bool, distant:
 		if reappeared or not plate.is_processing(): plate.update_visibility()
 		plate.update_health(entry.hp,entry.get("max_hp",Enemy.HEALTH[entry.kind]),entry)
 
+func _notification(what: int):
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		for foe: Node3D in enemy_nodes.values():
+			refresh_enemy_name(foe)
+
+func refresh_enemy_name(foe: Node3D):
+	var tier: int = foe.get_meta("tier",0)
+	var title := L.t("Nadzorca Żyły" if foe.get_meta("overseer",false) else Enemy.NAMES[foe.get_meta("species")])
+	foe.get_meta("plate").actor_name = title + (L.t(" · głębia %d") % tier if tier > 0 else "")
+
 func update_identity(foe: Node3D, entry: Dictionary, height: float) -> void:
 	var boss: bool = entry.kind == "warden"
 	var overseer: bool = entry.get("overseer",false)
@@ -190,8 +201,7 @@ func update_identity(foe: Node3D, entry: Dictionary, height: float) -> void:
 		return
 	foe.set_meta("tier",tier)
 	foe.set_meta("overseer",overseer)
-	var title: String = "Nadzorca Żyły" if overseer else Enemy.NAMES[entry.kind]
-	foe.get_meta("plate").actor_name = title + (" · głębia %d" % tier if tier > 0 else "")
+	refresh_enemy_name(foe)
 	if foe is SkeletonFoe: foe.configure(boss,overseer)
 	if boss or overseer:
 		var warning := foe.get_node_or_null("Uderzenie") as MeshInstance3D

@@ -24,7 +24,7 @@ func setup(heroes: Array, preferred: String, training: bool):
 	practice = training
 	build(roster,false)
 	stage.picked.connect(show_hero)
-	heading.text = "Obóz treningowy" if training else "Obóz wędrowców"
+	heading.text = L.t("Obóz treningowy" if training else "Obóz wędrowców")
 	var stats := VBoxContainer.new()
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	stats.add_theme_constant_override("separation",3)
@@ -42,7 +42,7 @@ func setup(heroes: Array, preferred: String, training: bool):
 	identity.clip_text = true
 	identity.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if roster.is_empty():
-		identity.text = "Nie masz jeszcze postaci na tym koncie."
+		identity.text = L.t("Nie masz jeszcze postaci na tym koncie.")
 		stats.size_flags_horizontal = SIZE_EXPAND_FILL
 		news.hide()
 		actions.hide()
@@ -94,34 +94,34 @@ func show_hero(id: String):
 	var pledge: Array = Journey.OATHS[key]
 	var look := People.caption(People.index(entry))
 	var profession := Classes.title(entry)
-	identity.text = "Klasa · " + profession
+	identity.text = L.t("Klasa · %s") % profession
 	identity.tooltip_text = "%s  ·  %s\n%s" % [entry.name,profession,Classes.specialty(entry)]
 	identity.mouse_filter = MOUSE_FILTER_STOP
-	appearance.text = "Wygląd · " + look
+	appearance.text = L.t("Wygląd · %s") % look
 	appearance.tooltip_text = appearance.text
 	appearance.mouse_filter = MOUSE_FILTER_STOP
 	progress.text = Journey.level_progress(xp)
-	progress.tooltip_text = "Łącznie %d PD" % xp
+	progress.tooltip_text = L.t("Łącznie %d PD") % xp
 	progress.mouse_filter = MOUSE_FILTER_STOP
 	experience.min_value = Journey.THRESHOLDS[level-1]
 	experience.max_value = Journey.THRESHOLDS[level] if level < Journey.THRESHOLDS.size() else experience.min_value+1
 	experience.value = xp if level < Journey.THRESHOLDS.size() else experience.max_value
-	vitals.text = "Życie  %d / %d     ·     Złoto  %d" % [entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0)]
-	oath.text = "Przysięga · " + pledge[0]
-	effect.text = OATH_EFFECT[key]
-	effect.tooltip_text = pledge[1]
+	vitals.text = L.t("Życie  %d / %d     ·     Złoto  %d") % [entry.get("hp",5),entry.get("max_hp",5),entry.get("gold",0)]
+	oath.text = L.t("Przysięga · %s") % L.t(pledge[0])
+	effect.text = L.t(OATH_EFFECT[key])
+	effect.tooltip_text = L.t(pledge[1])
 	summary.tooltip_text = ""
 	if practice:
-		summary.text = "Polana treningowa"
+		summary.text = L.t("Polana treningowa")
 	elif entry.get("story_accepted",false):
-		summary.text = ["Pokonaj Dzwonnika","Uruchom dzwon kaplicy","Wróć do Warty po nagrodę"][entry.chapel]
-		summary.tooltip_text = Journey.QUEST[entry.chapel]
+		summary.text = L.t(["Pokonaj Dzwonnika","Uruchom dzwon kaplicy","Wróć do Warty po nagrodę"][entry.chapel])
+		summary.tooltip_text = L.t(Journey.QUEST[entry.chapel])
 	elif entry.get("chapel",0) == 2:
-		summary.text = "Dzwon znów bije"
+		summary.text = L.t("Dzwon znów bije")
 	else:
-		summary.text = "Osada pod Dzwonnicą"
-		summary.tooltip_text = "Szukaj mieszkańców ze złotym wykrzyknikiem."
-	if enter: enter.tooltip_text = "Wejdź jako %s" % entry.name
+		summary.text = L.t("Osada pod Dzwonnicą")
+		summary.tooltip_text = L.t("Szukaj mieszkańców ze złotym wykrzyknikiem.")
+	if enter: enter.tooltip_text = L.t("Wejdź jako %s") % entry.name
 	selected.emit(id)
 
 func _input(event):

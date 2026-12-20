@@ -1,5 +1,6 @@
 extends Node3D
 
+const L := preload("res://language.gd")
 const Cave := preload("res://cave.gd")
 var cave: Cave
 const Economy := preload("res://economy.gd")
@@ -31,6 +32,7 @@ var summon_view: SummonView
 const Bag := preload("res://backpack.gd")
 const FieldHUD := preload("res://field_hud.gd")
 const ItemInspector := preload("res://item_inspector.gd")
+const Bindings := preload("res://bindings.gd")
 const Menu := preload("res://crypt_menu.gd")
 const PORT := 9080
 const TRAINING_PORT := 9081
@@ -38,6 +40,7 @@ const STEP := 0.05
 var save_path := "user://crypt_lives.cfg"
 var training_server := false
 var training_ground: Node3D
+var chest_sign: Label3D
 var local_port := 0
 const EYE_HEIGHT := 1.65
 const BODY_CENTER := 0.91
@@ -100,7 +103,8 @@ var shot_nodes := {}
 var destinations := {}
 var last_hits := 0
 var flash := 0.0
-var aim: Label
+const Reticle := preload("res://reticle.gd")
+var aim: Reticle
 var fps: Label
 var fps_timer := 0.0
 var panel: Menu
@@ -123,6 +127,14 @@ var show_ranges := true
 var show_crosshair := true
 var show_numbers := true
 var camera_shake := true
+var hit_stop := true
+var toggle_sprint := false
+var sprint_latched := false
+var y_sign := 1.0
+var foreground_limit := 165
+var background_limit := 30
+var last_language := ""
+var last_interact := ""
 var muted_in_background := false
 var master_volume := 1.0
 var alive := false
@@ -182,18 +194,13 @@ func _ready():
 	add_child(summon_view)
 	fps = hud.fps
 	notice = hud.reward_notice
-	aim = Label.new()
+	aim = Reticle.new()
 	hud.add_child(aim)
 	aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	aim.offset_left = -12
 	aim.offset_right = 12
 	aim.offset_top = -12
 	aim.offset_bottom = 12
-	aim.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	aim.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	aim.add_theme_constant_override("outline_size",2)
-	aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	aim.text = "+"
 	aim.hide()
 	panel = Menu.new()
 	panel.z_index = 5
@@ -230,18 +237,35 @@ func update_world_overlays():
 	get_viewport().disable_3d = not panel.in_session
 	var playing := panel.in_session and not panel.visible
 	hud.visible = playing
-	if not playing: loot_inspector.hide()
+	if not playing:
+		sprint_latched = false
+		loot_inspector.hide()
 	camera.set_cull_mask_value(TOWN_LABEL_LAYER,playing)
 
 func apply_settings(update_window := true):
 	var prefs := panel.prefs
+	if last_language != L.selected or last_interact != Bindings.keycap("interact"):
+		last_language = L.selected
+		last_interact = Bindings.keycap("interact")
+		refresh_world_labels()
+		get_tree().call_group("localized_signs","refresh_language")
 	camera.fov = prefs.option("fov")
 	sensitivity = 0.003 * float(prefs.option("sensitivity")) / 100.0
-	master_volume = float(prefs.option("volume")) / 100.0
+	master_volume = 0.0 if prefs.option("mute_all") else float(prefs.option("volume")) / 100.0
 	muted_in_background = prefs.option("mute_background")
+	y_sign = -1.0 if prefs.option("invert_y") else 1.0
+	toggle_sprint = prefs.option("toggle_sprint")
+	if not toggle_sprint: sprint_latched = false
+	hit_stop = prefs.option("hit_stop")
+	if not hit_stop: impact_pause = 0.0
+	aim.configure(prefs)
+	hud.show_tracker = prefs.option("quest_tracker")
+	foreground_limit = maxi(0,int(prefs.option("limit")))
+	background_limit = maxi(0,int(prefs.option("background_fps")))
 	update_mute(get_window().has_focus())
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(master_volume,0.0001)))
-	battle_audio.set_gain(float(prefs.option("effects")) / 100.0)
+	battle_audio.set_gain(float(prefs.option("effects")) / 100.0,float(prefs.option("world_volume")) / 100.0)
+	bell_audio.volume_db = linear_to_db(maxf(0.00001,float(prefs.option("world_volume"))/100.0))
 	if update_window: prefs.apply_window(get_window())
 	fps.visible = prefs.option("fps")
 	show_ranges = prefs.option("ranges")
@@ -249,7 +273,6 @@ func apply_settings(update_window := true):
 	show_numbers = prefs.option("numbers")
 	camera_shake = prefs.option("shake")
 	aim.visible = alive and not in_refuge and show_crosshair
-	Engine.max_fps = maxi(0,int(prefs.option("limit")))
 	camera.far = clampf(prefs.option("distance"),45,180)
 	var sun: DirectionalLight3D = get_node("PopielnyTrakt/Slonce")
 	var shadows := int(prefs.option("shadows"))
@@ -261,7 +284,20 @@ func apply_settings(update_window := true):
 	if DisplayServer.window_get_vsync_mode() != sync:
 		DisplayServer.window_set_vsync_mode(sync)
 
+func refresh_world_labels():
+	# These nodes survive a language change while a character is in the world.
+	chest_sign.text = L.t("[E] Skrzynia treningowa")
+	for drop: Sprite3D in drop_nodes.values():
+		if drop.has_meta("loot_item"):
+			var label := drop.get_node("ItemName") as Label3D
+			label.text = Gear.title(drop.get_meta("loot_item"))
+
 func update_mute(focused: bool):
+	Engine.max_fps = foreground_limit
+	if not focused:
+		sprint_latched = false
+		if background_limit > 0 and (foreground_limit == 0 or background_limit < foreground_limit):
+			Engine.max_fps = background_limit
 	AudioServer.set_bus_mute(0,master_volume <= 0 or (muted_in_background and not focused))
 
 func _notification(what: int):
@@ -303,7 +339,7 @@ func reset_menu(message:String):
 	panel.in_session = false
 	panel.home()
 	panel.show()
-	status.text = message
+	status.text = L.t(message)
 	hud.hide()
 
 func clear_world_view():
@@ -346,7 +382,7 @@ func host():
 	multiplayer.server_relay = false
 	if peer.create_server(port, "127.0.0.1" if local_server else "*") != OK:
 		if server_only: get_tree().quit(1)
-		else: status.text = "Port %d jest zajęty." % port
+		else: status.text = L.t("Port %d jest zajęty.") % port
 		return
 	multiplayer.multiplayer_peer = peer
 	if recover_character_save() != OK:
@@ -362,7 +398,7 @@ func join_game(practice := false):
 	if connect_deadline > 0: return
 	var key := account.text.strip_edges()
 	if key.length() != 48 or not key.is_valid_hex_number(false):
-		status.text = "Klucz konta musi mieć 48 znaków szesnastkowych."
+		status.text = L.t("Klucz konta musi mieć 48 znaków szesnastkowych.")
 		return
 	if practice and panel.signed_in: reset_menu("")
 	if not practice: panel.save_value("address",address.text.strip_edges())
@@ -383,12 +419,12 @@ func connect_peer():
 		reset_menu("Sprawdź adres ws:// lub wss://")
 		return
 	multiplayer.multiplayer_peer = peer
-	panel.show_loading("Uruchamianie lokalnego serwera…" if local_attempts > 0 else "Łączenie z serwerem…")
+	panel.show_loading(L.t("Uruchamianie lokalnego serwera…" if local_attempts > 0 else "Łączenie z serwerem…"))
 
 func on_connection_failed():
 	if connect_deadline == 0: return
 	if local_port == 0:
-		reset_menu("Brak połączenia z %s. Sprawdź adres i dostępność serwera." % endpoint)
+		reset_menu(L.t("Brak połączenia z %s. Sprawdź adres i dostępność serwera.") % endpoint)
 		return
 	if local_attempts == 0:
 		var args := PackedStringArray(["--headless"])
@@ -434,7 +470,7 @@ func request_entry(character_id: String):
 	if not panel.signed_in or panel.in_session or connect_deadline > 0: return
 	connect_deadline = Time.get_ticks_msec() + 8000
 	entering_character = character_id
-	panel.show_loading("Wchodzenie na Trakt…")
+	panel.show_loading(L.t("Wchodzenie na Trakt…"))
 	if rpc_id(1,"enter_world",character_id) != OK:
 		reset_menu("Utracono połączenie. Zaloguj się ponownie.")
 
@@ -469,7 +505,7 @@ func send_roster(id:int, preferred := "", deleted_id := ""):
 
 @rpc("authority","reliable")
 func login_failed(message:String):
-	reset_menu(message)
+	reset_menu(L.message(message))
 
 @rpc("authority","reliable")
 func receive_roster(list:Array, preferred := "", practice := false, deleted_id := ""):
@@ -482,11 +518,11 @@ func receive_roster(list:Array, preferred := "", practice := false, deleted_id :
 	panel.selected_id = preferred if not preferred.is_empty() else str(panel.prefs.get_value("game","last_character",""))
 	var message := ""
 	if not deleted_id.is_empty():
-		message = "Postać została usunięta."
+		message = L.t("Postać została usunięta.")
 		for i in panel.roster.size():
 			var old: Dictionary = panel.roster[i]
 			if old.id != deleted_id: continue
-			message = "Usunięto postać „%s”." % old.name
+			message = L.t("Usunięto postać „%s”.") % old.name
 			panel.selected_id = "" if list.is_empty() else str(list[mini(i,list.size()-1)].id)
 			break
 		if panel.prefs.has_section_key("journal",deleted_id):
@@ -509,7 +545,7 @@ func show_error(message:String):
 		entering_character = ""
 		panel.show()
 		hud.hide()
-	status.text = message
+	status.text = L.message(message)
 
 @rpc("any_peer","reliable")
 func create_character(character_name:String, model:int, oath := "spring"):
@@ -1111,6 +1147,7 @@ func tell_player(id: int, message: String, brief := false):
 
 @rpc("authority","reliable")
 func receive_notice(message: String, brief := false):
+	message = L.message(message)
 	# A failed cast should never push a quest reward out of the notice area.
 	if brief:
 		if skill_hint or Time.get_ticks_msec() >= notice_until:
@@ -1279,6 +1316,7 @@ func sync_drops(visible_drops: Dictionary, underground: bool):
 			sprite.set_meta("loot_item",item)
 			sprite.pixel_size = 0.016
 			var label := Label3D.new()
+			label.name = "ItemName"
 			label.text = Gear.title(item)
 			label.modulate = Gear.COLORS[Gear.tier(item)]
 			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1315,10 +1353,10 @@ func request_skill():
 	var data: Dictionary = ClassSkills.SKILLS[kind]
 	var cooldown: int = p.get("skill_cooldown",0)
 	var magic: bool = data.resource == "mana"
-	if in_refuge: receive_notice("%s działa poza azylem." % data.name,true)
-	elif cooldown > 0: receive_notice("%s  ·  Odnowienie za %d s" % [data.name,ceili(cooldown*STEP)],true)
+	if in_refuge: receive_notice(L.t("%s działa poza azylem.") % L.t(data.name),true)
+	elif cooldown > 0: receive_notice(L.t("%s  ·  Odnowienie za %d s") % [L.t(data.name),ceili(cooldown*STEP)],true)
 	elif (shown_mana if magic else shown_stamina) < data.cost:
-		receive_notice("%s  ·  Potrzebujesz %d pkt %s." % [data.name,data.cost,"many" if magic else "kondycji"],true)
+		receive_notice(L.t("%s  ·  Potrzebujesz %d pkt %s.") % [L.t(data.name),data.cost,L.t("many" if magic else "kondycji")],true)
 	elif strike_pending or p.get("recovery_ticks",0) > 0: return
 	elif multiplayer.is_server(): skills.cast(1,yaw,pitch)
 	elif kind == "necromancer": summon_guard.rpc_id(1)
@@ -1686,10 +1724,13 @@ func _input(event):
 		return
 	if panel.visible or not alive: return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_Q:
+		if toggle_sprint and event.keycode == Bindings.active.sprint:
+			sprint_latched = not sprint_latched
+			return
+		if event.keycode == Bindings.active.potion:
 			use_item.rpc_id(1,"potion")
 			return
-		if event.keycode == KEY_E:
+		if event.keycode == Bindings.active.interact:
 			var location := Vector2(camera.position.x,camera.position.z)
 			if nearby_site == "Schowek" or Quests.JOBS.has(nearby_site):
 				if nearby_site == "Schowek":
@@ -1706,12 +1747,12 @@ func _input(event):
 				return
 			if multiplayer.is_server(): activate_station(1)
 			else: press_station.rpc_id(1)
-		if event.keycode == KEY_1: equip(Weapon.SWORD)
-		if event.keycode == KEY_2: equip(Weapon.FIREBALL)
-		if event.keycode == KEY_3: request_skill()
+		if event.keycode == Bindings.active.weapon: equip(Weapon.SWORD)
+		if event.keycode == Bindings.active.fireball: equip(Weapon.FIREBALL)
+		if event.keycode == Bindings.active.skill: request_skill()
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		yaw-=event.relative.x*sensitivity
-		pitch=clampf(pitch-event.relative.y*sensitivity,-1.2,1.2)
+		pitch=clampf(pitch-event.relative.y*sensitivity*y_sign,-1.2,1.2)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		if Town.safe(Vector2(camera.position.x,camera.position.z)): return
@@ -1735,9 +1776,12 @@ func _physics_process(dt):
 	if elapsed<STEP: return
 	elapsed-=STEP
 	if alive:
-		var direction := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).limit_length().rotated(-yaw)
+		var direction := Vector2(
+			int(Input.is_key_pressed(Bindings.active.right))-int(Input.is_key_pressed(Bindings.active.left)),
+			int(Input.is_key_pressed(Bindings.active.backward))-int(Input.is_key_pressed(Bindings.active.forward))
+		).limit_length().rotated(-yaw)
 		if panel.visible: direction = Vector2.ZERO
-		var sprint := Input.is_key_pressed(KEY_SHIFT) and not panel.visible
+		var sprint := (sprint_latched if toggle_sprint else Input.is_key_pressed(Bindings.active.sprint)) and not panel.visible
 		if multiplayer.is_server():
 			inputs[1]=direction
 			players[1].sprint=sprint
@@ -1994,7 +2038,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		notice.text = ""
 	if int(p.hits) > last_hits:
 		flash = 0.23
-		if swing > 0 and WeaponData.stats(held_item).kind == "melee": impact_pause = 0.035
+		if hit_stop and swing > 0 and WeaponData.stats(held_item).kind == "melee": impact_pause = 0.035
 	last_hits = p.hits
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
@@ -2093,26 +2137,26 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	var objective := ""
 	if panel.tracked_npc == Quests.STORY:
 		title = Quests.STORY_TITLE
-		objective = Journey.QUEST[p.chapel]
+		objective = L.t(Journey.QUEST[p.chapel])
 	elif panel.tracked_npc == Expedition.TRACK:
 		title = Expedition.TITLE
-		if Expedition.depth(p.expedition) > 0: title = "Próba głębi %d" % Expedition.depth(p.expedition)
+		if Expedition.depth(p.expedition) > 0: title = L.t("Próba głębi %d") % Expedition.depth(p.expedition)
 		objective = Expedition.objective(p.expedition,p.cave_size,p.chapel)
 	elif Quests.JOBS.has(panel.tracked_npc) or panel.tracked_npc == Quests.RAID:
 		var job := Quests.job_for(panel.tracked_npc)
 		title = job.title
 		var stage := Quests.progress(p.quests,panel.tracked_npc)
-		objective = Quests.objective(panel.tracked_npc,stage)
+		objective = L.t(Quests.objective(panel.tracked_npc,stage))
 	var zone := Journey.level_progress(p.xp)
 	if below:
-		var stratum := "Głębia %d" % p.cave_tier if p.cave_tier > 0 else "Pierwsze wyrobisko"
-		zone = "%s   ·   Pozostali wrogowie %d/%d" % [stratum,p.cave_remaining,p.cave_size]
-		if p.cave_remaining == 0: zone = "Oczyszczone   ·   Wyjście przy torach [E]"
-	hud.refresh(p,Journey.region(p.p),zone,title,objective,state.size(),in_refuge)
+		var stratum := L.t("Głębia %d") % p.cave_tier if p.cave_tier > 0 else L.t("Pierwsze wyrobisko")
+		zone = L.t("%s   ·   Pozostali wrogowie %d/%d") % [stratum,p.cave_remaining,p.cave_size]
+		if p.cave_remaining == 0: zone = L.t("Oczyszczone   ·   Wyjście przy torach [E]")
+	hud.refresh(p,L.t(Journey.region(p.p)),zone,L.t(title),objective,state.size(),in_refuge)
 	if alive:
-		hud.set_action("E",world_action(p))
+		hud.set_action(Bindings.keycap("interact"),world_action(p))
 	else:
-		hud.set_action("N","Odrodź się w osadzie")
+		hud.set_action("N",L.t("Odrodź się w osadzie"))
 		if not panel.visible: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if not panel.visible and Input.is_key_pressed(KEY_N):
 			if me==1: new_life(1)
@@ -2120,25 +2164,25 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 
 func world_action(p: Dictionary) -> String:
 	var gate := cave.portal(p.p)
-	if not gate.is_empty(): return "Wejdź do wyrobiska" if gate == "Wejscie" else "Wyjdź na Trakt"
+	if not gate.is_empty(): return L.t("Wejdź do wyrobiska" if gate == "Wejscie" else "Wyjdź na Trakt")
 	if cave.near_ore(p.p) and Expedition.sample_available(p.expedition,p.get("cave_run_id","")):
-		return "Zabierz próbkę rudy"
+		return L.t("Zabierz próbkę rudy")
 	var found := quest_sites.nearby(p.quests,p.p)
-	if not found.is_empty(): return QuestSites.prompt(found,p.quests)
+	if not found.is_empty(): return L.t(QuestSites.prompt(found,p.quests))
 	if not nearby_site.is_empty():
 		if Town.WAYSTONES.has(nearby_site):
-			if nearby_site not in p.waystones: return "Przebudź kamień · " + str(Town.WAYSTONES[nearby_site])
-			if p.waystones.size() > 2: return "Wybierz cel podróży"
+			if nearby_site not in p.waystones: return L.t("Przebudź kamień · %s") % L.t(Town.WAYSTONES[nearby_site])
+			if p.waystones.size() > 2: return L.t("Wybierz cel podróży")
 			if p.waystones.size() == 2:
 				var other: String = p.waystones[1] if nearby_site == p.waystones[0] else p.waystones[0]
-				return "Podróż · " + str(Town.WAYSTONES[other])
-		return str(Town.PROMPTS[nearby_site]).trim_prefix("[E] ")
-	if hearth_site.distance_to(p.p) <= Economy.REACH: return "Odpocznij przy ogniu"
-	if p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH: return "Pociągnij za linę dzwonu"
+				return L.t("Podróż · %s") % L.t(Town.WAYSTONES[other])
+		return L.t(str(Town.PROMPTS[nearby_site]).trim_prefix("[E] "))
+	if hearth_site.distance_to(p.p) <= Economy.REACH: return L.t("Odpocznij przy ogniu")
+	if p.chapel == 1 and bell_site.distance_to(p.p) <= Journey.BELL_REACH: return L.t("Pociągnij za linę dzwonu")
 	if training_server:
-		if Economy.CHEST.distance_to(p.p) <= Economy.REACH: return "Otwórz skrzynię treningową"
+		if Economy.CHEST.distance_to(p.p) <= Economy.REACH: return L.t("Otwórz skrzynię treningową")
 		var summoning := Training.nearby(p.p)
-		if not summoning.is_empty(): return summoning.prompt
+		if not summoning.is_empty(): return L.t(summoning.prompt)
 	return ""
 
 @rpc("any_peer","reliable")
@@ -2166,7 +2210,7 @@ func _process(dt):
 		if panel.tree_panel: panel.tree_panel.notice.text = ""
 		if not panel.dialog_npc.is_empty(): panel.feedback.hide()
 	if connect_deadline > 0 and Time.get_ticks_msec() >= connect_deadline:
-		reset_menu("Serwer %s nie odpowiedział na czas." % endpoint)
+		reset_menu(L.t("Serwer %s nie odpowiedział na czas.") % endpoint)
 	if not panel.in_session and enemy_nodes.is_empty() and figures.is_empty(): return
 	var follow := 1.0-exp(-25.0*dt)
 	for id in figures:
@@ -2180,8 +2224,7 @@ func _process(dt):
 		if node.position != goal:
 			node.position = goal if node.position.is_equal_approx(goal) else node.position.lerp(goal,follow)
 	flash=maxf(0,flash-dt)
-	aim.text = "×" if flash>0 else "+"
-	aim.modulate = Color.ORANGE_RED if flash>0 else Color.WHITE
+	aim.mark(flash > 0)
 	fps_timer -= dt
 	if fps_timer <= 0:
 		fps.text = "%d FPS" % Engine.get_frames_per_second()
@@ -2193,6 +2236,7 @@ func _process(dt):
 		if projectile is Sprite3D and projectile.hframes > 1:
 			projectile.frame = int(Time.get_ticks_msec()/120.0)%4
 	if not alive:
+		sprint_latched = false
 		swing = 0
 		strike_pending = false
 	if impact_pause > 0:
@@ -2263,8 +2307,7 @@ func build_room():
 	for x in [-0.48,0.48]:
 		box(Vector3(0.10,0.82,0.89),chest+Vector3(x,0.06,0),Color("#49474a"),training_ground)
 	box(Vector3(0.17,0.20,0.08),chest+Vector3(0,0.20,0.44),Color("#d4ae60"),training_ground)
-	var chest_sign := Label3D.new()
-	chest_sign.text = "[E] Skrzynia treningowa"
+	chest_sign = Label3D.new()
 	chest_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	chest_sign.pixel_size = 0.005
 	chest_sign.visibility_range_end = 12

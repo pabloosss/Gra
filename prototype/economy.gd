@@ -1,5 +1,6 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
 const SHOP := Vector2(9, 15)
 const CHEST := Vector2(-19, 12)
 const REACH := 2.0
@@ -159,37 +160,37 @@ static func _line(kind: String, text: String) -> Dictionary:
 static func _item_type(id: String) -> String:
 	if WeaponData.STATS.has(id):
 		var weapon := WeaponData.stats(id)
-		if weapon.kind == "shield": return "Tarcza  ·  Lewa ręka"
+		if weapon.kind == "shield": return L.t("Tarcza  ·  Lewa ręka")
 		var kind: String = {"melee":"Broń biała","bow":"Łuk","magic":"Broń magiczna"}[weapon.kind]
-		return kind + ("  ·  Oburącz" if weapon.two_handed else "  ·  Jedna ręka")
-	if id == "iron_sample": return "Towar"
-	if id == "potion": return "Do użycia"
-	return Bag.NAMES.get(Gear.slot(id),"Przedmiot")
+		return L.t(kind) + (L.t("  ·  Oburącz") if weapon.two_handed else L.t("  ·  Jedna ręka"))
+	if id == "iron_sample": return L.t("Towar")
+	if id == "potion": return L.t("Do użycia")
+	return L.t(Bag.NAMES.get(Gear.slot(id),"Przedmiot"))
 
 static func _attack_cost(weapon: Dictionary) -> String:
-	if weapon.mana > 0: return "%d many" % weapon.mana
-	return "%d kondycji" % weapon.stamina
+	if weapon.mana > 0: return L.t("%d many") % weapon.mana
+	return L.t("%d kondycji") % weapon.stamina
 
 static func _weapon_lines(lines: Array, id: String, preview: Dictionary):
 	var weapon := WeaponData.stats(id)
 	if weapon.kind == "shield":
-		lines.append(_line("stat","Obrona +%d" % weapon.defense))
-		lines.append(_line("note","Wymaga broni jednoręcznej."))
+		lines.append(_line("stat",L.t("Obrona +%d") % weapon.defense))
+		lines.append(_line("note",L.t("Wymaga broni jednoręcznej.")))
 		return
 	var attribute := WeaponData.scaling(id)
-	lines.append(_line("scaling","Skalowanie · " + NAMES[attribute]))
+	lines.append(_line("scaling",L.t("Skalowanie · ") + L.t(NAMES[attribute])))
 	if preview.is_empty():
-		var source: String = NAMES[attribute]
+		var source: String = L.t(NAMES[attribute])
 		if weapon.damage > 0: source += " + %d" % weapon.damage
-		lines.append(_line("stat","Obrażenia  ·  " + source))
+		lines.append(_line("stat",L.t("Obrażenia  ·  ") + source))
 	else:
-		var value := "Obrażenia %d" % main_damage(preview)
-		if weapon.damage > 0: value += "  ·  Z broni +%d" % weapon.damage
+		var value := L.t("Obrażenia %d") % main_damage(preview)
+		if weapon.damage > 0: value += L.t("  ·  Z broni +%d") % weapon.damage
 		lines.append(_line("stat",value))
-	lines.append(_line("stat","Zasięg %.2f m  ·  Odstęp %.2f s" % [weapon.reach,weapon.ticks*0.05]))
-	lines.append(_line("stat","Koszt ataku  ·  " + _attack_cost(weapon)))
-	if weapon.kind == "bow": lines.append(_line("note","Strzały są niewyczerpane."))
-	if id.is_empty(): lines.append(_line("note","Wraca po zdjęciu innej broni."))
+	lines.append(_line("stat",L.t("Zasięg %.2f m  ·  Odstęp %.2f s") % [weapon.reach,weapon.ticks*0.05]))
+	lines.append(_line("stat",L.t("Koszt ataku  ·  ") + _attack_cost(weapon)))
+	if weapon.kind == "bow": lines.append(_line("note",L.t("Strzały są niewyczerpane.")))
+	if id.is_empty(): lines.append(_line("note",L.t("Wraca po zdjęciu innej broni.")))
 
 static func item_lines(item: String, p: Dictionary = {}) -> Array[Dictionary]:
 	var id := Gear.base(item)
@@ -206,34 +207,35 @@ static func item_lines(item: String, p: Dictionary = {}) -> Array[Dictionary]:
 			preview[other] = ""
 	var lines: Array[Dictionary] = [
 		_line("title",Gear.title(id)),
-		_line("type",Gear.TIERS[Gear.tier(item)] + "  ·  " + _item_type(id))
+		_line("type",L.t(Gear.TIERS[Gear.tier(item)]) + "  ·  " + _item_type(id))
 	]
 	if WeaponData.STATS.has(id):
 		_weapon_lines(lines,id,preview)
 	elif Gear.MASTERWORKS.has(item):
 		var spec: Dictionary = Gear.MASTERWORKS[item]
-		if spec.has("edge"): lines.append(_line("bonus","+%d do obrażeń fizycznych" % spec.edge))
-		if spec.has("cinder"): lines.append(_line("bonus","+%d do obrażeń magicznych" % spec.cinder))
-		if spec.has("herb"): lines.append(_line("bonus","+%d do leczenia miksturą" % spec.herb))
-		lines.append(_line("requirement","Zakup po rozliczeniu głębi %d." % spec.depth))
+		if spec.has("edge"): lines.append(_line("bonus",L.t("+%d do obrażeń fizycznych") % spec.edge))
+		if spec.has("cinder"): lines.append(_line("bonus",L.t("+%d do obrażeń magicznych") % spec.cinder))
+		if spec.has("herb"): lines.append(_line("bonus",L.t("+%d do leczenia miksturą") % spec.herb))
+		lines.append(_line("requirement",L.t("Zakup po rozliczeniu głębi %d.") % spec.depth))
 	elif id == "potion":
 		var heal := potion_heal(p) if p.has("oath") else 3
-		lines.append(_line("bonus","Przywraca %d pkt życia." % heal))
-		lines.append(_line("note","Użyj Q lub kliknij dwukrotnie."))
+		lines.append(_line("bonus",L.t("Przywraca %d pkt życia.") % heal))
+		lines.append(_line("note",L.t("Użyj [Q] lub kliknij dwukrotnie.")))
 	elif id == "iron_sample":
-		lines.append(_line("note","Dobromir skupuje rudę z wyrobiska."))
+		lines.append(_line("note",L.t("Dobromir skupuje rudę z wyrobiska.")))
 	elif EFFECTS.has(id):
-		lines.append(_line("bonus",EFFECTS[id]))
-		if id == "bellheart": lines.append(_line("note","Relikwia osobista  ·  Bez sprzedaży"))
+		lines.append(_line("bonus",L.t(EFFECTS[id])))
+		if id == "bellheart": lines.append(_line("note",L.t("Relikwia osobista  ·  Bez sprzedaży")))
 	else:
-		lines.append(_line("note","Przedmiot ze starszego zapisu."))
+		lines.append(_line("note",L.t("Przedmiot ze starszego zapisu.")))
 	for mark in item.split("~").slice(1):
 		if Gear.MARKS.has(mark):
-			lines.append(_line("bonus","%s  ·  %s" % Gear.MARKS[mark]))
-	if not stowed.is_empty(): lines.append(_line("note","Do plecaka  ·  " + Gear.title(Gear.base(stowed))))
+			var engraving: Array = Gear.MARKS[mark]
+			lines.append(_line("bonus","%s  ·  %s" % [L.t(engraving[0]),L.t(engraving[1])]))
+	if not stowed.is_empty(): lines.append(_line("note",L.t("Do plecaka  ·  ") + Gear.title(Gear.base(stowed))))
 	if not preview.is_empty(): _compare(lines,p,preview,slot)
 	var price := sell_price(item)
-	if price > 0: lines.append(_line("price","Sprzedaż  ·  %d szt. złota" % price))
+	if price > 0: lines.append(_line("price",L.t("Sprzedaż  ·  %d szt. złota") % price))
 	return lines
 
 static func _change(lines: Array, label: String, old: float, next: float, format := "%d", unit := "", lower_better := false):
@@ -249,34 +251,34 @@ static func _delta(lines: Array, kind: String, label: String, before: String, af
 static func _compare(lines: Array, p: Dictionary, after: Dictionary, slot: String):
 	var old: String = p.get(slot,"")
 	if old == after[slot]:
-		lines.append(_line("compare","Na postaci"))
-		lines.append(_line("neutral","Obrażenia %d  ·  Obrona %d" % [main_damage(p),defense(p)]))
-		lines.append(_line("neutral","Kula ognia %d  ·  Mikstura +%d HP" % [spell_damage(p),potion_heal(p)]))
+		lines.append(_line("compare",L.t("Na postaci")))
+		lines.append(_line("neutral",L.t("Obrażenia %d  ·  Obrona %d") % [main_damage(p),defense(p)]))
+		lines.append(_line("neutral",L.t("Kula ognia %d  ·  Mikstura +%d HP") % [spell_damage(p),potion_heal(p)]))
 		return
 	var empty := old.is_empty() and slot != "melee_weapon"
-	lines.append(_line("compare","Po założeniu" if empty else "Zamiast  ·  " + Gear.title(old)))
+	lines.append(_line("compare",L.t("Po założeniu") if empty else L.t("Zamiast  ·  ") + Gear.title(old)))
 	var start := lines.size()
 	var current := WeaponData.stats(p.get("melee_weapon",""))
 	var next := WeaponData.stats(after.get("melee_weapon",""))
 	if current == next:
-		_change(lines,current.name,main_damage(p),main_damage(after),"%d"," obr.")
+		_change(lines,L.t(current.name),main_damage(p),main_damage(after),"%d",L.t(" obr."))
 	else:
-		_change(lines,"Obrażenia",main_damage(p),main_damage(after))
-	_change(lines,"Obrona",defense(p),defense(after))
-	_change(lines,"Kula ognia",spell_damage(p),spell_damage(after))
-	_change(lines,"Mikstura",potion_heal(p),potion_heal(after),"+%d"," HP")
-	_change(lines,"Mana co 3 s",mana_regen(p),mana_regen(after),"+%d")
+		_change(lines,L.t("Obrażenia"),main_damage(p),main_damage(after))
+	_change(lines,L.t("Obrona"),defense(p),defense(after))
+	_change(lines,L.t("Kula ognia"),spell_damage(p),spell_damage(after))
+	_change(lines,L.t("Mikstura"),potion_heal(p),potion_heal(after),"+%d"," HP")
+	_change(lines,L.t("Mana co 3 s"),mana_regen(p),mana_regen(after),"+%d")
 	_change(lines,"Sprint",sprint_speed(p),sprint_speed(after),"%.1f"," m/s")
-	_change(lines,"Koszt sprintu",sprint_cost(p)*20,sprint_cost(after)*20,"%d"," kondycji/s",true)
+	_change(lines,L.t("Koszt sprintu"),sprint_cost(p)*20,sprint_cost(after)*20,"%d",L.t(" kondycji/s"),true)
 	if current != next:
-		_change(lines,"Zasięg",current.reach,next.reach,"%.2f"," m")
-		_change(lines,"Odstęp",current.ticks*0.05,next.ticks*0.05,"%.2f"," s",true)
+		_change(lines,L.t("Zasięg"),current.reach,next.reach,"%.2f"," m")
+		_change(lines,L.t("Odstęp"),current.ticks*0.05,next.ticks*0.05,"%.2f"," s",true)
 		if (current.mana > 0) != (next.mana > 0):
-			_delta(lines,"neutral","Koszt",_attack_cost(current),_attack_cost(next))
+			_delta(lines,"neutral",L.t("Koszt"),_attack_cost(current),_attack_cost(next))
 		else:
-			_change(lines,"Koszt",current.mana,next.mana,"%d"," many",true)
-			_change(lines,"Koszt",current.stamina,next.stamina,"%d"," kondycji",true)
-	if lines.size() == start: lines.append(_line("neutral","Bez zmian w obecnym zestawie."))
+			_change(lines,L.t("Koszt"),current.mana,next.mana,"%d",L.t(" many"),true)
+			_change(lines,L.t("Koszt"),current.stamina,next.stamina,"%d",L.t(" kondycji"),true)
+	if lines.size() == start: lines.append(_line("neutral",L.t("Bez zmian w obecnym zestawie.")))
 
 static func item_tip(item: String) -> String:
 	return compare_tip({},item)
@@ -301,7 +303,7 @@ static func _stock_status(p: Dictionary, item: String, chest: bool) -> String:
 	if item in p.owned: return "W posiadaniu"
 	if p.hp <= 0: return "Postać poległa"
 	if not chest and Gear.MASTERWORKS.has(item) and veteran_clears(p) < int(Gear.MASTERWORKS[item].depth):
-		return "Wymaga głębi %d" % Gear.MASTERWORKS[item].depth
+		return L.t("Wymaga głębi %d") % Gear.MASTERWORKS[item].depth
 	if not chest and p.gold < PRICES[item]: return "Brak złota"
 	return ""
 

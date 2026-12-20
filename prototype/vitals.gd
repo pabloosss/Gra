@@ -1,5 +1,6 @@
 extends Control
 
+const L := preload("res://language.gd")
 const CryptTheme := preload("res://crypt_theme.gd")
 const Emblems := preload("res://stat_emblems.gd")
 const NAMES := ["Życie", "Mana", "Kondycja"]
@@ -32,6 +33,9 @@ func _ready():
 	art.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	art.resized.connect(art.queue_redraw)
 	art.draw.connect(draw_frame.bind(art))
+
+func _notification(what: int):
+	if what == NOTIFICATION_TRANSLATION_CHANGED: queue_redraw()
 
 func refresh(p: Dictionary):
 	set_value(0, p.hp, p.max_hp)
@@ -87,7 +91,8 @@ func _draw():
 			draw_rect(Rect2(31+width,y-10,1,20),LIGHT[i])
 		var start := Vector2(39,y+5)
 		var room := size.x-54
-		draw_string_outline(font,start,NAMES[i],HORIZONTAL_ALIGNMENT_LEFT,room,13,4,Color("#100a12bc"))
-		draw_string(font,start,NAMES[i],HORIZONTAL_ALIGNMENT_LEFT,room,13,CryptTheme.PAPER)
+		var title := L.t(NAMES[i])
+		draw_string_outline(font,start,title,HORIZONTAL_ALIGNMENT_LEFT,room,13,4,Color("#100a12bc"))
+		draw_string(font,start,title,HORIZONTAL_ALIGNMENT_LEFT,room,13,CryptTheme.PAPER)
 		draw_string_outline(font,start,amounts[i],HORIZONTAL_ALIGNMENT_RIGHT,room,13,4,Color("#100a12bc"))
 		draw_string(font,start,amounts[i],HORIZONTAL_ALIGNMENT_RIGHT,room,13,Color("#fffbef"))

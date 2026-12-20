@@ -1,5 +1,7 @@
 extends VBoxContainer
 
+const L := preload("res://language.gd")
+
 signal entry_selected(id: String)
 signal prize_selected(action: String)
 signal track_requested(id: String)
@@ -121,7 +123,7 @@ func sheet_title(data: Dictionary, subtitle: String):
 	label(title,data.title,23,AMBER,true)
 	label(title,subtitle,13,JADE if data.get("status","") == "ready" else FADED)
 	if sidebar:
-		var step_info := label(row,"Etap %d / %d" % [data.index + 1,data.steps.size()],13,CryptStyle.GOLD)
+		var step_info := label(row,L.t("Etap %d / %d") % [data.index + 1,data.steps.size()],13,CryptStyle.GOLD)
 		step_info.autowrap_mode = TextServer.AUTOWRAP_OFF
 		step_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	else:
@@ -177,10 +179,10 @@ func prizes(choices: Dictionary, picking: bool):
 	for action: String in choices:
 		var item: String = choices[action]
 		var physical := Gear.base(item) == "iron_ring"
-		var summary := "+3 do obrażeń fizycznych" if physical else "+3 do obrażeń magicznych"
-		summary += "  ·  +1 do leczenia miksturą"
+		var summary := L.t("+3 do obrażeń fizycznych") if physical else L.t("+3 do obrażeń magicznych")
+		summary += L.t("  ·  +1 do leczenia miksturą")
 		var owned: bool = item in wearer.get("owned",[])
-		if owned: summary = "Masz ten przedmiot. W zamian otrzymasz %d złota." % Economy.sell_price(item)
+		if owned: summary = L.t("Masz ten przedmiot. W zamian otrzymasz %d złota.") % Economy.sell_price(item)
 		if picking:
 			var option := Inspector.Offer.new(item)
 			option.wearer = wearer
@@ -242,7 +244,7 @@ func journal(data: Dictionary, initial_id: String, tracked: String):
 	if entries.is_empty():
 		sheet()
 		sheet_title({"title":"Brak przyjętych zadań"},"Osada pod Dzwonnicą")
-		label(contents,"Poszukaj mieszkańca ze złotym wykrzyknikiem nad głową. Podejdź i naciśnij E, żeby porozmawiać.",16,PAPER,true)
+		label(contents,L.t("Poszukaj mieszkańca ze złotym wykrzyknikiem nad głową. Podejdź i naciśnij [E], żeby porozmawiać."),16,PAPER,true)
 		hint("Na mapie [M] wybierz Plan osady. Wykrzyknik oznacza dostępne zadanie, a złoty znak zapytania wskazuje, gdzie odbierzesz nagrodę.")
 		fit()
 		return
@@ -283,7 +285,7 @@ func journal(data: Dictionary, initial_id: String, tracked: String):
 		giver.offset_top = -20
 		giver.size = Vector2(38,40)
 		var status := Label.new()
-		status.text = STATUS[data_row.status] + ("   ·   śledzone" if id == tracked else "")
+		status.text = L.t(STATUS[data_row.status]) + (L.t("   ·   śledzone") if id == tracked else "")
 		status.add_theme_font_size_override("font_size",12)
 		status.add_theme_color_override("font_color",AMBER if data_row.status == "ready" else JADE if id == tracked else FADED)
 		status.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -295,7 +297,7 @@ func journal(data: Dictionary, initial_id: String, tracked: String):
 		sidebar.add_child(item)
 		buttons[id] = item
 		item.pressed.connect(choose.bind(id))
-		compact_list.add_item("%s   ·   %s" % [data_row.title,STATUS[data_row.status]])
+		compact_list.add_item("%s   ·   %s" % [data_row.title,L.t(STATUS[data_row.status])])
 		compact_list.set_item_metadata(compact_list.item_count-1,id)
 	compact_list.item_selected.connect(func(index): choose(compact_list.get_item_metadata(index)))
 	sheet()

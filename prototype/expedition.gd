@@ -1,5 +1,7 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
+
 const Gear := preload("res://gear.gd")
 const Bag := preload("res://backpack.gd")
 const Economy := preload("res://economy.gd")
@@ -27,17 +29,17 @@ static func xp(contract: Dictionary) -> int:
 static func objective(contract: Dictionary, total: int, chapel: int) -> String:
 	match contract.state:
 		"active":
-			if contract.run.is_empty(): return "Za młynem znajdź wejście z latarnią. Zejdź do wyrobiska [E]."
-			if total <= 0: return "Oczyść obie odnogi wyrobiska. Mapa [M] pokazuje żywych wrogów."
-			return "Wyrobisko · pokonani %d/%d. Pozostałych znajdziesz na mapie [M]." % [contract.slain.size(),total]
-		"ready": return "Wróć do Warty przy bramie i odbierz zapłatę za wyrobisko."
-	if contract.clears == 0: return "Przy bramie osady zapytaj Wartę o jaskinię pod Traktem."
-	if chapel < 2: return "Ukończ „Milczący dzwon”, aby otworzyć drogę na pierwszą głębię."
-	return "Warta przy bramie wydaje zlecenie na głębię %d." % depth(contract)
+			if contract.run.is_empty(): return L.t("Za młynem znajdź wejście z latarnią. Zejdź do wyrobiska [E].")
+			if total <= 0: return L.t("Oczyść obie odnogi wyrobiska. Mapa [M] pokazuje żywych wrogów.")
+			return L.t("Wyrobisko · pokonani %d/%d. Pozostałych znajdziesz na mapie [M].") % [contract.slain.size(),total]
+		"ready": return L.t("Wróć do Warty przy bramie i odbierz zapłatę za wyrobisko.")
+	if contract.clears == 0: return L.t("Przy bramie osady zapytaj Wartę o jaskinię pod Traktem.")
+	if chapel < 2: return L.t("Ukończ „Milczący dzwon”, aby otworzyć drogę na pierwszą głębię.")
+	return L.t("Warta przy bramie wydaje zlecenie na głębię %d.") % depth(contract)
 
 static func terms(contract: Dictionary) -> String:
-	var reward := "%d złota · %d PD" % [gold(contract),xp(contract)]
-	if depth(contract) > 0: reward += " · przedmiot z dwoma rytami"
+	var reward := L.t("%d złota · %d PD") % [gold(contract),xp(contract)]
+	if depth(contract) > 0: reward += L.t(" · przedmiot z dwoma rytami")
 	return reward
 
 static func accept(contract: Dictionary, chapel: int) -> bool:

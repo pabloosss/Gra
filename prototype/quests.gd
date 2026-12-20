@@ -1,5 +1,7 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
+
 const Journey := preload("res://journey.gd")
 const Bag := preload("res://backpack.gd")
 const STORY := "Dzwonnica"
@@ -76,7 +78,7 @@ const JOBS := {
 		"meet":"Porozmawiaj z Rutą przy szałasie zielarki [E].",
 		"offer":"Ostatnim naparem ocuciłam chłopca spod młyna. Potrzebuję świeżego srebrnika. Zerwij jedną gałązkę przy spalonej chacie. Korzeń zostaw w ziemi, a starczy nam na całą zimę.",
 		"steps":["Wypalona wieś · zerwij srebrnik przy ruinie [E]."],
-		"hints":["Za młynem skręć na rozstajach w prawo. Podejdź do jasnych kwiatów przed drzwiami spalonego domu i naciśnij E. Gałązka zapisze się w dzienniku."],
+		"hints":["Za młynem skręć na rozstajach w prawo. Podejdź do jasnych kwiatów przed drzwiami spalonego domu i naciśnij [E]. Gałązka zapisze się w dzienniku."],
 		"reminders":["Srebrnik ma pięć łodyg i kwiaty jasne jak księżyc. Chwyć tuż pod kwiatem, żeby oszczędzić korzeń."],
 		"return":"Zanieś gałązkę Rucie przy szałasie zielarki.",
 		"ready":"Tak, to srebrnik. Patrz, jak niebieszczeje po zanurzeniu. Pij powoli. Nawet kiedy napar wystygnie, pomieścisz w sobie więcej magii.",
@@ -88,7 +90,7 @@ const JOBS := {
 		"meet":"Porozmawiaj z Wartą przy bramie osady [E].",
 		"offer":"Brat zapisywał imiona poległych, aż sam nie wrócił z warty. Na cmentarzu zostawił księgę. Pokonaj kościanego wartownika i zabierz ją z pulpitu. Nie pozwolę, żeby po tych ludziach został tylko popiół.",
 		"steps":["Cmentarz · pokonaj jednego kościanego wartownika.","Cmentarz · zabierz księgę z pulpitu [E]."],
-		"hints":["Na rozstajach za młynem skręć w lewo, między nagrobki. Pokonaj jednego z kościanych wartowników na cmentarzu.","Zostań na cmentarzu. Między pierwszymi rzędami nagrobków stoi drewniany pulpit. Podejdź do otwartej księgi i naciśnij E."],
+		"hints":["Na rozstajach za młynem skręć w lewo, między nagrobki. Pokonaj jednego z kościanych wartowników na cmentarzu.","Zostań na cmentarzu. Między pierwszymi rzędami nagrobków stoi drewniany pulpit. Podejdź do otwartej księgi i naciśnij [E]."],
 		"reminders":["Kościany wartownik stoi między nami a księgą. Rozbij mu kości, zanim sięgniesz po meldunek.","Droga wolna? Księga powinna wciąż leżeć otwarta na drewnianym pulpicie."],
 		"return":"Zanieś księgę Warcie przy bramie osady.",
 		"ready":"To pismo mojego brata. Przy ostatnim nazwisku odcisnął kciuk w czerwonym wosku. Dziwne. Nasi gońcy używają czarnego.",
@@ -120,8 +122,8 @@ static func discovery(id: String, stage: int) -> String:
 
 static func reward_text(npc: String) -> String:
 	var job := job_for(npc)
-	var text := "%d złota · %d PD" % [job.gold,job.xp]
-	if job.has("mana"): text += " · +%d maks. many" % job.mana
+	var text := L.t("%d złota · %d PD") % [job.gold,job.xp]
+	if job.has("mana"): text += L.t(" · +%d maks. many") % job.mana
 	return text
 
 static func speak(p: Dictionary, npc: String, action: String, duplicate_value := 0) -> bool:

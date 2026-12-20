@@ -25,7 +25,7 @@ func setup():
 	build_class_header()
 	stage.picked.connect(show_class)
 	stage.choose(0,false)
-	back.text = "Wróć do obozu"
+	back.text = L.t("Wróć do obozu")
 	back.set_meta("caption",back.text)
 	back.flat = true
 	Style.set_action_icon(back,"back",20)
@@ -37,8 +37,8 @@ func setup():
 	info.add_child(identity)
 	var title := Label.new()
 	label(identity,title,Style.GOLD,16,true)
-	title.text = "Imię postaci"
-	name_input.placeholder_text = "2–20 znaków"
+	title.text = L.t("Imię postaci")
+	name_input.placeholder_text = L.t("2–20 znaków")
 	name_input.max_length = 20
 	name_input.text_changed.connect(validate_name)
 	identity.add_child(name_input)
@@ -53,8 +53,8 @@ func setup():
 	var group := ButtonGroup.new()
 	for key in Journey.OATHS:
 		var button := Button.new()
-		button.text = Journey.OATHS[key][0]
-		button.tooltip_text = Journey.OATHS[key][1]
+		button.text = L.t(Journey.OATHS[key][0])
+		button.tooltip_text = L.t(Journey.OATHS[key][1])
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		button.toggle_mode = true
 		button.button_group = group
@@ -69,7 +69,7 @@ func setup():
 	var finish := VBoxContainer.new()
 	finish.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.add_child(finish)
-	submit.text = "Stwórz postać"
+	submit.text = L.t("Stwórz postać")
 	Style.set_action_icon(submit,"new",20)
 	Style.primary(submit)
 	submit.disabled = true
@@ -107,7 +107,7 @@ func show_class(id: String):
 	model = int(id)
 	var entry := {"model":model}
 	var stat := Classes.stat(entry)
-	heading.text = "Klasa · " + Classes.title(entry)
+	heading.text = L.t("Klasa · %s") % Classes.title(entry)
 	specialty.text = Classes.specialty(entry)
 	specialty.add_theme_color_override("font_color",Style.Emblems.tint(stat))
 	emblem.texture = Style.Emblems.icon(stat)
@@ -117,12 +117,12 @@ func validate_name(value: String):
 	var clean := value.strip_edges()
 	var valid := clean.is_valid_filename()
 	submit.disabled = clean.length() < 2 or not valid
-	name_feedback.emit("Imię zawiera niedozwolony znak." if not valid and not clean.is_empty() else "")
+	name_feedback.emit(L.t("Imię zawiera niedozwolony znak.") if not valid and not clean.is_empty() else "")
 
 func set_oath(on: bool, key: String):
 	if not on: return
 	oath = key
-	effect.text = "Przysięga · " + OATH_EFFECT[key]
+	effect.text = L.t("Przysięga · %s") % L.t(OATH_EFFECT[key])
 
 func _input(event):
 	if not is_visible_in_tree() or not event is InputEventKey or not event.pressed or event.echo: return

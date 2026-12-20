@@ -1,5 +1,6 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
 # The third branch always modifies the profession's active ability. Each
 # entry supplies a value per rank, in metres, seconds, percentages or hits.
 const BRANCHES := {
@@ -83,8 +84,10 @@ static func value(p: Dictionary, key: String, base := 0.0) -> float:
 	var rank: int = p.get("talents",[]).count(key)
 	return float(NODES[key][2][mini(3,rank)-1]) if rank else base
 
-static func describe(key: String, rank: int) -> String:
+static func describe(key: String, rank: int, localize := true) -> String:
 	var data: Array = NODES[key]
-	var amount := str(data[2][rank-1]).replace(".",",")
+	var amount := str(data[2][rank-1])
+	if localize and L.english(): return L.t(data[1]) % amount
+	amount = amount.replace(".",",")
 	if key == "army_legion": amount += " szkieletów" if rank == 3 else " szkielety"
 	return data[1] % amount

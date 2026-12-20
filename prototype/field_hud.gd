@@ -1,5 +1,8 @@
 extends Control
 
+const L := preload("res://language.gd")
+const Bindings := preload("res://bindings.gd")
+const BELT_ACTIONS := ["weapon","fireball","skill","potion"]
 const CryptTheme := preload("res://crypt_theme.gd")
 const Gear := preload("res://gear.gd")
 const Economy := preload("res://economy.gd")
@@ -48,7 +51,7 @@ class Effect extends PanelContainer:
 		if value.self_modulate != tint: value.self_modulate = tint
 
 	func cooldown(id: String, ticks: int):
-		var title: String = Talents.NODES[id].title
+		var title := L.t(Talents.NODES[id].title)
 		symbol.talent = id
 		if ticks > 0: display("%s %d s" % [title,ceili(ticks / TICKS_PER_SECOND)],MUTED)
 		else: display(title,Color("#9ceac4"))
@@ -74,6 +77,10 @@ var location_card := PanelContainer.new()
 var quest_card := PanelContainer.new()
 var objective := Label.new()
 var quest_title := Label.new()
+var show_tracker := true:
+	set(value):
+		show_tracker = value
+		quest_card.visible = value and not quest_title.text.is_empty()
 var area := Label.new()
 var region_status := Label.new()
 var experience := ProgressBar.new()
@@ -88,6 +95,7 @@ var vitals := Vitals.new()
 var belt := VBoxContainer.new()
 var belt_title := Label.new()
 var slots: Array[PanelContainer] = []
+var belt_keys: Array[Label] = []
 var recovery_labels: Array[Label] = []
 var recovery_ticks := 0
 var skill_status := HBoxContainer.new()
@@ -168,6 +176,7 @@ func keycap(node: Label, key: String):
 	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	node.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	node.custom_minimum_size = Vector2(22,18)
+	node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	node.text = key
 	var frame := CryptTheme.surface(Color("#302526"),Color("#987648"),0)
 	node.add_theme_stylebox_override("normal",frame)
@@ -268,7 +277,7 @@ func build_prompt():
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation",9)
 	prompt.add_child(line)
-	keycap(prompt_key,"E")
+	keycap(prompt_key,Bindings.keycap("interact"))
 	line.add_child(prompt_key)
 	label(prompt_text,15,CryptTheme.PAPER)
 	line.add_child(prompt_text)
@@ -334,7 +343,8 @@ func build_belt():
 		item.offset_right = -2
 		item.offset_bottom = -3
 		var shortcut := Label.new()
-		keycap(shortcut,["1","2","3","Q"][i])
+		keycap(shortcut,"")
+		belt_keys.append(shortcut)
 		shortcut.custom_minimum_size = Vector2(16,15)
 		shortcut.position = Vector2(-4,-2)
 		overlay.add_child(shortcut)
@@ -366,10 +376,20 @@ func build_belt():
 			quantity.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			quantity.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			quantity.offset_right = -1
+	refresh_keys()
 	label(belt_title,13,CryptTheme.PAPER)
 	belt_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	belt_title.add_theme_constant_override("outline_size",5)
 	belt.add_child(belt_title)
+
+func refresh_keys():
+	for i in belt_keys.size():
+		var label_key := belt_keys[i]
+		var key := Bindings.keycap(BELT_ACTIONS[i])
+		if label_key.text == key: continue
+		label_key.text = key
+		label_key.add_theme_font_size_override("font_size",10 if key.length() > 2 else 12)
+		label_key.reset_size()
 
 func set_recovery(ticks: int, step: float):
 	if ticks == recovery_ticks: return
@@ -406,19 +426,20 @@ func align_prompt():
 
 func refresh(p: Dictionary, region: String, zone: String, title: String, task: String, peers: int, safe: bool):
 	vitals.refresh(p)
+	refresh_keys()
 	refresh_talents(p)
 	refresh_skill(p,safe)
-	quest_card.visible = not title.is_empty()
+	quest_card.visible = show_tracker and not title.is_empty()
 	if area.text != region:
 		area.text = region
-		experience.visible = region != Journey.Cave.TITLE
+		experience.visible = region != L.t(Journey.Cave.TITLE)
 	if region_status.text != zone: region_status.text = zone
 	var xp: int = p.get("xp",0)
 	if last_xp != xp:
 		last_xp = xp
 		var score := Journey.level_xp(xp)
 		experience.value = 100.0 if score.y == 0 else 100.0 * score.x / score.y
-	var player_count := ("Azyl   ·   " if safe else "") + "Online %d" % peers
+	var player_count := (L.t("Azyl") + "   ·   " if safe else "") + "Online %d" % peers
 	if online.text != player_count: online.text = player_count
 	var resources := str(p.gold)
 	if supplies.text != resources: supplies.text = resources
@@ -448,13 +469,13 @@ func refresh_skill(p: Dictionary, safe: bool):
 		skill_frame.bg_color = accent.darkened(0.77)
 		skill_frame.border_color = accent
 		skill_frame.shadow_color = Color(accent,0.44)
-	var caption: String = spec.name
+	var caption := L.t(spec.name)
 	var cooldown: int = p.get("skill_cooldown",p.get("summon_cooldown",0))
 	if id == "necromancer":
 		var count: int = p.get("summons",[]).size()
 		var remaining := ceili(p.get("summon_time",0)/TICKS_PER_SECOND)
 		if count > 0 and remaining > 0:
-			caption = "Straż %d/%d · %d s" % [count,p.get("summon_limit",Necromancy.COUNT),remaining]
+			caption = L.t("Straż %d/%d · %d s") % [count,p.get("summon_limit",Necromancy.COUNT),remaining]
 	elif id == "knight" and p.get("shield_ticks",0) > 0:
 		caption += " · %d s" % ceili(p.shield_ticks/TICKS_PER_SECOND)
 	if skill_caption.text != caption: skill_caption.text = caption
@@ -477,10 +498,10 @@ func refresh_skill(p: Dictionary, safe: bool):
 func refresh_talents(p: Dictionary):
 	var free := Talents.available(p)
 	talent_prompt.visible = free > 0 and p.hp > 0
-	if talent_prompt.visible: talent_points.text = "Talenty +%d" % free
+	if talent_prompt.visible: talent_points.text = L.t("Talenty +%d") % free
 	var learned: Array = p.get("talents",[]) if p.hp > 0 else []
 	protection.visible = p.hp > 0 and p.get("shield_ticks",0) > 0 and Classes.id(p) != "knight"
-	if protection.visible: protection.display("Osłona %d s" % ceili(p.shield_ticks/TICKS_PER_SECOND),Color("#ffe88c"))
+	if protection.visible: protection.display(L.t("Osłona %d s") % ceili(p.shield_ticks/TICKS_PER_SECOND),Color("#ffe88c"))
 	dodge.visible = "dodge" in learned
 	leech.visible = "leech" in learned
 	frenzy.visible = "frenzy" in learned
@@ -489,14 +510,13 @@ func refresh_talents(p: Dictionary):
 		var veil := ceili(p.get("veil_ticks",0) / TICKS_PER_SECOND)
 		var wait := ceili(p.get("dodge_ticks",0) / TICKS_PER_SECOND)
 		dodge.symbol.talent = "veil" if veil > 0 else "dodge"
-		if veil > 0: dodge.display("Zasłona %d s" % veil,Color("#82e9ef"))
-		elif wait > 0: dodge.display("Unik %d s" % wait,MUTED)
-		else: dodge.display("Unik gotowy",Color("#9ceac4"))
+		if veil > 0: dodge.display(L.t("Zasłona %d s") % veil,Color("#82e9ef"))
+		elif wait > 0: dodge.display(L.t("Unik %d s") % wait,MUTED)
+		else: dodge.display(L.t("Unik gotowy"),Color("#9ceac4"))
 	if leech.visible: leech.cooldown("leech",p.get("leech_ticks",0))
 	if frenzy.visible:
 		var combo: int = p.get("combo",0)
-		if combo == 2: frenzy.display("Seria 2/3 · ×2",CryptTheme.GOLD)
-		else: frenzy.display("Seria %d/3" % combo,CryptTheme.PAPER)
+		frenzy.display(L.t("Seria %d/3") % combo + (" · ×2" if combo == 2 else ""),CryptTheme.GOLD if combo == 2 else CryptTheme.PAPER)
 	if interrupt.visible: interrupt.cooldown("interrupt",p.get("interrupt_ticks",0))
 
 	var main: String = p.get("melee_weapon",melee_item)
@@ -505,28 +525,27 @@ func refresh_talents(p: Dictionary):
 	parry.visible = aegis > 0 or ("block" in learned and not WeaponData.compatible_offhand(main,p.get("offhand","")).is_empty())
 	if aegis > 0:
 		parry.symbol.talent = "aegis"
-		parry.display("Bastion %d s" % aegis,Color("#82e9ef"))
+		parry.display(L.t("Bastion %d s") % aegis,Color("#82e9ef"))
 	elif parry.visible: parry.cooldown("block",p.get("block_ticks",0))
 	rage.visible = "rage" in learned and p.hp*2 <= p.max_hp and WeaponData.stats(main).kind == "melee"
-	if rage.visible: rage.display("Szał",Color("#ff9775"))
+	if rage.visible: rage.display(L.t("Szał"),Color("#ff9775"))
 	barrage.visible = "barrage" in learned and WeaponData.stats(main).kind == "bow"
 	if barrage.visible:
 		var count: int = p.get("barrage_count",0)
-		if count == 2: barrage.display("Salwa 2/3 · ×2",CryptTheme.GOLD)
-		else: barrage.display("Salwa %d/3" % count,CryptTheme.PAPER)
+		barrage.display(L.t("Salwa %d/3") % count + (" · ×2" if count == 2 else ""),CryptTheme.GOLD if count == 2 else CryptTheme.PAPER)
 	flicker.visible = "flicker" in learned and p.get("flicker_ticks",0) > 0
-	if flicker.visible: flicker.display("Krok cienia %d s" % ceili(p.flicker_ticks/TICKS_PER_SECOND),Color("#edb7ff"))
+	if flicker.visible: flicker.display(L.t("Krok cienia %d s") % ceili(p.flicker_ticks/TICKS_PER_SECOND),Color("#edb7ff"))
 	nova.visible = "nova" in learned
 	if nova.visible: nova.cooldown("nova",p.get("nova_ticks",0))
 	drain.visible = "drain" in learned
 	if drain.visible: drain.cooldown("drain",p.get("drain_ticks",0))
 	bone.visible = "bone" in learned and p.get("bone_shield",false)
-	if bone.visible: bone.display("Kościany pancerz",Color("#edb7ff"))
+	if bone.visible: bone.display(L.t("Kościany pancerz"),Color("#edb7ff"))
 	grave.visible = "grave" in learned and p.get("grave_ticks",0) > 0
-	if grave.visible: grave.display("Całun %d s" % ceili(p.grave_ticks/TICKS_PER_SECOND),Color("#8dedcf"))
+	if grave.visible: grave.display(L.t("Całun %d s") % ceili(p.grave_ticks/TICKS_PER_SECOND),Color("#8dedcf"))
 	lich.visible = "lich" in learned
 	if lich.visible:
-		if p.get("lich_ticks",0) == 0 and p.mana < 5-learned.count("lich"): lich.display("Brak many",MUTED)
+		if p.get("lich_ticks",0) == 0 and p.mana < 5-learned.count("lich"): lich.display(L.t("Brak many"),MUTED)
 		else: lich.cooldown("lich",p.get("lich_ticks",0))
 
 func set_action(key: String, action: String):
@@ -548,7 +567,7 @@ func set_weapon(code: int, safe: bool, alive: bool, item_id := "", stamina := IN
 	var stats := WeaponData.stats(melee_item)
 	slots[0].modulate = Color.WHITE if stamina >= stats.stamina and mana >= stats.mana else MUTED.darkened(0.35)
 	slots[1].modulate = Color.WHITE if mana >= Economy.CAST_COST else MUTED.darkened(0.35)
-	var text := "Broń schowana" if safe else (str(stats.name) if code == 0 else "Kula ognia")
+	var text := L.t("Broń schowana" if safe else (str(stats.name) if code == 0 else "Kula ognia"))
 	if belt_title.text != text: belt_title.text = text
 
 func make_plate(actor:Node3D, tint:Color):

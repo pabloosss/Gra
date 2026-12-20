@@ -1,5 +1,6 @@
 extends Control
 
+const L := preload("res://language.gd")
 const Stage := preload("res://camp_stage.gd")
 const Style := preload("res://crypt_theme.gd")
 const People := preload("res://people.gd")
@@ -63,7 +64,7 @@ func fit():
 	top.offset_right = -margin
 	heading.add_theme_font_size_override("font_size",20 if narrow else 26)
 	for button: Button in tools.get_children():
-		button.text = "" if narrow else button.get_meta("caption")
-		button.tooltip_text = button.get_meta("caption") if narrow else ""
+		button.text = "" if narrow else L.t(button.get_meta("caption"))
+		button.tooltip_text = L.t(button.get_meta("caption")) if narrow else ""
 	footer.offset_top = -clampf(size.y*0.19,102,114)
 	fit_stage()

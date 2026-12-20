@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+const L := preload("res://language.gd")
 const People := preload("res://people.gd")
 const Bag := preload("res://backpack.gd")
 const Gear := preload("res://gear.gd")
@@ -64,6 +65,7 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	var top := HBoxContainer.new()
 	character.add_child(top)
 	heading(top,identity)
+	identity.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	identity.clip_text = true
 	identity.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	identity.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -92,7 +94,7 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 			stage.add_child(slot)
 			add_cell(slot,key)
 			var label := Label.new()
-			label.text = Bag.NAMES[key]
+			label.text = L.t(Bag.NAMES[key])
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			label.add_theme_font_size_override("font_size",11)
 			label.add_theme_constant_override("outline_size",3)
@@ -112,7 +114,7 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 		meter.size_flags_horizontal = SIZE_EXPAND_FILL
 		values.add_child(meter)
 		var title := Label.new()
-		title.text = text
+		title.text = L.t(text)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.add_theme_color_override("font_color",Style.MUTED)
 		title.add_theme_font_size_override("font_size",12)
@@ -139,7 +141,7 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	var bag_header := HBoxContainer.new()
 	storage.add_child(bag_header)
 	var bag_title := Label.new()
-	bag_title.text = "Plecak"
+	bag_title.text = L.t("Plecak")
 	heading(bag_header,bag_title)
 	capacity.size_flags_horizontal = SIZE_EXPAND_FILL
 	capacity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -162,14 +164,14 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	center.add_child(grid)
 	for i in Bag.SIZE: add_cell(grid,Bag.bag_key(i))
 	var legend := Label.new()
-	legend.text = "Sortuj według"
+	legend.text = L.t("Sortuj według")
 	legend.add_theme_color_override("font_color",Style.MUTED)
 	legend.add_theme_font_size_override("font_size",12)
 	storage.add_child(legend)
 	var sorting := HBoxContainer.new()
 	storage.add_child(sorting)
 	for button in [sort_type,sort_rarity]:
-		button.text = "Typu" if button == sort_type else "Rzadkości"
+		button.text = L.t("Typu") if button == sort_type else L.t("Rzadkości")
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size",13)
 		button.pressed.connect(requested.emit.bind("sort/type" if button == sort_type else "sort/rarity"))
@@ -184,13 +186,13 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	use.pressed.connect(activate_selected)
 	Style.primary(use)
 	controls.add_child(use)
-	sell.text = "Do skupu"
+	sell.text = L.t("Do skupu")
 	sell.pressed.connect(func(): trade.emit(cells[selected].item))
 	controls.add_child(sell)
 
 	var footer := HBoxContainer.new()
 	add_child(footer)
-	hint.text = DEFAULT_HINT
+	hint.text = L.t(DEFAULT_HINT)
 	hint.clip_text = true
 	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	hint.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -201,7 +203,7 @@ func setup(viewport_size: Vector2, make_preview: Callable, practice: bool):
 	footer.add_child(shop)
 	for command in [["Statystyki  [C]","stats",stats],["Talenty  [T]","talents",talents],["Wróć  [Esc]","back",close]]:
 		var button := Button.new()
-		button.text = command[0]
+		button.text = L.t(command[0])
 		Style.set_action_icon(button,command[1],18)
 		button.pressed.connect(command[2].emit)
 		footer.add_child(button)
@@ -229,7 +231,7 @@ func add_cell(parent: Control, key: String):
 	cell.moved.connect(func(source,target,item,displaced):
 		requested.emit("move/%s/%s/%s/%s" % [source,target,item,displaced]))
 	cell.consumed.connect(requested.emit.bind("potion"))
-	cell.bag_full.connect(notify.bind("Zwolnij pole w plecaku."))
+	cell.bag_full.connect(notify.bind(L.t("Zwolnij pole w plecaku.")))
 	cell.mouse_entered.connect(inspect.bind(key))
 	cell.focus_entered.connect(pin.bind(key))
 	cell.pressed.connect(pin.bind(key))
@@ -299,7 +301,7 @@ func show_details():
 	var cell: Cell = cells[selected]
 	var warning := cell.equip_warning()
 	if not Bag.is_bag(selected) and not cell.item.is_empty() and Bag.first_free(hero.bag).is_empty():
-		warning = "Zwolnij pole w plecaku na zdejmowany przedmiot."
+		warning = L.t("Zwolnij pole w plecaku na zdejmowany przedmiot.")
 	var card := Inspector.Details.new(cell.item,hero,warning,card_width,true)
 	card.size_flags_horizontal = SIZE_EXPAND_FILL
 	card.size_flags_vertical = SIZE_SHRINK_BEGIN
@@ -308,10 +310,10 @@ func show_details():
 	var packed := Bag.is_bag(selected)
 	var potion := cell.item == "potion"
 	var full: bool = potion and hero.hp >= hero.get("max_hp",hero.hp)
-	use.text = "Zdejmij" if not packed else "Załóż"
-	if cell.item.is_empty(): use.text = "Broń podstawowa"
-	elif potion: use.text = "Pełne zdrowie" if full else "Wypij"
-	elif Gear.slot(cell.item).is_empty(): use.text = "Materiał"
+	use.text = L.t("Zdejmij") if not packed else L.t("Załóż")
+	if cell.item.is_empty(): use.text = L.t("Broń podstawowa")
+	elif potion: use.text = L.t("Pełne zdrowie") if full else L.t("Wypij")
+	elif Gear.slot(cell.item).is_empty(): use.text = L.t("Materiał")
 	use.disabled = full or hero.hp <= 0 or not warning.is_empty() or (not potion and Gear.slot(cell.item).is_empty())
 	use.tooltip_text = warning
 	sell.visible = shop.visible and not training and packed and Economy.sell_price(cell.item) > 0
@@ -324,7 +326,7 @@ func refresh(p: Dictionary):
 	hero = p
 	if hint_until and Time.get_ticks_msec() >= hint_until:
 		hint_until = 0
-		hint.text = DEFAULT_HINT
+		hint.text = L.t(DEFAULT_HINT)
 		hint.tooltip_text = ""
 		hint.add_theme_color_override("font_color",Style.MUTED)
 	var near: bool = p.has("p") and p.p.distance_to(Economy.CHEST if training else Economy.SHOP) <= Economy.REACH
@@ -337,9 +339,9 @@ func refresh(p: Dictionary):
 	if state == last_state: return
 	last_state = state.duplicate(true)
 	shop.visible = near
-	shop.text = "Skrzynia" if training else "Kram"
-	identity.text = p.get("name","Postać")
-	level.text = "Poziom %d" % Journey.level(p.xp)
+	shop.text = L.t("Skrzynia") if training else L.t("Kram")
+	identity.text = p.get("name",L.t("Postać"))
+	level.text = L.t("Poziom %d") % Journey.level(p.xp)
 	level.tooltip_text = Journey.level_progress(p.xp)
 	level.get_parent().queue_redraw()
 	capacity.get_parent().queue_redraw()
@@ -347,7 +349,7 @@ func refresh(p: Dictionary):
 	capacity.add_theme_color_override("font_color",Style.EMBER if p.bag.size() >= Bag.SIZE else Style.GOLD)
 	var attribute := Gear.WeaponData.scaling(p.get("melee_weapon",""))
 	attack_icon.texture = Emblems.icon(attribute)
-	attack_icon.tooltip_text = "Skalowanie · " + Economy.NAMES[attribute]
+	attack_icon.tooltip_text = L.t("Skalowanie · ") + L.t(Economy.NAMES[attribute])
 	numbers[0].add_theme_color_override("font_color",Emblems.tint(attribute))
 	numbers[0].text = str(Economy.main_damage(p))
 	numbers[1].text = str(Economy.defense(p))

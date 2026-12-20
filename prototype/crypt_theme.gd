@@ -87,6 +87,17 @@ static func heading_font() -> SystemFont:
 	face.disable_embedded_bitmaps = true
 	return face
 
+static func switch_icon(on: bool) -> ImageTexture:
+	var x := 25 if on else 9
+	var trim := "#edc284" if on else "#897664"
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="18">'
+	svg += '<rect x="1" y="2" width="32" height="14" rx="6" fill="%s" stroke="%s"/>' % ["#704029" if on else "#120f16",trim]
+	svg += '<circle cx="%d" cy="9" r="5" fill="%s"/>' % [x,trim]
+	if on: svg += '<path d="M5 9l3 3 6-7" stroke="#ffe0a0" fill="none" stroke-width="2"/>'
+	var image := Image.new()
+	image.load_svg_from_string(svg+"</svg>")
+	return ImageTexture.create_from_image(image)
+
 func _init():
 	default_font_size = 15
 	set_color("font_color","Label",PAPER)
@@ -111,6 +122,8 @@ func _init():
 		set_color("font_pressed_color",type,GOLD)
 		set_color("font_disabled_color",type,Color("#aea59b"))
 		set_constant("h_separation",type,8)
+	set_icon("checked","CheckButton",switch_icon(true))
+	set_icon("unchecked","CheckButton",switch_icon(false))
 	set_stylebox("normal","CheckButton",surface(Color("#211d21"),Color("#433932"),10))
 	set_stylebox("pressed","CheckButton",surface(Color("#292427"),Color("#715a40"),10))
 	set_stylebox("hover_pressed","CheckButton",hover)

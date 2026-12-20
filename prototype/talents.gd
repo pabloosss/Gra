@@ -1,5 +1,6 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
 const Journey := preload("res://journey.gd")
 const Town := preload("res://town.gd")
 const Economy := preload("res://economy.gd")
@@ -95,7 +96,7 @@ static func catalogue() -> Dictionary:
 	all.merge(Physical.NODES)
 	all.merge(Magic.NODES)
 	for key in Active.NODES:
-		all[key] = {"title":Active.NODES[key][0],"text":Active.describe(key,1)}
+		all[key] = {"title":Active.NODES[key][0],"text":Active.describe(key,1,false)}
 	return all
 
 static func build_layouts() -> Dictionary:
@@ -148,12 +149,13 @@ static func describe(p: Dictionary, key: String, at: int) -> String:
 	if info(p,key).is_empty() or at < 1 or at > MAX_RANK: return ""
 	if Active.NODES.has(key): return Active.describe(key,at)
 	var options: Array = Magic.UPGRADES.get(key,Physical.UPGRADES.get(key,[]))
-	if at <= options.size() and not options[at-1].is_empty(): return options[at-1]
-	return NODES[key].text
+	if at <= options.size() and not options[at-1].is_empty(): return L.t(options[at-1])
+	return L.t(NODES[key].text)
 
 static func node(p: Dictionary, key: String) -> Dictionary:
 	var data := info(p,key).duplicate()
 	if not data.is_empty():
+		data.title = L.t(data.title)
 		data.rank = rank(p,key)
 		data.text = describe(p,key,mini(data.rank+1,MAX_RANK))
 	return data
@@ -177,31 +179,31 @@ static func spent(p: Dictionary, branch: int, before_tier := 7) -> int:
 
 static func blocked(p: Dictionary, key: String) -> String:
 	var data := info(p,key)
-	if data.is_empty(): return "Talent niedostępny dla tej klasy."
-	if rank(p,key) >= MAX_RANK: return "Osiągnięto maksymalną rangę."
+	if data.is_empty(): return L.t("Talent niedostępny dla tej klasy.")
+	if rank(p,key) >= MAX_RANK: return L.t("Osiągnięto maksymalną rangę.")
 	if not p.get("talent_training",false) and level(p) < data.level:
-		return "Wymagany poziom %d." % data.level
+		return L.t("Wymagany poziom %d.") % data.level
 	var parents: Array = data.requires
 	var learned: Array = p.get("talents",[])
 	if not parents.is_empty() and not parents.any(func(id): return id in learned):
 		var names := PackedStringArray()
-		for id in parents: names.append(NODES[id].title)
-		return "Wymaga talentu %s." % " lub ".join(names)
+		for id in parents: names.append(L.t(NODES[id].title))
+		return L.t("Wymaga talentu %s.") % L.t(" lub ").join(names)
 	var required: int = REQUIRED_POINTS[data.tier]
 	if required and spent(p,data.branch,data.tier) < required:
-		return "Wydaj łącznie %d pkt wyżej w tej gałęzi." % required
-	if available(p) < data.cost: return "Brakuje punktów talentów."
-	if p.get("hp",1) <= 0: return "Najpierw odrodź postać."
+		return L.t("Wydaj łącznie %d pkt wyżej w tej gałęzi.") % required
+	if available(p) < data.cost: return L.t("Brakuje punktów talentów.")
+	if p.get("hp",1) <= 0: return L.t("Najpierw odrodź postać.")
 	return ""
 
 static func reset_blocked(p: Dictionary) -> String:
-	if p.get("talents",[]).is_empty(): return "Brak wydanych punktów."
-	if p.get("hp",0) <= 0: return "Najpierw odrodź postać."
+	if p.get("talents",[]).is_empty(): return L.t("Brak wydanych punktów.")
+	if p.get("hp",0) <= 0: return L.t("Najpierw odrodź postać.")
 	if p.get("talent_training",false):
 		if p.p.distance_to(Economy.CHEST) <= Economy.REACH: return ""
-		return "Podejdź do skrzyni treningowej."
+		return L.t("Podejdź do skrzyni treningowej.")
 	if Town.safe(p.p): return ""
-	return "Wróć do azylu w osadzie."
+	return L.t("Wróć do azylu w osadzie.")
 
 # Replay each purchase in order, ignoring invalid entries. Old saves had
 # at most one copy of each talent, independent of the old one/two-point cost.
@@ -225,9 +227,9 @@ static func refunded(p: Dictionary, key: String) -> Array:
 	return learned
 
 static func refund_blocked(p: Dictionary, key: String) -> String:
-	if rank(p,key) == 0: return "Nie wydano tu punktów."
+	if rank(p,key) == 0: return L.t("Nie wydano tu punktów.")
 	var reason := reset_blocked(p)
 	if not reason.is_empty(): return reason
 	var updated := refunded(p,key)
-	if restore(p,updated).size() != updated.size(): return "Najpierw cofnij zależny talent."
+	if restore(p,updated).size() != updated.size(): return L.t("Najpierw cofnij zależny talent.")
 	return ""

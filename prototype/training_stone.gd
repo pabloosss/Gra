@@ -1,5 +1,6 @@
 extends Node3D
 
+const L := preload("res://language.gd")
 const REACH := 1.6
 const STATIONS := [
 	{"p":Vector2(-16,14), "prompt":"Przywołaj kościanego wartownika", "foes":["skeleton"], "color":Color("#e9bf79")},
@@ -36,6 +37,8 @@ static func add_colliders(world: Node3D):
 		stones.add_child(collider)
 	world.add_child(stones)
 
+var prompt := ""
+
 func place(site: Dictionary):
 	position = Vector3(site.p.x,0,site.p.y)
 	var pigment := StandardMaterial3D.new()
@@ -45,4 +48,9 @@ func place(site: Dictionary):
 	pigment.emission_energy_multiplier = 0.6
 	$Obrecz.material_override = pigment
 	$Runa.material_override = pigment
-	$Nazwa.text = "[E] " + site.prompt
+	prompt = "[E] " + site.prompt
+	add_to_group("localized_signs")
+	refresh_language()
+
+func refresh_language():
+	$Nazwa.text = L.t(prompt)

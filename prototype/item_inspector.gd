@@ -1,5 +1,6 @@
 extends PanelContainer
 
+const L := preload("res://language.gd")
 const Economy := preload("res://economy.gd")
 const Gear := preload("res://gear.gd")
 const Style := preload("res://crypt_theme.gd")
@@ -202,10 +203,10 @@ class Details extends PanelContainer:
 		row.add_theme_constant_override("separation",5)
 		band.add_child(row)
 		var compact := text_width < 228
-		var label := line(row,"Skalowanie",Style.PAPER,12 if compact else 13)
+		var label := line(row,L.t("Skalowanie"),Style.PAPER,12 if compact else 13)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(attribute_icon(key,18 if compact else 21))
-		line(row,Economy.NAMES[key],ink,13 if compact else 14)
+		line(row,L.t(Economy.NAMES[key]),ink,13 if compact else 14)
 		if text_width >= 242 and wearer.has(key):
 			var value := line(row,str(wearer[key]),ink,14)
 			var chip := Style.surface(Color("#100f14"),ink.darkened(0.65),5)
@@ -315,7 +316,7 @@ func inspect_world(camera: Camera3D, drops: Dictionary):
 	if item.is_empty():
 		hide()
 		return
-	var loadout := [wearer.get("strength"),wearer.get("dexterity",2),wearer.get("spell_power"),wearer.get("oath")]
+	var loadout := [L.english(),L.Bindings.active.potion,wearer.get("strength"),wearer.get("dexterity",2),wearer.get("spell_power"),wearer.get("oath")]
 	for slot in Economy.Bag.NAMES: loadout.append(wearer.get(slot))
 	if item != last_item or loadout != last_loadout:
 		last_item = item

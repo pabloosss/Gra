@@ -57,6 +57,12 @@ static func line(d: String, paint: String, width := 2.0) -> String:
 
 static func emblem(key: String) -> String:
 	match key:
+		"arena":
+			var sword := (fill("M3 2 L13 5 35 29 30 34 6 13Z","url(#t)","#241810",2)
+				+ line("M7 6 L31 31","#fff3cc",1.6)
+				+ line("M32 32 L43 43","#a77143",5)
+				+ fill("M24 37 L37 24 40 27 27 40Z M39 43 43 39 47 43 43 47Z","url(#t)","#271911",1.4))
+			return sword + '<g transform="translate(48 0) scale(-1 1)">' + sword + '</g>'
 		"coin":
 			return '<circle cx="24" cy="24" r="22.5" stroke="#29170c" stroke-width="2.5" fill="url(#t)"/><circle cx="24" cy="24" r="15" fill="#af641d" stroke="#ffdf91" stroke-width="1.5"/>' + fill("M24 12L36 24L24 36L12 24Z","#ffe39d")
 		"strength":

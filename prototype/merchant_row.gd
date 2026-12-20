@@ -1,5 +1,6 @@
 extends PanelContainer
 
+const L := preload("res://language.gd")
 const Gear := preload("res://gear.gd")
 const Economy := preload("res://economy.gd")
 const Inspector := preload("res://item_inspector.gd")
@@ -45,7 +46,7 @@ func _init(id: String, value: int, chest: bool):
 	category = Economy.category(item)
 	keyword = simplified(title)
 	var attribute := Gear.WeaponData.scaling(item)
-	if not attribute.is_empty(): keyword += " " + simplified(Economy.NAMES[attribute])
+	if not attribute.is_empty(): keyword += " " + simplified(L.t(Economy.NAMES[attribute]))
 	price = value
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
@@ -138,8 +139,8 @@ func fit(tiles: bool, width: int):
 	name_label.max_lines_visible = 2 if tiles else 1
 	name_label.add_theme_font_size_override("font_size",13 if compact else 14 if tiles or width < 435 else 15)
 	if item != "potion":
-		var suffix := category if Gear.rune_count(item) == 0 else Gear.rune_names(item)
-		subtitle.text = (Gear.TIERS[tier] if Gear.rune_count(item) == 0 else suffix) if tiles else "%s  ·  %s" % [Gear.TIERS[tier],suffix]
+		var suffix := L.t(category) if Gear.rune_count(item) == 0 else Gear.rune_names(item)
+		subtitle.text = (L.t(Gear.TIERS[tier]) if Gear.rune_count(item) == 0 else suffix) if tiles else "%s  ·  %s" % [L.t(Gear.TIERS[tier]),suffix]
 	if cost: cost.custom_minimum_size.x = 40 if tiles else 52
 	button.custom_minimum_size = Vector2(0 if tiles else 116,26 if tiles else 31)
 
@@ -154,8 +155,8 @@ func describe(p: Dictionary):
 
 func update_action(action: String, reason: String, affordable: bool):
 	actionable = reason.is_empty()
-	button.text = action if actionable else reason
-	button.add_theme_font_size_override("font_size",12 if reason.length() > 12 else 13)
+	button.text = L.t(action if actionable else reason)
+	button.add_theme_font_size_override("font_size",12 if button.text.length() > 12 else 13)
 	button.disabled = not actionable
 	if not actionable:
 		var owned := reason in ["W plecaku","Na postaci","W schowku","Odebrano"]

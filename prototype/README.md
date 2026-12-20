@@ -345,15 +345,25 @@ Przed wyświetleniem menu klient przygotowuje modele, ikony, odgłosy walki i gr
 
 Domyślnie gra otwiera okno Full HD (1920 × 1080). Jeśli okno z ramką nie mieści się na pulpicie, gra włącza pełny ekran w rozdzielczości monitora. Jeśli gra działa wewnątrz edytora, rozmiarem okna zarządza Godot. Wcześniej zapisane ustawienia obrazu pozostają w mocy.
 
-W menu głównym lub pod **Esc** wybierz **Ustawienia**. Zmiany zapisują się lokalnie. Przycisk **Domyślne** po potwierdzeniu resetuje trzy zakładki, zachowując adres serwera, ostatnią postać i śledzone zadania.
+Na [ekranie startowym](../reference/screenshots/menu_en.webp) wybierz **PL** lub **EN** w prawym górnym rogu. Podczas gry ten sam przełącznik znajdziesz pod **Esc → Ustawienia**. Zmiana działa od razu, także w dzienniku, opisach przedmiotów i drzewkach talentów. Każdy gracz wybiera język niezależnie. Nowa instalacja uruchamia się po polsku.
 
-- **Obraz** — profile grafiki zmieniają cienie, zasięg widzenia i wygładzanie krawędzi. Rozmiar okna działa w trybie okienkowym. Limit FPS i synchronizację pionową ustawiasz osobno.
-- **Dźwięk** — głośność główna, efekty walki i interakcji oraz wyciszenie po przełączeniu do innej aplikacji.
-- **Gra** — czułość myszy, pole widzenia, skala interfejsu, licznik FPS, celownik, liczby obrażeń, drgania kamery i kręgi wykrycia.
+Przycisk **Jak grać** otwiera krótki przewodnik po pierwszym zadaniu, walce, rozwoju postaci i arenie. Pod **Połączenie** znajdziesz adres serwera i klucz konta.
 
-Opcja **Gra → Kursor gry w menu** jest domyślnie włączona. Grot złotej strzałki pokazuje punkt kliknięcia. Wyłącz tę opcję, jeśli wolisz kursor systemowy.
+| Zakładka | Co możesz zmienić |
+| --- | --- |
+| **Obraz** | Profil grafiki, rozmiar okna, pełny ekran, synchronizację pionową, cienie, wygładzanie, zasięg widzenia i osobny limit FPS w tle. |
+| **Dźwięk** | Głośność całej gry, walki i otoczenia. Odsłuchaj obie grupy efektów lub włącz wyciszanie po przełączeniu do innej aplikacji. |
+| **Gra** | Czułość i oś Y myszy, pole widzenia, przełączanie sprintu, drgania kamery, pauzę broni po ciosie, znacznik trafienia, liczby obrażeń i kręgi wykrycia. |
+| [**Interfejs**](../reference/screenshots/settings_en.webp) | Skalę menu i HUD, kursor, licznik FPS, śledzenie zadań oraz kształt, kolor i rozmiar celownika z podglądem. |
+| [**Sterowanie**](../reference/screenshots/sterowanie.webp) | Dziesięć klawiszy ruchu i walki. Domyślnie **W, S, A, D** odpowiadają za ruch, **Shift** za sprint, **1, 2, 3** za broń, kulę ognia i zdolność klasy, **E** za interakcję, a **Q** za miksturę. |
+
+Aby zmienić klawisz, kliknij jego nazwę i wciśnij nowy. **Esc** anuluje przypisanie. Gra sygnalizuje zajęte i zarezerwowane klawisze. Podpowiedzi pokazują aktualne przypisania.
+
+Zmiany zapisują się automatycznie na tym urządzeniu. **Domyślne klawisze** przywracają samo sterowanie. **Domyślne** po potwierdzeniu resetują pięć zakładek, zachowując język, adres serwera, klucz konta, ostatnią postać i śledzone zadania.
 
 ## Testy gry
+
+`tests/language.gd` sprawdza zmianę języka, zapis, układ menu, opisy talentów oraz wpływ opcji na rozgrywkę. `tests/language_notices.gd` weryfikuje komunikaty serwera i świata. `tests/controls.gd` sprawdza zmianę klawiszy, konflikty i podpowiedzi w obu językach.
 
 Test `godot --headless --script res://tests/character_stats.gd` sprawdza przeliczanie PD, wartości bojowe, podgląd i koszt treningu oraz przełączanie paneli. Test `godot --headless --script res://tests/field_hud.gd` kontroluje układ interfejsu walki. W `tests/settings_sliders.gd` sprawdzisz suwaki i układ zakładek przed wejściem do świata oraz w trakcie gry.
 

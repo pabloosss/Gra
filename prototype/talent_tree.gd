@@ -3,6 +3,7 @@ extends VBoxContainer
 signal requested(command: String)
 signal close
 
+const L := preload("res://language.gd")
 const Style := preload("res://crypt_theme.gd")
 const Classes := preload("res://hero_classes.gd")
 const Talents := preload("res://talents.gd")
@@ -110,7 +111,7 @@ class Branch extends Control:
 		color = data.color
 		slots = data.slots
 		size_flags_horizontal = SIZE_EXPAND_FILL
-		heading.text = data.title
+		heading.text = L.t(data.title)
 		heading.add_theme_color_override("font_color",color)
 		heading.add_theme_font_override("font",Style.heading_font())
 		heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -251,13 +252,13 @@ func setup(viewport_size: Vector2):
 	points.add_theme_color_override("font_color",Style.GOLD)
 	points.size_flags_horizontal = SIZE_EXPAND_FILL
 	bar.add_child(points)
-	question.text = "Zwrócić wszystkie punkty?"
+	question.text = L.t("Zwrócić wszystkie punkty?")
 	question.size_flags_horizontal = SIZE_EXPAND_FILL
 	bar.add_child(question)
-	reset.text = "Zwróć punkty"
-	confirm.text = "Zwróć wszystkie"
-	cancel.text = "Anuluj"
-	back.text = "Wróć  [Esc]"
+	reset.text = L.t("Zwróć punkty")
+	confirm.text = L.t("Zwróć wszystkie")
+	cancel.text = L.t("Anuluj")
+	back.text = L.t("Wróć  [Esc]")
 	Style.set_action_icon(back,"back",18)
 	for button in [reset,confirm,cancel,back]: bar.add_child(button)
 	reset.pressed.connect(ask_reset.bind(true))
@@ -303,7 +304,7 @@ func setup(viewport_size: Vector2):
 	learn.disabled = true
 	learn.pressed.connect(learn_selected)
 	actions.add_child(learn)
-	refund.text = "Cofnij  ·  1 pkt"
+	refund.text = L.t("Cofnij  ·  1 pkt")
 	refund.disabled = true
 	refund.pressed.connect(refund_selected)
 	actions.add_child(refund)
@@ -375,23 +376,23 @@ func fit(viewport_size: Vector2):
 func update_heading():
 	var compact := custom_minimum_size.x < 780
 	var budget := Talents.budget(hero)
-	var level := ("Poz. %d" if compact else "Poziom %d") % Talents.level(hero)
-	if hero.get("talent_training",false): level = "Trening"
+	var level := (L.t("Poz. %d") if compact else L.t("Poziom %d")) % Talents.level(hero)
+	if hero.get("talent_training",false): level = L.t("Trening")
 	var free := Talents.available(hero)
-	points.text = " ·  %s   ·   Wolne punkty   %d / %d" % [level,free,budget]
+	points.text = L.t(" ·  %s   ·   Wolne punkty   %d / %d") % [level,free,budget]
 	if compact or budget < Talents.MAX_POINTS:
-		points.text = " ·  %s  ·  Wolne %d/%d" % [level,free,budget]
-	if budget < Talents.MAX_POINTS: points.text += "  ·  Limit %d" % Talents.MAX_POINTS
+		points.text = L.t(" ·  %s  ·  Wolne %d/%d") % [level,free,budget]
+	if budget < Talents.MAX_POINTS: points.text += L.t("  ·  Limit %d") % Talents.MAX_POINTS
 
 func refresh(p: Dictionary):
 	if not p.has("talents"): return
 	hero = p
 	var reason := Talents.reset_blocked(p)
-	var state := [Classes.id(p),p.talents,Talents.level(p),p.hp > 0,reason,p.get("talent_training",false)]
+	var state := [L.english(),Classes.id(p),p.talents,Talents.level(p),p.hp > 0,reason,p.get("talent_training",false)]
 	if state == snapshot: return
 	snapshot = state.duplicate(true)
 	refund_reasons.clear()
-	if class_id != Classes.id(p):
+	if class_id != Classes.id(p) or profession.text != Classes.title(p):
 		class_id = Classes.id(p)
 		build_tree()
 	update_heading()
@@ -429,21 +430,21 @@ func preview(id: String):
 	portrait.talent = id
 	title.text = data.title
 	title.add_theme_color_override("font_color",button.color)
-	rank_label.text = "Ranga %d / %d" % [rank,Talents.MAX_RANK]
+	rank_label.text = L.t("Ranga %d / %d") % [rank,Talents.MAX_RANK]
 	current.visible = rank > 0 and rank < Talents.MAX_RANK
-	if current.visible: current.text = "Ranga %d   ·   " % rank + Talents.describe(hero,id,rank)
-	description.text = ("Ranga %d   ·   " % (rank+1) if current.visible else "") + data.text
+	if current.visible: current.text = L.t("Ranga %d   ·   ") % rank + Talents.describe(hero,id,rank)
+	description.text = (L.t("Ranga %d   ·   ") % (rank+1) if current.visible else "") + data.text
 	learn.disabled = not reason.is_empty()
-	learn.text = "Rozwiń  ·  1 pkt" if rank else "Poznaj  ·  1 pkt"
-	if rank == Talents.MAX_RANK: learn.text = "Pełna ranga"
+	learn.text = L.t("Rozwiń  ·  1 pkt") if rank else L.t("Poznaj  ·  1 pkt")
+	if rank == Talents.MAX_RANK: learn.text = L.t("Pełna ranga")
 	if not refund_reasons.has(id): refund_reasons[id] = Talents.refund_blocked(hero,id)
 	refund.tooltip_text = refund_reasons[id]
 	refund.disabled = not refund.tooltip_text.is_empty()
 	requirement.text = reason
 	if reason.is_empty():
-		if not rank: requirement.text = "Kliknij, aby wybrać   ·   Dwuklik wydaje 1 pkt"
-		elif refund.disabled: requirement.text = "Dwuklik, aby rozwinąć   ·   Zwrot  ·  " + refund.tooltip_text
-		else: requirement.text = "Dwuklik, aby rozwinąć   ·   PPM, aby cofnąć rangę"
+		if not rank: requirement.text = L.t("Kliknij, aby wybrać   ·   Dwuklik wydaje 1 pkt")
+		elif refund.disabled: requirement.text = L.t("Dwuklik, aby rozwinąć   ·   Zwrot  ·  ") + refund.tooltip_text
+		else: requirement.text = L.t("Dwuklik, aby rozwinąć   ·   PPM, aby cofnąć rangę")
 	requirement.add_theme_color_override("font_color",Style.TRACK if rank == Talents.MAX_RANK else Style.EMBER if learn.disabled else Style.GOLD)
 
 func pin(id: String):

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const L := preload("res://language.gd")
+
 const Cave := preload("res://cave.gd")
 const OATHS := {
 	"spring": ["Źródło", "Mikstura odnawia dodatkowe 2 życia."],
@@ -23,8 +25,8 @@ static func level(xp: int) -> int:
 
 static func progress(xp: int) -> String:
 	var rank := level(xp)
-	if rank == THRESHOLDS.size(): return "Poziom %d" % rank
-	return "Poziom %d   ·   %d / %d PD" % [rank,xp,THRESHOLDS[rank]]
+	if rank == THRESHOLDS.size(): return L.t("Poziom %d") % rank
+	return L.t("Poziom %d   ·   %d / %d PD") % [rank,xp,THRESHOLDS[rank]]
 
 # Bars reset when a level is earned. Keep lifetime XP in progress() for the roster.
 static func level_xp(xp: int) -> Vector2i:
@@ -36,7 +38,7 @@ static func level_xp(xp: int) -> Vector2i:
 static func level_progress(xp: int) -> String:
 	var score := level_xp(xp)
 	if score.y == 0: return progress(xp)
-	return "Poziom %d   ·   %d / %d PD" % [level(xp),score.x,score.y]
+	return L.t("Poziom %d   ·   %d / %d PD") % [level(xp),score.x,score.y]
 
 static func gain_xp(p: Dictionary, amount: int):
 	var before := level(p.xp)

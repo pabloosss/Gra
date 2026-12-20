@@ -1,5 +1,6 @@
 extends ColorRect
 
+const L := preload("res://language.gd")
 signal heal_requested
 const Expedition := preload("res://expedition.gd")
 var expedition: Dictionary = Expedition.restore({})
@@ -71,6 +72,15 @@ var in_session := false
 var training := false
 var settings_open := false
 const PATH := GameSettings.PATH
+const Controls := preload("res://controls.gd")
+const Reticle := preload("res://reticle.gd")
+const LanguagePicker := preload("res://language_picker.gd")
+const Guide := preload("res://menu_guide.gd")
+var languages := LanguagePicker.new()
+var sample := AudioStreamPlayer.new()
+var save_status: Label
+var save_failed := false
+var current_tab := 0
 
 var card := PanelContainer.new()
 var frame := MarginContainer.new()
@@ -90,6 +100,8 @@ var title_rule := TextureRect.new()
 
 func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	prefs.load(PATH)
+	L.Bindings.apply(prefs)
+	L.apply(prefs.language())
 	theme = CryptTheme.new()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -133,7 +145,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	title_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(lobby)
 	lobby.add_child(sign_in)
-	sign_in.add_theme_constant_override("separation",8)
+	sign_in.add_theme_constant_override("separation",6)
 	var chapter := Label.new()
 	chapter.text = "Milczący dzwon"
 	chapter.add_theme_font_override("font",CryptTheme.heading_font())
@@ -141,7 +153,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	chapter.add_theme_color_override("font_color",CryptTheme.GOLD)
 	sign_in.add_child(chapter)
 	caption(sign_in,"Za młynem milczy dzwonnica.\nObie drogi z osady prowadzą do kaplicy.")
-	server_caption.add_theme_color_override("font_color",CryptTheme.MUTED)
+	server_caption.add_theme_color_override("font_color",CryptTheme.TRACK)
 	server_caption.add_theme_font_size_override("font_size",13)
 	server_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sign_in.add_child(server_caption)
@@ -149,8 +161,13 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	CryptTheme.primary(entry_button)
 	entry_button.custom_minimum_size.y = 48
 	entry_button.add_theme_font_size_override("font_size",17)
-	arena_button(sign_in)
-	action(sign_in,"Serwer i klucz konta","settings",show_connection)
+	var arena := arena_button(sign_in)
+	arena.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	arena.custom_minimum_size.y = 39
+	var options := HBoxContainer.new()
+	sign_in.add_child(options)
+	action(options,"Połączenie","join",show_connection).tooltip_text = "Adres serwera i klucz konta"
+	action(options,"Jak grać","journal",show_guide)
 	lobby.add_child(connection)
 	caption(connection,"Adres serwera")
 	server_field = address
@@ -181,6 +198,16 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.modulate = Color("#efce9e")
 	stack.add_child(status)
+	add_child(sample)
+	add_child(languages)
+	languages.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	languages.grow_horizontal = GROW_DIRECTION_BEGIN
+	languages.offset_right = -24
+	languages.offset_left = -109
+	languages.offset_top = 18
+	languages.offset_bottom = 45
+	languages.sync()
+	languages.chosen.connect(change_language)
 	pointer.enabled = prefs.option("game_cursor")
 	add_child(pointer)
 	preferences_changed.connect(func():
@@ -208,6 +235,7 @@ func fit_front():
 		front_columns.add_theme_constant_override("separation",10 if narrow else 20)
 
 func front_card(landing := false):
+	languages.visible = landing
 	backdrop.visible = not in_session
 	feedback.visible = not in_session
 	placement.alignment = BoxContainer.ALIGNMENT_CENTER if in_session else BoxContainer.ALIGNMENT_BEGIN
@@ -218,8 +246,10 @@ func front_card(landing := false):
 	title_rule.visible = not in_session
 	title_rule.modulate = Color("#bea17e")
 
-func focus_when_shown(control: Control):
-	if is_instance_valid(control) and control.is_visible_in_tree() and control.is_inside_tree():
+# A second menu action can free the old button before the deferred call.
+# Check validity before Godot attempts to cast the argument to Control.
+func focus_when_shown(control: Variant):
+	if is_instance_valid(control) and control is Control and control.is_inside_tree() and control.is_visible_in_tree():
 		control.grab_focus()
 
 func show_connection():
@@ -260,11 +290,17 @@ func shortcut(title: String, key: String, glyph: String, callback: Callable):
 	cap.offset_top = -11
 	cap.offset_bottom = 11
 
-func arena_button(parent: Control):
-	var button := action(parent,"Arena testowa","join",func(): arena_requested.emit())
-	button.tooltip_text = "Otwórz lokalną arenę z osobnymi postaciami treningowymi."
+func arena_button(parent: Control) -> Button:
+	var button := action(parent,"Arena testowa","arena",func(): arena_requested.emit())
+	button.tooltip_text = L.t("Otwórz lokalną arenę z osobnymi postaciami treningowymi.")
+	return button
 
 func clear_page():
+	# Re-sort after rebuilding. Consecutive tabs may have identical final
+	# dimensions even though the empty card shrank during removal.
+	placement.queue_sort.call_deferred()
+	sample.stop()
+	save_status = null
 	close_camp()
 	if merchant: shop_views[merchant.mode] = merchant.filters()
 	profiles = null
@@ -329,7 +365,7 @@ func home():
 		focus_when_shown.call_deferred(resume)
 		if wearer.has_all(["name","xp"]):
 			var player := Label.new()
-			player.text = "%s  ·  Poziom %d" % [wearer.name,Journey.level(wearer.xp)]
+			player.text = L.t("%s  ·  Poziom %d") % [wearer.name,Journey.level(wearer.xp)]
 			player.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			player.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			player.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -358,6 +394,7 @@ func home():
 	var footer := HFlowContainer.new()
 	page.add_child(footer)
 	if not in_session: action(footer, "Ustawienia", "settings", settings)
+	if in_session: action(footer,"Jak grać","journal",show_guide)
 	if signed_in: action(footer,"Wyloguj","back",func(): logout_requested.emit())
 	action(footer,"Wyjdź z gry","exit",func(): get_tree().quit())
 	if in_session or not signed_in:
@@ -365,7 +402,7 @@ func home():
 	if not signed_in and not in_session:
 		var host := server_field.text.strip_edges().get_slice("://",1).get_slice("/",0).get_slice("?",0)
 		host = host.get_slice("@",host.get_slice_count("@")-1)
-		server_caption.text = "Świat lokalny" if host in ["localhost:9080","127.0.0.1:9080"] else "Serwer  ·  " + host
+		server_caption.text = "◆   " + (L.t("Świat lokalny") if host in ["localhost:9080","127.0.0.1:9080"] else L.t("Serwer  ·  %s") % host)
 		focus_when_shown.call_deferred(entry_button)
 
 func character_selection():
@@ -395,7 +432,7 @@ func character_selection():
 		remove.modulate = CryptTheme.EMBER
 		if roster.size() < 4: action(camp.enter_actions,"Nowa postać","new",creator)
 		camp.enter = action(camp.enter_actions,"Wejdź na arenę" if training else "Wejdź na Trakt","play",func(): enter_requested.emit(selected_id))
-		camp.enter.tooltip_text = "Wejdź jako %s" % roster[camp.current].name
+		camp.enter.tooltip_text = L.t("Wejdź jako %s") % roster[camp.current].name
 		CryptTheme.primary(camp.enter)
 	camp.fit()
 
@@ -432,12 +469,13 @@ func confirm_deletion():
 		feedback.text = ""
 		heading.text = "Usunąć postać?"
 		var hero := Label.new()
+		hero.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 		hero.text = entry.name
 		hero.add_theme_font_override("font",CryptTheme.heading_font())
 		hero.add_theme_font_size_override("font_size",24)
 		hero.modulate = CryptTheme.GOLD
 		page.add_child(hero)
-		caption(page,"Poziom %d   ·   %s" % [Journey.level(entry.get("xp",0)),Classes.title(entry)])
+		caption(page,L.t("Poziom %d   ·   %s") % [Journey.level(entry.get("xp",0)),Classes.title(entry)])
 		var warning := Label.new()
 		warning.custom_minimum_size.x = minf(385,maxf(size.x-80,220))
 		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -477,11 +515,11 @@ func hero_picker(parent: Control, entry := {}) -> OptionButton:
 	picker.fit_to_longest_item = false
 	picker.custom_minimum_size.x = 194
 	for i in People.HERO_NAMES.size():
-		picker.add_item(People.HERO_NAMES[i],People.FIRST_HERO + i)
+		picker.add_item(L.t(People.HERO_NAMES[i]),People.FIRST_HERO + i)
 	if not entry.is_empty():
 		var original := int(entry.get("model",entry.get("cloak",0)))
 		if original >= 0 and original < People.FIRST_HERO:
-			picker.add_item("Pierwotny · " + People.caption(original),original)
+			picker.add_item(L.t("Pierwotny · %s") % People.caption(original),original)
 		picker.select(picker.get_item_index(People.index(entry)))
 	parent.add_child(picker)
 	return picker
@@ -498,7 +536,7 @@ func edit_appearance():
 		creating = true
 		feedback.text = ""
 		heading.text = "Wygląd postaci"
-		caption(page,"%s   ·   %s   ·   Przysięga %s" % [entry.name,Classes.title(entry),Journey.OATHS[entry.get("oath","spring")][0]])
+		caption(page,L.t("%s   ·   %s   ·   Przysięga %s") % [entry.name,Classes.title(entry),L.t(Journey.OATHS[entry.get("oath","spring")][0])])
 		front_columns = BoxContainer.new()
 		page.add_child(front_columns)
 		fit_front()
@@ -587,7 +625,7 @@ func preview(parent: Control = page, width := 280, height := 145, dressed := fal
 			pivot.rotation.y = angle
 			camera.fov = full_fov
 			camera.position.y = 0.86)
-	display.tooltip_text = "Przeciągnij, aby obrócić postać.\nPrzybliż kółkiem myszy. Dwuklik przywraca widok."
+	display.tooltip_text = L.t("Przeciągnij, aby obrócić postać.\nPrzybliż kółkiem myszy. Dwuklik przywraca widok.")
 	var equip := func(actor: Node3D):
 		var outfit: Dictionary = pivot.get_meta("outfit")
 		People.set_outfit(actor,outfit)
@@ -640,7 +678,7 @@ func open_talents():
 	inventory_open = false
 	settings_open = false
 	lobby.hide()
-	heading.text = "Talenty"
+	heading.text = L.t("Talenty")
 	tree_panel = TalentTree.new()
 	page.add_child(tree_panel)
 	header.add_child(tree_panel.bar)
@@ -675,7 +713,7 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 	lobby.hide()
 	add_balance(shop)
 	if shop:
-		heading.text = "Skrzynia treningowa" if chest_open else "Kram Dobromira"
+		heading.text = L.t("Skrzynia treningowa") if chest_open else L.t("Kram Dobromira")
 		merchant = Merchant.new()
 		page.add_child(merchant)
 		var mode := Merchant.Mode.BUY
@@ -691,7 +729,7 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 		if wearer.has("bag"): update_inventory(wearer)
 		return
 	if not stats_open:
-		heading.text = "Ekwipunek"
+		heading.text = L.t("Ekwipunek")
 		loadout = Loadout.new()
 		page.add_child(loadout)
 		loadout.setup(size,preview,training)
@@ -703,7 +741,7 @@ func inventory(shop := false, stats := false, chest := false, sell := false, mas
 		cells = loadout.cells
 		if wearer.has("bag"): update_inventory(wearer)
 		return
-	heading.text = "Statystyki i rozwój"
+	heading.text = L.t("Statystyki i rozwój")
 	stats_panel = CharacterStats.new()
 	page.add_child(stats_panel)
 	stats_panel.setup(size,preview)
@@ -718,12 +756,12 @@ func update_inventory(p: Dictionary):
 	wearer = p
 	if tree_panel: tree_panel.refresh(p)
 	if not inventory_open: return
-	purse.text = "%d złota" % p.gold
+	purse.text = L.t("%d złota") % p.gold
 	if stats_panel:
 		stats_panel.refresh(p)
 		return
 	if shop_open or loadout:
-		bag_count.text = "Plecak  %d / %d     ·" % [p.bag.size(),Bag.SIZE]
+		bag_count.text = L.t("Plecak  %d / %d     ·") % [p.bag.size(),Bag.SIZE]
 		if merchant: merchant.refresh(p)
 		if loadout: loadout.refresh(p)
 
@@ -813,6 +851,33 @@ func update_map(p: Dictionary, angle: float):
 	chart.locate(p.p,angle,p.chapel,p.get("waystones",[]))
 	if not chart.town_plan: heading.text = "Plan wyrobiska" if Chart.Cave.inside(p.p) else "Mapa Traktu"
 
+func change_language(code: String):
+	if code == L.selected: return
+	L.apply(code)
+	save_value("language",L.selected)
+	languages.sync()
+	# Rebuild the current page. No character selection, reconnect or reset.
+	if settings_open: settings(current_tab)
+	else:
+		feedback.text = L.t("Błąd zapisu ustawień") if save_failed else ""
+		home()
+
+func show_guide():
+	front_card()
+	clear_page()
+	lobby.hide()
+	feedback.hide()
+	settings_open = true
+	placement.alignment = BoxContainer.ALIGNMENT_CENTER
+	heading.text = L.t("Jak grać")
+	title_rule.hide()
+	page.add_child(Guide.new())
+	var line := HBoxContainer.new()
+	page.add_child(line)
+	var back := action(line,"Wstecz","back",home)
+	action(line,"Sterowanie","settings",settings.bind(4))
+	focus_when_shown.call_deferred(back)
+
 func options_group(container: Control, title: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -833,25 +898,46 @@ func options_group(container: Control, title: String) -> VBoxContainer:
 func mark_profile():
 	if not is_instance_valid(profiles): return
 	for profile: Button in profiles.get_children():
-		var changes: Dictionary = GameSettings.PROFILES[profile.text]
+		var changes: Dictionary = GameSettings.PROFILES[profile.get_meta("preset")]
 		var current := true
 		for key in changes:
 			if prefs.option(key) != changes[key]: current = false
 		profile.set_pressed_no_signal(current)
 
 func settings(tab := 0):
+	current_tab = tab
 	front_card()
 	clear_page()
 	lobby.hide()
 	feedback.hide()
 	settings_open = true
 	placement.alignment = BoxContainer.ALIGNMENT_CENTER
-	heading.text = "Ustawienia"
+	title_rule.hide()
+	heading.text = L.t("Ustawienia")
+	var language := Label.new()
+	language.text = L.t("Język")
+	language.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	language.add_theme_color_override("font_color",CryptTheme.MUTED)
+	language.add_theme_font_size_override("font_size",14)
+	language.size_flags_horizontal = SIZE_EXPAND_FILL
+	header.add_child(language)
+	var picker := LanguagePicker.new()
+	picker.name = "Language"
+	picker.size_flags_vertical = SIZE_SHRINK_CENTER
+	header.add_child(picker)
+	picker.chosen.connect(change_language)
 	var tabs := HBoxContainer.new()
 	page.add_child(tabs)
-	for i in 3:
+	for i in 5:
 		var button := Button.new()
-		button.text = ["Obraz","Dźwięk","Gra"][i]
+		button.text = L.t(["Obraz","Dźwięk","Gra","Interfejs","Sterowanie"][i])
+		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.custom_minimum_size.y = 34
+		button.add_theme_font_size_override("font_size",14)
+		var active := CryptTheme.surface(Color("#503324"),CryptTheme.GOLD,9)
+		active.border_width_bottom = 3
+		button.add_theme_stylebox_override("pressed",active)
+		button.add_theme_stylebox_override("hover_pressed",active)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.toggle_mode = true
 		button.button_pressed = tab == i
@@ -859,7 +945,7 @@ func settings(tab := 0):
 		tabs.add_child(button)
 		if tab == i: focus_when_shown.call_deferred(button)
 	var columns := BoxContainer.new()
-	columns.custom_minimum_size = Vector2(634,202 if tab == 0 else 241)
+	columns.custom_minimum_size = Vector2(656,204 if tab == 0 else 244)
 	front_columns = columns
 	fit_front()
 	if tab == 0:
@@ -867,8 +953,9 @@ func settings(tab := 0):
 		page.add_child(profiles)
 		for preset in GameSettings.PROFILES:
 			var profile := Button.new()
-			profile.text = preset
-			profile.tooltip_text = "Profil grafiki · %s" % preset
+			profile.set_meta("preset",preset)
+			profile.text = L.t(preset)
+			profile.tooltip_text = L.t("Profil grafiki · %s") % L.t(preset)
 			profile.toggle_mode = true
 			profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			profile.pressed.connect(apply_profile.bind(preset))
@@ -888,38 +975,90 @@ func settings(tab := 0):
 			option_row(world,"Cienie","shadows",[0,25,60,100],["Wyłączone","Bliskie","Dalekie","Bardzo dalekie"])
 			option_row(world,"Wygładzanie","msaa",[0,1,2],["Wyłączone","MSAA ×2","MSAA ×4"])
 			slider(world,"Zasięg widzenia","distance",45,180," m")
+			option_row(world,"FPS w tle","background_fps",[15,30,60,0],["15","30","60","Bez zmian"])
 		1:
 			var sound := options_group(columns,"Głośność")
-			sound.add_theme_constant_override("separation",12)
 			slider(sound,"Głośność główna","volume",0,100)
-			slider(sound,"Efekty walki i interakcji","effects",0,100)
-			toggle(sound,"Wycisz grę w tle","mute_background")
+			slider(sound,"Walka i zaklęcia","effects",0,100)
+			slider(sound,"Otoczenie i interakcje","world_volume",0,100)
+			var listen := options_group(columns,"Odsłuch")
+			action(listen,"Dźwięk zaklęcia","play",preview_audio.bind(false))
+			action(listen,"Dźwięk skrzyni","play",preview_audio.bind(true))
+			toggle(listen,"Wycisz grę w tle","mute_background")
+			toggle(listen,"Wycisz wszystko","mute_all")
 		2:
-			var input := options_group(columns,"Sterowanie i widok")
+			var input := options_group(columns,"Kamera i ruch")
 			slider(input,"Czułość myszy","sensitivity",25,200)
 			slider(input,"Pole widzenia","fov",55,100,"°")
-			option_row(input,"Skala interfejsu","ui_scale",[80,90,100,110,120],["80%","90%","100%","110%","120%"])
-			toggle(input,"Kursor gry w menu","game_cursor")
-			var combat := options_group(columns,"Podczas gry")
-			toggle(combat,"Pokaż licznik FPS","fps")
-			toggle(combat,"Pokaż celownik","crosshair")
-			toggle(combat,"Pokaż obrażenia","numbers")
+			toggle(input,"Odwróć oś Y myszy","invert_y")
+			toggle(input,"Przełączaj sprint","toggle_sprint").tooltip_text = L.t("Naciśnij klawisz sprintu raz, żeby biec, i ponownie, żeby iść.")
+			var combat := options_group(columns,"Walka")
 			toggle(combat,"Drgania kamery przy trafieniu","shake")
+			toggle(combat,"Pauza przy trafieniu","hit_stop").tooltip_text = L.t("Na moment zatrzymuje ruch broni po celnym ciosie.")
+			toggle(combat,"Liczby obrażeń","numbers")
+			toggle(combat,"Znacznik trafienia","hit_marker")
 			toggle(combat,"Kręgi wykrycia i pościgu","ranges")
+		3:
+			var interface := options_group(columns,"Interfejs gry")
+			option_row(interface,"Skala interfejsu","ui_scale",[80,90,100,110,120],["80%","90%","100%","110%","120%"])
+			toggle(interface,"Kursor gry w menu","game_cursor")
+			toggle(interface,"Pokaż licznik FPS","fps")
+			toggle(interface,"Śledzenie zadań na ekranie","quest_tracker")
+			var reticle := options_group(columns,"Celownik")
+			var preview_row := HBoxContainer.new()
+			reticle.add_child(preview_row)
+			var show_target := toggle(preview_row,"Pokaż celownik","crosshair")
+			show_target.size_flags_horizontal = SIZE_EXPAND_FILL
+			var sample_box := PanelContainer.new()
+			sample_box.custom_minimum_size = Vector2(56,30)
+			sample_box.add_theme_stylebox_override("panel",CryptTheme.surface(Color("#09090b"),CryptTheme.BORDER,2))
+			preview_row.add_child(sample_box)
+			var target := Reticle.new()
+			sample_box.add_child(target)
+			target.configure(prefs)
+			preferences_changed.connect(target.configure.bind(prefs))
+			var shape := option_row(reticle,"Kształt","reticle",[0,1,2,3],["Krzyż","Kropka","Okrąg","Otwarty krzyż"])
+			var tint := option_row(reticle,"Kolor","reticle_color",[0,1,2,3,4],["Biały","Złoty","Miętowy","Limonkowy","Koralowy"])
+			var width := slider(reticle,"Rozmiar","reticle_size",60,180)
+			var enabled := func(on):
+				shape.disabled = not on
+				tint.disabled = not on
+				width.editable = on
+			enabled.call(show_target.button_pressed)
+			show_target.toggled.connect(enabled)
+		4:
+			var controls := Controls.new()
+			columns.add_child(controls)
+			controls.setup(prefs,commit_preferences)
 	var footer := HBoxContainer.new()
 	page.add_child(footer)
-	action(footer,"Wstecz","back",home)
-	action(footer,"Domyślne","settings",confirm_reset.bind(tab))
+	var back := action(footer,"Wstecz","back",home)
+	back.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	save_status = Label.new()
+	save_status.size_flags_horizontal = SIZE_EXPAND_FILL
+	save_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	save_status.add_theme_font_size_override("font_size",13)
+	update_save_status("Automatyczny zapis")
+	footer.add_child(save_status)
+	var reset := action(footer,"Domyślne","settings",confirm_reset.bind(tab))
+	reset.size_flags_horizontal = SIZE_SHRINK_END
+
+func preview_audio(ambient: bool):
+	sample.stop()
+	sample.stream = preload("res://art/audio/tommusic/chest.res") if ambient else preload("res://art/audio/tommusic/cast.res")
+	sample.volume_db = -4.0 + linear_to_db(maxf(0.00001,prefs.option("world_volume" if ambient else "effects")/100.0))
+	sample.play()
 
 func confirm_reset(tab: int):
 	var dialog := ConfirmationDialog.new()
-	dialog.title = "Przywróć ustawienia"
-	dialog.dialog_text = "Przywrócić domyślne ustawienia obrazu, dźwięku i gry?"
-	dialog.ok_button_text = "Przywróć"
-	dialog.cancel_button_text = "Anuluj"
+	dialog.title = L.t("Przywróć ustawienia")
+	dialog.dialog_text = L.t("Przywrócić ustawienia domyślne i klawisze? Język i zapisane postacie pozostaną bez zmian.")
+	dialog.ok_button_text = L.t("Przywróć")
+	dialog.cancel_button_text = L.t("Anuluj")
 	add_child(dialog)
 	dialog.confirmed.connect(func():
 		prefs.reset_options()
+		Controls.reset(prefs)
 		commit_preferences()
 		settings(tab))
 	dialog.visibility_changed.connect(func():
@@ -934,8 +1073,9 @@ func option_row(parent: Control, title: String, key: String, values: Array, labe
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	var picker := OptionButton.new()
+	picker.name = key
 	picker.custom_minimum_size.x = 143
-	for item in labels: picker.add_item(item)
+	for item in labels: picker.add_item(L.t(item))
 	picker.select(maxi(0,values.find(int(prefs.option(key)))))
 	row.add_child(picker)
 	picker.item_selected.connect(func(index): save_value(key,values[index]))
@@ -946,8 +1086,15 @@ func apply_profile(preset: String):
 	commit_preferences()
 	settings()
 
+func update_save_status(caption_text: String):
+	if not is_instance_valid(save_status): return
+	save_status.text = L.t("Błąd zapisu ustawień" if save_failed else caption_text)
+	save_status.add_theme_color_override("font_color",CryptTheme.EMBER if save_failed else CryptTheme.TRACK)
+
 func commit_preferences():
-	if prefs.save(PATH) != OK: push_warning("Nie udało się zapisać ustawień.")
+	save_failed = prefs.save(PATH) != OK
+	if save_failed: push_warning("Nie udało się zapisać ustawień.")
+	update_save_status("Zapisano")
 	mark_profile()
 	preferences_changed.emit()
 
@@ -966,6 +1113,7 @@ func slider(parent: Control, caption: String, key: String, low: int, high: int, 
 	number.add_theme_color_override("font_color",CryptTheme.GOLD)
 	line.add_child(number)
 	var bar := HSlider.new()
+	bar.name = key
 	bar.min_value = low
 	bar.max_value = high
 	bar.value = prefs.option(key)
@@ -984,7 +1132,8 @@ func slider(parent: Control, caption: String, key: String, low: int, high: int, 
 
 func toggle(parent: Control, caption: String, key: String) -> CheckButton:
 	var box := CheckButton.new()
-	box.text = caption
+	box.name = key
+	box.text = L.t(caption)
 	if key == "fullscreen":
 		box.button_pressed = prefs.fullscreen_for(DisplayServer.screen_get_usable_rect(get_window().current_screen).size)
 	else:
@@ -997,10 +1146,20 @@ const QuestGuide := preload("res://quest_guide.gd")
 const QuestFolio := preload("res://quest_folio.gd")
 var journal_selection := ""
 
+# Journal entries contain localized steps and interaction keys. Refresh
+# them on a settings change without replacing the selected objective.
+var journal_language := ""
+var journal_interact := ""
+
 func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {}, total := 0, accepted := false):
 	if contract.is_empty(): contract = Expedition.restore({})
 	var same_owner := owner == journal_owner
-	if same_owner and states == quest_states and chapel == story_stage and accepted == story_accepted and contract == expedition and total == cave_size: return
+	var interact := L.Bindings.keycap("interact")
+	if same_owner and journal_language == L.selected and journal_interact == interact \
+			and states == quest_states and chapel == story_stage and accepted == story_accepted \
+			and contract == expedition and total == cave_size: return
+	journal_language = L.selected
+	journal_interact = interact
 	var previous := journal_entries
 	quest_states = states.duplicate()
 	story_stage = chapel
@@ -1055,7 +1214,7 @@ func dialogue_sheet(npc: String, data: Dictionary, words: String) -> HFlowContai
 	var book := QuestFolio.new()
 	book.wearer = wearer
 	page.add_child(book)
-	book.dialogue(npc,data,words)
+	book.dialogue(npc,data,L.t(words))
 	var buttons := HFlowContainer.new()
 	buttons.add_theme_constant_override("h_separation",6)
 	buttons.add_theme_constant_override("v_separation",5)
@@ -1095,7 +1254,7 @@ func open_dialogue(npc: String):
 		var callback := open_job.bind(id)
 		if id == Quests.STORY: callback = open_briefing
 		elif id == Expedition.TRACK: callback = open_expedition
-		var button := action(topics,labels[entry.status]+entry.title,"journal",callback)
+		var button := action(topics,L.t(labels[entry.status])+entry.title,"journal",callback)
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.custom_minimum_size.y = 44
 		if entry.status in ["ready","offered"]: button.add_theme_color_override("font_color",CryptTheme.GOLD)
@@ -1112,7 +1271,7 @@ func open_job(id: String):
 		return
 	var words: String = job.offer
 	match data.status:
-		"offered": data.hint = job.hints[0]
+		"offered": data.hint = L.t(job.hints[0])
 		"active": words = job.reminders[Quests.progress(quest_states,id)]
 		"ready":
 			words = job.ready
@@ -1177,10 +1336,10 @@ func open_expedition():
 	if data.status == "locked": words = "Z głębszych chodników niczego tu nie usłyszymy. Najpierw niech znowu odezwie się dzwon kaplicy."
 	if data.status == "ready": words = "Pierwszy wóz już zjechał po rudę. Górnicy prosili, żebym ci podziękowała. Oto umówiona zapłata."
 	if data.status == "offered":
-		var count := "całą załogę" if cave_size <= 0 else "wszystkich przeciwników (%d)" % cave_size
-		data.hint = "Za młynem zejdź przez wejście z latarnią [E]. Pokonaj %s w obu odnogach. Przed powrotem po zapłatę możesz zabrać próbkę rudy przy żyle." % count
+		var count := L.t("całą załogę") if cave_size <= 0 else L.t("wszystkich przeciwników (%d)") % cave_size
+		data.hint = L.t("Za młynem zejdź przez wejście z latarnią [E]. Pokonaj %s w obu odnogach. Przed powrotem po zapłatę możesz zabrać próbkę rudy przy żyle.") % count
 	elif data.status == "ready":
-		data.hint = "Zostaw wolne miejsce w plecaku na zapłatę w sprzęcie." if not expedition.prize.is_empty() else ""
+		data.hint = L.t("Zostaw wolne miejsce w plecaku na zapłatę w sprzęcie.") if not expedition.prize.is_empty() else ""
 	var buttons := dialogue_sheet("Strazniczka",data,words)
 	dialogue_topic = Expedition.TRACK
 	var revision := str(expedition.clears)
@@ -1195,7 +1354,7 @@ func open_journal():
 	clear_page()
 	inventory_open = false
 	journal_open = true
-	heading.text = "Dziennik zadań"
+	heading.text = L.t("Dziennik zadań")
 	heading.text += "   ·   %d" % journal_entries.size()
 	var book := QuestFolio.new()
 	book.wearer = wearer
@@ -1214,7 +1373,7 @@ func open_vault():
 	clear_page()
 	inventory_open = false
 	vault_open = true
-	heading.text = "Schowek osobisty"
+	heading.text = L.t("Schowek osobisty")
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation",14)
 	page.add_child(columns)
@@ -1227,7 +1386,7 @@ func open_vault():
 		var line := HBoxContainer.new()
 		column.add_child(line)
 		var caption := Label.new()
-		caption.text = title
+		caption.text = L.t(title)
 		caption.add_theme_font_override("font",CryptTheme.heading_font())
 		caption.add_theme_font_size_override("font_size",19)
 		caption.add_theme_color_override("font_color",CryptTheme.GOLD)
@@ -1246,8 +1405,8 @@ func open_vault():
 		rows.size_flags_horizontal = SIZE_EXPAND_FILL
 		scroll.add_child(rows)
 		vault_lists.append(rows)
-	caption(page,"Kliknij przedmiot, aby przenieść go na drugą stronę. Mikstury zostają w plecaku.")
-	action(page,"Wróć do gry  [Esc]","back",func(): resume_requested.emit())
+	caption(page,L.t("Kliknij przedmiot, aby przenieść go na drugą stronę. Mikstury zostają w plecaku."))
+	action(page,L.t("Wróć do gry  [Esc]"),"back",func(): resume_requested.emit())
 	if wearer.has_all(["vault","bag"]): refresh_vault(wearer)
 
 func refresh_vault(p: Dictionary):
@@ -1262,7 +1421,7 @@ func refresh_vault(p: Dictionary):
 	for item in p.vault:
 		vault_row(vault_lists[1],"take",item,Bag.first_free(p.bag).is_empty(),p)
 	for rows in vault_lists:
-		if rows.get_child_count() == 0: caption(rows,"Brak sprzętu")
+		if rows.get_child_count() == 0: caption(rows,L.t("Brak sprzętu"))
 	vault_counts[0].text = "%d / %d" % [p.bag.size(),Bag.SIZE]
 	vault_counts[1].text = "%d / %d" % [p.vault.size(),Bag.SIZE]
 
@@ -1276,10 +1435,10 @@ func vault_row(rows: VBoxContainer, source: String, item: String, full: bool, p:
 	button.add_theme_constant_override("icon_max_width",28)
 	button.custom_minimum_size.y = 40
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	button.tooltip_text = Economy.compare_tip(p,item) + ("\nBrak miejsca." if full else "")
+	button.tooltip_text = Economy.compare_tip(p,item) + (L.t("\nBrak miejsca.") if full else "")
 	button.disabled = full
 	button.wearer = p
-	button.warning = "Brak miejsca." if full else ""
+	button.warning = L.t("Brak miejsca.") if full else ""
 	for state in ["font_color","font_hover_color","font_disabled_color"]:
 		button.add_theme_color_override(state,Gear.COLORS[Gear.tier(item)])
 	button.pressed.connect(func(): item_requested.emit("vault/%s/%s" % [source,item]))
