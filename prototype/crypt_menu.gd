@@ -96,7 +96,8 @@ var purse: Label
 var bag_count: Label
 var server_field: LineEdit
 var key_reveal := CheckButton.new()
-var loading := ProgressBar.new()
+const LoadingScreen := preload("res://loading_screen.gd")
+var loading: LoadingScreen
 var title_rule := TextureRect.new()
 
 func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
@@ -189,12 +190,6 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	arena_button(connection)
 	action(connection,"Wróć","back",home)
 	stack.add_child(page)
-	loading.show_percentage = false
-	loading.indeterminate = true
-	loading.custom_minimum_size.y = 5
-	loading.add_theme_stylebox_override("background",CryptTheme.surface(CryptTheme.INK,CryptTheme.INK,0))
-	loading.add_theme_stylebox_override("fill",CryptTheme.surface(CryptTheme.GOLD,CryptTheme.GOLD,0))
-	stack.add_child(loading)
 	feedback = status
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.modulate = Color("#efce9e")
@@ -332,21 +327,50 @@ func clear_page():
 		item.queue_free()
 
 func show_loading(message: String):
-	close_camp()
-	front_card()
-	settings_open = false
-	lobby.hide()
-	page.hide()
-	loading.show()
-	heading.text = "Popielny Trakt"
+	if loading and loading.preview: close_loading()
+	if not loading:
+		close_camp()
+		front_card()
+		settings_open = false
+		frame.hide()
+		backdrop.hide()
+		loading = LoadingScreen.new()
+		add_child(loading)
+		loading.begin(feedback,true)
+		color = CryptTheme.INK
 	feedback.text = message
-	color = CryptTheme.INK
 	show()
 
+func show_gallery():
+	if loading: return
+	frame.hide()
+	backdrop.hide()
+	loading = LoadingScreen.new()
+	add_child(loading)
+	loading.closed.connect(close_loading)
+	loading.gallery()
+
+func close_loading():
+	if not loading: return
+	if feedback.get_parent() == loading:
+		feedback.reparent(card.get_child(0),false)
+		feedback.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
+		feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		feedback.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		feedback.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		feedback.remove_theme_font_size_override("font_size")
+		feedback.modulate = Color("#efce9e")
+	remove_child(loading)
+	loading.queue_free()
+	loading = null
+	frame.show()
+	backdrop.visible = not in_session
+	if settings_open: focus_when_shown.call_deferred(page.find_child("Gallery",true,false))
+
 func home():
+	close_loading()
 	deleting_id = ""
 	front_card(not in_session and not signed_in)
-	loading.hide()
 	front_columns = null
 	key_reveal.button_pressed = false
 	connection.hide()
@@ -1046,6 +1070,10 @@ func settings(tab := 0):
 	page.add_child(footer)
 	var back := action(footer,"Wstecz","back",home)
 	back.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	if tab == 0:
+		var gallery := action(footer,"Ekrany ładowania","map",show_gallery)
+		gallery.name = "Gallery"
+		gallery.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	save_status = Label.new()
 	save_status.size_flags_horizontal = SIZE_EXPAND_FILL
 	save_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

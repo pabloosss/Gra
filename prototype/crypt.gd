@@ -1821,6 +1821,15 @@ func combat_mouse(event: InputEventMouseButton):
 
 func _input(event):
 	if server_only: return
+	if panel and panel.loading:
+		if panel.loading.preview and event is InputEventKey and event.pressed and not event.echo:
+			match event.keycode:
+				KEY_ESCAPE: panel.close_loading()
+				KEY_LEFT: panel.loading.set_plate(panel.loading.scene_index-1)
+				KEY_RIGHT: panel.loading.set_plate(panel.loading.scene_index+1)
+				_: return
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.keycode != KEY_ESCAPE and panel.merchant and panel.merchant.search.has_focus():
 		return
 	if event is InputEventKey and event.keycode == KEY_T and event.pressed and not event.echo and alive:

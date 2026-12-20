@@ -11,6 +11,8 @@ config_version=5
 [application]
 
 config/name="Popielny Trakt — Krypta"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.027, 0.031, 0.055, 1)
 run/main_scene="res://startup.tscn"
 config/features=PackedStringArray("4.7")
 run/max_fps=165

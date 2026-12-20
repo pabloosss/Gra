@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://hollow_cave.tscn" id="cave"]
 [ext_resource type="PackedScene" path="res://woodland.tscn" id="forest"]
 [ext_resource type="Script" path="res://trakt_visuals.gd" id="world_visuals"]
+[ext_resource type="Script" path="res://valley_edge.gd" id="valley_edge"]
 [ext_resource type="PackedScene" path="res://encounter_landmarks.tscn" id="encounter_props"]
 [ext_resource type="PackedScene" path="res://quest_relics.tscn" id="quest_sites"]
 [ext_resource type="Script" path="res://trakt_walk.gd" id="walk"]
@@ -215,11 +216,11 @@ background_color = Color(0.39,0.36,0.40,1)
 ambient_light_source = 2
 ambient_light_color = Color(0.59,0.687,0.843,1)
 ambient_light_sky_contribution = 0.15
-ambient_light_energy = 0.335
+ambient_light_energy = 0.408
 fog_enabled = true
-fog_density = 0.016
-fog_light_color = Color(0.18,0.229,0.32,1)
-fog_sky_affect = 0.13
+fog_density = 0.013
+fog_light_color = Color(0.201,0.246,0.346,1)
+fog_sky_affect = 0.09
 
 [sub_resource type="CapsuleShape3D" id="r56"]
 radius = 0.35
@@ -605,6 +606,7 @@ shape = SubResource("r44")
 [node name="Zagajniki" parent="." instance=ExtResource("forest")]
 
 [node name="Skarpa0" type="MeshInstance3D" parent="."]
+script = ExtResource("valley_edge")
 mesh = SubResource("r51")
 position = Vector3(-54,2,-47)
 rotation = Vector3(0,0,0)
@@ -615,6 +617,7 @@ rotation = Vector3(0,0,0)
 shape = SubResource("r52")
 
 [node name="Skarpa1" type="MeshInstance3D" parent="."]
+script = ExtResource("valley_edge")
 mesh = SubResource("r51")
 position = Vector3(54,2,-47)
 rotation = Vector3(0,0,0)
@@ -625,6 +628,7 @@ rotation = Vector3(0,0,0)
 shape = SubResource("r52")
 
 [node name="Skarpa2" type="MeshInstance3D" parent="."]
+script = ExtResource("valley_edge")
 mesh = SubResource("r53")
 position = Vector3(0,2,-126)
 rotation = Vector3(0,0,0)
@@ -635,6 +639,7 @@ rotation = Vector3(0,0,0)
 shape = SubResource("r54")
 
 [node name="Skarpa3" type="MeshInstance3D" parent="."]
+script = ExtResource("valley_edge")
 mesh = SubResource("r53")
 position = Vector3(0,2,32)
 rotation = Vector3(0,0,0)
@@ -648,9 +653,9 @@ shape = SubResource("r54")
 environment = SubResource("r55")
 
 [node name="Slonce" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.9,-0.6,0)
-light_color = Color(0.735,0.814,1.0,1)
-light_energy = 0.325
+rotation = Vector3(-0.885,1.14,0)
+light_color = Color(0.696,0.854,1.0,1)
+light_energy = 0.372
 shadow_enabled = true
 
 [node name="Wedrowiec" type="CharacterBody3D" parent="."]

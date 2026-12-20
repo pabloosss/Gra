@@ -161,6 +161,8 @@ Po zakończeniu **Czerwonego rozkazu** zaznacz u Warty **Sygnet zbrojmistrza** (
 
 ### Wyrobisko Głuchych Żył
 
+![Wyciąg, latarnia i kwarc w ostatniej komorze](../reference/screenshots/wyciag.webp)
+
 Przy bramie porozmawiaj z Wartą. Wybierz **Wyrobisko Głuchych Żył → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
 
 Siedmiu przeciwników patroluje komory wyrobiska. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Wyrobisko Głuchych Żył → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
@@ -378,7 +380,13 @@ Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many.
 
 ## Ustawienia
 
-Przed wyświetleniem menu klient przygotowuje modele, ikony, odgłosy walki i grafikę osady oraz kopalni. Pierwsze uruchomienie może potrwać dłużej. Serwer pomija ten etap.
+Przed wyświetleniem menu klient przygotowuje modele, ikony, odgłosy walki i grafikę osady oraz kopalni. Pasek pokazuje postęp bieżącego uruchomienia gry. Pierwsze uruchomienie może potrwać dłużej. Serwer pomija ten etap.
+
+W **Ustawienia → Obraz → Ekrany ładowania** możesz obejrzeć Kaplicę Popiołu, Spalony Młyn, cmentarz i wyrobisko. Zmieniaj plansze strzałkami **←** i **→**, a do ustawień wróć klawiszem **Esc**. W podglądzie pasek zapętla się, żeby można było obejrzeć animację.
+
+![Cztery ekrany ładowania z podpowiedziami](../reference/screenshots/ekrany-ladowania.webp)
+
+Przy łączeniu z serwerem i wchodzeniu do świata świetlny punkt przesuwa się w obie strony. Gra czeka wtedy na odpowiedź serwera. Jeśli musi ponowić próbę, zachowuje tę samą ilustrację.
 
 Domyślnie gra otwiera okno Full HD (1920 × 1080). Jeśli okno z ramką nie mieści się na pulpicie, gra włącza pełny ekran w rozdzielczości monitora. Jeśli gra działa wewnątrz edytora, rozmiarem okna zarządza Godot. Wcześniej zapisane ustawienia obrazu pozostają w mocy.
 
@@ -399,6 +407,8 @@ Aby zmienić klawisz, kliknij jego nazwę i wciśnij nowy. **Esc** anuluje przyp
 Zmiany zapisują się automatycznie na tym urządzeniu. **Domyślne klawisze** przywracają samo sterowanie. **Domyślne** po potwierdzeniu resetują pięć zakładek, zachowując język, adres serwera, klucz konta, ostatnią postać i śledzone zadania.
 
 ## Testy gry
+
+Test `tests/loading_screen.gd` sprawdza kolejność ilustracji, procent postępu, czekanie na połączenie, ponawianie ładowania, podgląd i układ w obu językach. Testy `tests/surface_horizon.gd`, `tests/mine_scenery.gd` i `tests/spell_flight.gd` obejmują granice świata, wyrobisko i pociski.
 
 Test `tests/patrols.gd` symuluje pełne obchody wrogów, alarm grupy, zamrożenie, odrodzenie i pościg wokół wozu. Sprawdza też swobodne przejście kapsuły gracza po bocznych drogach. Uruchom go również z argumentami `-- --server`. Testy `tests/patrol_view.gd`, `tests/field_atlas.gd`, `tests/backroad_surface.gd` i `tests/wild_sites.gd` obejmują animacje, mapę, nawierzchnię i nowe obiekty.
 

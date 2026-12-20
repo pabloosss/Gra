@@ -44,11 +44,11 @@ func _ready():
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("#181c24")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#b6bbcb")
-	environment.ambient_light_energy = 0.62
+	environment.ambient_light_color = Color("#a8c1d9")
+	environment.ambient_light_energy = 0.53
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("#3d465c")
-	environment.fog_density = 0.014
+	environment.fog_light_color = Color("#28465c")
+	environment.fog_density = 0.022
 
 static func inside(pos: Vector2) -> bool:
 	return pos.x > 100.0
@@ -118,51 +118,36 @@ func build_rock():
 	var room: Node3D = $Wnetrze
 	var body := StaticBody3D.new()
 	room.add_child(body)
-	var rock := SurfaceTool.new()
-	rock.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Compatibility limits the number of omni lights per mesh. Divide the shell
+	# so lamps at the entrance do not displace lights in the deepest gallery.
+	var visible_rock := "--server" not in OS.get_cmdline_user_args()
+	var sectors: Dictionary[Vector2i,SurfaceTool] = {}
 	for cell in cells:
-		var center := Vector3(cell.x*TILE,0,cell.y*TILE)
-		var a := center + Vector3(-2,0,-2)
-		var b := center + Vector3(2,0,-2)
-		var c := center + Vector3(2,0,2)
-		var d := center + Vector3(-2,0,2)
-		var shade := noise(cell.x,cell.y,4)
-		var floor_tone := Color("#534b47").lerp(Color("#746350"),shade)
-		tri(rock,a,b,c,floor_tone)
-		tri(rock,a,c,d,floor_tone.lightened(0.015))
-		var ceil_tone := Color("#333343").lerp(Color("#574c50"),shade)
-		var overhead := Vector3.UP*WALL_HEIGHT
-		tri(rock,a+overhead,c+overhead,b+overhead,ceil_tone)
-		tri(rock,a+overhead,d+overhead,c+overhead,ceil_tone)
+		var rock: SurfaceTool
+		if visible_rock:
+			var sector := (cell - GRID_MIN) / 3
+			if not sectors.has(sector):
+				sectors[sector] = SurfaceTool.new()
+				sectors[sector].begin(Mesh.PRIMITIVE_TRIANGLES)
+			rock = sectors[sector]
+			horizontal_faces(rock,cell)
 		for direction: Vector2i in [Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]:
 			var neighbor := cell+direction
 			if paths.is_in_boundsv(neighbor) and not paths.is_point_solid(neighbor): continue
 			wall(rock,body,cell,direction)
-	var stone := StandardMaterial3D.new()
-	stone.vertex_color_use_as_albedo = true
-	stone.vertex_color_is_srgb = true
-	# Triplanar stone grain keeps the same scale on floors, fractured walls and roof.
-	var grain := FastNoiseLite.new()
-	grain.frequency = 0.075
-	grain.fractal_octaves = 4
-	var tones := Gradient.new()
-	tones.colors = PackedColorArray([Color("#aaa3a2"),Color("#e8e1da"),Color.WHITE])
-	tones.offsets = PackedFloat32Array([0.0,0.64,1.0])
-	var texture := NoiseTexture2D.new()
-	texture.width = 256
-	texture.height = 256
-	texture.seamless = true
-	texture.color_ramp = tones
-	texture.noise = grain
-	stone.albedo_texture = texture
-	stone.uv1_triplanar = true
-	stone.uv1_scale = Vector3.ONE*0.38
-	stone.cull_mode = BaseMaterial3D.CULL_DISABLED
-	stone.roughness = 0.94
-	rock.set_material(stone)
-	var shell := MeshInstance3D.new()
-	shell.mesh = rock.commit()
-	room.add_child(shell)
+	if visible_rock:
+		var stone := ShaderMaterial.new()
+		stone.shader = preload("res://art/mine/basalt.gdshader")
+		var grain := preload("res://art/trakt/grain.png").get_image()
+		if grain:
+			grain.generate_mipmaps()
+			stone.set_shader_parameter("gravel",ImageTexture.create_from_image(grain))
+		if not Engine.is_editor_hint(): room.add_child(preload("res://mine_scenery.gd").new())
+		for surface: SurfaceTool in sectors.values():
+			var shell := MeshInstance3D.new()
+			shell.mesh = surface.commit()
+			shell.material_override = stone
+			room.add_child(shell)
 	var ground := CollisionShape3D.new()
 	var slab := BoxShape3D.new()
 	slab.size = Vector3(WIDTH*TILE,0.4,PLAN.size()*TILE)
@@ -170,10 +155,30 @@ func build_rock():
 	ground.position = Vector3(4,-0.23,-22)
 	body.add_child(ground)
 
+func horizontal_faces(rock: SurfaceTool, cell: Vector2i):
+	var center := Vector3(cell.x*TILE,0,cell.y*TILE)
+	var a := center + Vector3(-2,0,-2)
+	var b := center + Vector3(2,0,-2)
+	var c := center + Vector3(2,0,2)
+	var d := center + Vector3(-2,0,2)
+	tri(rock,a,b,c,Color.WHITE)
+	tri(rock,a,c,d,Color.WHITE)
+	var roof := Color("#343544")
+	var up := Vector3.UP*WALL_HEIGHT
+	tri(rock,a+up,c+up,b+up,roof)
+	tri(rock,a+up,d+up,c+up,roof)
+
 func wall(rock: SurfaceTool, body: StaticBody3D, cell: Vector2i, dir: Vector2i):
 	var edge := cell*2+dir
+	var hull := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.64,WALL_HEIGHT,TILE+0.20) if dir.x else Vector3(TILE+0.20,WALL_HEIGHT,0.64)
+	hull.shape = box
+	hull.position = Vector3(edge.x*TILE/2.0,WALL_HEIGHT/2.0,edge.y*TILE/2.0)
+	body.add_child(hull)
+	if not rock: return
 	var tangent := Vector2i(-dir.y,dir.x)
-	var bands := [Color("#48424a"),Color("#63575b"),Color("#514951"),Color("#3c3b48")]
+	var bands := [Color("#46424b"),Color("#675c5f"),Color("#504e58"),Color("#434354")]
 	for half in 2:
 		var p := edge+tangent*(half-1)
 		var q := p+tangent
@@ -185,9 +190,3 @@ func wall(rock: SurfaceTool, body: StaticBody3D, cell: Vector2i, dir: Vector2i):
 			var shade: Color = bands[k].lerp(Color("#8c7869"),noise(p.x,p.y,k)*0.38)
 			tri(rock,a,c,b,shade)
 			tri(rock,a,d,c,shade.darkened(noise(q.x,q.y,k)*0.12))
-	var hull := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(0.64,WALL_HEIGHT,TILE+0.20) if dir.x else Vector3(TILE+0.20,WALL_HEIGHT,0.64)
-	hull.shape = box
-	hull.position = Vector3(edge.x*TILE/2.0,WALL_HEIGHT/2.0,edge.y*TILE/2.0)
-	body.add_child(hull)

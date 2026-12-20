@@ -11,6 +11,8 @@ func _ready():
 	add_child(sites)
 	for site in WildSite.Roads.CAMPS: sites.add_child(WildSite.new(site))
 	if "--server" in OS.get_cmdline_user_args(): return
+	# The older ridgeline serves as foothills between the crags and the sky.
+	$ZabudowaniaTraktu/Wzgorza.scale.y = 0.63
 	var scenery := preload("res://pilgrim_trail.gd").new()
 	scenery.name = "TraktPielgrzymow"
 	add_child(scenery)

@@ -5,8 +5,10 @@ const GAME := "res://crypt.tscn"
 # Resolve the trail and its camp_outpost base on the main thread. Loading
 # embedded props and smoke first in the world loader leaks references on 4.8.
 const TRAIL_PROPS := preload("res://pilgrim_trail.gd")
+const RIDGE := preload("res://valley_edge.gd")
 const GameSettings := preload("res://game_settings.gd")
 const Gear := preload("res://gear.gd")
+const LoadingScreen := preload("res://loading_screen.gd")
 const Style := preload("res://crypt_theme.gd")
 const Weapons := preload("res://weapon_data.gd")
 const Audio := preload("res://battle_audio.gd")
@@ -27,7 +29,7 @@ const COMBAT := [
 	"res://art/mine/shield.glb"
 ]
 var stage: Label
-var progress: ProgressBar
+var progress: LoadingScreen.Meter
 var resources: Array[Resource] = []
 
 func _ready():
@@ -38,53 +40,15 @@ func _ready():
 	prefs.load(GameSettings.PATH)
 	L.apply(prefs.language())
 	prefs.apply_window(get_window())
+	L.Bindings.apply(prefs)
+	var screen := LoadingScreen.new()
+	add_child(screen)
 	stage = Label.new()
-	stage.add_theme_color_override("font_color",Style.PAPER)
-	progress = ProgressBar.new()
-	var background := preload("res://login_backdrop.gd").new()
-	add_child(background)
-	background.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var column := VBoxContainer.new()
-	add_child(column)
-	column.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
-	column.position += Vector2(50,-92)
-	column.custom_minimum_size.x = 340
-	column.add_theme_constant_override("separation",14)
-	var title := Label.new()
-	title.text = "Popielny Trakt"
-	title.add_theme_font_override("font",Style.heading_font())
-	title.add_theme_font_size_override("font_size",40)
-	title.add_theme_constant_override("outline_size",3)
-	title.modulate = Color("#e7bd77")
-	column.add_child(title)
-	var rule := TextureRect.new()
-	rule.texture = preload("res://art/menu/rule.svg")
-	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rule.custom_minimum_size.y = 11
-	column.add_child(rule)
-	var caption := HBoxContainer.new()
-	column.add_child(caption)
-	stage.size_flags_horizontal = SIZE_EXPAND_FILL
-	caption.add_child(stage)
-	var percent := Label.new()
-	percent.add_theme_color_override("font_color",Style.GOLD)
-	percent.text = "0%"
-	caption.add_child(percent)
-	progress.value_changed.connect(func(value): percent.text = "%d%%" % int(value))
-	progress.show_percentage = false
-	progress.custom_minimum_size.y = 7
-	var fill := Style.surface(Color("#be7f38"),Color("#e9bb70"),0)
-	progress.add_theme_stylebox_override("background",Style.surface(Style.INK,Style.BORDER,0))
-	progress.add_theme_stylebox_override("fill",fill)
-	column.add_child(progress)
-	var tip := Label.new()
-	tip.text = ["M   Otwórz mapę Traktu", "J   Sprawdź dziennik zadań", "I   Otwórz ekwipunek"].pick_random()
-	tip.modulate = Color("#c2b9ae")
-	column.add_child(tip)
+	screen.begin(stage,false)
+	progress = screen.progress
 	stage.text = "Wczytywanie świata…"
 	await get_tree().process_frame
-	var world := await fetch("res://popielny_trakt.tscn",0,55)
+	var world := await fetch("res://popielny_trakt.tscn",0,40)
 	var scene: PackedScene
 	if world:
 		stage.text = "Przygotowywanie walki i wyposażenia…"
@@ -100,11 +64,7 @@ func _ready():
 					until = Time.get_ticks_usec() + 2500
 			scene = load(GAME)
 	if not scene:
-		stage.text = "Błąd wczytywania zasobów gry."
-		var retry := Button.new()
-		retry.text = "Spróbuj ponownie"
-		retry.pressed.connect(func(): get_tree().reload_current_scene.call_deferred())
-		column.add_child(retry)
+		screen.show_error()
 		return
 	progress.value = 88
 	await get_tree().process_frame
@@ -135,7 +95,9 @@ func _ready():
 		progress.value = 99
 		warm_up_combat(game,preview)
 		await RenderingServer.frame_post_draw
-	progress.value = 100
+	progress.finish()
+	stage.text = "Gotowe"
+	if preview: await RenderingServer.frame_post_draw
 	await get_tree().process_frame
 	get_tree().current_scene = game
 	game.panel.show()
@@ -210,7 +172,7 @@ func fetch_combat() -> bool:
 			var asset := ResourceLoader.load_threaded_get(path)
 			if asset: resources.append(asset)
 			else: failed = true
-		progress.value = 55 + 31.0 * resources.size() / paths.size()
+		progress.value = 40 + 46.0 * resources.size() / paths.size()
 		if not pending.is_empty(): await get_tree().process_frame
 	return not failed
 
@@ -223,6 +185,6 @@ func fetch(path: String, start: float, weight: float) -> Resource:
 			progress.value = start + weight
 			return ResourceLoader.load_threaded_get(path)
 		if state != ResourceLoader.THREAD_LOAD_IN_PROGRESS: return null
-		if not fraction.is_empty(): progress.value = start + weight * fraction[0]
+		if not fraction.is_empty(): progress.value = maxf(progress.value,start + weight * fraction[0])
 		await get_tree().process_frame
 	return null
