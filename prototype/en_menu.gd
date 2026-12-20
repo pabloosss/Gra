@@ -98,7 +98,7 @@ const TEXT := {
 	"Zapisano":"Saved", "Błąd zapisu ustawień":"Could not save settings",
 
 	"Pierwsze zlecenie":"Your first quest",
-	"Podejdź do Dobromira przy stojaku z bronią [E]. Dziennik [J] ma pięć aktów po sześć etapów. Odbierz nagrodę, by odblokować kolejny akt. Trasę sprawdzisz na mapie [M].":"Talk to Dobromir by the weapon rack [E]. The quest log [J] has five acts of six steps each. Claim your reward to unlock the next act. Check your route on the map [M].",
+	"Zacznij u Dobromira przy broni [E]. W dzienniku [J] wybierz zadanie do śledzenia. [K] pokaże lub ukryje szlak na ziemi, [M] otworzy mapę. Nagroda odblokuje następny akt.":"Start with Dobromir by the weapons [E]. Track a quest in the log [J]. [K] toggles the trail on the ground, [M] opens the map. Claim your reward to unlock the next act.",
 	"Walka i mikstury":"Combat and potions",
 	"Poza osadą wybierz broń [%s] lub kulę ognia [%s] i zaatakuj lewym przyciskiem myszy. Zdolność klasy jest pod [3], a mikstura leczenia pod [Q].":"Outside the village, select your weapon [%s] or Fireball [%s] and left-click to attack. Press [3] to use your class ability or [Q] to drink a healing potion.",
 	"Rozwój postaci":"Character progression",

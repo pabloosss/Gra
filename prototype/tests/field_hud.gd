@@ -201,6 +201,9 @@ func run():
 	hud.reward_notice.text = "Zadanie ukończone"
 	hud.refresh(hero,"Cmentarz przy rozstajach",Journey.level_progress(hero.xp),"Milczący dzwon",Journey.QUEST[0],12,false)
 	check(hud.vitals.values == [12,8,15] and hud.vitals.limits == [17,14,20],"Wartości życia, many i kondycji.")
+	hero.max_stamina = 26
+	hud.vitals.refresh(hero)
+	check(hud.vitals.amounts[2] == "15 / 26","HUD uwzględnia wytrenowaną kondycję.")
 	check("22 / 95 PD" in hud.region_status.text and hud.experience.visible and absf(hud.experience.value-100.0*22/95) < 0.1,"Postęp względem progów bieżącego poziomu.")
 	check(hud.melee_icon.texture == HUD.Gear.texture("watch_halberd") and hud.quantity.text == "4","Broń i zapas mikstur.")
 	await check_layout(hud)

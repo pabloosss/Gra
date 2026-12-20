@@ -16,8 +16,8 @@ const COINS := {
 # Distances in metres, timings in 20 Hz server ticks.
 const NOTICE_RADIUS := 5.0
 const CHASE_RADIUS := NOTICE_RADIUS * 2.0
-const REACH := {"rat":0.95,"skeleton":1.5,"zombie":1.6,"warden":2.8,"orc":1.85,"orc_archer":8.5,"orc_mage":7.5}
-const WINDUP := {"rat":4,"skeleton":9,"zombie":16,"warden":20,"orc":14,"orc_archer":20,"orc_mage":24}
+const REACH := {"rat":1.22,"skeleton":1.5,"zombie":1.6,"warden":2.8,"orc":1.85,"orc_archer":8.5,"orc_mage":7.5}
+const WINDUP := {"rat":7,"skeleton":9,"zombie":16,"warden":20,"orc":14,"orc_archer":20,"orc_mage":24}
 const OVERSEER_REACH := 2.6
 const OVERSEER_WINDUP := 24
 const COOLDOWN := {"rat":24,"skeleton":29,"zombie":40,"warden":42,"orc":34,"orc_archer":31,"orc_mage":42}
@@ -113,7 +113,7 @@ func locks_aim() -> bool:
 	return kind == "skeleton" or is_orc(kind)
 
 func face(direction: Vector2):
-	if kind != "rat" and direction.length_squared() > 0.000001:
+	if direction.length_squared() > 0.000001:
 		facing = atan2(direction.x,direction.y)
 
 func max_health() -> int:
@@ -146,7 +146,7 @@ func snapshot(tick := 0) -> Dictionary:
 	if tick < freeze_until: state.frozen = true
 	elif tick < chill_until: state.chilled = true
 	if tick < interrupted_until: state.interrupted = true
-	if kind != "rat": state.facing = facing
+	state.facing = facing
 	if is_overseer(): state.overseer = true
 	return state
 

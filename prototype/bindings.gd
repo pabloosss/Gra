@@ -4,7 +4,7 @@ extends RefCounted
 # keyboard preferences is stored in the save or sent to other players.
 const DEFAULTS := {
 	"forward":KEY_W, "backward":KEY_S, "left":KEY_A, "right":KEY_D, "sprint":KEY_SHIFT,
-	"weapon":KEY_1, "fireball":KEY_2, "skill":KEY_3, "interact":KEY_E, "potion":KEY_Q,
+	"weapon":KEY_1, "fireball":KEY_2, "skill":KEY_3, "interact":KEY_E, "potion":KEY_Q, "route":KEY_K,
 }
 const RESERVED := [KEY_C,KEY_I,KEY_J,KEY_M,KEY_N,KEY_T]
 const SHORT := {KEY_SHIFT:"⇧",KEY_SPACE:"Spc",KEY_UP:"↑",KEY_DOWN:"↓",KEY_LEFT:"←",KEY_RIGHT:"→"}
@@ -22,6 +22,12 @@ static func layout(prefs: ConfigFile) -> Dictionary:
 	for action in keys:
 		var candidate: Variant = prefs.get_value("bindings",action,keys[action])
 		if candidate is int and accepted(candidate): keys[action] = candidate
+	# Older layouts could already use K. Leave their custom action intact.
+	if not prefs.has_section_key("bindings","route") and keys.values().count(KEY_K) > 1:
+		for spare in [KEY_L,KEY_G,KEY_R,KEY_H,KEY_B,KEY_V,KEY_Z,KEY_P,KEY_O,KEY_U,KEY_F]:
+			if spare not in keys.values():
+				keys.route = spare
+				break
 	# A malformed file can contain collisions. Reset each conflict to its
 	# unique defaults, including any subsequent conflicts caused by the reset.
 	var changed := true
@@ -45,7 +51,7 @@ static func keycap(action: String) -> String:
 	return OS.get_keycode_string(key)
 
 # Substitute in one pass so switching two keys never remaps a result.
-const HINTS := {"[E]":"interact","[Q]":"potion","[3]":"skill"}
+const HINTS := {"[K]":"route","[E]":"interact","[Q]":"potion","[3]":"skill"}
 
 static func format(text: String) -> String:
 	var index := text.find("[")

@@ -250,6 +250,8 @@ const TEXT := {
 	"Kula ognia i broń magiczna": "Fireball and magic weapons",
 	"Obecne i maksymalne zdrowie": "Current and max health",
 	"Obecna i maksymalna mana": "Current and max mana",
+	"Sprint, ataki i obrona": "Sprinting, attacks and defense",
+	"Trening dodaje 2 pkt kondycji i zwiększa jej limit o 2.": "Training adds 2 stamina and raises your maximum by 2.",
 	"Trening": "Training",
 	"W walce": "Combat",
 	"Atak": "Attack",

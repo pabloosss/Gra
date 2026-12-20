@@ -1,6 +1,7 @@
 extends Control
 
 const L := preload("res://language.gd")
+const Economy := preload("res://economy.gd")
 const CryptTheme := preload("res://crypt_theme.gd")
 const Emblems := preload("res://stat_emblems.gd")
 const NAMES := ["Życie", "Mana", "Kondycja"]
@@ -10,7 +11,7 @@ const LIGHT := [Color("#ff8470"), Color("#75ceff"), Color("#6fe7ae")]
 const HEIGHT := 94
 const STEP := 30
 var values: Array[int] = [-1, -1, -1]
-var limits: Array[int] = [1, 1, 20]
+var limits: Array[int] = [1, 1, Economy.BASE_STAMINA]
 var amounts: Array[String] = ["","",""]
 var emblems: Array[Texture2D] = []
 var health_trail := 0.0
@@ -40,7 +41,7 @@ func _notification(what: int):
 func refresh(p: Dictionary):
 	set_value(0, p.hp, p.max_hp)
 	set_value(1, p.mana, p.max_mana)
-	set_value(2, floori(p.stamina), 20)
+	set_value(2, floori(p.stamina), p.get("max_stamina",Economy.BASE_STAMINA))
 
 func set_value(index: int, value: int, maximum: int):
 	if values[index] == value and limits[index] == maximum: return

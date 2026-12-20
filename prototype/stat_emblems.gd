@@ -30,10 +30,12 @@ static func tint(key: String) -> Color:
 		"spell_power": return Color("#d7adff")
 		"max_hp": return Color("#ff9290")
 		"max_mana": return Color("#89caff")
+		"max_stamina": return Color("#a9e49b")
 	return Color(GOLD[0])
 
 static func icon(key: String) -> Texture2D:
 	if key == "summon": key = "skill_necromancer"
+	if key == "max_stamina": key = "stamina"
 	if key == "potion": return TrinketArt.texture(key)
 	if textures.has(key): return textures[key]
 	var drawing := emblem(key)

@@ -189,7 +189,7 @@ func whirl(id: int, p: Dictionary, victims: Array[Enemy], amount: int):
 			interrupt(foe,Paths.value(p,"spin_break"))
 			slow(foe,Paths.value(p,"spin_chill"))
 		else:
-			p.stamina = minf(20,p.stamina+Paths.value(p,"spin_thirst"))
+			Economy.restore_stamina(p,Paths.value(p,"spin_thirst"))
 	if victims.size() >= 2: p.hp = mini(p.max_hp,p.hp+int(Paths.value(p,"spin_harvest")))
 
 func ward(id: int, p: Dictionary, victims: Array[Enemy], amount: int):
@@ -213,7 +213,7 @@ func ward(id: int, p: Dictionary, victims: Array[Enemy], amount: int):
 func shield_hit(id: int, p: Dictionary, enemy: Enemy):
 	# A borrowed shield or a rogue's veil does not trigger a knight's riposte.
 	if world.tick >= p.get("ward_until",0): return
-	p.stamina = minf(20,p.stamina+Paths.value(p,"ward_return"))
+	Economy.restore_stamina(p,Paths.value(p,"ward_return"))
 	var reflect := int(Paths.value(p,"ward_reflect"))
 	if reflect and enemy.hp > 0: world.deal_damage(id,enemy,reflect,"",true)
 
@@ -332,7 +332,7 @@ func volley(id: int, area: Dictionary, first := false):
 			if scars: foe.wound(foe.bleeds,id,world.tick,scars)
 		if area.left == 0 and venom: foe.wound(foe.poisons,id,world.tick,venom)
 		slow(foe,Paths.value(p,"rain_frost"))
-	if first and victims.size() >= 2: p.stamina = minf(20,p.stamina+Paths.value(p,"rain_hunt"))
+	if first and victims.size() >= 2: Economy.restore_stamina(p,Paths.value(p,"rain_hunt"))
 
 # One pending follow-up per caster. Cooldowns are longer than these delays,
 # and secondary damage never schedules another skill.

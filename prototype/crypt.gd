@@ -17,6 +17,8 @@ var cave_run := {}
 const Quests := preload("res://quests.gd")
 const QuestSites := preload("res://quest_relics.gd")
 var quest_sites: QuestSites
+const QuestPath := preload("res://quest_path.gd")
+var quest_path: QuestPath
 const Treasure := preload("res://treasure.gd")
 const TreasureChest := preload("res://treasure_chest.gd")
 const TreasureToast := preload("res://treasure_toast.gd")
@@ -106,13 +108,16 @@ var impact_pause := 0.0
 enum Weapon { SWORD, FIREBALL }
 var equipped := Weapon.SWORD
 var held_fire: Node3D
-var held_flame: Sprite3D
+const FirstPerson := preload("res://first_person.gd")
+const Orb := preload("res://held_orb.gd")
+var arms: FirstPerson
+var held_flame: Orb
 const BattleAudio := preload("res://battle_audio.gd")
 var battle_audio: BattleAudio
 var idle_numbers: Array[Label3D] = []
 const NOTICE_RADIUS := Enemy.NOTICE_RADIUS
 const CHASE_RADIUS := Enemy.CHASE_RADIUS
-var shown_stamina := 20.0
+var shown_stamina := float(Economy.BASE_STAMINA)
 var shown_mana := 0
 var figures := {}
 var shots := {}
@@ -185,23 +190,23 @@ func _ready():
 	build_room()
 	camera = Camera3D.new()
 	camera.position = start_marker.global_position + Vector3.UP * EYE_HEIGHT
+	camera.near = 0.012
 	add_child(camera)
+	arms = FirstPerson.new()
+	camera.add_child(arms)
 	sword = HeldWeapon.new()
-	camera.add_child(sword)
+	arms.rig.add_child(sword)
+	arms.setup(sword)
 	battle_audio = BattleAudio.new()
 	add_child(battle_audio)
 	sword.hide()
 	held_fire = Node3D.new()
-	camera.add_child(held_fire)
-	held_fire.position = Vector3(0.23,-0.23,-0.51)
-	held_flame = Sprite3D.new()
+	arms.rig.add_child(held_fire)
+	held_flame = Orb.new()
+	held_flame.name = "Orb"
 	held_fire.add_child(held_flame)
-	held_flame.texture = preload("res://art/fire_hand.png")
-	held_flame.hframes = 4
-	held_flame.pixel_size = 0.0032
-	held_flame.position.y = 0.14
-	held_flame.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sword.add_casting_hand(held_fire)
+	sword.casting_pose(1,0,0,false,0,"")
 	held_fire.hide()
 	personal_token = read_token()
 	bell_audio = AudioStreamPlayer3D.new()
@@ -239,6 +244,8 @@ func _ready():
 	status = Label.new()
 	account.text = personal_token
 	panel.map_world = get_node("PopielnyTrakt")
+	quest_path = QuestPath.new()
+	add_child(quest_path)
 	panel.setup(account, address, status, join_game)
 	for service in Town.PROMPTS:
 		var sign: Label3D = town.get_node(NodePath(service + "/Nazwa"))
@@ -280,6 +287,7 @@ func apply_settings(update_window := true):
 		refresh_world_labels()
 		get_tree().call_group("localized_signs","refresh_language")
 	camera.fov = prefs.option("fov")
+	arms.fit(camera.fov)
 	sensitivity = 0.003 * float(prefs.option("sensitivity")) / 100.0
 	master_volume = 0.0 if prefs.option("mute_all") else float(prefs.option("volume")) / 100.0
 	muted_in_background = prefs.option("mute_background")
@@ -375,6 +383,8 @@ func reset_menu(message:String):
 	hud.hide()
 
 func clear_world_view():
+	arms.reset()
+	quest_path.clear()
 	skill_hint = false
 	bell_audio.stop()
 	battle_audio.stop_all()
@@ -768,7 +778,7 @@ func add_player(id:int,entry:Dictionary):
 	players[id] = {"character_id":entry.id,"p":Vector2(walker.position.x,walker.position.z),"hp":hp,"potions":lives.get_value(entry.id,"potions",0),"kills":lives.get_value(entry.id,"kills",0),"name":entry.name,"model":People.index(entry),"next":0,"cast":0,"hits":0}
 	var p: Dictionary = players[id]
 	p.class_id = Classes.id(entry)
-	var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6}
+	var defaults := {"gold":0,"spell_power":2,"strength":2,"max_hp":5,"max_mana":6,"max_stamina":Economy.BASE_STAMINA}
 	for key in defaults: p[key] = lives.get_value(entry.id,key,defaults[key])
 	# Legacy bows and knives used strength. Preserve their damage and tuition once.
 	p.dexterity = lives.get_value(entry.id,"dexterity",p.strength)
@@ -802,7 +812,7 @@ func add_player(id:int,entry:Dictionary):
 	p.waystones = Town.restore_waystones(lives.get_value(entry.id,"waystones",[]),lives.get_value(entry.id,"mill_known",false))
 	p.mill_known = "KamienMlyna" in p.waystones
 	p.travel_after = 0
-	p.stamina = 20.0
+	p.stamina = float(p.max_stamina)
 	p.sprint = false
 	p.facing = PI
 	p.motion = &"idle"
@@ -1044,7 +1054,7 @@ func cache_gear(id: int):
 	lives.set_value(tokens[id],"quest_schema",QUEST_SCHEMA)
 	lives.set_value(tokens[id],"talent_schema",Talents.SCHEMA)
 	lives.set_value(tokens[id],"treasures",players[id].get("treasures",[]))
-	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","dexterity","spell_power","max_hp","max_mana","mana","owned","head","armor","gloves","legs","ring","melee_weapon","offhand","bag"]:
+	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","dexterity","spell_power","max_hp","max_mana","mana","max_stamina","owned","head","armor","gloves","legs","ring","melee_weapon","offhand","bag"]:
 		lives.set_value(tokens[id],key,players[id][key])
 
 func save_gear(id: int) -> Error:
@@ -1159,11 +1169,14 @@ func melee_target(origin: Vector2, angle: float, reach: float, grip: String) -> 
 	for enemy in enemies:
 		var offset := enemy.pos-origin
 		var distance := offset.length()
-		if enemy.hp <= 0 or distance > reach: continue
+		# A rat's nose and shoulders lead its ground pivot. Include the
+		# forward half of the body, even when fighting with short weapons.
+		var rat := enemy.kind == "rat"
+		if enemy.hp <= 0 or distance > reach + (0.40 if rat else 0.0): continue
 		var alignment := forward.dot(offset.normalized()) if distance > 0.01 else 1.0
 		if alignment <= 0.0: continue
 		var narrow := grip == "thrust"
-		if alignment < (0.66 if narrow else 0.38) and absf(forward.cross(offset)) > 0.45: continue
+		if alignment < (0.66 if narrow else 0.38) and absf(forward.cross(offset)) > (0.68 if rat else 0.45): continue
 		var score := 1.0-alignment + distance*0.095
 		if score < best and clear_path(origin,enemy.pos):
 			victim = enemy
@@ -1198,7 +1211,7 @@ func deal_damage(id: int, enemy: Enemy, damage: int, hit_sound := "hit", seconda
 		else:
 			reward_encounter(enemy,id)
 			if not enemy.cave_id.is_empty(): record_cave_death(enemy)
-	var point := Vector3(enemy.pos.x,0.85 if enemy.kind == "rat" else 2.95,enemy.pos.y)
+	var point := Vector3(enemy.pos.x,1.28 if enemy.kind == "rat" else 2.95,enemy.pos.y)
 	if Enemy.uses_skeleton_model(enemy.kind):
 		point.y = SkeletonFoe.body_height(enemy.kind == "warden") + 0.28
 	elif enemy.kind == "zombie":
@@ -1376,6 +1389,7 @@ func collect_drops():
 			nearest = distance
 		if winner == 0: continue
 		var p: Dictionary = players[winner]
+		p.pickup_at = tick
 		if item.is_empty():
 			p.gold += drop.value
 		elif item in p.owned:
@@ -1511,7 +1525,7 @@ func add_shot(id: int, direction: Vector3, damage: int, kind: String, reach: flo
 	var origin: Vector2 = players[id].p
 	var speed := 23.0 if kind == "arrow" else (16.0 if kind == "arcane" else 13.0)
 	shots[shot_number] = {"owner":id,"damage":damage,"kind":kind,"weapon":item,
-		"p":Vector3(origin.x,1.55,origin.y),"v":direction * speed,"remaining":reach}
+		"origin":origin,"p":Vector3(origin.x,1.55,origin.y),"v":direction * speed,"remaining":reach}
 	return shots[shot_number]
 
 # Only hostile attacks can select a guard. Players, rewards and quest
@@ -1575,13 +1589,18 @@ func emit_blast(point: Vector2, kind: String):
 func show_blast(point: Vector2, kind: String):
 	if panel.in_session: ProjectileVisual.blast(self,point,TalentCombat.RADIUS,kind)
 
-func projectile_target(start: Vector3, end: Vector3, ignore: Enemy = null) -> Enemy:
+func projectile_target(start: Vector3, end: Vector3, ignore: Enemy = null, origin := Vector2.INF) -> Enemy:
 	const HIT_RADIUS := 0.85
 	var victim: Enemy
 	var closest := INF
 	for enemy in enemies:
 		if enemy == ignore or enemy.hp <= 0: continue
-		var center := Vector3(enemy.pos.x,0.42 if enemy.kind == "rat" else 1.25,enemy.pos.y)
+		var center := Vector3(enemy.pos.x,1.25,enemy.pos.y)
+		if enemy.kind == "rat":
+			# Forgive a level shot in close quarters, where the head is
+			# already below the reticle. At distance still aim at the body.
+			var source := Vector2(start.x,start.z) if origin == Vector2.INF else origin
+			center.y = 0.62 + 0.24 * (1.0-smoothstep(1.7,3.0,source.distance_to(enemy.pos)))
 		var nearest: Vector3
 		if Enemy.uses_skeleton_model(enemy.kind) or Enemy.is_orc(enemy.kind):
 			var height := OrcFoe.body_height(enemy.kind) if Enemy.is_orc(enemy.kind) else SkeletonFoe.body_height(enemy.kind == "warden")
@@ -1613,7 +1632,7 @@ func advance_shots():
 		if not wall.is_empty(): end = wall.position
 		var hostile := shot.has("source")
 		var contact_sound := "arrow_hit" if shot.get("kind","fireball") in ["arrow","orc_arrow"] else "magic_hit"
-		var victim: Enemy = null if hostile else projectile_target(start,end)
+		var victim: Enemy = null if hostile else projectile_target(start,end,null,shot.get("origin",Vector2.INF))
 		if victim:
 			var technique: Dictionary = shot.get("technique",{})
 			if not technique.is_empty():
@@ -1644,6 +1663,7 @@ func projectile_in_world(point: Vector3) -> bool:
 
 func equip(slot: Weapon):
 	if equipped != slot:
+		if alive and not in_refuge: arms.draw_weapon()
 		cancel_combat()
 		swing = 0
 		impact_pause = 0
@@ -1688,6 +1708,7 @@ func receive_treasure(character: String, key: String, loot: Dictionary):
 	if server_only or not panel.in_session or panel.wearer.get("character_id","") != character: return
 	if not chests.has(key) or training_server: return
 	chests[key].play(loot)
+	if alive and not panel.visible: arms.gesture(&"reach")
 	battle_audio.play_at("treasure",Treasure.SITES[key].p)
 
 @rpc("any_peer","reliable")
@@ -1757,7 +1778,7 @@ func activate_station(id: int):
 		enemies.append(Enemy.new(group[i],origin + Vector2(offsets[i]),true))
 	actor.hp = actor.max_hp
 	actor.mana = actor.max_mana
-	actor.stamina = 20.0
+	actor.stamina = float(actor.max_stamina)
 	save_gear(id)
 	spawn_lock = tick + 20
 
@@ -1958,6 +1979,16 @@ func _input(event):
 		if toggle_sprint and event.keycode == Bindings.active.sprint:
 			sprint_latched = not sprint_latched
 			return
+		if event.keycode == Bindings.active.route:
+			if not panel.journal_entries.has(panel.tracked_npc):
+				receive_notice("Wybierz zadanie do śledzenia w dzienniku [J].")
+			else:
+				var active := quest_path.toggle(panel)
+				hud.set_route(active)
+				panel.quest_audio.turn()
+				receive_notice("Szlak do celu włączony." if active else "Szlak do celu wyłączony.",true)
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode == Bindings.active.potion:
 			use_item.rpc_id(1,"potion")
 			return
@@ -1976,6 +2007,10 @@ func _input(event):
 				panel.inventory(true,false,at_chest)
 				panel.show()
 				return
+			var hero := panel.wearer
+			if not hero.is_empty() and not world_action(hero).is_empty() and nearby_treasure(hero).is_empty():
+				var pull: bool = hero.chapel == 1 and bell_site.distance_to(location) <= Journey.BELL_REACH
+				arms.gesture(&"pull" if pull else &"reach")
 			if multiplayer.is_server(): activate_station(1)
 			else: press_station.rpc_id(1)
 		if event.keycode == Bindings.active.weapon: equip(Weapon.SWORD)
@@ -2016,7 +2051,7 @@ func _physics_process(dt):
 			p.stamina -= Economy.sprint_cost(p)
 			p.rest_until = tick + 20
 		elif tick >= p.rest_until and (not p.sprint or inputs[id] == Vector2.ZERO):
-			p.stamina = minf(20.0, p.stamina + 0.22)
+			Economy.restore_stamina(p,0.22)
 		var speed := 4.0
 		if running: speed = Economy.sprint_speed(p)
 		var walker: CharacterBody3D = walkers[id]
@@ -2261,7 +2296,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and (p.get("quest_schema",1) != QUEST_SCHEMA or p.get("talent_schema",1) != Talents.SCHEMA or not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents","class_id","dexterity"])):
+	if entering and (p.get("quest_schema",1) != QUEST_SCHEMA or p.get("talent_schema",1) != Talents.SCHEMA or not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents","class_id","dexterity","max_stamina"])):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
@@ -2300,6 +2335,11 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		skill_hint = false
 		notice_until = 0
 		notice.text = ""
+	if not entering and not panel.visible and p.hp > 0 and not panel.wearer.is_empty():
+		var old := panel.wearer
+		if p.potions < old.get("potions",0): arms.gesture(&"potion")
+		elif p.get("skill_cooldown",0) > old.get("skill_cooldown",0): arms.gesture(&"skill")
+		elif p.get("pickup_at",0) > old.get("pickup_at",0): arms.gesture(&"pickup")
 	profession = Classes.id(p)
 	power_hit = p.get("power_hit",false)
 	reaction = float(p.get("reaction_ticks",0))/6.0
@@ -2310,8 +2350,11 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		if hit_stop and swing > 0 and equipped == Weapon.SWORD and WeaponData.stats(held_item).kind == "melee":
 			impact_pause = 0.065 if power_hit else 0.035
 	last_hits = p.hits
+	var was_armed := alive and not in_refuge
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
+	if not alive: arms.reset()
+	elif not in_refuge and not was_armed: arms.draw_weapon()
 	if not alive or in_refuge: cancel_combat()
 	elif guard_down and p.get("combat_note","") in ["break","stamina"] and not p.get("guarding",false):
 		guard_down = false
@@ -2325,6 +2368,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		held_item = item
 		held_offhand = offhand
 		sword.set_weapon(item,offhand)
+		if equipped == Weapon.SWORD and alive and not in_refuge: arms.draw_weapon()
 		swing_seconds = WeaponData.stats(item).ticks * STEP
 		swing = 0
 		impact_pause = 0
@@ -2402,6 +2446,8 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		town.show_jobs(p.quests,p.expedition,p.chapel,p.story_accepted)
 		quest_sites.display(p.quests)
 	panel.sync_quests(p.quests,p.chapel,p.character_id,p.expedition,p.cave_size,p.story_accepted)
+	quest_path.sync(panel,p,encounters)
+	hud.set_route(quest_path.enabled)
 	panel.update_map(p,yaw)
 	if panel.map_open:
 		if below: panel.chart.mark_cave_enemies(encounters)
@@ -2475,7 +2521,7 @@ func new_life(id:int):
 	if players.has(id) and players[id].hp==0:
 		players[id].hp=players[id].max_hp
 		players[id].mana=players[id].max_mana
-		players[id].stamina=20.0
+		players[id].stamina=float(players[id].max_stamina)
 		var origin := player_spawn(id)
 		players[id].p = Vector2(origin.x,origin.z)
 		walkers[id].position = origin + Vector3.UP * BODY_CENTER
@@ -2511,8 +2557,6 @@ func _process(dt):
 	if fps_timer <= 0:
 		fps.text = "%d FPS" % Engine.get_frames_per_second()
 		fps_timer = 0.5
-	if held_fire.visible:
-		held_flame.frame = int(Time.get_ticks_msec()/200.0)%4
 	for key in shot_nodes:
 		var projectile: Node3D = shot_nodes[key]
 		if projectile is Sprite3D and projectile.hframes > 1:
@@ -2539,6 +2583,12 @@ func _process(dt):
 		submit_action(Action.POWER if power_swing else Action.QUICK)
 	if sword.visible: sword.combat_pose(phase,charge,guard_pose,power_swing,reverse_swing,reaction,profession)
 	if held_fire.visible: sword.casting_pose(phase,charge,guard_pose,power_swing,reaction,profession)
+	if alive:
+		var active := drawing or guard_down or swing > 0
+		if active and (not arms.action.is_empty() or arms.drawing > 0):
+			arms.cancel()
+		var moving: StringName = &"idle" if panel.visible or active else panel.wearer.get("motion",&"idle")
+		arms.advance(dt,moving,Vector2(yaw,pitch),camera_shake)
 	# Kick and roll only affect presentation, never the direction sent to the server.
 	flinch = maxf(0,flinch-dt)
 	var roll := (0.024 if power_hit else 0.012)*sin(PI*flash/0.23) if camera_shake and flash > 0 else 0.0

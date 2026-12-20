@@ -147,6 +147,20 @@ func test_melee():
 	charge(p)
 	check(e.hp == 0 and view().defense_ticks == 0,"Zabójstwo odnawia unik")
 
+func test_rat_contacts():
+	hero("ranger")
+	var rat := foe(Vector2.UP*1.52,"rat")
+	var reach: float = game.WeaponData.stats("brass_knuckles").reach
+	check(game.melee_target(HERE,0,reach,"jab") == rat,"Kastet dosięga pyska szczura")
+	check(game.melee_target(HERE,PI,reach,"jab") == null,"Bez trafienia za plecami")
+	var eye := Vector3(HERE.x,1.55,HERE.y)
+	check(game.projectile_target(eye,eye+Vector3.FORWARD*2) == rat,"Strzał z bliska w szczura")
+	rat.pos = HERE+Vector2.UP*5
+	check(game.melee_target(HERE,0,reach,"jab") == null,"Za daleko na cios")
+	var step := eye+Vector3.FORWARD*4.5
+	check(game.projectile_target(step,step+Vector3.FORWARD,null,HERE) == null,"Daleki strzał nad szczurem")
+	check(game.projectile_target(eye,Vector3(rat.pos.x,0.7,rat.pos.y)) == rat,"Trafienie w nowy tułów")
+
 func test_shots():
 	var p := hero("ranger")
 	var first := foe(Vector2.UP*3)
@@ -220,6 +234,7 @@ func run():
 	test_timing()
 	test_guard()
 	test_melee()
+	test_rat_contacts()
 	await test_shots()
 	test_guardians()
 	for message in errors: printerr(message)

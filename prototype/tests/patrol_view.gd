@@ -121,18 +121,20 @@ func check_distant():
 func check_rat():
 	var unit := patrol("rat",Vector2(0,-6))
 	view.sync_enemies([unit],camera,false,true)
-	var rat: AnimatedSprite3D = view.enemy_nodes[0]
+	var rat: Node3D = view.enemy_nodes[0]
 	unit.p.x += 0.07
+	unit.facing = PI/2
 	view.sync_enemies([unit],camera,false,true)
-	check(rat.animation == &"walk" and rat.flip_h and rat.speed_scale > 0,"Szczur idzie w prawo.")
+	view.update_facing(1)
+	check(rat.motion == &"walk" and rat.basis.z.is_equal_approx(Vector3.RIGHT) and rat.player.speed_scale > 0,"Szczur idzie w prawo.")
 	view._process(View.STEP)
 	camera.rotation.y = PI
 	unit.p.x += 0.07
 	view.sync_enemies([unit],camera,false,true)
-	check(not rat.flip_h,"Szczur uwzględnia stronę obserwatora.")
+	check(rat.basis.z.is_equal_approx(Vector3.RIGHT),"Obrót kamery nie zmienia kierunku szczura.")
 	unit.motion = "windup"
 	view.sync_enemies([unit],camera,false,true)
-	check(rat.animation == &"idle" and rat.speed_scale == 1 and rat.modulate != Color.WHITE,"Ostrzeżenie szczura przerywa marsz.")
+	check(rat.motion == &"windup" and is_equal_approx(rat.player.current_animation_length / rat.player.speed_scale,Enemy.WINDUP.rat * View.STEP),"Szczur zapowiada skok w rytmie serwera.")
 	view.clear()
 
 func run():

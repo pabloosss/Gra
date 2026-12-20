@@ -228,15 +228,35 @@ func build_paths():
 	for road in roads: weigh_track(road,1.0)
 	for tree in trees:
 		if FIELD.has_point(Vector2i(tree.round())): paths.set_point_solid(Vector2i(tree.round()))
-	for shape: CollisionShape3D in market.get_parent().find_children("*","CollisionShape3D",true,false):
-		if shape.disabled or not shape.get_parent() is StaticBody3D or not shape.shape is BoxShape3D: continue
-		var extent: Vector3 = shape.shape.size
-		var bounds := shape.global_transform * AABB(-extent*0.5,extent)
-		if bounds.end.y < 0.25 or bounds.position.y > 1.7: continue
-		var corner := Vector2i(ceili(bounds.position.x-0.35),ceili(bounds.position.z-0.35))
-		var end := Vector2i(floori(bounds.end.x+0.35),floori(bounds.end.z+0.35))
-		var footprint := Rect2i(corner,end-corner+Vector2i.ONE).intersection(FIELD)
-		if footprint.has_area(): paths.fill_solid_region(footprint)
+	# Woodland batches register their shapes directly on the body. Querying
+	# CollisionShape3D nodes alone would miss fallen logs and boulders.
+	for body: StaticBody3D in market.get_parent().find_children("*","StaticBody3D",true,false):
+		for owner_id in body.get_shape_owners():
+			if body.is_shape_owner_disabled(owner_id): continue
+			var pose := body.global_transform * body.shape_owner_get_transform(owner_id)
+			for index in body.shape_owner_get_shape_count(owner_id):
+				block_obstacle(pose,body.shape_owner_get_shape(owner_id,index))
+
+func block_obstacle(pose: Transform3D, shape: Shape3D):
+	var bounds: AABB
+	if shape is BoxShape3D:
+		bounds = pose * AABB(-shape.size*0.5,shape.size)
+	elif shape is CylinderShape3D:
+		# Upright trunks, barrels and campfire. Yaw does not enlarge a circle.
+		var extent := Vector3(shape.radius*2.0,shape.height,shape.radius*2.0) * pose.basis.get_scale().abs()
+		bounds = AABB(pose.origin-extent*0.5,extent)
+	elif shape is ConvexPolygonShape3D:
+		var points: PackedVector3Array = shape.points
+		if points.is_empty(): return
+		bounds = AABB(pose*points[0],Vector3.ZERO)
+		for p in points: bounds = bounds.expand(pose*p)
+	else: return
+	if bounds.end.y < 0.25 or bounds.position.y > 1.7: return
+	# Player radius (0.35 m) and the quarter-cell rounding in surface_route.
+	var corner := Vector2i(ceili(bounds.position.x-0.60),ceili(bounds.position.z-0.60))
+	var end := Vector2i(floori(bounds.end.x+0.60),floori(bounds.end.z+0.60))
+	var footprint := Rect2i(corner,end-corner+Vector2i.ONE).intersection(FIELD)
+	if footprint.has_area(): paths.fill_solid_region(footprint)
 
 func nearby_cell(point: Vector2) -> Vector2i:
 	var cell := Vector2i(point.round())

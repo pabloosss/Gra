@@ -3,15 +3,7 @@ extends Node3D
 const Weapons := preload("res://weapon_data.gd")
 const Hand := preload("res://hand_model.gd")
 const Bow := preload("res://weapon_bow.gd")
-const HAND_SCALES := {
-	"":0.50,"guard_sword":0.50,"duelist_rapier":0.44,"rune_sword":0.45,"greatsword":0.32,
-	"wood_axe":0.54,"raider_axe":0.44,"bearded_axe":0.52,"forge_hammer":0.60,
-	"iron_mace":0.54,"war_hammer":0.55,"scout_dagger":0.44,"hooked_dagger":0.43,
-	"brass_knuckles":0.59,"claw_knuckles":0.56,"hunting_bow":0.46,"war_bow":0.48,
-	"watch_spear":0.39,"watch_halberd":0.42,"ash_staff":0.49,"ember_staff":0.45,"spark_wand":0.53,
-	"buckler":0.46,"guard_shield":0.42,"tower_shield":0.39,
-	"march_sword":0.92,"march_axe":0.99,"march_mace":1.02,"round_shield":0.63,"kite_shield":0.60
-}
+const Grips := preload("res://weapon_grips.gd")
 
 var gloves_id := ""
 var hands := Hand.new()
@@ -28,12 +20,13 @@ var last_alternate := false
 var last_heavy := false
 var last_profession := ""
 var casting_hand: Node3D
-var flame: Sprite3D
+var flame: Node3D
 var last_cast := Vector4(-1,0,0,0)
 var last_cast_heavy := false
 var last_caster := ""
 var charged_start := 0.0
 var orb_start := 0.0
+var casting_power := 0.0
 var starter: Node3D
 var equipped_mesh: Node3D
 var shield_mesh: Node3D
@@ -76,7 +69,11 @@ func set_weapon(item: String, offhand: String = ""):
 		return
 	var main_changed := weapon_id != id
 	var shield_changed := offhand_id != shield
-	if main_changed or shield_changed: last_phase = -1.0
+	if main_changed or shield_changed:
+		last_phase = -1.0
+		last_input = Vector3.ZERO
+		hands.pose(right,0)
+		hands.pose(left,0)
 	if main_changed: stow(equipped_mesh,weapon_id)
 	if shield_changed: stow(shield_mesh,offhand_id)
 	if main_changed:
@@ -119,20 +116,7 @@ func take(id: String, parent: Node3D, label: String) -> Node3D:
 
 func build_model(id: String) -> Node3D:
 	var model := Weapons.model(id)
-	var kind: String = Weapons.stats(id).grip
-	match kind:
-		"shoot":
-			# Source X spans the limbs and +Z points towards the target.
-			model.basis = Basis(Vector3(-0.15,0.989,0).normalized(),Vector3(0.989,0.15,0).normalized(),Vector3.FORWARD)
-			Bow.mount(model,id)
-		"jab":
-			# Source -X points out through the knuckles; Z spans the four fingers.
-			model.basis = Basis(Vector3.BACK,Vector3.RIGHT,Vector3.UP)
-			model.position = Vector3(0.004,-0.009,-0.037)
-		"shield":
-			model.rotation_degrees = Vector3(0,164,1)
-			model.position.z = -0.035
-	model.scale *= float(HAND_SCALES[id])
+	Grips.mount(model,id)
 	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for surface in mesh.mesh.get_surface_count():
@@ -166,7 +150,6 @@ func combat_pose(phase: float, charge: float, guard: float, heavy: bool, alterna
 	last_heavy = heavy
 	last_alternate = alternate
 	last_profession = profession
-	left.visible = two_handed or shield_mesh != null
 	var power := 1.0 if heavy else charged_start
 	var draw := smoothstep(0.0,1.0,inputs.x)
 	var wind := smoothstep(0.0,0.18,t)
@@ -182,14 +165,21 @@ func combat_pose(phase: float, charge: float, guard: float, heavy: bool, alterna
 		var windup := lift*(1.0-drive) + draw*recovery
 		var cut := drive*(1.0-recovery)
 		var lunge := 4.0*drive*(1.0-drive)
-		match grip:
-			"thrust","jab":
-				var extension := smoothstep(0.16,0.35,t)*(1.0-smoothstep(0.39,0.92,t))
-				thrust_pose(lift*(1.0-smoothstep(0.16,0.35,t))+draw*recovery,extension,heavy,alternate and t < 1.0)
-			"cast":
-				focus_pose(windup,cut,lunge,heavy,profession)
-			_:
-				slash_pose(windup,cut,lunge,heavy or t == 1.0,alternate,wind)
+		if two_handed:
+			long_weapon(t,windup,cut,lunge,heavy)
+		else:
+			match grip:
+				"thrust","jab":
+					var extension := smoothstep(0.16,0.35,t)*(1.0-smoothstep(0.39,0.92,t))
+					thrust_pose(lift*(1.0-smoothstep(0.16,0.35,t))+draw*recovery,extension,heavy,alternate and t < 1.0)
+				"cast":
+					focus_pose(windup,cut,lunge,heavy,profession)
+				_:
+					slash_pose(windup,cut,lunge,heavy or t == 1.0,alternate,wind)
+			if grip != "jab":
+				# Turn the edge into the arc, then show the bevel at rest.
+				var edge := (-28.0 if alternate else 36.0) if grip == "swing" else 0.0
+				right.rotate_object_local(Vector3.UP,deg_to_rad(lerpf(19,edge,lunge)))
 		defend_pose(brace,recoil,evade,windup,cut)
 		if profession == "knight" and shield_mesh and grip != "cast":
 			var bash := smoothstep(0.18,0.34,t)*(1.0-smoothstep(0.38,0.81,t)) if heavy else 0.0
@@ -200,8 +190,8 @@ func combat_pose(phase: float, charge: float, guard: float, heavy: bool, alterna
 
 func slash_pose(lift: float, cut: float, arc: float, heavy: bool, alternate: bool, wind: float):
 	var axe := weapon_id.ends_with("_axe") or weapon_id.ends_with("_hammer") or weapon_id.ends_with("_mace")
-	var position_base := Vector3(0.28,-0.24,-0.53)
-	var angle_base := Vector3(-38,-12,8)
+	var position_base := Vector3(0.244,-0.186,-0.431)
+	var angle_base := Vector3(-42,-9,4) if axe else Vector3(-46,-9,7)
 	# Axes make a short descending chop. The sword travels through the
 	# target and returns under it. A committed blow starts above the grip.
 	var overhead := heavy or (axe and not alternate)
@@ -240,14 +230,14 @@ func thrust_pose(lift: float, reach: float, heavy: bool, alternate: bool):
 		right.position = Vector3(0.22,-0.17,-0.39) + Vector3(0.035,-0.02,0.06)*lift + Vector3(-0.20,0.15,-0.20-extra)*reach + dive
 		right.rotation_degrees = Vector3(10,-16*lift,-8-28*reach)
 	else:
-		right.position = Vector3(0.27,-0.25,-0.51) + Vector3(0.036,-0.015,0.095)*lift + Vector3(-0.225,0.185,-0.146-extra)*reach + dive
-		right.rotation_degrees = Vector3(-54-17*reach,-14-6*lift+12*reach,10+15*lift+(-28 if raised else 20)*reach)
+		right.position = Vector3(0.227,-0.188,-0.434) + Vector3(0.036,-0.015,0.095)*lift + Vector3(-0.225,0.185,-0.146-extra)*reach + dive
+		right.rotation_degrees = Vector3(-48-26*reach,-9-6*lift+8*reach,4+15*lift+(-23 if raised else 16)*reach)
 
 func focus_pose(lift: float, cast: float, pulse: float, heavy: bool, profession: String):
 	var ritual := profession == "necromancer"
 	var offset := -0.11 if ritual else 0.03
 	var push := 0.127 if heavy else 0.07
-	right.position = Vector3(0.24,-0.24,-0.52) + Vector3(offset,0.088,0.05)*lift + Vector3(-0.08,-0.04,-0.08)*cast + Vector3(-0.065,0.09,-push)*pulse
+	right.position = Vector3(0.236,-0.176,-0.446) + Vector3(offset,0.088,0.05)*lift + Vector3(-0.08,-0.04,-0.08)*cast + Vector3(-0.065,0.09,-push)*pulse
 	right.rotation_degrees = Vector3(-24+18*lift-46*cast,-13+18*cast,9+(18 if ritual else -22)*lift+12*cast)
 
 func defend_pose(guard: float, recoil: float, evade: bool, lift: float, cut: float):
@@ -264,8 +254,52 @@ func defend_pose(guard: float, recoil: float, evade: bool, lift: float, cut: flo
 		left.position = Vector3(-0.35,-0.26,-0.57) + Vector3(-0.03,-0.03,0.02)*(lift+cut) + Vector3(0.183,0.054,0.074)*guard + Vector3(-0.02,-0.015,0.06)*recoil
 		left.rotation_degrees = Vector3(10,12,4)+Vector3(-12,-7,8)*guard+Vector3(10,6,-6)*recoil
 	elif two_handed:
-		var spacing := -0.085 if weapon_id == "greatsword" else 0.15
-		left.transform = right.transform * Transform3D(Basis(Vector3.UP,-0.25),Vector3(-0.006,spacing,0.012))
+		# Lock the second palm to a real point on this shaft. The wrist can
+		# turn about it, but never drifts halfway through the handle.
+		var gap := Grips.support(weapon_id)
+		var twist := -0.46 if gap < 0 else -0.87
+		left.transform = right.transform * Transform3D(Basis(Vector3.UP,twist),Vector3.UP*gap)
+	else:
+		var boxing := grip == "jab"
+		var ready := Vector3(-0.2,-0.12,-0.38) if boxing else Vector3(-0.227,-0.221,-0.41)
+		left.position = ready + Vector3(-0.04,-0.036,0.008)*cut + Vector3(0.028,0.048,-0.053)*lift
+		left.position += Vector3(0.09,0.063,-0.055)*guard + Vector3(-0.018,-0.016,0.044)*recoil
+		left.rotation_degrees = Vector3(13,10,-16) if boxing else Vector3(-4,-12,39) + Vector3(12,-10,-15)*guard
+		hands.pose(left,0.0 if boxing else 0.39+0.18*lift-0.18*guard-0.11*cut)
+
+# Two-hand poses are built around the rear grip, except on the sword
+# where the dominant hand sits just behind the guard. Aim at t = 0.34.
+func long_weapon(t: float, lift: float, cut: float, arc: float, heavy: bool):
+	if weapon_id == "watch_spear":
+		var thrust := smoothstep(0.16,0.345,t)*(1.0-smoothstep(0.40,0.95,t))
+		right.position = Vector3(0.212,-0.204,-0.391)+Vector3(0.036,0.035,0.057)*lift+Vector3(-0.116,0.072,-0.265 if heavy else -0.219)*thrust
+		right.rotation_degrees = Vector3(-75,17,20)+Vector3(7,4,0)*lift+Vector3(-12,-7,-13)*thrust
+		return
+	if weapon_id == "greatsword":
+		var backhand := last_alternate and not heavy and t < 1.0
+		var cross := smoothstep(0.0,0.18,t) if backhand else 0.0
+		var start := Vector3(0.214,-0.095,-0.514).lerp(Vector3(-0.146,-0.15,-0.486),cross)
+		var raised := Vector3(-19,-8,-21).lerp(Vector3(-30,9,36),cross)
+		var finish := Vector3(0.226,-0.225,-0.567) if backhand else Vector3(-0.172,-0.249,-0.61)
+		var follow := Vector3(-63,-14,-47) if backhand else Vector3(-61,15,51)
+		var base := Vector3(0.106,-0.136,-0.497)
+		var angles := Vector3(-50,-13,-10)
+		right.position = base + (start-base)*lift+(finish-base)*cut+Vector3(-0.023,0.018,-0.096)*arc
+		right.rotation_degrees = angles+(raised-angles)*lift+(follow-angles)*cut+Vector3(-20,0,0)*arc
+		right.rotate_object_local(Vector3.UP,deg_to_rad(44-33*arc))
+		return
+	# Axe, hammer, halberd and magical staves. Drive the head forward
+	# between the hands, using a shorter follow-through for a spell.
+	var casting := grip == "cast"
+	var base := Vector3(0.215,-0.208,-0.408)
+	var angle := Vector3(-71,19,28)
+	var start := Vector3(0.223,-0.128,-0.373) if casting else Vector3(0.28,-0.119,-0.408)
+	var raised := Vector3(-26,5,18) if casting else Vector3(-10,-8,-11)
+	var finish := Vector3(0.094,-0.182,-0.53) if casting else Vector3(-0.018,-0.258,-0.526)
+	var follow := Vector3(-65,4,4) if casting else Vector3(-73,2,39)
+	right.position = base + (start-base)*lift+(finish-base)*cut+Vector3(-0.044,0.048,-0.118 if heavy else -0.085)*arc
+	right.rotation_degrees = angle+(raised-angle)*lift+(follow-angle)*cut+Vector3(-24,0,-13)*arc
+	right.rotate_object_local(Vector3.UP,deg_to_rad(33-27*arc))
 
 func shield_bash(prepare: float, bash: float):
 	# A shield bash brings the boss forward. Keep the blade on the right so
@@ -292,20 +326,21 @@ func bow_pose(t: float, draw: float, heavy: bool, guard: float, recoil: float, e
 	# The bow arm stays extended after the cord snaps. Keep the drawing
 	# hand on the nock until release, then reach for the next shaft.
 	var aim := tension if t == 1.0 else tension*(1.0-smoothstep(0.42,0.93,t))
-	left.position = Vector3(-0.205,-0.155,-0.63) + Vector3(0.088,0.064,0.014)*aim
-	left.rotation_degrees = Vector3(5,-16,0) + Vector3(2,-8,2)*aim
+	left.position = Vector3(-0.218,-0.157,-0.526) + Vector3(0.156,0.052,-0.109)*aim
+	left.rotation_degrees = Vector3(6,46,-12) + Vector3(-4,-39,-9)*aim
 	left.position += Vector3(-0.035,-0.10 if evade else 0.085,0.045)*guard + Vector3(0,-0.025,0.05)*recoil
 	left.rotation_degrees.z += (24 if evade else -28)*guard
 	Bow.draw(equipped_mesh,pull,nocked)
 	var nock := Bow.nock_position(weapon_id,fingers)
-	right.position = left.transform * (equipped_mesh.transform * nock) + Vector3(0.030,-0.057,0.020)
-	right.position += Vector3(0.145,-0.08,0.057)*release
-	right.rotation_degrees = Vector3(22,7,-9*aim+15*release)
+	right.rotation_degrees = Vector3(14,7,-9*aim+15*release)
+	right.position = left.transform * (equipped_mesh.transform * nock) - right.basis * Hand.NOCK
+	right.position += Vector3(0.148,-0.094,0.041)*release
+	hands.pose(right,0.84,1.0-release)
 
 func add_casting_hand(parent: Node3D):
 	casting_hand = parent
 	for child in parent.get_children():
-		if child is Sprite3D: flame = child
+		if child is Sprite3D or child.name == "Orb": flame = child
 	hands.attach(parent,true)
 	hands.dress(gloves_id)
 
@@ -321,12 +356,15 @@ func casting_pose(phase: float, charge: float, guard: float, heavy: bool, reacti
 	var drive := smoothstep(0.17,0.35,t)
 	var power := 1.0 if heavy else smoothstep(0,1,orb_start)
 	var arm := smoothstep(0,1,charge) if t == 1 else lerpf(power,1.0,smoothstep(0,0.16,t))*(1.0-drive)
+	casting_power = arm
 	var cast := drive*(1.0-smoothstep(0.43,0.94,t))
 	var curl := -0.1 if profession == "necromancer" else 0.03
-	casting_hand.position = Vector3(0.23,-0.23,-0.51) + Vector3(curl,0.065,0.052)*arm + Vector3(-0.17,0.13,-0.136)*cast + Vector3(-0.06,0.08,0.03)*guard + Vector3(0,-0.025,0.05)*reaction
-	casting_hand.rotation_degrees = Vector3(-19*cast,-8*arm,9*arm+12*guard)
+	casting_hand.position = Vector3(0.204,-0.182,-0.433) + Vector3(curl,0.025,0.04)*arm + Vector3(-0.15,0.122,-0.21)*cast + Vector3(-0.06,0.08,0.03)*guard + Vector3(0,-0.025,0.05)*reaction
+	casting_hand.rotation_degrees = Vector3(3-60*cast,8-8*arm,14+9*arm+12*guard-27*cast)
+	hands.pose(casting_hand,0.58-0.34*arm+0.42*cast+0.16*guard)
 	hands.fit_sleeve(casting_hand,true)
 	if flame:
+		flame.position = Vector3(0,0.125+0.015*arm,-0.032) + Vector3(0,0,-0.145)*cast
 		flame.visible = t < 0.34 or t >= 0.6
 		var size := 1.0+arm*(0.6 if t == 1 else lerpf(0.15,0.6,power))
 		flame.scale = Vector3.ONE*size*(maxf(0.01,smoothstep(0.6,0.96,t)) if t >= 0.6 else 1.0)

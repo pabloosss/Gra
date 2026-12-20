@@ -12,6 +12,7 @@ const LoadingScreen := preload("res://loading_screen.gd")
 const Style := preload("res://crypt_theme.gd")
 const Weapons := preload("res://weapon_data.gd")
 const Audio := preload("res://battle_audio.gd")
+const Rat := preload("res://rat_visual.gd")
 const Orc := preload("res://orc_visual.gd")
 const Projectile := preload("res://projectile_visual.gd")
 const People := preload("res://people.gd")
@@ -119,11 +120,7 @@ func warm_up_combat(game: Node, preview: Camera3D):
 		var actor: Node3D = actors[i]
 		actor.position = Vector3(i - 2,-1.6,-4)
 		preview.add_child(actor)
-	var rat := AnimatedSprite3D.new()
-	rat.sprite_frames = game.enemy_view.rat_frames
-	rat.animation = &"idle"
-	rat.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	rat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var rat := Rat.new()
 	rat.position = Vector3(0,-0.5,-2)
 	preview.add_child(rat)
 	game.enemy_view.add_range_ring(rat,1.0,Color("#e3aa5b88"))
@@ -143,8 +140,7 @@ static func combat_paths() -> Array:
 	var paths := COMBAT + Orc.MODELS.values() + Weapons.MODELS.values() + Weapons.ARROWS.values()
 	paths.append_array(Audio.clip_paths())
 	for build in People.BUILDS: paths.append("res://art/animations/ual/%s.res" % build)
-	for anim in ["idle","walk","run","attack","hurt"]:
-		paths.append("res://art/arena/rat_%s.png" % anim)
+	paths.append(Rat.ART)
 	for id in Weapons.MODELS.keys() + Gear.BASE_NAMES.keys():
 		var path := Gear.texture_path(id)
 		if not paths.has(path): paths.append(path)

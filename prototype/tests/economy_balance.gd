@@ -23,6 +23,8 @@ func run():
 	var p: Dictionary = game.players[1]
 	check(p.training_ranks == {"strength":2,"dexterity":2,"spell_power":0,"max_hp":2,"max_mana":2},
 		"Cennik starej postaci wyłącza awanse i nagrodę Ruty.")
+	check(p.max_stamina == 20 and p.stamina == 20 and Economy.training_price(p,"max_stamina") == 10,
+		"Stare postacie zaczynają z pełną kondycją i podstawową ceną treningu.")
 	game.apply_item(1,"train/strength/22")
 	game.apply_item(1,"train/strength/22")
 	game.apply_item(1,"buy/strength")
@@ -32,6 +34,18 @@ func run():
 	check(p.gold == 28,"Nie można kupować szkolenia na kredyt.")
 	game.apply_item(1,"train/spell_power/10")
 	check(p.spell_power == 3 and p.gold == 18,"Koszty różnych statystyk rosną osobno.")
+	p.stamina = 7.5
+	p.gold += 10
+	game.apply_item(1,"train/max_stamina/10")
+	game.apply_item(1,"train/max_stamina/10")
+	check(p.stamina == 9.5 and p.max_stamina == 22 and p.gold == 18 and Economy.training_price(p,"max_stamina") == 16,
+		"Trening podnosi aktualną i maksymalną kondycję raz, bez darmowego odpoczynku.")
+	p.stamina = 20.0
+	Economy.restore_stamina(p,0.22)
+	check(is_equal_approx(p.stamina,20.22),"Odnowa przekracza dawny limit.")
+	Economy.restore_stamina(p,5)
+	check(p.stamina == 22,"Zwrot kondycji nie przekracza wytrenowanego limitu.")
+	p.stamina = 0.0
 	game.leave_world(1)
 	game.lives.clear()
 	check(game.lives.load(game.save_path) == OK,"Odczyt zapisu ekonomii.")
@@ -39,6 +53,15 @@ func run():
 	p = game.players[1]
 	check(p.training_ranks.strength == 3 and p.training_ranks.spell_power == 1 and p.gold == 18,
 		"Zakupione rangi i złoto są trwałe.")
+	check(p.max_stamina == 22 and p.stamina == 22 and p.training_ranks.max_stamina == 1,
+		"Po wczytaniu postać ma pełną kondycję wraz z premią z treningu.")
+	game.panel.in_session = true
+	game.send_view(1,game.public_players(),[])
+	check(game.hud.vitals.amounts[2] == "22 / 22","Do klienta trafia faktyczny limit kondycji.")
+	p.hp = 0
+	p.stamina = 0.0
+	game.new_life(1)
+	check(p.stamina == 22,"Odrodzenie przywraca pełną wytrenowaną kondycję.")
 	p.p = Economy.SHOP
 	for request in ["buy/potion","buy/potion","buy/helm"]:
 		game.apply_item(1,request)

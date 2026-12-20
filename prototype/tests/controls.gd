@@ -41,6 +41,10 @@ func click(button: Button):
 		root.push_input(event,true)
 
 func run():
+	var legacy := ConfigFile.new()
+	legacy.set_value("bindings","interact",KEY_K)
+	var migrated := Bindings.layout(legacy)
+	check(migrated.interact == KEY_K and migrated.route != KEY_K,"Zachowaj własny klawisz K")
 	prefs.set_value("game","address","ws://localhost:9001")
 	prefs.set_value("journal","hero","quest")
 	root.add_child(game)
@@ -54,13 +58,13 @@ func run():
 		ui.setup(prefs,func(): commits += 1)
 		ui.size = Vector2(640,225)
 		for frame in 6: await process_frame
-		check(ui.size == Vector2(640,225) and ui.buttons.size() == 10,"Rozmiar i liczba klawiszy")
+		check(ui.size == Vector2(640,225) and ui.buttons.size() == 11,"Rozmiar i liczba klawiszy")
 		check(ui.restore.text == ("Domyślne klawisze" if lang == "pl" else "Reset keys"),"Język klawiatury")
 		for action in Bindings.DEFAULTS:
 			check(Controls.binding(prefs,action) == Bindings.DEFAULTS[action],"Domyślny klawisz " + action)
 			check(ui.get_global_rect().encloses(ui.buttons[action].get_global_rect()),"Przycisk poza kartą " + action)
 		click(ui.buttons.interact)
-		for key in [KEY_Q,KEY_J,KEY_C,KEY_I,KEY_M,KEY_T,KEY_N,KEY_ENTER,KEY_TAB]:
+		for key in [KEY_K,KEY_Q,KEY_J,KEY_C,KEY_I,KEY_M,KEY_T,KEY_N,KEY_ENTER,KEY_TAB]:
 			press(key)
 			check(ui.pending == "interact" and commits == 0,"Zajęty lub zablokowany klawisz " + str(key))
 		press(KEY_ESCAPE)
@@ -77,14 +81,17 @@ func run():
 		press(KEY_3)
 		click(ui.buttons.potion)
 		press(KEY_E)
-		check(commits == 5 and game.keys == [KEY_T],"Jedna zmiana na przypisanie, bez przypadkowej akcji w grze")
+		click(ui.buttons.route)
+		press(KEY_G)
+		check(L.t("[K] Szlak") == ("[G] Szlak" if lang == "pl" else "[G] Trail"),"Szlak i jego skrót")
+		check(commits == 6 and game.keys == [KEY_T],"Jedna zmiana na przypisanie, bez przypadkowej akcji w grze")
 		check(Bindings.active.sprint == KEY_SPACE and Bindings.active.forward == KEY_UP,"Sprint i ruch")
 		check(L.t("[E] [3] [Q] [M]") == "[3] [F12] [E] [M]","Podpowiedzi po zamianie skrótów")
 		var loaded := ConfigFile.new()
 		check(loaded.parse(prefs.encode_to_text()) == OK and Bindings.layout(loaded) == Bindings.active,"Układ po ponownym wczytaniu")
 		check(Controls.binding(loaded,"interact") == KEY_3,"Klawisz interakcji")
 		click(ui.restore)
-		check(commits == 6 and Bindings.active == Bindings.DEFAULTS and ui.restore.disabled,"Przywrócenie klawiszy")
+		check(commits == 7 and Bindings.active == Bindings.DEFAULTS and ui.restore.disabled,"Przywrócenie klawiszy")
 		check(not prefs.has_section("bindings") and prefs.get_value("game","address") == "ws://localhost:9001" and
 			prefs.get_value("journal","hero") == "quest","Przywrócenie klawiszy nie narusza danych postaci i połączenia")
 		ui.free()

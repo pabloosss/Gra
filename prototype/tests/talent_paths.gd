@@ -92,13 +92,14 @@ func check_execution():
 	var target := Enemy.new("orc_mage",ORIGIN + Vector2.UP,true)
 	game.enemies.assign([target])
 	p.talents = ["dodge","counter","interrupt","execute"]
+	p.max_stamina = 22
 	p.stamina = 19.0
 	target.hp = 6
 	game.effects.physical_hit(1,target,3,"")
 	check(target.hp == 3 and p.stamina == 19.0 and p.interrupt_ready <= game.tick,
 		"Pozostało więcej niż 25% życia. Brak egzekucji i przerwania bez zamachu.")
 	game.effects.physical_hit(1,target,1,"")
-	check(target.hp == 0 and p.stamina == 20.0,"Egzekucja respektuje limit kondycji.")
+	check(target.hp == 0 and p.stamina == 22.0,"Egzekucja respektuje wytrenowany limit kondycji.")
 	target.respawn()
 	p.stamina = 10.0
 	game.effects.physical_hit(1,target,target.hp,"")

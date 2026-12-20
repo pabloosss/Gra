@@ -5,6 +5,7 @@ const Cave := preload("res://cave.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 const SkeletonFoe := preload("res://skeleton_visual.gd")
 const ZombieFoe := preload("res://zombie_visual.gd")
+const RatFoe := preload("res://rat_visual.gd")
 const OrcFoe := preload("res://orc_visual.gd")
 
 # Show every actor inside the combat and health plate radii immediately.
@@ -40,8 +41,7 @@ class Stride:
 			# the end of the last known step. Never extrapolate through a wall.
 			var fraction := minf(1.0,remaining / delta)
 			if fraction < 1.0:
-				if actor is AnimatedSprite3D: actor.speed_scale *= fraction
-				else: actor.player.speed_scale *= fraction
+				actor.player.speed_scale *= fraction
 			actor.position = goal
 			remaining = 0.0
 			return
@@ -51,18 +51,15 @@ class Stride:
 var enemy_nodes := {}
 var turning := {}
 var strides: Dictionary[Node3D,Stride] = {}
-var screen_right := Vector2.RIGHT
 var pending: Array[Dictionary] = []
 var encounter_slots := 0
 var range_meshes := {}
-var rat_frames: SpriteFrames
 var destinations: Dictionary
 var make_plate: Callable
 
 func _init(movement_targets: Dictionary, attach_plate: Callable):
 	make_plate = attach_plate
 	destinations = movement_targets
-	rat_frames = create_rat_frames()
 
 func clear() -> void:
 	pending.clear()
@@ -101,8 +98,7 @@ func suspend_enemy(foe: Node3D):
 	reset_recoil(foe)
 	foe.hide()
 	destinations.erase(foe)
-	if foe is AnimatedSprite3D: foe.pause()
-	else: foe.process_mode = Node.PROCESS_MODE_DISABLED
+	foe.process_mode = Node.PROCESS_MODE_DISABLED
 
 func finish_enemy_death(foe: Node3D):
 	if foe.get_meta("dead",false):
@@ -125,7 +121,7 @@ func start_enemy_death(foe: Node3D, entry: Dictionary):
 	plate.hide()
 	foe.set_motion(&"death")
 
-func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
+func create_enemy_node(entry: Dictionary) -> Node3D:
 	var foe: Node3D
 	if Enemy.uses_skeleton_model(entry.kind):
 		foe = SkeletonFoe.new()
@@ -134,17 +130,10 @@ func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
 	elif Enemy.is_orc(entry.kind):
 		foe = OrcFoe.new(entry.kind)
 	else:
-		var sprite := AnimatedSprite3D.new()
-		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		sprite.sprite_frames = rat_frames
-		sprite.pixel_size = 0.035
-		foe = sprite
-	if not foe is AnimatedSprite3D:
-		foe.death_finished.connect(finish_enemy_death.bind(foe))
+		foe = RatFoe.new()
+	foe.death_finished.connect(finish_enemy_death.bind(foe))
 	foe.set_meta("species",entry.kind)
-	var label_height := 0.16 if entry.kind == "rat" else 1.65
-	# Unlike a centered sprite, the model's origin is at its feet.
+	var label_height := RatFoe.HEIGHT + 0.20
 	if foe is SkeletonFoe:
 		label_height = SkeletonFoe.body_height(entry.kind == "warden") * 1.19
 	elif foe is ZombieFoe:
@@ -153,16 +142,15 @@ func create_enemy_node(entry: Dictionary, height: float) -> Node3D:
 		label_height = OrcFoe.body_height(entry.kind) + 0.20
 	foe.set_meta("plate_offset",label_height)
 	add_child(foe)
-	if not foe is AnimatedSprite3D:
-		foe.set_meta("rest_rotation",foe.get_child(0).rotation)
+	foe.set_meta("rest_rotation",foe.get_child(0).rotation)
 	if entry.kind == "skeleton" or Enemy.is_orc(entry.kind):
 		add_aim_marker(foe,entry.kind)
 	var notice_ring := add_range_ring(foe,Enemy.notice_radius(entry.kind),Color("#e3aa5b88"))
 	notice_ring.name = "Wykrycie"
-	notice_ring.position.y = 0.035 - height
+	notice_ring.position.y = 0.035
 	var chase_ring := add_range_ring(foe,Enemy.CHASE_RADIUS,Color("#69b9dd77"))
 	chase_ring.name = "Poscig"
-	chase_ring.position.y = 0.035 - height
+	chase_ring.position.y = 0.035
 	make_plate.call(foe,Color("#cf514a"))
 	return foe
 
@@ -188,7 +176,6 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool, stream
 	for i in range(encounters.size(),encounter_slots): remove_enemy_node(i)
 	encounter_slots = encounters.size()
 	var viewer := Vector2(camera.position.x,camera.position.z)
-	screen_right = Vector2(camera.basis.x.x,camera.basis.x.z)
 	var planes: Array[Plane] = camera.get_frustum() if camera.is_inside_tree() else []
 	var underground := Cave.inside(viewer)
 	for i in encounters.size():
@@ -205,8 +192,7 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool, stream
 			continue
 		if entry.hp <= 0:
 			if foe and foe.visible:
-				if foe is AnimatedSprite3D: suspend_enemy(foe)
-				else: start_enemy_death(foe,entry)
+				start_enemy_death(foe,entry)
 			continue
 		var distant := stream_distant and distance_squared > NEAR_DISTANCE * NEAR_DISTANCE
 		if not foe and distant:
@@ -219,12 +205,10 @@ func sync_enemies(encounters: Array, camera: Camera3D, show_ranges: bool, stream
 
 func present(i: int, entry: Dictionary, foe: Node3D, show_ranges: bool, distant: bool):
 	var overseer: bool = entry.get("overseer",false)
-	var height := 0.0
-	if entry.kind == "rat": height = 0.56
-	var pos := Vector3(entry.p.x,height,entry.p.y)
+	var pos := Vector3(entry.p.x,0,entry.p.y)
 	var spawned := not foe
 	if spawned:
-		foe = create_enemy_node(entry,height)
+		foe = create_enemy_node(entry)
 		enemy_nodes[i] = foe
 	var reappeared: bool = spawned or not foe.visible or foe.get_meta("dead",false)
 	if reappeared:
@@ -237,7 +221,7 @@ func present(i: int, entry: Dictionary, foe: Node3D, show_ranges: bool, distant:
 		foe.position = pos
 		strides.erase(foe)
 		foe.set_meta("phase",fposmod((i + 1) * 0.382,1.0))
-	update_identity(foe, entry, height)
+	update_identity(foe, entry)
 	update_motion(foe, entry, snap, pos, distant)
 	update_recoil(foe,entry,distant)
 	foe.get_node("Wykrycie").visible = show_ranges
@@ -268,7 +252,7 @@ func refresh_enemy_name(foe: Node3D):
 	var title := L.t("Nadzorca Żyły" if foe.get_meta("overseer",false) else Enemy.NAMES[foe.get_meta("species")])
 	foe.get_meta("plate").actor_name = title + (L.t(" · głębia %d") % tier if tier > 0 else "")
 
-func update_identity(foe: Node3D, entry: Dictionary, height: float) -> void:
+func update_identity(foe: Node3D, entry: Dictionary) -> void:
 	var boss: bool = entry.kind == "warden"
 	var overseer: bool = entry.get("overseer",false)
 	var tier: int = entry.get("tier",0)
@@ -285,7 +269,7 @@ func update_identity(foe: Node3D, entry: Dictionary, height: float) -> void:
 			warning.name = "Uderzenie"
 		var scale_factor := Enemy.OVERSEER_REACH / float(Enemy.REACH.warden) if overseer else 1.0
 		warning.scale = Vector3(scale_factor,1,scale_factor)
-		warning.position.y = 0.06-height
+		warning.position.y = 0.06
 
 func track_stride(foe: Node3D, pos: Vector3, patrolling: bool) -> float:
 	var stride := strides.get(foe) as Stride
@@ -295,11 +279,6 @@ func track_stride(foe: Node3D, pos: Vector3, patrolling: bool) -> float:
 		stride.sample_offset = foe.get_meta("phase") * STEP
 		strides[foe] = stride
 	stride.patrolling = patrolling
-	if foe is AnimatedSprite3D:
-		# The original sheet faces left. Ignore near head-on motion.
-		var travel := pos - stride.goal
-		var lateral := Vector2(travel.x,travel.z).dot(screen_right)
-		if absf(lateral) > travel.length() * 0.12: foe.flip_h = lateral > 0
 	stride.track(pos)
 	return foe.position.distance_to(pos) / stride.remaining if stride.remaining > 0.0 else 0.0
 
@@ -313,10 +292,6 @@ func update_motion(foe: Node3D, entry: Dictionary, reappeared: bool, pos: Vector
 		strides.erase(foe)
 		if foe.position != pos: destinations[foe] = pos
 		else: destinations.erase(foe)
-	if foe is AnimatedSprite3D:
-		update_rat(foe,entry,staggered,moving,speed)
-		return
-
 	var heading: float = entry.get("facing",foe.rotation.y)
 	if foe is OrcFoe: foe.update_gaze(heading,not distant)
 	if reappeared:
@@ -337,10 +312,13 @@ func update_motion(foe: Node3D, entry: Dictionary, reappeared: bool, pos: Vector
 	if changed and not reappeared and (foe.motion == &"walk" or foe.motion == &"run"):
 		foe.set_meta("phase",player.current_animation_position / player.current_animation_length)
 	foe.set_motion(action)
+	if reappeared and action == &"idle" and foe is RatFoe:
+		player.seek(foe.get_meta("phase") * player.current_animation_length,true)
 	if moving:
 		if changed: player.seek(foe.get_meta("phase") * player.current_animation_length,true)
 		# Metres/second during foot contact on the unscaled KayKit rig.
 		var rate: float = (3.15 if action == &"run" else 0.94) * foe.get_child(0).scale.y
+		if foe is RatFoe: rate = RatFoe.RUN_SPEED if action == &"run" else RatFoe.WALK_SPEED
 		player.speed_scale = minf(1.65,speed / rate)
 		var stride := strides[foe]
 		stride.sample_time = minf(stride.sample_time + STEP,2.0 * STEP) if sampled and speed > 0.0 else 0.0
@@ -353,22 +331,6 @@ func update_motion(foe: Node3D, entry: Dictionary, reappeared: bool, pos: Vector
 		var progress := 1.0 - float(entry.windup_ticks) / Enemy.windup_duration(entry)
 		player.seek(player.current_animation_length * clampf(progress,0.0,1.0),true)
 
-func update_rat(sprite: AnimatedSprite3D, entry: Dictionary, staggered: bool, moving: bool, speed: float):
-	var windup: bool = entry.motion == "windup"
-	var animation: StringName = "idle" if windup or staggered else entry.motion
-	sprite.speed_scale = minf(1.75,speed / (2.65 if entry.motion == "run" else 1.55)) if moving else 1.0
-	if sprite.animation != animation or not sprite.is_playing():
-		if sprite.animation == &"walk" or sprite.animation == &"run":
-			sprite.set_meta("phase",(sprite.frame + sprite.frame_progress) / rat_frames.get_frame_count(sprite.animation))
-		sprite.play(animation)
-		if moving:
-			var frame: float = sprite.get_meta("phase") * rat_frames.get_frame_count(animation)
-			sprite.set_frame_and_progress(floori(frame),fmod(frame,1.0))
-	sprite.modulate = Color("#ebbc80") if entry.get("overseer",false) else Color.WHITE
-	if staggered: sprite.modulate = Color("#ffea98")
-	elif windup: sprite.modulate = Color("#ffad55")
-	elif entry.motion == "hurt": sprite.modulate = Color("#ff7355")
-
 # Tilt only the rig. The collision origin, nameplate and attack direction
 # remain stable even when several hits interrupt one another.
 func reset_recoil(foe: Node3D):
@@ -380,7 +342,6 @@ func reset_recoil(foe: Node3D):
 	foe.set_meta("staggered",false)
 
 func update_recoil(foe: Node3D, entry: Dictionary, distant: bool):
-	if foe is AnimatedSprite3D: return
 	var serial: int = entry.get("hit_serial",0)
 	var fresh: bool = serial > 0 and serial != foe.get_meta("hit_serial",0)
 	if fresh: foe.set_meta("hit_serial",serial)
@@ -400,20 +361,6 @@ func update_recoil(foe: Node3D, entry: Dictionary, distant: bool):
 		tween.tween_property(body,"rotation",rest + tilt,0.055)
 	if staggered: rest.x += 0.12
 	tween.tween_property(body,"rotation",rest,0.14)
-
-func create_rat_frames() -> SpriteFrames:
-	var result := SpriteFrames.new()
-	for anim in ["idle","walk","run","attack","hurt"]:
-		var sheet: Texture2D = load("res://art/arena/rat_%s.png" % anim)
-		result.add_animation(anim)
-		result.set_animation_loop(anim,anim not in ["attack","hurt"])
-		result.set_animation_speed(anim,6 if anim == "idle" else 10)
-		for n in range(sheet.get_width()/64):
-			var cell := AtlasTexture.new()
-			cell.atlas = sheet
-			cell.region = Rect2(n*64,0,64,64)
-			result.add_frame(anim,cell)
-	return result
 
 # A locked melee swing only covers the forward semicircle. Two arrowheads
 # point along a projectile lane without predicting impacts behind walls.

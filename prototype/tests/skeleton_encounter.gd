@@ -85,7 +85,8 @@ func check_models():
 	for attachment: BoneAttachment3D in bone_guard.find_children("*","BoneAttachment3D",true,false):
 		if attachment.get_child_count(): hand_items.append(attachment.bone_name)
 	check(&"handslot.r" in hand_items and &"handslot.l" in hand_items,"Broń i tarcza w różnych dłoniach.")
-	check(client.enemy_nodes[spawn_index("rat")] is AnimatedSprite3D,"Szczur zachowuje animowany sprite.")
+	var rat: Node3D = client.enemy_nodes[spawn_index("rat")]
+	check(is_zero_approx(rat.position.y) and bones_move(rat,rat.player),"Szczur ma animowany szkielet i stoi na ziemi.")
 	var zombie := client.enemy_nodes[spawn_index("zombie")] as ZombieFoe
 	check(zombie != null and is_zero_approx(zombie.position.y),"Popielnik używa modelu ustawionego stopami na ziemi.")
 	if zombie:

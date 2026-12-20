@@ -4,7 +4,7 @@ const Bindings := preload("res://bindings.gd")
 const Style := preload("res://crypt_theme.gd")
 const L := preload("res://language.gd")
 const LABELS := {
-	"forward":"Do przodu", "backward":"Do tyłu", "left":"W lewo", "right":"W prawo", "sprint":"Sprint",
+	"forward":"Do przodu", "backward":"Do tyłu", "left":"W lewo", "right":"W prawo", "sprint":"Sprint", "route":"Szlak do celu",
 	"weapon":"Broń główna", "fireball":"Kula ognia", "skill":"Zdolność klasowa", "interact":"Interakcja", "potion":"Mikstura leczenia",
 }
 
@@ -31,7 +31,7 @@ func setup(prefs: ConfigFile, on_change: Callable):
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation",10)
 	add_child(columns)
-	group(columns,"Ruch",["forward","backward","left","right","sprint"])
+	group(columns,"Ruch",["forward","backward","left","right","sprint","route"])
 	group(columns,"Walka i interakcje",["weapon","fireball","skill","interact","potion"])
 	var line := HBoxContainer.new()
 	add_child(line)
@@ -53,7 +53,7 @@ func group(columns: HBoxContainer, title: String, actions: Array):
 	panel.add_theme_stylebox_override("panel",Style.surface(Color("#121116ce"),Style.BORDER,8))
 	columns.add_child(panel)
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation",2)
+	rows.add_theme_constant_override("separation",1)
 	panel.add_child(rows)
 	var heading := Label.new()
 	heading.text = L.t(title)
@@ -73,11 +73,16 @@ func group(columns: HBoxContainer, title: String, actions: Array):
 		caption.size_flags_horizontal = SIZE_EXPAND_FILL
 		line.add_child(caption)
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(84,25)
+		button.custom_minimum_size = Vector2(84,23)
 		button.add_theme_font_size_override("font_size",13)
 		button.pressed.connect(begin.bind(action))
 		button.focus_exited.connect(cancel.bind(action))
 		line.add_child(button)
+		for state in ["normal","hover","pressed","disabled","focus"]:
+			var skin := button.get_theme_stylebox(state).duplicate() as StyleBox
+			skin.content_margin_top = 2
+			skin.content_margin_bottom = 2
+			button.add_theme_stylebox_override(state,skin)
 		buttons[action] = button
 
 func begin(action: String):

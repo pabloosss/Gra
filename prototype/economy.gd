@@ -15,6 +15,7 @@ const SUPPLY_PRICES := {
 	"seam_signet":120, "slag_ring":120, "miners_knot":190
 }
 const BASE_TUITION := 10
+const BASE_STAMINA := 20
 const RUNE_PREMIUM := [0,2,5]
 const Bag := preload("res://backpack.gd")
 const Journey := preload("res://journey.gd")
@@ -46,14 +47,15 @@ static func category(item: String) -> String:
 	if id == "potion": return "Mikstury"
 	return TYPES.get(Gear.slot(id),"Materiały")
 
-const ATTRIBUTES := ["strength","dexterity","spell_power","max_hp","max_mana"]
-const NAMES := {"strength":"Siła","dexterity":"Zręczność","spell_power":"Moc zaklęć","max_hp":"Zdrowie","max_mana":"Mana","stamina":"Kondycja"}
+const ATTRIBUTES := ["strength","dexterity","spell_power","max_hp","max_mana","max_stamina"]
+const NAMES := {"strength":"Siła","dexterity":"Zręczność","spell_power":"Moc zaklęć","max_hp":"Zdrowie","max_mana":"Mana","max_stamina":"Kondycja","stamina":"Kondycja"}
 const DETAILS := {
 	"strength":"Każdy punkt zwiększa obrażenia broni białej oprócz sztyletów o 1.",
 	"dexterity":"Każdy punkt zwiększa obrażenia łuków, sztyletu i kordzika o 1.",
 	"spell_power":"Każdy punkt zwiększa obrażenia kuli ognia i broni magicznej o 1.",
 	"max_hp":"Ulepszenie dodaje 2 do obecnego i maksymalnego życia.",
 	"max_mana":"Ulepszenie dodaje 2 many. Kula ognia zużywa 2, regenerujesz 1 co 3 s.",
+	"max_stamina":"Trening dodaje 2 pkt kondycji i zwiększa jej limit o 2.",
 	"stamina":"Sprint i zamachy zużywają kondycję. Odpoczynek ją odnawia."
 }
 
@@ -92,18 +94,19 @@ static func training_price(p: Dictionary, stat: String) -> int:
 	var rank: int = p.training_ranks.get(stat,0)
 	return BASE_TUITION + 6 * rank + 4 * (rank / 3)
 
+static func training_gain(stat: String) -> int:
+	return 2 if stat in ["max_hp","max_mana","max_stamina"] else 1
+
 static func buy_training(p: Dictionary, stat: String, quote: int) -> bool:
 	if stat not in ATTRIBUTES or p.hp <= 0 or quote != training_price(p,stat) or p.gold < quote: return false
 	p.gold -= quote
 	p.training_ranks[stat] = int(p.training_ranks.get(stat,0)) + 1
-	if stat == "max_hp":
-		p.max_hp += 2
-		p.hp += 2
-	elif stat == "max_mana":
-		p.max_mana += 2
-		p.mana += 2
-	else:
-		p[stat] += 1
+	var gain := training_gain(stat)
+	p[stat] += gain
+	match stat:
+		"max_hp": p.hp += gain
+		"max_mana": p.mana += gain
+		"max_stamina": restore_stamina(p,gain)
 	return true
 
 static func spell_damage(p: Dictionary) -> int:
@@ -143,6 +146,9 @@ static func defense(p: Dictionary) -> int:
 
 static func potion_heal(p: Dictionary) -> int:
 	return 3 + Gear.mark_bonus(p,"herb") + 2 * int(p.oath == "spring")
+
+static func restore_stamina(p: Dictionary, amount: float):
+	p.stamina = minf(p.max_stamina,p.stamina + amount)
 
 static func sprint_speed(p: Dictionary) -> float:
 	return 6.9 if Gear.base(p.get("legs","")) == "runner_legs" else 6.0

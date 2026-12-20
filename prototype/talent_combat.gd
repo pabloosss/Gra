@@ -42,7 +42,7 @@ func launch_weapon(shot: Dictionary, p: Dictionary):
 	if bow and "barrage" in p.talents:
 		p.barrage_count = (p.get("barrage_count",0)+1) % 3
 		if p.barrage_count == 0:
-			p.stamina = minf(20,p.stamina+2*(p.talents.count("barrage")-1))
+			Economy.restore_stamina(p,2*(p.talents.count("barrage")-1))
 			echoes[shot.owner] = {"at":world.tick+4,"shot":shot.duplicate(),"volley":true}
 
 func side_shots(shot: Dictionary):
@@ -69,7 +69,7 @@ func arrow_impact(shot: Dictionary, victim: Enemy):
 	var bleeding := not victim.bleeds.is_empty()
 	var damage: int = shot.damage
 	if p.hp > 0:
-		if bleeding and "hunt" in learned: p.stamina = minf(20,p.stamina+2+learned.count("hunt"))
+		if bleeding and "hunt" in learned: Economy.restore_stamina(p,2+learned.count("hunt"))
 		if "longshot" in learned and p.p.distance_squared_to(victim.pos) >= 49.0:
 			damage += learned.count("longshot")
 	physical_hit(id,victim,damage,"arrow_hit",shot.weapon)
@@ -331,9 +331,9 @@ func physical_hit(id: int, victim: Enemy, damage: int, sound: String, item := ""
 	var poisoned := not victim.poisons.is_empty()
 	var opener := dagger and victim.hp == victim.max_health() and "toxic_cut" in learned
 	if melee and "rage" in learned and p.hp*2 <= p.max_hp:
-		p.stamina = minf(20,p.stamina+Weapons.stats(item).stamina+learned.count("rage")-1)
+		Economy.restore_stamina(p,Weapons.stats(item).stamina+learned.count("rage")-1)
 	if melee and "zeal" in learned and world.tick < p.veil_until:
-		p.stamina = minf(20,p.stamina+learned.count("zeal"))
+		Economy.restore_stamina(p,learned.count("zeal"))
 	if dagger:
 		if "ambush" in learned and victim.hp*10 >= victim.max_health()*(11-learned.count("ambush")):
 			damage *= 2
@@ -346,7 +346,7 @@ func physical_hit(id: int, victim: Enemy, damage: int, sound: String, item := ""
 		third = p.combo == 0
 		if third:
 			damage *= 2
-			p.stamina = minf(20,p.stamina+2*(learned.count("frenzy")-1))
+			Economy.restore_stamina(p,2*(learned.count("frenzy")-1))
 			if bleeding: damage += learned.count("rend")
 	if dagger and bleeding and poisoned and "rupture" in learned:
 		damage += 1+learned.count("rupture")
@@ -365,7 +365,7 @@ func physical_hit(id: int, victim: Enemy, damage: int, sound: String, item := ""
 	# Keep the finishing blow out of cleave and shockwave damage.
 	var left := victim.hp - damage - extra
 	var execute := vulnerable and "execute" in learned and left > 0 and left*100 <= victim.max_health()*(20+5*learned.count("execute"))
-	if execute: p.stamina = minf(20.0,p.stamina+5.0)
+	if execute: Economy.restore_stamina(p,5.0)
 	var kill := melee and (execute or left <= 0)
 	if kill: melee_kill(p,learned,dagger,bleeding,poisoned)
 	world.deal_damage(id,victim,victim.hp if execute else damage+extra,sound)
@@ -408,7 +408,7 @@ func stop_attack(enemy: Enemy, delay: int):
 func melee_kill(p: Dictionary, learned: Array, dagger: bool, bleeding: bool, poisoned: bool):
 	if "reap" in learned:
 		var rank := learned.count("reap")
-		p.stamina = minf(20,p.stamina+2+rank)
+		Economy.restore_stamina(p,2+rank)
 		p.hp = mini(p.max_hp,p.hp+1+rank)
 	if dagger and poisoned and "venom_feed" in learned:
 		p.hp = mini(p.max_hp,p.hp+learned.count("venom_feed"))
@@ -445,7 +445,7 @@ func guarded(id: int, p: Dictionary, attacker: Enemy) -> bool:
 		if "ossuary" in ranks: p.hp = mini(p.max_hp,p.hp+ranks.count("ossuary"))
 		if "bargain" in ranks: p.mana = mini(p.max_mana,p.mana+ranks.count("bargain"))
 		var bone := ranks.count("bone")
-		if bone > 1: p.stamina = minf(20,p.stamina+4*(bone-1))
+		if bone > 1: Economy.restore_stamina(p,4*(bone-1))
 		var entomb := ranks.count("entomb")
 		var thorns := ranks.count("thorns")
 		if thorns or entomb:
@@ -466,7 +466,7 @@ func guarded(id: int, p: Dictionary, attacker: Enemy) -> bool:
 	p.block_ready = world.tick + (9-learned.count("block"))*SECOND
 	if "aegis" in learned:
 		p.aegis_until = world.tick + 30+10*learned.count("aegis")
-		p.stamina = minf(20,p.stamina+5)
+		Economy.restore_stamina(p,5)
 	if "rally" in learned: p.hp = mini(p.max_hp,p.hp+learned.count("rally"))
 	world.emit_battle_sound("block",p.p)
 	world.tell_player(id,"Parowanie!")
@@ -509,7 +509,7 @@ func evaded(id: int, attacker: Enemy) -> bool:
 	if "breath" in learned:
 		var rank := learned.count("breath")
 		p.mana = mini(p.max_mana,p.mana+1+rank)
-		p.stamina = minf(20,p.stamina+3+2*rank)
+		Economy.restore_stamina(p,3+2*rank)
 	if "mercy" in learned: p.hp = mini(p.max_hp,p.hp+learned.count("mercy"))
 	world.emit_battle_sound("block",p.p)
 	world.tell_player(id,message)

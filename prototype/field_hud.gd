@@ -79,6 +79,7 @@ var location_card := PanelContainer.new()
 var quest_card := PanelContainer.new()
 var objective := Label.new()
 var quest_title := Label.new()
+var route_key := Label.new()
 var show_tracker := true:
 	set(value):
 		show_tracker = value
@@ -270,6 +271,8 @@ func build_quest():
 	quest_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quest_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_row.add_child(quest_title)
+	keycap(route_key,L.t("[K] Szlak"))
+	title_row.add_child(route_key)
 	var journal_key := Label.new()
 	keycap(journal_key,"J")
 	title_row.add_child(journal_key)
@@ -285,6 +288,11 @@ func build_quest():
 	label(objective,14,CryptTheme.PAPER)
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(objective)
+
+func set_route(active: bool):
+	var title := L.t("[K] Szlak")
+	if route_key.text != title: route_key.text = title
+	route_key.modulate = Color("#ffcf6e") if active else Color("#bcafa3")
 
 func build_prompt():
 	card(prompt)

@@ -22,6 +22,7 @@ const LESSONS := {
 	"spell_power":"Kula ognia i broń magiczna",
 	"max_hp":"Obecne i maksymalne zdrowie",
 	"max_mana":"Obecna i maksymalna mana",
+	"max_stamina":"Sprint, ataki i obrona",
 }
 
 class Meter extends Control:
@@ -71,6 +72,7 @@ var attack_group: VBoxContainer
 var preview_model: Callable
 var talent_button: Button
 var rows: Array[Control] = []
+var lesson_details: Array[Label] = []
 var last_model := []
 var last_state := []
 
@@ -148,7 +150,7 @@ func setup(screen: Vector2, preview: Callable):
 	fit(screen)
 
 func fit(screen: Vector2):
-	var compact := screen.y < 500
+	var compact := screen.y < 512
 	add_theme_constant_override("separation",6 if compact else 10)
 	report.add_theme_constant_override("separation",2 if compact else 4)
 	var width := clampf(screen.x-112,660,834)
@@ -158,7 +160,8 @@ func fit(screen: Vector2):
 	stage.custom_minimum_size.y = clampf(screen.y-304,148,274)
 	fit_name()
 	# Reserve room for headings, combat totals, the footer and outer margins.
-	var row_height := clampf(floorf((screen.y-277)/Economy.ATTRIBUTES.size()),39,56)
+	var row_height := clampf(floorf((screen.y-277)/Economy.ATTRIBUTES.size()),35,56)
+	for detail in lesson_details: detail.visible = not compact
 	for row in rows: row.custom_minimum_size.y = row_height
 	for bar in meters.values(): bar.custom_minimum_size.y = 20 if compact else 23
 
@@ -253,6 +256,7 @@ func add_lesson(key: String):
 	detail.add_theme_font_size_override("font_size",13)
 	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	labels.add_child(detail)
+	lesson_details.append(detail)
 	var current := Label.new()
 	values[key] = current
 	var arrow := Label.new()
@@ -311,9 +315,10 @@ func refresh(p: Dictionary):
 		preview_model.callv(model)
 	meters.max_hp.set_amount(p.hp,p.max_hp)
 	meters.max_mana.set_amount(p.mana,p.max_mana)
-	meters.stamina.set_amount(p.stamina,20)
+	var stamina_limit := int(p.get("max_stamina",Economy.BASE_STAMINA))
+	meters.stamina.set_amount(p.stamina,stamina_limit)
 	var hero_class := Classes.title(p)
-	var state := [p.name,hero_class,p.oath,p.xp,p.gold,p.hp <= 0,p.strength,p.get("dexterity",2),p.spell_power,p.max_hp,p.max_mana,
+	var state := [p.name,hero_class,p.oath,p.xp,p.gold,p.hp <= 0,p.strength,p.get("dexterity",2),p.spell_power,p.max_hp,p.max_mana,stamina_limit,
 		p.charm,p.head,p.legs,p.ring,model,Talents.available(p),p.get("talents",[]),p.get("melee_weapon",""),p.get("offhand",""),p.get("gloves",""),p.get("armor","")]
 	for key in Economy.ATTRIBUTES: state.append(Economy.training_price(p,key))
 	if state == last_state: return
@@ -365,8 +370,8 @@ func refresh(p: Dictionary):
 	for key in offers:
 		var price := Economy.training_price(p,key)
 		var train: Button = offers[key]
-		var gain := 2 if key in ["max_hp","max_mana"] else 1
-		var current := int(p.get(key,2))
+		var gain := Economy.training_gain(key)
+		var current := stamina_limit if key == "max_stamina" else int(p.get(key,2))
 		values[key].text = str(current)
 		future[key].text = str(current+gain)
 		train.set_meta("price",price)

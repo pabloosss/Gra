@@ -10,7 +10,7 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 ![Rozstaje i przebudzony kamień podróży](reference/screenshots/rozstaje.webp)
 
-**[Chleb dla umarłych](prototype/README.md#zlecenia-mieszkańców)** · Młyn spłonął trzy noce temu. Dziś o świcie znowu pachniało chlebem. Zacznij u Dobromira przy stojaku z bronią. Pod **J** znajdziesz pięć aktów, każdy z sześcioma ilustracjami. Odbierz nagrodę, żeby odsłonić kolejny trop. **M** pokaże drogę do celu lub kolejnego zleceniodawcy.
+**[Chleb dla umarłych](prototype/README.md#zlecenia-mieszkańców)** · Młyn spłonął trzy noce temu. Dziś o świcie znowu pachniało chlebem. Zacznij u Dobromira przy stojaku z bronią. Pod **J** znajdziesz pięć aktów, każdy z sześcioma ilustracjami. Odbierz nagrodę, żeby odsłonić kolejny trop. **M** pokaże drogę do celu lub kolejnego zleceniodawcy. Wybierz **Śledź na mapie**, zamknij dziennik i naciśnij **K**, aby [rozświetlić szlak pod stopami](reference/screenshots/szlak.webp).
 
 ![Akt IV · Czerwony rozkaz](reference/screenshots/dziennik_zadan.webp)
 
@@ -21,6 +21,8 @@ Na [mapie Traktu](reference/screenshots/atlas_traktu.webp) sprawdzisz trasę i d
 **Patrole na Trakcie** · Przy młynie skręć ku rozbitemu wozowi albo ruszaj prosto do rozstajów. Na zachodzie szkielety obchodzą kostnicę, a na wschodzie [orki](prototype/README.md#modele-orków) pilnują totemu i obozu. [Powiększ mapę](reference/screenshots/patrole.webp), żeby sprawdzić, gdzie spodziewać się patroli.
 
 **Walka** · Kliknij **LPM** lub przytrzymaj go do wypełnienia łuku i puść. Naciśnij **PPM** tuż przed trafieniem, żeby zyskać 1,8 s na kontrę. Każda klasa ma własny [mocny atak i obronę](prototype/README.md#walka-i-kontrataki). W grze otwórz **Jak grać → Walka**.
+
+**[Broń w dłoniach](reference/screenshots/zbrojownia.webp)** · Dziewięć broni zajmuje obie ręce. Topór łupieżcy wymaga odłożenia tarczy. Na karcie **C** możesz wytrenować kondycję. Pierwsze 2 punkty kosztują 10 złota. Przy młynie wypatruj [szczurów](reference/screenshots/szczur.webp), które przywierają do ziemi tuż przed skokiem.
 
 Pod **T** znajdziesz trzy gałęzie talentów i 60 punktów do zdobycia. [Nekromanta](reference/screenshots/talenty.webp) może poprowadzić pięciu kościanych strażników. [Zobacz drzewka wszystkich klas](prototype/README.md#klasa-i-wygląd-bohatera).
 

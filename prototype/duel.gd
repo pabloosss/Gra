@@ -2,6 +2,7 @@ extends RefCounted
 
 # Per-player server state. No timers, targets or input queues go into the save.
 const Style := preload("res://combat_style.gd")
+const Economy := preload("res://economy.gd")
 const Classes := preload("res://hero_classes.gd")
 const Weapons := preload("res://weapon_data.gd")
 const Enemy := preload("res://trakt_enemy.gd")
@@ -212,7 +213,7 @@ func reward(id: int, p: Dictionary, s: State, origin: Vector2, dodge: bool):
 	if kind == "necromancer":
 		for unit: Dictionary in world.necromancy.units.values():
 			if unit.owner == id: unit.hp = mini(unit.max_hp,unit.hp+1)
-	p.stamina = minf(20,p.stamina+Style.defense_cost(kind)+4)
+	Economy.restore_stamina(p,Style.defense_cost(kind)+4)
 	note(s,"evade" if dodge else "parry")
 	if not dodge:
 		world.emit_battle_sound("parry",p.p)

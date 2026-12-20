@@ -22,7 +22,7 @@ func run():
 	game.sync_drops(loot,false)
 	check(game.drop_nodes.keys() == [1],"Tylko monety bieżącego obszaru powinny tworzyć animacje.")
 	check(game.enemy_nodes.keys() == [0],"Na powierzchni powinna powstać tylko postać szczura.")
-	var rat: AnimatedSprite3D = game.enemy_nodes[0]
+	var rat: Node3D = game.enemy_nodes[0]
 	var rat_plate = rat.get_meta("plate")
 	game.camera.position.x = 160
 	game.cave.present(game.camera,true)
@@ -32,7 +32,7 @@ func run():
 	game.sync_enemies(encounters)
 	var boss: Node3D = game.enemy_nodes[1]
 	var plate = boss.get_meta("plate")
-	check(not rat.visible and not rat.is_playing() and not rat_plate.is_processing(),"Po wejściu do jaskini szczur i jego pasek mają zostać uśpione.")
+	check(not rat.visible and not rat.player.can_process() and not rat_plate.is_processing(),"Po wejściu do jaskini szczur i jego pasek mają zostać uśpione.")
 	check(plate.caption.text.ends_with("8 / 24 HP") and "głębia 2" in plate.caption.text,"Pasek ma pokazywać bieżącą głębię i zdrowie.")
 	check(boss.get_node("Uderzenie").visible,"W jaskini musi pozostać widoczna zapowiedź uderzenia.")
 	var raise_weapon := boss.get_node("Motion") as AnimationPlayer
@@ -50,7 +50,7 @@ func run():
 	game.sync_enemies(encounters)
 	await process_frame
 	await process_frame
-	check(rat.visible and rat.is_playing() and rat_plate.is_processing(),"Powrót na powierzchnię powinien wznowić animację szczura.")
+	check(rat.visible and rat.player.can_process() and rat.player.is_playing() and rat_plate.is_processing(),"Powrót na powierzchnię powinien wznowić animację szczura.")
 	check(game.enemy_nodes.keys() == [0] and not is_instance_valid(plate),"Po zakończeniu starcia trzeba usunąć zbędny pasek.")
 	game.clear_world_view()
 	await process_frame

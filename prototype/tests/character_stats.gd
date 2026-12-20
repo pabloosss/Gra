@@ -10,8 +10,8 @@ var commands: Array[String] = []
 var hero := {
 	"name":"Wielisława","model":18,"p":Vector2.ZERO,"xp":80,"oath":"iron",
 	"talents":[],"talent_training":false,"strength":4,"dexterity":6,"spell_power":3,
-	"hp":7,"max_hp":9,"mana":3,"max_mana":10,"stamina":11.75,"gold":73,
-	"training_ranks":{"strength":2,"dexterity":4,"spell_power":1},"kills":5,
+	"hp":7,"max_hp":9,"mana":3,"max_mana":10,"stamina":11.75,"max_stamina":24,"gold":73,
+	"training_ranks":{"strength":2,"dexterity":4,"spell_power":1,"max_stamina":2},"kills":5,
 	"head":"helm","legs":"","charm":"","ring":"well_ring","melee_weapon":"guard_sword","offhand":"buckler",
 	"owned":["helm","guard_sword","buckler","well_ring"],"bag":{"bag0":"potion"},"potions":2
 }
@@ -78,7 +78,9 @@ func check_preview():
 	state.stamina = 2.75
 	menu.update_inventory(state)
 	check(is_equal_approx(panel.meters.max_hp.fraction,1.0/state.max_hp) and panel.meters.max_mana.fraction == 0.0
-		and is_equal_approx(panel.meters.stamina.fraction,state.stamina/20.0),"Zmiana samych zasobów aktualizuje paski.")
+		and is_equal_approx(panel.meters.stamina.fraction,state.stamina/state.max_stamina),"Zmiana samych zasobów aktualizuje paski.")
+	check(panel.meters.stamina.amount.text == "2 / 24" and panel.values.max_stamina.text == "24"
+		and panel.future.max_stamina.text == "26","Trening podnosi limit kondycji niezależnie od zmęczenia.")
 	state.xp = 91
 	menu.update_inventory(state)
 	var rank := Journey.level(state.xp)

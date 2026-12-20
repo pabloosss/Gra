@@ -69,7 +69,7 @@ Zaczynasz w obozie pod Dzwonnicą z jedną miksturą bez przyjętych zadań. Otw
 
 | Przeciwnik | Życie | PD | Jak walczy |
 | --- | ---: | ---: | --- |
-| Szczur młynarza | 3 | 4 | Szybko doskakuje i gryzie z bliska. |
+| [Szczur młynarza](../reference/screenshots/szczur.webp) | 3 | 4 | Przysiada na łapach i po 0,35 s rzuca się do gardła. Celuj w tułów. |
 | Kościany wartownik | 7 | 7 | Sygnalizuje zamach mieczem. |
 | Popielnik | 10 | 8 | Porusza się powoli i uderza mocniej po długim zamachu. |
 | Ork wojownik | 14 | 11 | Unosi topór na 0,7 s. Odsuń się lub wejdź mu za plecy. |
@@ -139,6 +139,10 @@ Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. U Warty
 **Po odebraniu nagrody** odblokujesz następny akt. Nie musisz zgadywać, do kogo iść. Dziennik wskazuje rozmówcę, a mapa prowadzi do niego, gdy nie masz przyjętych zadań. Nowe zlecenie przyjmujesz osobiście. Zakończone akty można nadal przeglądać. Kliknięcie karty nie zmienia śledzenia. Użyj przycisków **Śledź na mapie** lub **Przestań śledzić**. Bieżące polecenie widać też w rogu ekranu.
 
 Po aktualizacji uruchom ponownie serwer i klienta z tej samej wersji projektu. Przy wczytywaniu starszej postaci gra przenosi rozpoczęte cele, gotowe nagrody i odebrane wypłaty. Jeśli wcześniej przyjąłeś kilka zleceń jednocześnie, nadal możesz je dokończyć.
+
+**Szlak pod stopami**. W dzienniku **J** wybierz przyjęte zadanie i kliknij **Śledź na mapie**. Wróć do gry i naciśnij **K**. Złote strzałki wyznaczą najbliższy odcinek drogi na powierzchni albo w wyrobisku. Szlak zmienia kierunek wraz z celem, a po wykonaniu zadania prowadzi po nagrodę. Drugie naciśnięcie **K** ukrywa drogę. Skrót zmienisz w **Ustawienia → Sterowanie → Szlak do celu**.
+
+![Szlak z osady do Spalonego Młyna](../reference/screenshots/szlak.webp)
 
 Naciśnij **M** lub wybierz **Mapa** w dzienniku. Złota linia prowadzi do celu, a obok nazwy miejsca zobaczysz, ile metrów zostało. Na powierzchni trasa jest orientacyjna. Uwzględnia drogi, drzewa i główne mury, ale drobne przeszkody trzeba czasem obejść. Przy śledzeniu wyprawy [plan wyrobiska](../reference/screenshots/atlas_wyrobiska.webp) poprowadzi korytarzami do najbliższego wroga, a po oczyszczeniu sal do wyjścia.
 
@@ -253,7 +257,7 @@ Ostrze zwiększa obrażenia fizyczne, Iskra obrażenia magiczne, a Bylica leczen
 
 Naciśnij **C**, żeby zobaczyć bohatera, jego przysięgę i wartości bojowe z założonym sprzętem. Przeciągnij postać, aby ją obrócić. Przy każdym treningu widać obecną wartość, wynik po zakupie i cenę. Najedź na **Trenuj**, żeby sprawdzić, ile złota zostanie lub ile brakuje.
 
-W panelu **C** kupujesz +1 do Siły, Zręczności lub Mocy zaklęć albo +2 zdrowia lub many. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
+W panelu **C** kupujesz +1 do Siły, Zręczności lub Mocy zaklęć albo +2 do zdrowia, many lub kondycji. Zaczynasz z limitem 20 pkt kondycji. Trening zwiększa limit o 2 i od razu dodaje 2 pkt do paska. Pierwsze cztery zakupy tej samej statystyki kosztują kolejno 10, 16, 22 i 32 złota. Każda statystyka ma osobną cenę. Awanse i nagrody fabularne nie podnoszą kosztu szkolenia.
 
 ![Karta postaci z podglądem treningu i statystykami walki](../reference/screenshots/statystyki.webp)
 
@@ -280,6 +284,10 @@ Dobromir sprzedaje 24 dalsze bronie i 5 tarcz z zestawów **KayKit Fantasy Weapo
 | Łuki | LPM wypuszcza strzałę w kierunku celownika. Strzał zużywa kondycję. Amunicja jest niewyczerpana. |
 | Kostury i różdżka | LPM wystrzeliwuje pocisk magiczny. Obrażenia rosną wraz z mocą zaklęć. |
 | Tarcze | Załóż tarczę w drugiej ręce przy broni jednoręcznej. Jej obrona zmniejsza otrzymywane obrażenia. |
+
+**Oburącz** walczysz mieczem dwuręcznym, toporem łupieżcy, młotem bojowym, włócznią, halabardą, oboma łukami i oboma kosturami. Topór łupieżcy daje +3 do obrażeń, kosztuje 5 pkt kondycji i sięga na 2,65 m. Jeżeli w starszym zapisie nosisz go razem z tarczą, znajdziesz ją w plecaku lub, gdy jest pełny, w schowku.
+
+W widoku gracza lewa dłoń podpiera trzonek albo trzyma łuk, a palce prawej puszczają cięciwę przy strzale. Podczas ładowania kuli ognia druga ręka pomaga uformować zaklęcie. Sięgnięcie po łup, otwieranie skrzyni i picie mikstury możesz przerwać atakiem. Drgania i kołysanie dłoni wyłączysz w **Ustawienia → Gra**.
 
 W plecaku (**I**) przeciągnij przedmiot na pole broni lub tarczy. Przy zmianie na broń dwuręczną tarcza trafia do plecaka, jeśli jest w nim miejsce. Po zdjęciu broni podstawowej postać sięga po Miecz traktu. **1** dobywa założonej broni. **2** przełącza na kulę ognia. Na polanie treningowej możesz odebrać ze skrzyni każdą broń i tarczę z oferty kupca.
 
@@ -402,6 +410,7 @@ W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i 
 | 3 | Natychmiastowe użycie zdolności klasowej |
 | E, Q | Interakcja ze światem i wypicie mikstury |
 | I, C, T, M, J | Plecak, rozwój postaci, talenty, mapa, dziennik zadań |
+| K | Pokaż lub ukryj drogę na ziemi do śledzonego celu |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |
 
 Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu.
@@ -428,7 +437,7 @@ Przycisk **Jak grać** otwiera krótki przewodnik po pierwszym zadaniu, walce, r
 | **Dźwięk** | Głośność całej gry, walki i otoczenia. Odsłuchaj obie grupy efektów lub włącz wyciszanie po przełączeniu do innej aplikacji. |
 | **Gra** | Czułość i oś Y myszy, pole widzenia, przełączanie sprintu, drgania kamery, pauzę broni po ciosie, znacznik trafienia, liczby obrażeń i kręgi wykrycia. |
 | [**Interfejs**](../reference/screenshots/settings_en.webp) | Skalę menu i HUD, kursor, licznik FPS, śledzenie zadań oraz kształt, kolor i rozmiar celownika z podglądem. |
-| [**Sterowanie**](../reference/screenshots/sterowanie.webp) | Dziesięć klawiszy ruchu i walki. Domyślnie **W, S, A, D** odpowiadają za ruch, **Shift** za sprint, **1, 2, 3** za broń, kulę ognia i zdolność klasy, **E** za interakcję, a **Q** za miksturę. |
+| [**Sterowanie**](../reference/screenshots/sterowanie.webp) | Jedenaście klawiszy ruchu, walki i nawigacji. Domyślnie **W, S, A, D** odpowiadają za ruch, **Shift** za sprint, **1, 2, 3** za broń, kulę ognia i zdolność klasy, **E** za interakcję, **Q** za miksturę, a **K** za szlak. |
 
 Aby zmienić klawisz, kliknij jego nazwę i wciśnij nowy. **Esc** anuluje przypisanie. Gra sygnalizuje zajęte i zarezerwowane klawisze. Podpowiedzi pokazują aktualne przypisania.
 
@@ -441,6 +450,8 @@ Test `tests/loading_screen.gd` sprawdza kolejność ilustracji, procent postępu
 Test `tests/patrols.gd` symuluje pełne obchody wrogów, alarm grupy, zamrożenie, odrodzenie i pościg wokół wozu. Sprawdza też swobodne przejście kapsuły gracza po bocznych drogach. Uruchom go również z argumentami `-- --server`. Testy `tests/patrol_view.gd`, `tests/field_atlas.gd`, `tests/backroad_surface.gd` i `tests/wild_sites.gd` obejmują animacje, mapę, nawierzchnię i nowe obiekty.
 
 Uruchom `godot --headless --script res://tests/sparring.gd`, żeby porównać sześć klas w 48 starciach. Każda zaczyna 4 m od przeciwnika ze sprzętem startowym, bez talentów i mikstur. Test sprawdza orka na 1. poziomie postaci oraz Dzwonnika na 4. poziomie po dwóch treningach głównej cechy. Symulacja korzysta z zegara serwera i zaprogramowanych reakcji. Testy `duel.gd` i `combat_input.gd` sprawdzają zasady walki oraz sterowanie myszą.
+
+`tests/first_person.gd` i `tests/hand_poses.gd` sprawdzają ustawienie dłoni, ciągłość chwytu i zmianę pola widzenia. `tests/rat_visual.gd` weryfikuje model [szczura](art/enemies/rat/Szczur.glb), a `tests/quest_path.gd` prowadzenie do kolejnych celów.
 
 `tests/language.gd` sprawdza zmianę języka, zapis, układ menu, opisy talentów oraz wpływ opcji na rozgrywkę. `tests/language_notices.gd` weryfikuje komunikaty serwera i świata. `tests/controls.gd` sprawdza zmianę klawiszy, konflikty i podpowiedzi w obu językach.
 

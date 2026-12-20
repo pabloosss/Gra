@@ -1,0 +1,126 @@
+extends SceneTree
+
+const Menu := preload("res://crypt_menu.gd")
+const Path := preload("res://quest_path.gd")
+const Expedition := preload("res://expedition.gd")
+const Cave := preload("res://cave.gd")
+const Quests := preload("res://quests.gd")
+
+var menu := Menu.new()
+var route := Path.new()
+var player := {"p":Vector2(0,23.5),"hp":5}
+var failures := PackedStringArray()
+
+func _initialize():
+	run.call_deferred()
+
+func check(ok: bool, message: String):
+	if not ok: failures.append(message)
+
+func points_to(endpoint: Vector2) -> bool:
+	var trail := route.chart.trail
+	return route.visible and not trail.is_empty() and trail[-1].is_equal_approx(endpoint)
+
+func check_town():
+	menu.sync_quests({},0,"")
+	check(not route.toggle(menu) and not route.chart,"Oferta nie powinna aktywować śladu.")
+	menu.sync_quests({"Kupiec":0},0,"")
+	check(route.toggle(menu),"Nie można włączyć śladu przy aktywnym zadaniu.")
+	route.sync(menu,player,[])
+	var chart := route.chart
+	check(route.visible and not chart.visible and route.mesh.get_surface_count() == 1,
+		"Ślad na ziemi musi działać niezależnie od widoczności mapy.")
+	check(chart.paths.is_point_solid(Vector2i(-3,13)) and chart.paths.is_point_solid(Vector2i(5,10)),
+		"Ognisko i wóz kupca nie powinny być dostępne dla pieszych.")
+	check(chart.paths.is_point_solid(Vector2i(-17,-53)) and chart.paths.is_point_solid(Vector2i(-20,-58)),
+		"Ślad pomija leżące pnie i głazy na zachód od rozstajów.")
+	for p: Vector3 in route.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		check(p.y > 0 and p.y < 0.25 and Vector2(p.x,p.z).distance_to(player.p) < Path.REACH+1,
+			"Zbyt daleki albo zawieszony znak na ziemi.")
+	check(not route.toggle(menu) and not route.visible and route.mesh.get_surface_count() == 0,
+		"Ponowne użycie skrótu powinno natychmiast ukryć ślad.")
+	route.toggle(menu)
+	player.p = Vector2(-4,19)
+	route.sync(menu,player,[])
+	check(chart == route.chart and chart.trail.size() > 2,"Przeliczenie drogi do młyna.")
+	for i in range(1,chart.trail.size()):
+		var campfire: Vector2 = chart.places["Rynek/Ognisko"]
+		var closest := Geometry2D.get_closest_point_to_segment(campfire,chart.trail[i-1],chart.trail[i])
+		check(closest.distance_to(campfire) > 1.33,"Droga do młyna przez ognisko.")
+	player.hp = 0
+	route.sync(menu,player,[])
+	check(not route.visible,"Ślad widoczny po śmierci.")
+	player.hp = 5
+	route.sync(menu,player,[])
+	check(route.visible,"Brak śladu po odrodzeniu.")
+
+func check_hunt():
+	var foes := [{"p":Vector2(-2,-24),"hp":7,"kind":"rat"},{"p":Vector2(-8,-34),"hp":7,"kind":"rat"}]
+	route.sync(menu,player,foes)
+	check(points_to(foes[0].p),"Ślad pomija ruch celu.")
+	foes[0].hp = 0
+	route.sync(menu,player,foes)
+	check(points_to(foes[1].p),"Ślad prowadzi do pokonanego wroga.")
+	menu.sync_quests({"Kupiec":2},0,"")
+	route.sync(menu,player,foes)
+	check(route.chart.target.name == "Worek","Brak zmiany na przedmiot w kolejnym etapie.")
+	menu.sync_quests({"Kupiec":4,"Zielarka":0},0,"")
+	menu.select_track("Kupiec")
+	route.sync(menu,player,foes)
+	check(points_to(route.chart.services.Kupiec),"Brak drogi po nagrodę.")
+	menu.select_track("Zielarka")
+	route.sync(menu,player,foes)
+	check(route.chart.target.name == "Bandaz","Ślad ignoruje wybór zadania.")
+	menu.select_track("")
+	route.sync(menu,player,foes)
+	check(not route.enabled and not route.visible,"Ślad mimo wyłączenia śledzenia.")
+	menu.select_track("Kupiec")
+	route.toggle(menu)
+	menu.sync_quests({"Kupiec":Quests.goal("Kupiec")+1},0,"")
+	route.sync(menu,player,foes)
+	check(not route.enabled,"Ślad mimo odebranej nagrody.")
+
+func check_mine():
+	var contract := Expedition.restore({"state":"active","run":"a"})
+	menu.sync_quests({},2,"",contract,2)
+	var foes := [{"p":Vector2(148,-16),"hp":7},{"p":Vector2(180,-40),"hp":7}]
+	route.toggle(menu)
+	route.sync(menu,player,foes)
+	var cave := route.chart.cave
+	check(points_to(cave.point("Wejscie")),"Brak wskazania wejścia do kopalni.")
+	player.p = Cave.ORIGIN
+	route.sync(menu,player,foes)
+	check(points_to(foes[0].p),"Nie znaleziono najbliższego wroga w kopalni.")
+	foes[0].hp = 0
+	route.sync(menu,player,foes)
+	check(points_to(foes[1].p),"Brak zmiany odnogi wyrobiska.")
+	for p: Vector3 in route.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		check(cave.walkable(Vector2(p.x,p.z)),"Ślad przecina ścianę korytarza.")
+	player.p = foes[1].p
+	contract.state = "ready"
+	menu.sync_quests({},2,"",contract,2)
+	route.sync(menu,player,[])
+	check(points_to(cave.point("Powrot")),"Brak drogi do wyjścia.")
+	player.p = cave.point("Wejscie")
+	route.sync(menu,player,[])
+	check(points_to(route.chart.services.Strazniczka),"Brak drogi powrotnej do Warty.")
+	menu.journal_owner = "other"
+	route.sync(menu,player,[])
+	check(not route.enabled and not route.visible,"Ślad aktywny po zmianie postaci.")
+
+func run():
+	var world := load("res://popielny_trakt.tscn").instantiate() as Node3D
+	root.add_child(world)
+	world.get_node("Rynek").set_process(false)
+	root.add_child(menu)
+	root.add_child(route)
+	menu.setup(LineEdit.new(),LineEdit.new(),Label.new(),func(): pass)
+	menu.in_session = true
+	menu.map_world = world
+	menu.home()
+	check_town()
+	check_hunt()
+	check_mine()
+	for failure in failures: printerr(failure)
+	if failures.is_empty(): print("OK · Złoty ślad, przeszkody, zmiany celu, kopalnia i powrót")
+	quit(0 if failures.is_empty() else 1)
