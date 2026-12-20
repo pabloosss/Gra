@@ -98,7 +98,7 @@ const TEXT := {
 	"Zapisano":"Saved", "Błąd zapisu ustawień":"Could not save settings",
 
 	"Pierwsze zlecenie":"Your first quest",
-	"Porozmawiaj z Wartą przy bramie osady [E]. Wykrzyknik oznacza dostępne zadanie. W dzienniku [J] wybierz cel i sprawdź drogę na mapie [M].":"Speak to Warta at the village gate [E]. An exclamation mark means a quest is available. Track a quest in the log [J] and check the route on the map [M].",
+	"Podejdź do Dobromira przy stojaku z bronią [E]. Dziennik [J] ma pięć aktów po sześć etapów. Odbierz nagrodę, by odblokować kolejny akt. Trasę sprawdzisz na mapie [M].":"Talk to Dobromir by the weapon rack [E]. The quest log [J] has five acts of six steps each. Claim your reward to unlock the next act. Check your route on the map [M].",
 	"Walka i mikstury":"Combat and potions",
 	"Poza osadą wybierz broń [%s] lub kulę ognia [%s] i zaatakuj lewym przyciskiem myszy. Zdolność klasy jest pod [3], a mikstura leczenia pod [Q].":"Outside the village, select your weapon [%s] or Fireball [%s] and left-click to attack. Press [3] to use your class ability or [Q] to drink a healing potion.",
 	"Rozwój postaci":"Character progression",

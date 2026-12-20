@@ -1,72 +1,49 @@
 extends RefCounted
 
 const L := preload("res://language.gd")
-
 const Quests := preload("res://quests.gd")
-const Journey := preload("res://journey.gd")
 const Expedition := preload("res://expedition.gd")
 
-# The index is the first unfinished step. A completed entry points past the list.
+# Index 0 is the offer, 1–4 the field objectives, 5 the hand-in.
+# When the reward has been claimed, the index is past the last tile.
 static func entry(id: String, states: Dictionary, chapel: int, contract: Dictionary, total: int, story_accepted := false) -> Dictionary:
-	if id == Quests.STORY: return story_entry(chapel,story_accepted)
-	if id == Expedition.TRACK: return mine_entry(contract,total,chapel)
+	if id == Expedition.TRACK: return mine_entry(contract,total,chapel,story_accepted)
 	var job := Quests.job_for(id)
 	if job.is_empty(): return {}
-	var stage := Quests.progress(states,id)
+	var stage := Quests.bell_stage(states,chapel,story_accepted) if id == Quests.STORY else Quests.progress(states,id)
 	var goal := Quests.goal(id)
-	var steps: Array[String] = [L.t(job.meet)]
-	if id == "Kupiec":
-		steps.append(L.t("Pokonaj dwa szczury przy młynie (%d/2).") % clampi(stage,0,goal))
-	else:
-		for step in job.steps: steps.append(L.t(step))
-	steps.append(L.t(job["return"]))
-	var index := 0
+	var names: Array[String] = []
+	var steps: Array[String] = []
+	var hints: Array[String] = [L.t(job.intro)]
+	for name in job.names: names.append(L.t(name))
+	for i in range(-1,goal+1): steps.append(L.t(Quests.objective(id,i)))
+	for hint in job.hints: hints.append(L.t(hint))
+	hints.append(L.t(job.handoff))
+	var index := clampi(stage+1,0,steps.size())
 	var status := "offered"
-	var hint := "W rozmowie wybierz „Przyjmij zadanie”, żeby zacząć."
-	if id == Quests.RAID and not Quests.orders_unlocked(states):
+	if stage > goal: status = "done"
+	elif stage == goal: status = "ready"
+	elif stage >= 0: status = "active"
+	elif not Quests.unlocked(id,states):
 		status = "locked"
-		hint = "Najpierw oddaj Warcie księgę w zadaniu „Ostatni meldunek”."
-	elif stage > goal:
-		index = steps.size()
-		status = "done"
-		hint = job.thanks
-	elif stage == goal:
-		index = steps.size()-1
-		status = "ready"
-		hint = "Na miejscu naciśnij [E] i wybierz „Oddaj zadanie i odbierz nagrodę”."
-	elif stage >= 0:
-		index = 1 if id == "Kupiec" else stage + 1
-		status = "active"
-		hint = job.hints[stage]
+		var previous: String = Quests.CHAIN[Quests.CHAIN.find(id)-1]
+		hints[0] = L.t("Najpierw odbierz nagrodę za zadanie „%s”.") % L.t(Quests.job_for(previous).title)
 	var data := {"title":L.t(job.title),"giver":job.name,"location":L.t(job.location),"status":status,
-		"steps":steps,"index":index,"reward":Quests.reward_text(id),"hint":L.t(hint)}
+		"names":names,"steps":steps,"index":index,"reward":Quests.reward_text(id),"hints":hints,
+		"hint":L.t(job.thanks) if status == "done" else hints[index]}
 	if id == Quests.RAID:
 		data.reward += L.t(" · jeden pierścień do wyboru") if status != "done" else L.t(" · pierścień lub jego równowartość")
-		if status == "ready": data.hint = L.t("Orkowie ruszą na młyn o świcie. Ostrzeż Wartę przy bramie [E] i wybierz nagrodę.")
 		if status != "done": data.choices = Quests.RINGS
+	if id == Quests.STORY: data.reward_item = "bellheart"
 	return data
 
-static func story_entry(chapel: int, accepted: bool) -> Dictionary:
-	var steps: Array[String] = [L.t("Pokonaj Dzwonnika przed Kaplicą Popiołu."),L.t("Pociągnij za linę dzwonu [E]."),L.t("Wróć do Warty przy bramie osady.")]
-	var status := "active"
-	var index := chapel
-	if chapel == 2:
-		status = "ready" if accepted else "done"
-		if not accepted: index = steps.size()
-	elif not accepted: status = "offered"
-	var hints := [
-		"Wyjdź przez bramę, miń Spalony Młyn i wybierz drogę przez cmentarz lub wypaloną wieś. Obie schodzą się przed kaplicą. Gdy Dzwonnik zacznie zamach, wyjdź poza ognisty krąg.",
-		"Masz już serce dzwonu. Podejdź do liny przed kaplicą i naciśnij [E].",
-		"Zostaw wolne miejsce w plecaku. Warta czeka na ciebie przy bramie osady.",
-		"Dzwon znów słychać w osadzie. Przy bramie Warta organizuje wyprawy do Wyrobiska Głuchych Żył."
-	]
-	return {"title":L.t(Quests.STORY_TITLE),"giver":"Warta","location":L.t("Brama osady"),
-		"status":status,"steps":steps,"index":index,"hint":L.t(hints[index]),"reward":L.t(Journey.REWARD_TEXT),"reward_item":"bellheart"}
+static func story_entry(chapel: int, accepted: bool, states := {}) -> Dictionary:
+	return entry(Quests.STORY,states,chapel,{},0,accepted)
 
-static func mine_entry(saved: Dictionary, total: int, chapel: int) -> Dictionary:
+static func mine_entry(saved: Dictionary, total: int, chapel: int, accepted := false) -> Dictionary:
 	var contract := Expedition.restore({}) if saved.is_empty() else saved
 	var depth := Expedition.depth(contract)
-	var locked := depth > 0 and chapel < 2
+	var locked: bool = contract.state == "idle" and (chapel < 2 or accepted)
 	var title := L.t(Expedition.TITLE) if depth == 0 else L.t("Próba głębi %d") % depth
 	var steps: Array[String] = []
 	if locked: steps.append(L.t("Ukończ „Milczący dzwon”."))
@@ -81,7 +58,7 @@ static func mine_entry(saved: Dictionary, total: int, chapel: int) -> Dictionary
 	var hint := L.t("Przy bramie naciśnij [E], wybierz „%s”, a potem „Przyjmij wyprawę”.") % title
 	if locked:
 		status = "locked"
-		hint = L.t(Journey.QUEST[chapel]) + L.t(" Po uruchomieniu dzwonu wróć do Warty.")
+		hint = L.t("Odbierz od Warty amulet za „Milczący dzwon”, żeby odblokować wyprawy.")
 	elif contract.state == "ready":
 		status = "ready"
 		index = 3
@@ -102,22 +79,25 @@ static func mine_entry(saved: Dictionary, total: int, chapel: int) -> Dictionary
 	return {"title":title,"giver":"Warta","location":L.t("Brama osady"),"status":status,"steps":steps,
 		"index":index,"reward":reward,"hint":hint,"reward_item":prize}
 
+# Tracking is restricted to accepted quests. The campaign view can inspect
+# any act through entry() without accepting it or changing the tracked task.
 static func journal(states: Dictionary, chapel: int, contract: Dictionary, total: int, story_accepted: bool) -> Dictionary:
 	var entries := {}
-	for id in [Quests.STORY,"Kupiec","Zielarka","Strazniczka",Quests.RAID,Expedition.TRACK]:
-		var data := entry(id,states,chapel,contract,total,story_accepted)
-		if data.status in ["active","ready"]: entries[id] = data
+	for id in Quests.CHAIN:
+		var stage := Quests.bell_stage(states,chapel,story_accepted) if id == Quests.STORY else Quests.progress(states,id)
+		if stage >= 0 and stage <= Quests.goal(id):
+			entries[id] = entry(id,states,chapel,contract,total,story_accepted)
+	if contract.get("state","idle") in ["active","ready"]:
+		entries[Expedition.TRACK] = mine_entry(contract,total,chapel,story_accepted)
 	return entries
 
-static func target_path(id: String, states: Dictionary, chapel: int, contract: Dictionary) -> NodePath:
-	if id.is_empty(): return NodePath()
+static func target_path(id: String, states: Dictionary, chapel: int, contract: Dictionary, accepted := false) -> NodePath:
 	if id == Expedition.TRACK:
-		if contract.get("state","idle") == "active": return NodePath("Jaskinia/Wejscie")
-		if contract.get("state","idle") == "ready" or contract.get("clears",0) == 0 or chapel == 2:
-			return NodePath("Rynek/Strazniczka")
-		# A deeper commission opens after the bell. Point to its current objective.
-	elif id != Quests.STORY:
-		return Quests.target_path(id,Quests.progress(states,id))
-	if chapel == 0: return NodePath("PunktyStartowe/Potwory/DzwonnikPrzyKaplicy")
-	if chapel == 1: return NodePath("ZabudowaniaTraktu/Dzwon")
-	return NodePath("Rynek/Strazniczka")
+		match contract.get("state","idle"):
+			"active": return ^"Jaskinia/Wejscie"
+			"ready": return ^"Rynek/Strazniczka"
+		if chapel == 2: return ^"Rynek/Strazniczka"
+		# A locked commission can still point to the current ritual objective.
+		id = Quests.STORY
+	var stage := Quests.bell_stage(states,chapel,accepted) if id == Quests.STORY else Quests.progress(states,id)
+	return Quests.target_path(id,stage)

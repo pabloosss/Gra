@@ -7,7 +7,7 @@ const CATALOGS := [
 	preload("res://en_items.gd").TEXT, preload("res://en_talents.gd").TEXT,
 	preload("res://en_world.gd").TEXT, preload("res://en_hud.gd").TEXT,
 	preload("res://en_network.gd").TEXT, preload("res://en_controls.gd").TEXT,
-	preload("res://en_menu.gd").TEXT
+	preload("res://en_menu.gd").TEXT, preload("res://en_campaign.gd").TEXT
 ]
 static var selected := ""
 static var translations: Translation

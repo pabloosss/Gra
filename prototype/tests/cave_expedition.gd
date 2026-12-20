@@ -66,7 +66,14 @@ func run():
 	var watch: Vector2 = game.town.point("Strazniczka")
 	p.p = watch
 	game.apply_item(1,"cave/accept/0")
-	check(p.expedition.state == "active","Warta wydaje zlecenie.")
+	check(p.expedition.state == "idle","Nowa postać nie omija kampanii przez polecenie wyprawy.")
+	p.chapel = 2
+	p.story_accepted = true
+	game.apply_item(1,"cave/accept/0")
+	check(p.expedition.state == "idle","Przed odebraniem nagrody za dzwon wyrobisko jest zamknięte.")
+	p.story_accepted = false
+	game.apply_item(1,"cave/accept/0")
+	check(p.expedition.state == "active","Po rozliczeniu dzwonu Warta wydaje zlecenie.")
 	check(game.join_cave_run(1),"Nowa wyprawa.")
 	var sample_site: Vector2 = game.cave.point(game.cave.ORE_SITE) + Vector2.LEFT * 1.6
 	p.p = sample_site
@@ -131,6 +138,8 @@ func run():
 	game.apply_item(1,"cave/claim/0")
 	game.apply_item(1,"cave/claim/0")
 	check(p.gold == start_gold + 12 and p.expedition.clears == 1,"Zapłatę otrzymuje się jeden raz.")
+	# Starsze postacie mogły ukończyć pierwszą wyprawę przed dzwonem.
+	p.chapel = 0
 	game.apply_item(1,"cave/accept/1")
 	check(p.expedition.state == "idle","Próby głębi wymagają ukończenia dzwonnicy.")
 	p.chapel = 2

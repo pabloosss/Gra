@@ -3,270 +3,320 @@ extends SceneTree
 const Guide := preload("res://quest_guide.gd")
 const Enemy := preload("res://trakt_enemy.gd")
 const Quests := preload("res://quests.gd")
+const HERO := {"id":"first","name":"Bruna","model":0}
+const ROUTES := {
+	"Kupiec":["SzczurPrzyMlynie","SzczurZaMlynem","Worek","Bochen"],
+	"Zielarka":["Bandaz","ZombieNaPolu","Srebrnik","Kociol"],
+	"Strazniczka":["SzkieletNaCmentarzu","Ksiega","Znicz","Pieczec"],
+	Quests.RAID:["Torba","Rog","OrczyMag","Rozkaz"],
+	Quests.STORY:["Oltarz","Lancuch","DzwonnikPrzyKaplicy","Dzwon"]
+}
 var failures := PackedStringArray()
+var game
+var world: Node3D
+var p: Dictionary
 
 func check(ok: bool, message: String):
 	if not ok: failures.append(message)
 
 func _initialize(): call_deferred("run")
 
-func check_guide(world: Node3D):
-	var market = world.get_node("Rynek")
-	market.show_jobs({})
-	for npc in Quests.JOBS:
-		var icon: Label3D = market.get_node(npc + "/Zadanie")
-		check(icon.visible and icon.text == "!","Nowa postać widzi ofertę nad głową NPC " + npc)
-	market.show_jobs({"Zielarka":0,"Strazniczka":0},{"state":"active"},0,true)
-	check(market.job_markers.Zielarka == "active" and market.job_markers.Strazniczka == "active","Bez kolejnej oferty pozostaje szary pytajnik.")
-	market.show_jobs({"Zielarka":1,"Strazniczka":0})
-	check(market.job_markers.Zielarka == "?" and market.job_markers.Strazniczka == "!","Warta ma jeszcze ofertę, a Ruta czeka z nagrodą.")
-	market.show_jobs({"Zielarka":2})
-	check(not market.get_node("Zielarka/Zadanie").visible,"Po rozliczeniu bez kolejnego zadania znak znika.")
-	for npc in Quests.JOBS:
-		var goal := Quests.goal(npc)
-		for stage in range(-1,goal+2):
-			var states := {npc:stage}
-			var row := Guide.entry(npc,states,0,{},7)
-			var path := Guide.target_path(npc,states,0,{})
-			if stage > goal:
-				check(row.status == "done" and row.index == row.steps.size() and path.is_empty(),"Odebrane zlecenie ma zamknięte wszystkie kroki.")
-			else:
-				check(row.index < row.steps.size() and world.has_node(path),"Bieżący etap ma opis oraz rzeczywisty punkt na mapie.")
-	var mill := Guide.entry("Kupiec",{"Kupiec":1},0,{},7)
-	check("1/2" in mill.steps[mill.index] and "SzczurZaMlynem" in str(Guide.target_path("Kupiec",{"Kupiec":1},0,{})),"Drugi szczur ma czytelny licznik i prowadzi za młyn.")
-	var contract := Guide.Expedition.restore({"state":"active"})
-	check(Guide.entry("Wyrobisko",{},0,contract,7).index == 1,"Przed pierwszym wejściem dziennik prowadzi do latarni.")
+func giver(id: String) -> String:
+	return "Strazniczka" if id in [Quests.RAID,Quests.STORY] else id
+
+func request(id: String, claim := false):
+	var action := "claim" if claim else "accept"
+	if id == Quests.RAID: action = "claim_steel" if claim else "accept_orders"
+	if id == Quests.STORY: action += "_bell"
+	game.apply_item(1,"quest/%s/%s" % [action,giver(id)])
+
+func progress(id: String) -> int:
+	if id == Quests.STORY: return Quests.bell_stage(p.quests,p.chapel,p.story_accepted)
+	return Quests.progress(p.quests,id)
+
+func journal_entry(id: String) -> Dictionary:
+	return Guide.entry(id,p.quests,p.chapel,p.expedition,p.cave_size,p.story_accepted)
+
+func reload_player(entry: Dictionary):
+	game.leave_world(1)
+	game.lives.clear()
+	check(game.lives.load(game.save_path) == OK,"Odczyt zapisu postaci.")
+	check(game.lives.get_value(entry.id,"quest_schema",0) == 2,"Wersja zapisu dziennika.")
+	game.add_player(1,entry)
+	p = game.players[1]
+
+func check_mine():
+	var contract := Guide.Expedition.restore({})
+	check(Guide.entry("Wyrobisko",{},0,contract,7).status == "locked","Wyrobisko czeka na finał kampanii.")
+	check(Guide.entry("Wyrobisko",{},2,contract,7,true).status == "locked","Warta najpierw musi wręczyć amulet.")
+	contract.state = "active"
+	check(Guide.entry("Wyrobisko",{},0,contract,7).index == 1,"Wcześniejsza wyprawa nadal prowadzi do latarni.")
 	contract.run = "wyprawa"
 	contract.slain = ["szczur"]
 	var mine := Guide.entry("Wyrobisko",{},0,contract,7)
-	check(mine.index == 2 and "1/7" in mine.steps[mine.index],"Po wejściu dziennik przechodzi do rzeczywistej liczby pokonanych.")
+	check(mine.index == 2 and "1/7" in mine.steps[mine.index],"Po wejściu dziennik pokazuje liczbę pokonanych.")
 	contract.state = "ready"
 	check(Guide.entry("Wyrobisko",{},0,contract,7).status == "ready" and Guide.target_path("Wyrobisko",{},0,contract) == ^"Rynek/Strazniczka","Po oczyszczeniu cel wraca do Warty.")
 	contract.state = "idle"
 	contract.clears = 1
-	var gated := Guide.entry("Wyrobisko",{},1,contract,7)
-	var rope := Guide.target_path("Wyrobisko",{},1,contract)
+	var gated := Guide.entry("Wyrobisko",{},1,contract,7,true)
+	var rope := Guide.target_path("Wyrobisko",{},1,contract,true)
 	check(gated.status == "locked" and gated.index == 0 and rope == ^"ZabudowaniaTraktu/Dzwon" and world.has_node(rope),"Przy zablokowanej głębi mapa wskazuje linę dzwonu.")
 	check(Guide.entry("Wyrobisko",{},2,contract,7).status == "offered","Ukończenie dzwonnicy otwiera próbę głębi.")
 
-func check_orders(g):
-	var entry := {"id":"courier","name":"Mira","model":1}
-	g.add_player(1,entry)
-	var p: Dictionary = g.players[1]
-	var warta: Vector2 = g.town.point("Strazniczka")
-	p.p = warta
-	var accept := "quest/accept_orders/Strazniczka"
-	var claim := "quest/claim_steel/Strazniczka"
-	g.apply_item(1,accept)
-	check(not p.quests.has(Quests.RAID),"Czerwony rozkaz wymaga oddania księgi.")
-	p.quests.Strazniczka = Quests.goal("Strazniczka")
-	g.apply_item(1,accept)
-	check(not p.quests.has(Quests.RAID),"Sama księga bez rozmowy nie odblokowuje zadania.")
-	g.apply_item(1,"quest/claim/Strazniczka")
-	check(not p.quests.has(Quests.RAID),"Odebranie zapłaty nie przyjmuje kolejnego zlecenia.")
-	check(Quests.marker("Strazniczka",p.quests,{"state":"active"},2,false) == "!","Warta ma nową ofertę.")
-	p.p = g.town.point("Kupiec")
-	g.apply_item(1,accept)
-	g.apply_item(1,"quest/accept_orders/Kupiec")
-	check(not p.quests.has(Quests.RAID),"Wyłącznie Warta może zlecić wyprawę do obozu.")
-	p.p = warta
-	g.apply_item(1,accept)
-	g.apply_item(1,claim)
-	check(p.quests.get(Quests.RAID,-1) == 0,"Zapłata wymaga całego rozkazu.")
-	var world: Node3D = g.get_node("PopielnyTrakt")
-	var route := [^"Slady/Torba",^"PunktyStartowe/Potwory/OrczyMag",^"Slady/Rozkaz",^"Rynek/Strazniczka"]
-	for i in route.size():
-		var state := {"Strazniczka":3,Quests.RAID:i}
-		var path := Guide.target_path(Quests.RAID,state,0,{})
-		check(path == route[i] and world.has_node(path),"Cel rozkazu na mapie · %d" % i)
-		var data := Guide.entry(Quests.RAID,state,0,{},0)
-		check(data.steps[data.index] == Quests.objective(Quests.RAID,i),"Dziennik zgadza się z celem · %d" % i)
-		g.quest_sites.display(state)
-		check(g.quest_sites.get_node("Torba").visible == (i == 0) and g.quest_sites.get_node("Rozkaz").visible == (i == 2),"Znaleziska widoczne na swoim etapie.")
-	var bag: Vector3 = world.get_node(route[0]).global_position
-	var camp: Vector3 = world.get_node(route[2]).global_position
-	var mage: Vector3 = world.get_node(route[1]).global_position
-	var home := Vector2(mage.x,mage.z)
-	p.p = Vector2(camp.x,camp.z)
-	g.activate_station(1)
-	check(Quests.record_kill(p.quests,"orc_mage",home).is_empty() and p.quests[Quests.RAID] == 0,"Rozkazu nie można zabrać przed zbadaniem torby.")
-	p.p = Vector2(bag.x,bag.z)
-	check("torbę" in g.world_action(p),"Podpowiedź wskazuje torbę.")
-	g.activate_station(1)
-	g.activate_station(1)
-	check(p.quests[Quests.RAID] == 1,"Powtórne E nie omija walki.")
-	var training := Enemy.new("orc_mage",home,true)
-	g.deal_damage(1,training,training.hp)
-	Quests.record_kill(p.quests,"orc",home)
-	Quests.record_kill(p.quests,"orc_mage",Vector2.ZERO)
-	check(p.quests[Quests.RAID] == 1,"Tylko mag z obozu zalicza walkę.")
-	var foe := Enemy.new("orc_mage",home)
-	g.deal_damage(1,foe,foe.hp)
-	g.leave_world(1)
-	g.lives.clear()
-	g.lives.load(g.save_path)
-	g.add_player(1,entry)
-	p = g.players[1]
-	check(p.quests[Quests.RAID] == 2,"Po wznowieniu gry rozkaz można już odebrać.")
-	p.p = Vector2(camp.x,camp.z)
-	check("rozkaz" in g.world_action(p),"Skrzynia pokazuje właściwą akcję.")
-	g.activate_station(1)
+func check_stage(id: String, stage: int):
+	var row := journal_entry(id)
+	var path := Guide.target_path(id,p.quests,p.chapel,p.expedition,p.story_accepted)
+	var label := "%s · etap %d" % [id,stage]
+	var status := "active"
+	match stage:
+		-1: status = "offered"
+		4: status = "ready"
+		5: status = "done"
+	check(progress(id) == stage and row.status == status and row.index == stage+1,"Stan i wskazanie w dzienniku · "+label)
+	check(row.steps.size() == 6 and row.names.size() == 6 and row.hints.size() == 6,"Sześć opisanych pól · "+label)
+	var journal := Guide.journal(p.quests,p.chapel,p.expedition,p.cave_size,p.story_accepted)
+	check(journal.keys() == ([id] if status in ["active","ready"] else []),"Dziennik aktywnych zleceń · "+label)
+	if stage == 5:
+		check(path.is_empty(),"Odebrane zlecenie znika z mapy · "+label)
+		return
+	var npc := giver(id)
+	game.town.show_jobs(p.quests,p.expedition,p.chapel,p.story_accepted)
+	var expected := "!" if stage < 0 else ("?" if stage == 4 else "active")
+	for key in Quests.JOBS:
+		var marker: Label3D = game.town.get_node(key+"/Zadanie")
+		check(marker.visible == (npc == key),"Znacznik nad właściwym NPC · "+key+" · "+label)
+	check(game.town.job_markers[npc] == expected,"Stan znacznika u zleceniodawcy · "+label)
+	var target: String = npc if stage in [-1,4] else ROUTES[id][stage]
+	var node := world.get_node_or_null(path)
+	check(node and node.name == target,"Cel na mapie · "+target)
+	if id == "Kupiec" and stage == 1: check("1/2" in row.steps[row.index],"Licznik szczurów.")
+	if id == Quests.RAID and stage >= 0:
+		check(row.steps[row.index] == Quests.objective(id,stage),"Opis bieżącego celu i mapa wskazują ten sam ślad.")
+
+func check_locks(current: String):
+	# A ready quest still blocks the next offer until the reward has been claimed.
+	for i in range(Quests.CHAIN.find(current)+1,Quests.CHAIN.size()):
+		var id: String = Quests.CHAIN[i]
+		p.p = game.town.point(giver(id))
+		request(id)
+		request(id,true)
+		check(progress(id) == -1 and journal_entry(id).status == "locked","Nie można ominąć poprzedniego aktu · "+id)
+	p.p = game.town.point("Strazniczka")
+	game.apply_item(1,"cave/accept/0")
+	check(p.expedition.state == "idle","Wyrobisko zablokowane do oddania dzwonu · "+current)
+
+func check_relic(id: String, stage: int, relic: String):
+	var at: Vector3 = game.quest_sites.get_node(relic).global_position
+	game.quest_sites.display(p.quests)
+	check(game.quest_sites.get_node(relic).visible,"Widoczne znalezisko · "+relic)
+	p.p = Vector2(at.x,at.z)
+	check(game.quest_sites.nearby(p.quests,p.p + Vector2.UP * (game.QuestSites.REACH+0.1)).is_empty(),
+		"Nie można sięgnąć z daleka · "+relic)
+	check(game.quest_sites.nearby(p.quests,p.p) == id and game.world_action(p) == game.QuestSites.prompt(id,p.quests),"Podpowiedź wskazuje bieżący obiekt · "+relic)
+	if stage == 0:
+		var path: String = game.save_path
+		game.save_path = path.path_join("unavailable.cfg")
+		game.activate_station(1)
+		game.save_path = path
+		check(progress(id) == stage,"Nieudany zapis cofa znalezienie · "+relic)
+	game.activate_station(1)
+	game.activate_station(1)
+	game.quest_sites.display(p.quests)
+	check(progress(id) == stage+1 and not game.quest_sites.get_node(relic).visible,"Interakcja jednokrotna · "+relic)
+
+func check_action(id: String, stage: int):
+	var target: String = ROUTES[id][stage]
+	if game.quest_sites.has_node(target):
+		check_relic(id,stage,target)
+	elif target == "Dzwon":
+		p.p = Vector2.ZERO
+		game.ring_chapel_bell(1)
+		check(p.chapel == 1,"Dzwon wymaga podejścia do liny.")
+		p.p = game.bell_site
+		game.activate_station(1)
+		game.bell_audio.stop()
+		check(p.chapel == 2 and p.story_accepted and "bellheart" not in p.owned,"Dzwon odsyła do Warty po nagrodę.")
+	else:
+		var marker = world.get_node("PunktyStartowe/Potwory/"+target)
+		var home := Vector2(marker.global_position.x,marker.global_position.z)
+		var kind: String = marker.species
+		p.p = home
+		var fake := Enemy.new(kind,home,true)
+		game.deal_damage(1,fake,fake.hp)
+		check(progress(id) == stage,"Trening nie może zaliczyć zadania · "+id)
+		if id != Quests.STORY:
+			Quests.record_kill(p.quests,"orc",home)
+			Quests.record_kill(p.quests,kind,Vector2.ZERO)
+			check(progress(id) == stage,"Zalicza się tylko właściwy gatunek w regionie · "+id)
+		var foe := Enemy.new(kind,home)
+		game.deal_damage(1,foe,foe.hp)
+
+func check_inventory(id: String):
+	var saved: Dictionary = p.bag.duplicate()
+	for i in game.Bag.SIZE: p.bag[game.Bag.bag_key(i)] = "helm"
 	var gold: int = p.gold
 	var xp: int = p.xp
-	g.apply_item(1,claim)
-	check(Quests.marker("Strazniczka",p.quests,{},0,false) == "?","Nagroda za rozkaz ma pierwszeństwo nad ofertami.")
-	p.p = warta
-	var saved: Dictionary = p.bag.duplicate()
-	for i in g.Bag.SIZE: p.bag[g.Bag.bag_key(i)] = "helm"
-	g.apply_item(1,claim)
-	check(p.quests[Quests.RAID] == 3 and p.gold == gold and p.xp == xp,"Pełny plecak zachowuje cały wybór.")
-	var other := p.duplicate(true)
-	var ring: String = Quests.RINGS.claim_ember
-	other.owned.append(ring)
-	var value: int = g.Economy.sell_price(ring)
-	check(Quests.speak(other,"Strazniczka","claim_ember",value) and other.gold == gold+14+value and other.owned.count(ring) == 1,"Duplikat zastępuje równowartość w złocie.")
+	game.panel.in_session = true
+	game.panel.dialog_npc = "Strazniczka"
+	request(id,true)
+	check(progress(id) == 4 and p.gold == gold and p.xp == xp,"Pełny plecak zachowuje całą nagrodę · "+id)
+	check(game.panel.feedback.visible and "Zwolnij" in game.panel.feedback.text,"W rozmowie widać komunikat o braku miejsca.")
+	game.panel.dialog_npc = ""
+	game.panel.in_session = false
 	p.bag = saved
-	g.apply_item(1,"quest/claim_other/Strazniczka")
-	g.apply_item(1,claim)
-	g.apply_item(1,"quest/claim_ember/Strazniczka")
-	g.apply_item(1,accept)
-	g.leave_world(1)
-	g.lives.clear()
-	g.lives.load(g.save_path)
-	g.add_player(1,entry)
-	p = g.players[1]
-	p.p = warta
-	g.apply_item(1,claim)
-	check(p.gold == gold+14 and p.xp == xp+12 and p.quests[Quests.RAID] == 4,"Zapłata za rozkaz przysługuje tylko raz.")
-	check(p.owned.count(Quests.RINGS.claim_steel) == 1 and Quests.RINGS.claim_steel in p.bag.values() and ring not in p.owned,"W plecaku zostaje tylko wybrany sygnet.")
-	check(not Guide.journal(p.quests,0,p.expedition,7,false).has(Quests.RAID),"Po odebraniu pierścienia zadanie znika z dziennika.")
-	g.leave_world(1)
+	if id == Quests.RAID:
+		var other := p.duplicate(true)
+		var ring: String = Quests.RINGS.claim_ember
+		other.owned.append(ring)
+		var value: int = game.Economy.sell_price(ring)
+		check(Quests.speak(other,"Strazniczka","claim_ember",value) and other.gold == gold+14+value and other.owned.count(ring) == 1,"Duplikat zastępuje równowartość w złocie.")
+		game.apply_item(1,"quest/claim_other/Strazniczka")
+		check(progress(id) == 4,"Nieznany wybór pierścienia nie rozlicza zlecenia.")
+
+func complete_act(id: String):
+	var npc := giver(id)
+	check_stage(id,-1)
+	check_locks(id)
+	p.p = Vector2.ZERO
+	request(id)
+	check(progress(id) == -1,"Przyjęcie zlecenia wymaga rozmowy na miejscu · "+id)
+	if id == Quests.RAID:
+		p.p = game.town.point("Kupiec")
+		game.apply_item(1,"quest/accept_orders/Kupiec")
+		check(progress(id) == -1,"Wyłącznie Warta może zlecić wyprawę do obozu.")
+	p.p = game.town.point(npc)
+	request(id)
+	request(id,true)
+	check_stage(id,0)
+	# Try the final relic and a future kill before undertaking the first task.
+	var last: String = ROUTES[id][1 if id == Quests.STORY else 3]
+	var point: Vector3 = game.quest_sites.get_node(last).global_position
+	p.p = Vector2(point.x,point.z)
+	game.activate_station(1)
+	if id == Quests.RAID: Quests.record_kill(p.quests,"orc_mage",Vector2(40,-82))
+	if id == Quests.STORY:
+		var early := Enemy.new("warden",Vector2(0,-95))
+		game.deal_damage(1,early,early.hp)
+	check(progress(id) == 0,"Późniejsze cele czekają na wykonanie wcześniejszych · "+id)
+	for stage in ROUTES[id].size():
+		p.p = game.town.point(npc)
+		request(id)
+		check(progress(id) == stage,"Ponowne przyjęcie nie zeruje stanu · "+id)
+		check_action(id,stage)
+		if stage == 1 or stage == 3: reload_player(HERO)
+		check_stage(id,stage+1)
+	check_locks(id)
+	p.p = Vector2.ZERO
+	request(id,true)
+	check(progress(id) == 4,"Odbiór wymaga podejścia do zleceniodawcy · "+id)
+	p.p = game.town.point(npc)
+	if id in [Quests.RAID,Quests.STORY]: check_inventory(id)
+	var gold: int = p.gold
+	var xp: int = p.xp
+	var mana: int = p.max_mana
+	var path: String = game.save_path
+	game.save_path = path.path_join("unavailable.cfg")
+	request(id,true)
+	game.save_path = path
+	p = game.players[1]
+	check(progress(id) == 4 and p.gold == gold and p.xp == xp and p.max_mana == mana,
+		"Nieudany zapis nie wypłaca nagrody ani nie zamyka zadania · "+id)
+	if id == Quests.RAID: check(Quests.RINGS.claim_steel not in p.owned,"Błąd zapisu cofa przyznanie pierścienia.")
+	if id == Quests.STORY: check("bellheart" not in p.owned,"Błąd zapisu cofa przyznanie amuletu.")
+	check_locks(id)
+	p.p = game.town.point(npc)
+	request(id,true)
+	request(id,true)
+	if id == Quests.RAID: game.apply_item(1,"quest/claim_ember/Strazniczka")
+	reload_player(HERO)
+	p.p = game.town.point(npc)
+	request(id,true)
+	check_stage(id,5)
+	if id == Quests.STORY:
+		check(p.gold == gold+15 and p.owned.count("bellheart") == 1 and not p.story_accepted,"Amulet i zapłata Warty tylko raz.")
+	else:
+		var job := Quests.job_for(id)
+		check(p.gold == gold+job.gold and p.xp == xp+job.xp,"Jednorazowa zapłata i PD · "+id)
+		if id == "Zielarka":
+			check(p.max_mana == mana + game.Journey.level(p.xp)-game.Journey.level(xp) + 2,"Stała premia Ruty tylko raz.")
+		if id == Quests.RAID:
+			check(p.owned.count(Quests.RINGS.claim_steel) == 1 and Quests.RINGS.claim_steel in p.bag.values() and Quests.RINGS.claim_ember not in p.owned,"W plecaku zostaje tylko wybrany sygnet.")
+
+func check_legacy():
+	var entry := {"id":"legacy","name":"Mira","model":1}
+	var old := {"Kupiec":3,"Zielarka":2,"Strazniczka":3,Quests.RAID:2}
+	game.lives.set_value(entry.id,"quests",old.duplicate())
+	game.load_quests(entry.id,false)
+	check(game.lives.get_value(entry.id,"quests") == old,"Podgląd na liście postaci nie zmienia starego zapisu.")
+	game.add_player(1,entry)
+	p = game.players[1]
+	for id in Quests.JOBS:
+		p.p = game.town.point(id)
+		request(id,true)
+		check(progress(id) == 5 and p.gold == 0 and p.xp == 0,"Starszy zapis nie powiela zapłaty · "+id)
+	check(progress(Quests.RAID) == 3,"Po pokonaniu maga w starym zapisie został tylko rozkaz.")
+	reload_player(entry)
+	check(progress(Quests.RAID) == 3,"Ponowne wczytanie nie migruje tego samego postępu dwa razy.")
+	game.leave_world(1)
+	entry.id = "started"
+	game.lives.set_value(entry.id,"quests",{"Kupiec":1,"Zielarka":0,"Strazniczka":1,Quests.RAID:1})
+	game.lives.set_value(entry.id,"story_accepted",true)
+	game.add_player(1,entry)
+	p = game.players[1]
+	check(progress("Kupiec") == 1 and progress("Zielarka") == 2 and progress("Strazniczka") == 1
+		and progress(Quests.RAID) == 2 and progress(Quests.STORY) == 2,"Równoległe zlecenia zachowują aktualne cele po migracji.")
+	check(Guide.journal(p.quests,p.chapel,p.expedition,p.cave_size,p.story_accepted).size() == 5,
+		"Wszystkie aktywne zlecenia starej postaci pozostają w dzienniku.")
+	game.leave_world(1)
+	entry.id = "unpaid"
+	game.lives.set_value(entry.id,"quests",{"Zielarka":1})
+	game.add_player(1,entry)
+	p = game.players[1]
+	p.p = game.town.point("Zielarka")
+	check(progress("Zielarka") == 4,"Gotowe zlecenie Ruty pozostaje gotowe do odbioru.")
+	request("Zielarka",true)
+	check(progress("Zielarka") == 5 and p.gold == Quests.JOBS.Zielarka.gold,"Odbiór starszej wypłaty bez powtarzania poprzedniego aktu.")
+	game.leave_world(1)
+	for stage in [1,2]:
+		entry.id = "heart%d" % stage
+		game.lives.set_value(entry.id,"chapel",stage)
+		game.add_player(1,entry)
+		p = game.players[1]
+		if stage == 1: check(p.story_accepted and progress(Quests.STORY) == 3,"Stara postać z sercem kontynuuje zadanie przy linie.")
+		else:
+			p.p = game.town.point("Strazniczka")
+			request(Quests.STORY,true)
+			check(p.gold == 0 and not p.story_accepted,"Stara postać z ukończonym dzwonem nie pobiera ponownej nagrody.")
+		game.leave_world(1)
 
 func run():
-	var g = load("res://crypt.tscn").instantiate()
-	root.add_child(g)
+	game = load("res://crypt.tscn").instantiate()
+	root.add_child(game)
 	await physics_frame
-	g.set_physics_process(false)
-	check_guide(g.get_node("PopielnyTrakt"))
-	g.save_path = OS.get_temp_dir().path_join("quests-%s.cfg" % Crypto.new().generate_random_bytes(8).hex_encode())
-	var entry := {"id":"first","name":"Bruna","model":0}
-	g.add_player(1,entry)
-	var p: Dictionary = g.players[1]
-	check(p.quests.is_empty(),"Starszy zapis zaczyna ze zleceniami do przyjęcia.")
-	g.apply_item(1,"quest/accept/Kupiec")
-	check(p.quests.is_empty(),"Przyjęcie zlecenia wymaga rozmowy na miejscu.")
-	for npc in Quests.JOBS:
-		p.p = g.town.point(npc)
-		g.apply_item(1,"quest/accept/"+npc)
-		g.apply_item(1,"quest/claim/"+npc)
-		check(p.quests[npc] == 0 and p.gold == 0,"Zapłata przed wykonaniem zlecenia.")
-	var rat := Enemy.new("rat",Vector2(-5,-28),true)
-	g.deal_damage(1,rat,rat.hp)
-	check(p.quests.Kupiec == 0,"Trening nie może zaliczyć zadania.")
-	for i in 2:
-		var wild := Enemy.new("rat",Vector2(-5,-28))
-		g.deal_damage(1,wild,wild.hp)
-	check(p.quests.Kupiec == 2,"Łączny postęp po dwóch dzikich szczurach.")
-	p.p = g.town.point("Kupiec")
-	g.apply_item(1,"quest/accept/Kupiec")
-	check(p.quests.Kupiec == 2,"Ponowne przyjęcie nie zeruje licznika.")
-	var book: Vector3 = g.quest_sites.get_node("Ksiega").global_position
-	p.p = Vector2(book.x,book.z)
-	g.activate_station(1)
-	check(p.quests.Strazniczka == 0,"Księga wymaga pokonania wartownika.")
-	var guard := Enemy.new("skeleton",Vector2(-21,-70))
-	g.deal_damage(1,guard,guard.hp)
-	g.activate_station(1)
-	check(p.quests.Strazniczka == 2,"Księga zostaje zapisana w dzienniku.")
-	var herb: Vector3 = g.quest_sites.get_node("Srebrnik").global_position
-	p.p = Vector2(herb.x,herb.z)
-	g.activate_station(1)
-	g.activate_station(1)
-	check(p.quests.Zielarka == 1,"Wielokrotne zebranie nie powiela postępu.")
-	g.apply_item(1,"quest/claim/Zielarka")
-	check(p.gold == 0,"Zapłatę otrzymuje się u zleceniodawcy.")
-	g.leave_world(1)
-	g.lives.clear()
-	check(g.lives.load(g.save_path) == OK,"Wczytanie postępów z dysku.")
-	g.add_player(1,entry)
-	p = g.players[1]
-	var mana: int = p.max_mana
-	var lvl: int = g.Journey.level(p.xp)
-	for npc in Quests.JOBS:
-		p.p = g.town.point(npc)
-		g.apply_item(1,"quest/claim/"+npc)
-		g.apply_item(1,"quest/claim/"+npc)
-		check(p.quests[npc] == Quests.goal(npc)+1,"Odbiór zadania "+npc)
-	check(p.gold == 25 and p.xp == 32,"Każda nagroda tylko raz.")
-	check(p.max_mana == mana + g.Journey.level(p.xp)-lvl + 2,"Stała premia Ruty tylko raz.")
-	g.leave_world(1)
-	g.lives.clear()
-	g.lives.load(g.save_path)
-	g.add_player(1,entry)
-	p = g.players[1]
-	p.p = g.town.point("Kupiec")
-	g.apply_item(1,"quest/claim/Kupiec")
-	check(p.gold == 25,"Odebrana nagroda nie wraca po zalogowaniu.")
-	g.leave_world(1)
-	g.add_player(1,{"id":"second","name":"Tomir","model":1})
-	check(g.players[1].quests.is_empty(),"Druga postać ma własny dziennik.")
-	p = g.players[1]
-	check(not p.story_accepted and Guide.journal(p.quests,0,p.expedition,7,false).is_empty(),"Brak automatycznej fabuły.")
+	game.set_physics_process(false)
+	game.save_path = OS.get_temp_dir().path_join("quests-%s.cfg" % Crypto.new().generate_random_bytes(8).hex_encode())
+	world = game.get_node("PopielnyTrakt")
+	check_mine()
+	game.add_player(1,HERO)
+	p = game.players[1]
+	check(Quests.CHAIN == ROUTES.keys(),"Kolejność pięciu aktów.")
+	check(p.quests.is_empty() and not p.story_accepted,"Nowa postać nie ma automatycznie przyjętych zadań.")
 	check(Guide.target_path("",{},0,p.expedition).is_empty(),"Pusty dziennik nie wskazuje bossa.")
-	g.apply_item(1,"quest/accept_bell/Strazniczka")
-	check(not p.story_accepted,"Zadanie dzwonu wymaga obecności przy Warcie.")
-	var boss := Enemy.new("warden",Vector2(0,-95))
-	g.deal_damage(1,boss,boss.hp)
+	var early := Enemy.new("warden",Vector2(0,-95))
+	game.deal_damage(1,early,early.hp)
 	check(p.chapel == 0,"Zabicie Dzwonnika przed rozmową nie zalicza celu.")
-	p.p = g.town.point("Strazniczka")
-	g.apply_item(1,"quest/accept_bell/Strazniczka")
-	check(p.story_accepted,"Zlecenie dzwonu dostępne przy bramie.")
-	boss = Enemy.new("warden",Vector2(0,-95))
-	g.deal_damage(1,boss,boss.hp)
-	check(p.chapel == 1,"Dopiero zlecony Dzwonnik daje serce.")
-	p.p = g.bell_site
-	g.ring_chapel_bell(1)
-	g.bell_audio.stop()
-	check(p.chapel == 2 and p.gold == 0 and not "bellheart" in p.owned,"Dzwon odsyła do zleceniodawcy.")
-	g.apply_item(1,"quest/claim_bell/Strazniczka")
-	check(p.gold == 0,"Zdalny odbiór jest odrzucony.")
-	g.leave_world(1)
-	g.lives.clear()
-	g.lives.load(g.save_path)
-	g.add_player(1,{"id":"second","name":"Tomir","model":1})
-	p = g.players[1]
-	check(Quests.marker("Strazniczka",p.quests,p.expedition,p.chapel,p.story_accepted) == "?","Nagroda ma pierwszeństwo nad ofertami po ponownym logowaniu.")
-	p.p = g.town.point("Strazniczka")
-	var saved_bag: Dictionary = p.bag.duplicate()
-	for i in g.Bag.SIZE: p.bag[g.Bag.bag_key(i)] = "helm"
-	g.panel.in_session = true
-	g.panel.dialog_npc = "Strazniczka"
-	g.apply_item(1,"quest/claim_bell/Strazniczka")
-	check(p.gold == 0 and p.story_accepted and "bellheart" not in p.owned,"Pełny plecak nie powoduje utraty zapłaty.")
-	check(g.panel.feedback.visible and "Zwolnij" in g.panel.feedback.text,"W rozmowie widać komunikat o braku miejsca.")
-	g.panel.dialog_npc = ""
-	g.panel.in_session = false
-	p.bag = saved_bag
-	g.apply_item(1,"quest/claim_bell/Strazniczka")
-	g.apply_item(1,"quest/claim_bell/Strazniczka")
-	check(p.gold == 15 and p.owned.count("bellheart") == 1 and not p.story_accepted,"Nagroda Warty jest jednorazowa.")
-	g.leave_world(1)
-	g.lives.set_value("heart","chapel",1)
-	g.add_player(1,{"id":"heart","name":"Starsza","model":1})
-	check(g.players[1].story_accepted and g.players[1].chapel == 1,"Stara postać z sercem dzwonu kontynuuje zadanie.")
-	g.leave_world(1)
-	g.lives.set_value("legacy","chapel",2)
-	g.add_player(1,{"id":"legacy","name":"Dawny","model":1})
-	p = g.players[1]
-	p.p = g.town.point("Strazniczka")
-	g.apply_item(1,"quest/claim_bell/Strazniczka")
-	check(p.gold == 0 and not p.story_accepted,"Stara postać z ukończonym dzwonem nie pobiera ponownej nagrody.")
-	g.leave_world(1)
-	check_orders(g)
-	DirAccess.remove_absolute(g.save_path)
-	g.queue_free()
-	# Let the audio mixer release the bell stream before shutting down the test.
+	for id in Quests.CHAIN: complete_act(id)
+	game.apply_item(1,"cave/accept/0")
+	check(p.expedition.state == "active","Odbiór amuletu odblokowuje wyprawy.")
+	game.leave_world(1)
+	game.add_player(1,{"id":"second","name":"Tomir","model":1})
+	check(game.players[1].quests.is_empty(),"Druga postać ma własny dziennik.")
+	game.leave_world(1)
+	check_legacy()
+	DirAccess.remove_absolute(game.save_path)
+	game.queue_free()
 	await create_timer(0.15).timeout
 	for message in failures: printerr(message)
-	if failures.is_empty(): print("OK · Znaczniki, zlecenia, Czerwony rozkaz, dzwonnica, starsze zapisy i jednorazowe nagrody")
+	if failures.is_empty(): print("OK · Pięć aktów, znaczniki, cele, rozmowy, nagrody, zapisy i migracja")
 	quit(0 if failures.is_empty() else 1)

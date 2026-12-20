@@ -47,18 +47,21 @@ func check_sites(p: Dictionary):
 		p.p = point
 		check(game.nearby_treasure(p) == key and game.town.nearby(point).is_empty(),"Dostęp do skrzyni · "+key)
 		check(game.cave.portal(point).is_empty() and not game.cave.near_ore(point),"Wejście lub ruda · "+key)
-		for mission in [{"Zielarka":0,"Strazniczka":1},{game.Quests.RAID:0},{game.Quests.RAID:2}]:
-			check(game.quest_sites.nearby(mission,point).is_empty(),"Kolizja z zadaniem · "+key)
+		for id in game.quest_sites.SITES:
+			for stage in game.quest_sites.SITES[id]:
+				check(game.quest_sites.nearby({id:stage},point).is_empty(),"Kolizja z zadaniem · "+key+" · "+id)
 		if key != "chapel" and key != "vein":
 			check(game.world_action(p).contains(Treasure.SITES[key].title),"Nazwa w podpowiedzi · "+key)
 		var item := Treasure.prize(key,p)
 		if not item.is_empty():
 			check(not Gear.slot(item).is_empty() and Gear.ui_texture(item) != null,"Nieznany przedmiot · "+item)
 	# Repeating E at a quest item must not consume a nearby cache.
-	for relic in ["Srebrnik","Ksiega","Torba","Rozkaz"]:
-		var at: Vector3 = game.quest_sites.get_node(relic).global_position
-		p.p = Vector2(at.x,at.z)
-		check(game.nearby_treasure(p).is_empty(),"Skrzynia w miejscu zbierania · "+relic)
+	for sites in game.quest_sites.SITES.values():
+		for site in sites.values():
+			var relic: String = site[0]
+			var at: Vector3 = game.quest_sites.get_node(relic).global_position
+			p.p = Vector2(at.x,at.z)
+			check(game.nearby_treasure(p).is_empty(),"Skrzynia w miejscu zbierania · "+relic)
 	for job in Classes.IDS:
 		var hero := {"class_id":job}
 		for key in ["orcs","vein","chapel"]:
@@ -113,8 +116,17 @@ func check_claims(p: Dictionary):
 	check(game.players[43].gold == 3 and p.gold == 3,"Niezależna nagroda dla drugiej postaci")
 	p.p = front("chapel")
 	game.activate_station(PEER)
+	check(game.feedback == "Ukończ „Czerwony rozkaz”","Skarb czeka na ukończenie IV aktu.")
+	p.quests[game.Quests.RAID] = 5
+	game.activate_station(PEER)
 	check(game.feedback == "Przyjmij zadanie u Warty","Brak wskazówki o Warcie")
 	p.story_accepted = true
+	var hints := ["Rozpal błękitny ogień","Zerwij łańcuch rytualny"]
+	for i in hints.size():
+		p.quests[game.Quests.STORY] = i
+		game.activate_station(PEER)
+		check(game.feedback == hints[i] and "chapel" not in p.treasures,"Pieczęć kaplicy · "+hints[i])
+	p.quests[game.Quests.STORY] = 2
 	game.activate_station(PEER)
 	check(p.treasures == ["mill"] and game.feedback == "Pokonaj Dzwonnika","Pieczęć kaplicy")
 	p.chapel = 1

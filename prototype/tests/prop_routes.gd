@@ -2,6 +2,7 @@ extends SceneTree
 
 const Enemy := preload("res://trakt_enemy.gd")
 const Journey := preload("res://journey.gd")
+const Guide := preload("res://quest_guide.gd")
 const STEP := 0.75
 
 var game
@@ -84,16 +85,21 @@ func run():
 	approach("KamienMlyna",game.town.point("KamienMlyna"),func(p: Vector2): return game.town.nearby(p) == "KamienMlyna")
 	approach("Wejście do wyrobiska",game.cave.point("Wejscie"),func(p: Vector2): return game.cave.portal(p) == "Wejscie")
 	approach("Kamień rozstajów",game.town.point("KamienRozstajow"),func(p: Vector2): return game.town.nearby(p) == "KamienRozstajow")
-	var quest_stages := {"Zielarka":0,"Strazniczka":1}
-	for npc in quest_stages:
-		var relic_name: String = game.quest_sites.SITES[npc][0]
-		var point: Vector3 = game.quest_sites.get_node(NodePath(relic_name)).global_position
-		approach(relic_name,as_2d(point),func(p: Vector2): return game.quest_sites.nearby(quest_stages,p) == npc)
-	for stage in game.quest_sites.RAID_SITES:
-		var relic_name: String = game.quest_sites.RAID_SITES[stage][0]
-		var point: Vector3 = game.quest_sites.get_node(NodePath(relic_name)).global_position
-		var id: String = game.Quests.RAID
-		approach(relic_name,as_2d(point),func(p: Vector2): return game.quest_sites.nearby({id:stage},p) == id)
+	var sites = game.quest_sites
+	for id in sites.SITES:
+		for stage in sites.SITES[id]:
+			var states := {id:stage}
+			var key: String = sites.SITES[id][stage][0]
+			var prop: Node3D = sites.get_node(NodePath(key))
+			sites.display(states)
+			var path := Guide.target_path(id,states,0,{},id == Guide.Quests.STORY)
+			if not prop.visible or game.get_node_or_null("PopielnyTrakt/" + str(path)) != prop:
+				failures.append("Rozbieżność między znacznikiem a obiektem " + key)
+			approach(key,as_2d(prop.global_position),func(p: Vector2): return sites.nearby(states,p) == id)
+			states[id] += 1
+			sites.display(states)
+			if prop.visible or sites.nearby(states,as_2d(prop.global_position)) == id:
+				failures.append("Możliwość ponownej interakcji z " + key)
 	for marker in game.get_node("PopielnyTrakt/PunktyStartowe/Potwory").get_children():
 		if not Enemy.is_orc(marker.species): continue
 		var home := as_2d(marker.global_position)

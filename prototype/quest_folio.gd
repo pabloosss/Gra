@@ -2,9 +2,7 @@ extends VBoxContainer
 
 const L := preload("res://language.gd")
 
-signal entry_selected(id: String)
 signal prize_selected(action: String)
-signal track_requested(id: String)
 
 const CryptStyle := preload("res://crypt_theme.gd")
 const STATUS := {"offered":"Dostępne", "active":"W toku", "ready":"Do odbioru", "done":"Rozliczone", "locked":"Zablokowane"}
@@ -47,15 +45,9 @@ class StepMark extends Control:
 
 var selected_prize := ""
 var first_option: Button
-var entries := {}
 var wearer := {}
-var buttons := {}
-var selected_id := ""
-var tracked_id := ""
 var columns := BoxContainer.new()
 var contents := VBoxContainer.new()
-var sidebar: VBoxContainer
-var compact_list: OptionButton
 var portrait: TextureRect
 var portrait_caption: BoxContainer
 
@@ -73,9 +65,6 @@ func fit():
 	var narrow := width < 705
 	custom_minimum_size.x = clampf(width - (76 if width < 620 else 120),230,766)
 	columns.vertical = narrow
-	if sidebar:
-		sidebar.visible = not narrow
-		compact_list.visible = narrow
 	if portrait:
 		var compact_portrait := width < 540
 		columns.vertical = compact_portrait
@@ -122,19 +111,14 @@ func sheet_title(data: Dictionary, subtitle: String):
 	row.add_child(title)
 	label(title,data.title,23,AMBER,true)
 	label(title,subtitle,13,JADE if data.get("status","") == "ready" else FADED)
-	if sidebar:
-		var step_info := label(row,L.t("Etap %d / %d") % [data.index + 1,data.steps.size()],13,CryptStyle.GOLD)
-		step_info.autowrap_mode = TextServer.AUTOWRAP_OFF
-		step_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	else:
-		var quill := TextureRect.new()
-		quill.texture = CryptStyle.Emblems.icon("journal")
-		quill.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		quill.custom_minimum_size = Vector2(32,32)
-		quill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		quill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		quill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(quill)
+	var quill := TextureRect.new()
+	quill.texture = CryptStyle.Emblems.icon("journal")
+	quill.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	quill.custom_minimum_size = Vector2(32,32)
+	quill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	quill.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	quill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(quill)
 	divider(contents)
 
 func hint(words: String):
@@ -237,109 +221,6 @@ static func face(npc: String) -> TextureRect:
 	image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return image
-
-func journal(data: Dictionary, initial_id: String, tracked: String):
-	entries = data
-	tracked_id = tracked
-	if entries.is_empty():
-		sheet()
-		sheet_title({"title":"Brak przyjętych zadań"},"Osada pod Dzwonnicą")
-		label(contents,L.t("Poszukaj mieszkańca ze złotym wykrzyknikiem nad głową. Podejdź i naciśnij [E], żeby porozmawiać."),16,PAPER,true)
-		hint("Na mapie [M] wybierz Plan osady. Wykrzyknik oznacza dostępne zadanie, a złoty znak zapytania wskazuje, gdzie odbierzesz nagrodę.")
-		fit()
-		return
-	sidebar = VBoxContainer.new()
-	sidebar.custom_minimum_size.x = 231
-	sidebar.add_theme_constant_override("separation",4)
-	columns.add_child(sidebar)
-	compact_list = OptionButton.new()
-	compact_list.fit_to_longest_item = false
-	add_child(compact_list)
-	move_child(compact_list,0)
-	var order := entries.keys()
-	order.sort_custom(func(a,b): return entries[a].status == "ready" and entries[b].status != "ready")
-	var group := ButtonGroup.new()
-	for id: String in order:
-		var data_row: Dictionary = entries[id]
-		var item := Button.new()
-		item.toggle_mode = true
-		item.button_group = group
-		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		item.text = data_row.title
-		item.custom_minimum_size.y = 53
-		item.add_theme_font_size_override("font_size",14)
-		for state: String in ["normal","hover","pressed","hover_pressed"]:
-			var chosen := state.ends_with("pressed")
-			var fill := Color("#483125") if chosen else (Color("#342c28") if state == "hover" else Color("#19171a"))
-			var tile := CryptStyle.surface(fill,CryptStyle.GOLD if chosen else Color("#54443a"),10)
-			tile.set_content_margin(SIDE_BOTTOM,21)
-			tile.set_content_margin(SIDE_LEFT,52)
-			tile.set_content_margin(SIDE_RIGHT,6)
-			tile.border_width_left = 3 if chosen else 1
-			item.add_theme_stylebox_override(state,tile)
-		var giver := face(id if PORTRAITS.has(id) else "Strazniczka")
-		item.add_child(giver)
-		giver.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-		giver.offset_left = 7
-		giver.offset_top = -20
-		giver.size = Vector2(38,40)
-		var status := Label.new()
-		status.text = L.t(STATUS[data_row.status]) + (L.t("   ·   śledzone") if id == tracked else "")
-		status.add_theme_font_size_override("font_size",12)
-		status.add_theme_color_override("font_color",AMBER if data_row.status == "ready" else JADE if id == tracked else FADED)
-		status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		item.add_child(status)
-		status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		status.offset_left = 52
-		status.offset_bottom = -3
-		status.offset_top = -20
-		sidebar.add_child(item)
-		buttons[id] = item
-		item.pressed.connect(choose.bind(id))
-		compact_list.add_item("%s   ·   %s" % [data_row.title,L.t(STATUS[data_row.status])])
-		compact_list.set_item_metadata(compact_list.item_count-1,id)
-	compact_list.item_selected.connect(func(index): choose(compact_list.get_item_metadata(index)))
-	sheet()
-	var fallback: String = tracked if entries.has(tracked) else order.front()
-	choose(initial_id if entries.has(initial_id) else fallback)
-	fit()
-	focus_selection.call_deferred()
-
-func focus_selection():
-	if not is_visible_in_tree() or not buttons.has(selected_id): return
-	var target: Control = buttons[selected_id] if sidebar.visible else compact_list
-	target.grab_focus()
-
-func choose(id: String):
-	selected_id = id
-	buttons[id].set_pressed_no_signal(true)
-	for i in compact_list.item_count:
-		if compact_list.get_item_metadata(i) == id: compact_list.select(i)
-	for child in contents.get_children():
-		contents.remove_child(child)
-		child.queue_free()
-	entry_selected.emit(id)
-	var data: Dictionary = entries[id]
-	sheet_title(data,"%s   ·   %s" % [data.giver,data.location] if data.giver != data.location else str(data.location))
-	for i in data.steps.size():
-		var current: bool = i == data.index
-		var text: String = data.steps[i]
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation",8)
-		contents.add_child(line)
-		line.add_child(StepMark.new(i - data.index))
-		var step := label(line,text,15,AMBER if current else JADE if i < data.index else FADED)
-		step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint(data.hint)
-	reward(data)
-	if data.status in ["active","ready"]:
-		var track := Button.new()
-		track.text = "Przestań śledzić" if id == tracked_id else "Śledź na mapie"
-		track.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		if id != tracked_id: CryptStyle.set_action_icon(track,"map",18)
-		track.pressed.connect(func(): track_requested.emit("" if id == tracked_id else id))
-		contents.add_child(track)
 
 func dialogue(npc: String, data: Dictionary, words: String):
 	portrait_caption = BoxContainer.new()

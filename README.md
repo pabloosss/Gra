@@ -1,6 +1,6 @@
 # Popielny Trakt
 
-Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osady przez Spalony Młyn do Kaplicy Popiołu. Wybierz przysięgę, zdobądź wyposażenie i przywróć głos dzwonnicy, samotnie lub z innymi graczami. Przy rozstajach można też zejść do Wyrobiska Głuchych Żył. Pierwszą wyprawę zleca Warta przy bramie osady. Po oczyszczeniu wyrobiska i uruchomieniu dzwonu otwierają się trudniejsze zejścia i mistrzowskie zamówienia u kupca.
+Pierwszoosobowa gra akcji 2.5D w Godot. Na wspólnej mapie droga prowadzi od osady przez Spalony Młyn do Kaplicy Popiołu. Wybierz przysięgę, zdobądź wyposażenie i przywróć głos dzwonnicy, samotnie lub z innymi graczami. Po powrocie z kaplicy u Warty odblokujesz wyprawy do Wyrobiska Głuchych Żył.
 
 **English** · Select **EN** at the top right of the [main menu](reference/screenshots/menu_en.webp) or open **Esc → Ustawienia → EN** during play. The game remembers your choice. Select **How to play** for a quick introduction.
 
@@ -10,7 +10,11 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 ![Rozstaje i przebudzony kamień podróży](reference/screenshots/rozstaje.webp)
 
-Wybierz zadanie pod **J** i wciśnij **M**, żeby zobaczyć [trasę i dystans do celu](reference/screenshots/atlas_traktu.webp). Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy. Po oddaniu księgi z cmentarza zapytaj Wartę o [Czerwony rozkaz](reference/screenshots/czerwony_rozkaz.webp).
+**[Chleb dla umarłych](prototype/README.md#zlecenia-mieszkańców)** · Młyn spłonął trzy noce temu. Dziś o świcie znowu pachniało chlebem. Zacznij u Dobromira przy stojaku z bronią. Pod **J** znajdziesz pięć aktów, każdy z sześcioma ilustracjami. Odbierz nagrodę, żeby odsłonić kolejny trop. **M** pokaże drogę do celu lub kolejnego zleceniodawcy.
+
+![Akt IV · Czerwony rozkaz](reference/screenshots/dziennik_zadan.webp)
+
+Na [mapie Traktu](reference/screenshots/atlas_traktu.webp) sprawdzisz trasę i dystans do celu. Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy.
 
 **[Skrzynie ze skarbami](prototype/README.md#skrzynie-ze-skarbami)** · Przy Spalonym Młynie wypatruj złotego zamka. Podejdź i naciśnij **E**. Na powierzchni znajdziesz sześć skrzyń, a pod ziemią dwie kolejne. [Zobacz otwarcie skrzyni przy kostnicy](reference/screenshots/skrzynie.webp).
 
@@ -47,7 +51,7 @@ Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuj
 | Mocne ataki, garda, uniki i kontry | [duel.gd](prototype/duel.gd) rozstrzyga walkę na serwerze. [combat_style.gd](prototype/combat_style.gd) zawiera czasy, koszty, kolory oraz opisy klas. | `duel.gd`, `combat_input.gd`, `sparring.gd` |
 | Zdolności klas na klawiszu 3 | [class_skills.gd](prototype/class_skills.gd) obsługuje celowanie, koszty i obrażenia, [necromancy.gd](prototype/necromancy.gd) przywołania, a [skill_visual.gd](prototype/skill_visual.gd) efekty walki. | `class_skills.gd`, `necromancy.gd`, `skill_visual.gd` |
 | Szlaki i plan świata | [pilgrim_trail.gd](prototype/pilgrim_trail.gd) tworzy dekoracje, a [trakt_chart.gd](prototype/trakt_chart.gd) wytycza i rysuje trasę. | `atlas.gd`, `trail_scenery.gd`, `prop_routes.gd` |
-| Zlecenia mieszkańców | [quests.gd](prototype/quests.gd) opisuje zadania, a [quest_folio.gd](prototype/quest_folio.gd) odpowiada za ich prezentację. | `npc_quests.gd`, `quest_interface.gd` |
+| Zlecenia mieszkańców | [quests.gd](prototype/quests.gd) opisuje zadania, [quest_chronicle.gd](prototype/quest_chronicle.gd) wyświetla księgę aktów, a [quest_folio.gd](prototype/quest_folio.gd) prowadzi rozmowę. | `npc_quests.gd`, `quest_interface.gd` |
 
 ### Dwa przykłady zmian
 

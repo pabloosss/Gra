@@ -75,7 +75,7 @@ func check_villager(town, npc: String, model: String, rest: StringName):
 	check(actor.get_child(0).scene_file_path.get_file() == model + ".glb",model + " ma własny model.")
 	check(town.FOLK[npc] >= People.COUNT,model + " pozostaje poza kreatorem.")
 	check(has_costume_colours(actor,npc),model + " zachowuje kolory stroju i twarzy.")
-	check_job(town,npc,"!",true)
+	check_job(town,npc,"",false)
 	var rig: Skeleton3D = actor.get_meta("rig")
 	var motion: AnimationPlayer = actor.get_node("Motion")
 	check(motion.current_animation == rest,model + " zaczyna w pozie spoczynkowej.")
@@ -101,6 +101,17 @@ func run():
 	# A server update can arrive while the client is still loading the model.
 	town.show_jobs({})
 	town._process(0.0)
+	# Real renderers load villager scenes asynchronously. Headless loading is immediate.
+	var deadline := Time.get_ticks_msec()+5000
+	while not town.waiting.is_empty() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	if not town.waiting.is_empty():
+		printerr("Nie załadowano mieszkańców ",town.waiting)
+		town.free()
+		rogue.free()
+		People.release()
+		quit(1)
+		return
 	var seller: Node3D = town.inhabitants.Kupiec
 	check(has_costume_colours(seller,"Kupiec"),"Na modelu kupca brakuje tekstury z czerwienią beretu, jasną skórą i brązem brody.")
 	var look := appearance(seller)
@@ -136,6 +147,26 @@ func run():
 	for npc in town.FOLK: check_job(town,npc,"?",true)
 	town.show_jobs({"Kupiec":goal+1})
 	check_job(town,"Kupiec","",false)
+	check_job(town,"Zielarka","!",true)
+	check_job(town,"Strazniczka","",false)
+	var stages := {"Kupiec":goal+1,"Zielarka":Quests.goal("Zielarka")}
+	town.show_jobs(stages)
+	check_job(town,"Zielarka","?",true)
+	check_job(town,"Strazniczka","",false)
+	stages.Zielarka += 1
+	town.show_jobs(stages)
+	check_job(town,"Zielarka","",false)
+	check_job(town,"Strazniczka","!",true)
+	stages.Strazniczka = Quests.goal("Strazniczka")+1
+	town.show_jobs(stages)
+	check_job(town,"Strazniczka","!",true)
+	stages[Quests.RAID] = Quests.goal(Quests.RAID)+1
+	town.show_jobs(stages,{},0,true)
+	check_job(town,"Strazniczka","?",false)
+	town.show_jobs(stages,{},2,true)
+	check_job(town,"Strazniczka","?",true)
+	town.show_jobs(stages,{},2,false)
+	check_job(town,"Strazniczka","!",true)
 	var next := People.spawn(ROGUE)
 	root.add_child(next)
 	check(appearance(rogue) == original and appearance(next) == original,"Strój kupca nie zmienia obecnego ani kolejnego łotrzyka.")

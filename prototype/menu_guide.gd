@@ -6,7 +6,7 @@ const Style := preload("res://crypt_theme.gd")
 func _init():
 	custom_minimum_size.x = 656
 	add_theme_constant_override("separation",7)
-	row("journal","Pierwsze zlecenie","Porozmawiaj z Wartą przy bramie osady [E]. Wykrzyknik oznacza dostępne zadanie. W dzienniku [J] wybierz cel i sprawdź drogę na mapie [M].")
+	row("journal","Pierwsze zlecenie","Podejdź do Dobromira przy stojaku z bronią [E]. Dziennik [J] ma pięć aktów po sześć etapów. Odbierz nagrodę, by odblokować kolejny akt. Trasę sprawdzisz na mapie [M].")
 	row("bag","Walka i mikstury","Outside the village, select your weapon [%s] or fireball [%s]. Click LMB to strike, hold to charge, and use RMB to defend. Class ability [3]  ·  Healing potion [Q]."
 		if L.english() else "Poza osadą wybierz broń [%s] lub kulę ognia [%s]. Kliknij LPM, aby zaatakować, lub przytrzymaj, by wzmocnić atak. Broń się PPM. Zdolność klasy [3]  ·  Mikstura [Q].")
 	row("talents","Rozwój postaci","Porównaj przedmioty w ekwipunku [I]. Na karcie postaci [C] trenuj statystyki. Od 2. poziomu rozwijaj talenty [T]. W azylu możesz odzyskać punkty.")

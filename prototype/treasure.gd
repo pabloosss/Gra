@@ -3,6 +3,7 @@ extends RefCounted
 const Bag := preload("res://backpack.gd")
 const Classes := preload("res://hero_classes.gd")
 const Economy := preload("res://economy.gd")
+const Quests := preload("res://quests.gd")
 const REACH := 2.25
 # Keys are permanent save IDs. Yaw is in degrees, with the lock facing +Z at zero.
 const SITES := {
@@ -27,7 +28,13 @@ const WEAPONS := {
 
 static func seal(key: String, p: Dictionary) -> String:
 	if key == "chapel" and p.chapel == 0:
-		return "Pokonaj Dzwonnika" if p.story_accepted else "Przyjmij zadanie u Warty"
+		var states: Dictionary = p.get("quests",{})
+		if not p.story_accepted:
+			return "Przyjmij zadanie u Warty" if Quests.unlocked(Quests.STORY,states) else "Ukończ „Czerwony rozkaz”"
+		match Quests.bell_stage(states,0,true):
+			0: return "Rozpal błękitny ogień"
+			1: return "Zerwij łańcuch rytualny"
+		return "Pokonaj Dzwonnika"
 	if key == "vein" and (p.get("cave_run_id","").is_empty() or p.cave_remaining > 0):
 		return "Oczyść wyrobisko"
 	return ""

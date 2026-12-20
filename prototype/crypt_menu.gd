@@ -61,6 +61,7 @@ var roster: Array = []
 var feedback: Label
 const GameSettings := preload("res://game_settings.gd")
 var prefs := GameSettings.new()
+var quest_audio := preload("res://quest_audio.gd").new(prefs)
 var pointer := preload("res://menu_cursor.gd").new()
 var page := VBoxContainer.new()
 var lobby := VBoxContainer.new()
@@ -122,6 +123,7 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	column.add_child(placement)
 	placement.add_child(card)
 	card.draw.connect(func():
+		if journal_open: return
 		if in_session:
 			var end := header.size.y + card.get_theme_stylebox("panel").get_content_margin(SIDE_TOP) + 2.0
 			CryptTheme.draw_session_header(card,end)
@@ -195,6 +197,8 @@ func setup(account: LineEdit, address: LineEdit, status: Label, join: Callable):
 	status.modulate = Color("#efce9e")
 	stack.add_child(status)
 	add_child(sample)
+	add_child(quest_audio)
+	preferences_changed.connect(quest_audio.apply_settings)
 	add_child(languages)
 	languages.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	languages.grow_horizontal = GROW_DIRECTION_BEGIN
@@ -292,6 +296,11 @@ func arena_button(parent: Control) -> Button:
 	return button
 
 func clear_page():
+	if journal_open:
+		header.show()
+		if in_session: card.add_theme_stylebox_override("panel",CryptTheme.session_panel())
+		card.queue_redraw()
+	offer_route = ""
 	# Re-sort after rebuilding. Consecutive tabs may have identical final
 	# dimensions even though the empty card shrank during removal.
 	placement.queue_sort.call_deferred()
@@ -860,15 +869,27 @@ func fit_map():
 	if not map_open or not is_instance_valid(chart): return
 	chart.custom_minimum_size = Vector2(clampf(size.x-(68 if size.x < 620 else 128),240,960),clampf(size.y-177,200,490))
 
+# An invitation can guide the player to its giver without accepting the
+# quest or changing a saved HUD preference.
+var offer_route := ""
+
+func next_offer() -> String:
+	for id in Quests.CHAIN:
+		if quest_entry(id).status == "offered": return id
+	return Expedition.TRACK if quest_entry(Expedition.TRACK).status == "offered" else ""
+
 func refresh_map_quest():
 	if not map_open or not is_instance_valid(chart): return
-	if not journal_entries.has(tracked_npc):
+	var id := tracked_npc
+	if not offer_route.is_empty() and quest_entry(offer_route).status == "offered": id = offer_route
+	elif journal_entries.is_empty(): id = next_offer()
+	if id.is_empty():
 		chart.target = null
-		inventory_text.text = "Wykrzyknik na planie osady oznacza mieszkańca z nowym zadaniem." if journal_entries.is_empty() else "Wybierz zadanie do śledzenia w dzienniku [J]."
+		inventory_text.text = L.t("Wybierz zadanie do śledzenia w dzienniku [J].")
 		return
-	var target_path := QuestGuide.target_path(tracked_npc,quest_states,story_stage,expedition)
-	chart.target = null if target_path.is_empty() else map_world.get_node_or_null(target_path)
-	var data: Dictionary = journal_entries[tracked_npc]
+	var target_path := QuestGuide.target_path(id,quest_states,story_stage,expedition,story_accepted)
+	chart.target = null if target_path.is_empty() or not map_world else map_world.get_node_or_null(target_path)
+	var data := quest_entry(id)
 	inventory_text.text = "%s  ·  %s" % [data.title,data.steps[data.index]]
 
 func update_map(p: Dictionary, angle: float):
@@ -1184,7 +1205,6 @@ func toggle(parent: Control, caption: String, key: String) -> CheckButton:
 
 const QuestGuide := preload("res://quest_guide.gd")
 const QuestFolio := preload("res://quest_folio.gd")
-var journal_selection := ""
 
 # Journal entries contain localized steps and interaction keys. Refresh
 # them on a settings change without replacing the selected objective.
@@ -1212,8 +1232,14 @@ func sync_quests(states: Dictionary, chapel: int, owner: String, contract := {},
 		tracked_npc = prefs.get_value("journal",owner,"")
 		if tracked_npc == "off": tracked_npc = ""
 		elif not journal_entries.has(tracked_npc): tracked_npc = first_active()
-		journal_selection = tracked_npc
 	else:
+		# Compare the server's objective index, independent of text and locale.
+		for id in previous:
+			if id == Expedition.TRACK: continue
+			var now := quest_entry(id)
+			if now.index > previous[id].index:
+				if in_session and not owner.is_empty(): quest_audio.advance(now.status == "done")
+				break
 		var next := tracked_npc
 		if not tracked_npc.is_empty() and not journal_entries.has(tracked_npc):
 			next = first_active()
@@ -1238,7 +1264,6 @@ func select_track(npc: String):
 	if not npc.is_empty() and not journal_entries.has(npc): return
 	tracked_npc = npc
 	refresh_map_quest()
-	if not npc.is_empty(): journal_selection = npc
 	if not journal_owner.is_empty():
 		prefs.set_value("journal",journal_owner,npc if not npc.is_empty() else "off")
 		prefs.save(PATH)
@@ -1283,8 +1308,9 @@ func open_dialogue(npc: String):
 	var topics := VBoxContainer.new()
 	topics.custom_minimum_size.x = clampf(size.x - 110,240,390)
 	page.add_child(topics)
-	var choices := [Quests.STORY,npc,Expedition.TRACK]
-	if Quests.orders_unlocked(quest_states): choices.append(Quests.RAID)
+	var choices := [npc]
+	for id in [Quests.RAID,Quests.STORY,Expedition.TRACK]:
+		if quest_entry(id).status != "locked": choices.append(id)
 	var labels := {"ready":"?   ","offered":"!   ","active":"W toku   ·   ","locked":"Zablokowane   ·   ","done":"Ukończone   ·   "}
 	var cards := {}
 	for id in choices: cards[id] = quest_entry(id)
@@ -1306,11 +1332,15 @@ func open_job(id: String):
 	var job := Quests.job_for(id)
 	var npc := "Strazniczka" if id == Quests.RAID else id
 	var data := quest_entry(id)
-	if data.status == "locked":
-		open_dialogue(npc)
-		return
 	var words: String = job.offer
 	match data.status:
+		"locked":
+			words = "Trwa leczenie rannych. Zajrzyj do mnie później." if npc == "Zielarka" else "Wróć, gdy dowiesz się, co stało się z gońcem."
+			var offer := next_offer()
+			if not offer.is_empty(): data.hint = quest_entry(offer).steps[0]
+			elif not journal_entries.is_empty():
+				var active: Dictionary = journal_entries[first_active()]
+				data.hint = active.steps[active.index]
 		"offered": data.hint = L.t(job.hints[0])
 		"active": words = job.reminders[Quests.progress(quest_states,id)]
 		"ready":
@@ -1336,9 +1366,14 @@ func open_job(id: String):
 				CryptTheme.primary(action(buttons,"Oddaj zadanie i odbierz nagrodę","join",func(): item_requested.emit("quest/claim/" + npc)))
 		"active":
 			action(buttons,"Pokaż cel na mapie","map",map_for_quest.bind(id))
+		"locked": action(buttons,"Zobacz zadania","journal",open_journal)
 		"done":
 			if id == "Strazniczka" and Quests.progress(quest_states,Quests.RAID) < 0:
 				CryptTheme.primary(action(buttons,"Zapytaj o czerwony wosk","journal",open_job.bind(Quests.RAID)))
+			elif id == Quests.RAID and quest_entry(Quests.STORY).status == "offered":
+				CryptTheme.primary(action(buttons,"Zapytaj o dzwon","journal",open_briefing))
+			elif not next_offer().is_empty():
+				action(buttons,"Następny trop","map",map_for_quest.bind(next_offer()))
 	match npc:
 		"Kupiec": action(buttons,"Pokaż towary","play",inventory.bind(true))
 		"Zielarka": action(buttons,"Poproś o leczenie","play",func():
@@ -1348,22 +1383,28 @@ func open_job(id: String):
 	action(buttons,"Zakończ rozmowę","back",func(): resume_requested.emit())
 
 func map_for_quest(id: String):
-	select_track(id)
-	open_map()
+	if journal_entries.has(id):
+		select_track(id)
+		open_map()
+	elif quest_entry(id).status == "offered":
+		open_map()
+		offer_route = id
+		refresh_map_quest()
 
 func open_briefing():
 	var data := quest_entry(Quests.STORY)
-	var words: String = Town.BRIEFING[story_stage]
-	if data.status == "offered":
-		words = "Od pożaru ani razu nie słyszeliśmy dzwonu. Pokonaj Dzwonnika, zabierz serce dzwonu i pociągnij za linę przy kaplicy. Gdy usłyszę bicie, będę tu na ciebie czekać."
-	if data.status == "ready":
-		words = "Słyszała go cała osada. Ten amulet nosił pierwszy strażnik dzwonnicy. Teraz należy do ciebie."
+	var words: String = Quests.BELL_OFFER
+	match data.status:
+		"active","ready": words = Quests.bell_words(quest_states,story_stage)
+		"done": words = Quests.BELL.thanks
+		"locked": words = data.hint
 	var buttons := dialogue_sheet("Strazniczka",data,words)
 	dialogue_topic = Quests.STORY
 	match data.status:
 		"offered": CryptTheme.primary(action(buttons,"Przyjmij zadanie","join",func(): item_requested.emit("quest/accept_bell/Strazniczka")))
 		"ready": CryptTheme.primary(action(buttons,"Oddaj zadanie i odbierz nagrodę","join",func(): item_requested.emit("quest/claim_bell/Strazniczka")))
 		"active": action(buttons,"Pokaż cel na mapie","map",map_for_quest.bind(Quests.STORY))
+		"done": CryptTheme.primary(action(buttons,"Zapytaj o wyrobisko","journal",open_expedition))
 	action(buttons,"Inne sprawy","back",open_dialogue.bind("Strazniczka"))
 	action(buttons,"Zakończ rozmowę","back",func(): resume_requested.emit())
 
@@ -1390,24 +1431,30 @@ func open_expedition():
 	action(buttons,"Inne sprawy","back",open_dialogue.bind("Strazniczka"))
 	action(buttons,"Zakończ rozmowę","back",func(): resume_requested.emit())
 
+const Chronicle := preload("res://quest_chronicle.gd")
+
 func open_journal():
 	clear_page()
 	inventory_open = false
 	journal_open = true
-	heading.text = L.t("Dziennik zadań")
-	heading.text += "   ·   %d" % journal_entries.size()
-	var book := QuestFolio.new()
-	book.wearer = wearer
+	header.hide()
+	settings_open = false
+	var pages := {}
+	for id in Quests.CHAIN: pages[id] = quest_entry(id)
+	var mine := quest_entry(Expedition.TRACK)
+	if mine.status != "locked": pages[Expedition.TRACK] = mine
+	var initial := tracked_npc if not tracked_npc.is_empty() else first_active()
+	if initial.is_empty(): initial = next_offer()
+	var book := Chronicle.new()
 	page.add_child(book)
-	book.entry_selected.connect(func(id: String): journal_selection = id)
+	book.setup(card,pages,initial,tracked_npc)
+	book.turned.connect(quest_audio.turn)
+	book.map_requested.connect(map_for_quest)
+	book.close_requested.connect(resume_requested.emit)
 	book.track_requested.connect(func(id: String):
 		select_track(id)
-		open_journal())
-	book.journal(journal_entries,journal_selection,tracked_npc)
-	var actions := HFlowContainer.new()
-	page.add_child(actions)
-	action(actions,"Mapa Traktu","map",open_map)
-	action(actions,"Wróć do gry  [J]","back",func(): resume_requested.emit())
+		book.tracked = tracked_npc
+		book.inspect(book.step))
 
 func open_vault():
 	clear_page()

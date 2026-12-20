@@ -338,7 +338,7 @@ func _notification(what: int):
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: update_mute(true)
 
 func resume_game():
-	if panel.tree_panel or panel.inventory_open: panel.clear_page()
+	if panel.tree_panel or panel.inventory_open or panel.journal_open: panel.clear_page()
 	panel.shop_views.clear()
 	panel.waypoint_source = ""
 	panel.dialog_npc = ""
@@ -526,6 +526,26 @@ func load_outfit(character_id: String, actor: Dictionary) -> Array:
 		actor[slot] = item if Gear.slot(item) == slot and item in owned else ""
 	return owned
 
+const QUEST_SCHEMA := 2
+
+# Old jobs had fewer objectives. Keep the next live interaction, ready
+# hand-ins and paid rewards intact. A roster preview must not modify saves.
+func load_quests(character_id: String, bell_accepted: bool) -> Dictionary:
+	var states: Dictionary = lives.get_value(character_id,"quests",{}).duplicate()
+	if lives.get_value(character_id,"quest_schema",1) < QUEST_SCHEMA:
+		const STAGES := {
+			"Kupiec":[0,1,4,5],
+			"Zielarka":[2,4,5],
+			"Strazniczka":[0,1,4,5],
+			Quests.RAID:[0,2,3,4,5]
+		}
+		for id in STAGES:
+			if not states.has(id): continue
+			var old: int = states[id]
+			if old >= 0: states[id] = STAGES[id][mini(old,STAGES[id].size()-1)]
+		if bell_accepted: states[Quests.STORY] = 2
+	return states
+
 func send_roster(id:int, preferred := "", deleted_id := ""):
 	var list: Array = lives.get_value(sessions[id],"roster",[]).duplicate(true)
 	for entry in list:
@@ -537,6 +557,7 @@ func send_roster(id:int, preferred := "", deleted_id := ""):
 		entry.xp = lives.get_value(entry.id,"xp",0)
 		entry.chapel = lives.get_value(entry.id,"chapel",0)
 		entry.story_accepted = lives.get_value(entry.id,"story_accepted",entry.chapel == 1)
+		entry.quests = load_quests(entry.id,entry.story_accepted)
 	receive_roster.rpc_id(id,list,preferred,training_server,deleted_id)
 
 @rpc("authority","reliable")
@@ -754,6 +775,7 @@ func add_player(id:int,entry:Dictionary):
 	p.oath = entry.get("oath","spring")
 	p.xp = lives.get_value(entry.id,"xp",0)
 	p.talent_training = training_server
+	p.quest_schema = QUEST_SCHEMA
 	p.talent_schema = Talents.SCHEMA
 	p.talents = Talents.restore(p,lives.get_value(entry.id,"talents",[]),lives.get_value(entry.id,"talent_schema",1) != Talents.SCHEMA)
 	p.combo = 0
@@ -769,7 +791,7 @@ func add_player(id:int,entry:Dictionary):
 	p.cave_remaining = p.cave_size
 	p.cave_run_id = ""
 	p.cave_tier = 0
-	p.quests = lives.get_value(entry.id,"quests",{}).duplicate()
+	p.quests = load_quests(entry.id,p.story_accepted)
 	if lives.has_section_key(entry.id,"training_ranks"):
 		p.training_ranks = lives.get_value(entry.id,"training_ranks").duplicate()
 	else:
@@ -906,6 +928,7 @@ func cave_contract_action(id: int, request: String):
 	var message := ""
 	match fields[1]:
 		"accept":
+			if p.chapel != 2 or p.story_accepted: return
 			if not Expedition.accept(p.expedition,p.chapel): return
 			message = "Warta zaznacza wejście do wyrobiska przy rozstajach."
 		"claim":
@@ -1018,6 +1041,7 @@ func record_cave_death(enemy: Enemy):
 	if lives.save(save_path) != OK: push_error("Nie udało się zapisać postępu wyrobiska.")
 
 func cache_gear(id: int):
+	lives.set_value(tokens[id],"quest_schema",QUEST_SCHEMA)
 	lives.set_value(tokens[id],"talent_schema",Talents.SCHEMA)
 	lives.set_value(tokens[id],"treasures",players[id].get("treasures",[]))
 	for key in ["talents","training_ranks","expedition","quests","vault","mill_known","waystones","xp","chapel","story_accepted","chest_claimed","charm","potions","hp","kills","gold","strength","dexterity","spell_power","max_hp","max_mana","mana","owned","head","armor","gloves","legs","ring","melee_weapon","offhand","bag"]:
@@ -1204,7 +1228,7 @@ func reward_encounter(enemy: Enemy, killer: int):
 		if id == killer: p.kills += 1
 		var message := ""
 		if before < Journey.level(p.xp): message = "Nowy poziom %d    ·    +1 życia i many    ·    Talenty [T]" % Journey.level(p.xp)
-		if enemy.cave_id.is_empty() and enemy.kind == "warden" and p.story_accepted and p.chapel == 0:
+		if enemy.cave_id.is_empty() and enemy.kind == "warden" and Quests.bell_stage(p.quests,p.chapel,p.story_accepted) == 2:
 			p.chapel = 1
 			message = "Zdobywasz serce dzwonu. Zanieś je pod dzwonnicę."
 		if enemy.cave_id.is_empty(): save_gear(id)
@@ -1260,6 +1284,8 @@ func sound_bell():
 func bell_task(id: int, action: String) -> bool:
 	var p: Dictionary = players[id]
 	if action == "accept_bell" and p.chapel == 0 and not p.story_accepted:
+		if not Quests.unlocked(Quests.STORY,p.quests): return false
+		p.quests[Quests.STORY] = 0
 		p.story_accepted = true
 		return true
 	if action != "claim_bell" or p.chapel != 2 or not p.story_accepted: return false
@@ -2235,7 +2261,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if not state.has(me): return
 	var p: Dictionary = state[me]
 	var entering := not panel.in_session
-	if entering and (p.get("talent_schema",1) != Talents.SCHEMA or not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents","class_id","dexterity"])):
+	if entering and (p.get("quest_schema",1) != QUEST_SCHEMA or p.get("talent_schema",1) != Talents.SCHEMA or not p.has_all(["chapel","story_accepted","quests","training_ranks","expedition","cave_size","cave_remaining","cave_tier","talents","class_id","dexterity"])):
 		reset_menu("Zaktualizuj i uruchom ponownie serwer Traktu.")
 		return
 	if entering and (entering_character.is_empty() or p.character_id != entering_character): return
@@ -2387,7 +2413,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	var objective := ""
 	if panel.tracked_npc == Quests.STORY:
 		title = Quests.STORY_TITLE
-		objective = L.t(Journey.QUEST[p.chapel])
+		objective = L.t(Quests.objective(Quests.STORY,Quests.bell_stage(p.quests,p.chapel,p.story_accepted)))
 	elif panel.tracked_npc == Expedition.TRACK:
 		title = Expedition.TITLE
 		if Expedition.depth(p.expedition) > 0: title = L.t("Próba głębi %d") % Expedition.depth(p.expedition)

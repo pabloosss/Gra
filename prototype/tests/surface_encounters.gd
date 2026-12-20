@@ -35,9 +35,12 @@ func run():
 		homes.append(point)
 		if Enemy.is_orc(marker.species):
 			outpost.append(marker.species)
-			for site in g.quest_sites.SITES.values():
-				var relic: Vector3 = g.quest_sites.get_node(NodePath(site[0])).global_position
-				check(point.distance_to(Vector2(relic.x,relic.z)) > Enemy.notice_radius(marker.species) + 2.1,"Zasadzka orków przy przedmiocie zadania.")
+			# Orkowie pilnują obiektów aktu IV. Do wcześniejszych zadań można podejść osobno.
+			for id in g.quest_sites.SITES:
+				if id == g.Quests.RAID: continue
+				for site in g.quest_sites.SITES[id].values():
+					var relic: Vector3 = g.quest_sites.get_node(NodePath(site[0])).global_position
+					check(point.distance_to(Vector2(relic.x,relic.z)) > Enemy.notice_radius(marker.species) + g.QuestSites.REACH,"Zasadzka orków przy przedmiocie zadania.")
 	for species in ["orc","orc_archer","orc_mage"]:
 		check(species in outpost, "Brak przeciwnika w obozie orków — " + species)
 	var foe := Enemy.new("rat",homes.front())

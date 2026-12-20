@@ -1,16 +1,65 @@
 extends Node3D
 
 const Quests := preload("res://quests.gd")
-const SITES := {"Zielarka":["Srebrnik",0,"Zerwij gałązkę srebrnika"],"Strazniczka":["Ksiega",1,"Zabierz księgę warty"]}
-const RAID_SITES := {
-	0:["Torba","Przeszukaj torbę gońca"],
-	2:["Rozkaz","Zabierz zapieczętowany rozkaz"]
+const Props := preload("res://relic_props.gd")
+const REACH := 2.1
+
+# Only stages with a physical interaction belong here. The server and each
+# client use the same positions, but only the local client reveals a prop.
+const SITES := {
+	"Kupiec":{
+		2:["Worek","Zabezpiecz worek żyta","Ostatni worek żyta",Vector2(-12.65,-36.95),1.53],
+		3:["Bochen","Zabierz czarny bochen","Czarny bochen",Vector2(-13.9,-26.2),1.56]
+	},
+	"Zielarka":{
+		0:["Bandaz","Zbadaj zakrwawiony bandaż","Zakrwawiony bandaż",Vector2(5.2,-59.6),1.6],
+		2:["Srebrnik","Zerwij gałązkę srebrnika"],
+		3:["Kociol","Uwarz odtrutkę","Kocioł zielarki",Vector2(15.8,-68.5),1.53]
+	},
+	"Strazniczka":{
+		1:["Ksiega","Zabierz księgę warty"],
+		2:["Znicz","Zapal znicz","Bezimienny grób",Vector2(-26.94,-64.14),1.21],
+		3:["Pieczec","Zdejmij pieczęć z kraty","Pieczęć na kracie",Vector2(-32.95,-68.05),1.98]
+	},
+	Quests.RAID:{
+		0:["Torba","Przeszukaj torbę gońca","Torba gońca",Vector2(19.8,-77.4),1.25],
+		1:["Rog","Ucisz róg strażnika","Róg strażnika",Vector2(29.62,-71.04),1.81],
+		3:["Rozkaz","Zabierz zapieczętowany rozkaz","Czerwony rozkaz",Vector2(35.7,-86.2),1.25]
+	},
+	Quests.STORY:{
+		0:["Oltarz","Rozpal błękitny ogień","Błękitny ołtarz",Vector2(1.7,-82.6),1.91],
+		1:["Lancuch","Zerwij łańcuch rytualny","Łańcuch rytualny",Vector2(0,-88.3),1.88]
+	}
 }
 
 func _ready():
-	var bag := new_site("Torba",Vector3(19.8,0,-77.4),"Torba gońca")
-	var orders := new_site("Rozkaz",Vector3(35.7,0,-86.2),"Czerwony rozkaz")
-	if "--server" in OS.get_cmdline_user_args(): return
+	var render := "--server" not in OS.get_cmdline_user_args()
+	for stages: Dictionary in SITES.values():
+		for site: Array in stages.values():
+			# The book and the herb are authored in quest_relics.tscn.
+			if site.size() == 2: continue
+			var node := Node3D.new()
+			node.name = site[0]
+			node.position = Vector3(site[3].x,0,site[3].y)
+			node.hide()
+			add_child(node)
+			if not render: continue
+			var label := $Ksiega/Podpis.duplicate() as Label3D
+			label.text = site[2]
+			label.position.y = site[4]
+			node.add_child(label)
+			if node.name != &"Torba" and node.name != &"Rozkaz":
+				node.add_child(Props.new(node.name))
+	if not render: return
+	# Keep the candle and brazier burning after the interaction.
+	for key in ["Znicz","Oltarz"]:
+		var lit := Props.new(key,true)
+		lit.name = key + "Zapalone"
+		lit.position = get_node(NodePath(key)).position
+		lit.hide()
+		add_child(lit)
+	var bag := $Torba as Node3D
+	var orders := $Rozkaz as Node3D
 	bag.rotation.y = -0.5
 	var leather := material("#533423")
 	var red := material("#aa3024")
@@ -29,19 +78,6 @@ func _ready():
 	roll(orders,0.078,0.74,paper)
 	roll(orders,0.084,0.14,red)
 	box(orders,Vector3(0,0.80,0.087),Vector3(0.106,0.106,0.04),gold).rotation.z = PI/4
-
-func new_site(key: String, point: Vector3, caption: String) -> Node3D:
-	var node := Node3D.new()
-	node.name = key
-	node.position = point
-	node.hide()
-	add_child(node)
-	if "--server" not in OS.get_cmdline_user_args():
-		var label := $Ksiega/Podpis.duplicate() as Label3D
-		label.text = caption
-		label.position.y = 1.25
-		node.add_child(label)
-	return node
 
 static func material(tint: Color, glow := 0.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -77,22 +113,22 @@ static func roll(parent: Node3D, radius: float, length: float, mat: Material):
 
 func in_reach(key: String, pos: Vector2) -> bool:
 	var point: Vector3 = get_node(NodePath(key)).global_position
-	return pos.distance_squared_to(Vector2(point.x,point.z)) <= 2.1 * 2.1
+	return pos.distance_squared_to(Vector2(point.x,point.z)) <= REACH * REACH
 
 func nearby(states: Dictionary, pos: Vector2) -> String:
-	for npc in SITES:
-		var site: Array = SITES[npc]
-		if Quests.progress(states,npc) == site[1] and in_reach(site[0],pos): return npc
-	var stage := Quests.progress(states,Quests.RAID)
-	if RAID_SITES.has(stage) and in_reach(RAID_SITES[stage][0],pos): return Quests.RAID
+	for id in SITES:
+		var stage := Quests.progress(states,id)
+		if SITES[id].has(stage) and in_reach(SITES[id][stage][0],pos): return id
 	return ""
 
 static func prompt(id: String, states: Dictionary) -> String:
-	return RAID_SITES[states[id]][1] if id == Quests.RAID else SITES[id][2]
+	return SITES[id][states[id]][1]
 
 func display(states: Dictionary):
-	for npc in SITES:
-		var site: Array = SITES[npc]
-		get_node(NodePath(site[0])).visible = Quests.progress(states,npc) == site[1]
-	for stage in RAID_SITES:
-		get_node(NodePath(RAID_SITES[stage][0])).visible = Quests.progress(states,Quests.RAID) == stage
+	for id in SITES:
+		var stage := Quests.progress(states,id)
+		for index in SITES[id]:
+			get_node(NodePath(SITES[id][index][0])).visible = stage == index
+	if has_node("ZniczZapalone"):
+		$ZniczZapalone.visible = Quests.progress(states,"Strazniczka") > 2
+		$OltarzZapalone.visible = Quests.progress(states,Quests.STORY) > 0

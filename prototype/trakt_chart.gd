@@ -175,8 +175,8 @@ func live_spawn(index: int, encounters: Array) -> bool:
 	return enemy.hp > 0 and not Cave.inside(enemy.p) and enemy.get("kind",target.species) == target.species
 
 func substitute(encounters: Array) -> int:
-	# These two jobs count any kill of the right species in its home region.
-	if target.species not in ["rat","skeleton"]: return -1
+	# Any of these kills counts in the target's home region.
+	if target.species not in ["rat","skeleton","zombie"]: return -1
 	var region := Journey.region(Vector2(target.global_position.x,target.global_position.z))
 	var best := INF
 	var closest := -1

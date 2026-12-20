@@ -65,7 +65,7 @@ Zaktualizuj klienta i serwer razem. Jeśli własny serwer już działa, uruchom 
 
 ## Pierwsza wyprawa
 
-Zaczynasz w obozie pod Dzwonnicą z jedną miksturą i pustym dziennikiem **J**. Złoty **!** nad mieszkańcem oznacza dostępne zadanie. Podejdź do niego i naciśnij **E**. Warta przy bramie zleca między innymi *Milczący dzwon*. Przy ognisku możesz odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Dalej droga przez cmentarz i droga przez wypaloną wieś prowadzą do Kaplicy Popiołu.
+Zaczynasz w obozie pod Dzwonnicą z jedną miksturą bez przyjętych zadań. Otwórz dziennik klawiszem **J** i poszukaj Dobromira przy stojaku z bronią. Złoty **!** nad mieszkańcem oznacza dostępne zadanie. Podejdź do niego i naciśnij **E**. Przy ognisku możesz odzyskać życie i manę. Za bramą idź do Spalonego Młyna. Dalej droga przez cmentarz i droga przez wypaloną wieś prowadzą do Kaplicy Popiołu.
 
 | Przeciwnik | Życie | PD | Jak walczy |
 | --- | ---: | ---: | --- |
@@ -100,7 +100,7 @@ Kościany wartownik nosi miecz i tarczę. Podczas pościgu obraca się w stronę
 
 Na powierzchni szczur może odrodzić się po 24 sekundach, szkielet po 32, popielnik po 40, ork po 45, a Dzwonnik po 90. Odrodzenie czeka, aż żywi gracze oddalą się od miejsca powrotu przeciwnika. Żywi uczestnicy walki w pobliżu otrzymują doświadczenie. Każdy awans dodaje po 1 do maksymalnego życia i many. Poziom 10 osiągasz przy 600 PD.
 
-Aby zdobyć serce dzwonu, najpierw przyjmij *Milczący dzwon* u Warty. Pokonaj Dzwonnika, podejdź pod dzwon przy kaplicy i naciśnij **E**. Wróć do Warty po amulet **Głos Popiołu** i 15 złota. Zostaw wolne miejsce w plecaku. Każda postać może odebrać tę nagrodę raz.
+W akcie V przyjmij *Milczący dzwon* u Warty. Rozpal błękitny ogień na ołtarzu i skrusz łańcuch przed kaplicą. Dopiero wtedy pokonaj Dzwonnika, podejdź pod dzwon przy kaplicy i naciśnij **E**. Wróć do Warty po amulet **Głos Popiołu** i 15 złota. Zostaw wolne miejsce w plecaku. Każda postać może odebrać tę nagrodę raz.
 
 ### Obóz orków
 
@@ -134,26 +134,31 @@ Modele [Warty](art/characters/adventurers/Warta.glb), [Ruty](art/characters/adve
 
 Podejdź do mieszkańca, naciśnij **E** i wybierz **Przyjmij zadanie**. U Warty najpierw wybierz temat rozmowy. Mieszkańcy z nowym zadaniem (**!**) lub nagrodą do odbioru (złoty **?**) lekko się mienią. Szary **?** oznacza zadanie w toku. Te same znaki zobaczysz pod **M → Plan osady**. Gdy u jednej osoby czeka kilka spraw, pierwszeństwo ma nagroda.
 
-Pod **J** znajdziesz przyjęte zadania, kolejne cele i zapłatę. Ostatnie przyjęte zadanie jest automatycznie śledzone. Wybierz wpis i **Śledź na mapie** lub **Przestań śledzić**. Złoty romb na mapie wskazuje cel, a po jego wykonaniu miejsce odbioru nagrody. Bieżące polecenie widzisz też w rogu ekranu. Po odebraniu zapłaty wpis znika.
+**Chleb dla umarłych** zaczyna się przy stoisku Dobromira. Pod **J** wybierasz jeden z pięciu aktów. Każdy ma sześć kart. Pierwsza prowadzi do rozmowy, cztery kolejne przedstawiają cele w terenie, a ostatnia wskazuje miejsce odbioru nagrody. Złoty romb wyróżnia bieżący etap. Haczyk oznacza ukończony krok. Kliknij kłódkę, żeby sprawdzić, co trzeba wcześniej zrobić.
 
-Naciśnij **M** lub wybierz **Mapa Traktu**. Złota linia prowadzi do celu, a obok nazwy miejsca zobaczysz, ile metrów zostało. Na powierzchni trasa jest orientacyjna. Uwzględnia drogi, drzewa i główne mury, ale drobne przeszkody trzeba czasem obejść. Przy śledzeniu wyprawy [plan wyrobiska](../reference/screenshots/atlas_wyrobiska.webp) poprowadzi korytarzami do najbliższego wroga, a po oczyszczeniu sal do wyjścia.
+**Po odebraniu nagrody** odblokujesz następny akt. Nie musisz zgadywać, do kogo iść. Dziennik wskazuje rozmówcę, a mapa prowadzi do niego, gdy nie masz przyjętych zadań. Nowe zlecenie przyjmujesz osobiście. Zakończone akty można nadal przeglądać. Kliknięcie karty nie zmienia śledzenia. Użyj przycisków **Śledź na mapie** lub **Przestań śledzić**. Bieżące polecenie widać też w rogu ekranu.
 
-Czerwone plamy wskazują tereny patroli. Od powiększenia 150% zobaczysz również ślady pazurów i nazwy bocznych miejsc. Gdy tropisz konkretnego przeciwnika, złoty romb przesuwa się za nim. Jeżeli ktoś pokona twojego szczura lub szkielet, mapa poszuka następnego w tym samym rejonie.
+Po aktualizacji uruchom ponownie serwer i klienta z tej samej wersji projektu. Przy wczytywaniu starszej postaci gra przenosi rozpoczęte cele, gotowe nagrody i odebrane wypłaty. Jeśli wcześniej przyjąłeś kilka zleceń jednocześnie, nadal możesz je dokończyć.
+
+Naciśnij **M** lub wybierz **Mapa** w dzienniku. Złota linia prowadzi do celu, a obok nazwy miejsca zobaczysz, ile metrów zostało. Na powierzchni trasa jest orientacyjna. Uwzględnia drogi, drzewa i główne mury, ale drobne przeszkody trzeba czasem obejść. Przy śledzeniu wyprawy [plan wyrobiska](../reference/screenshots/atlas_wyrobiska.webp) poprowadzi korytarzami do najbliższego wroga, a po oczyszczeniu sal do wyjścia.
+
+Czerwone plamy wskazują tereny patroli. Od powiększenia 150% zobaczysz również ślady pazurów i nazwy bocznych miejsc. Gdy tropisz konkretnego przeciwnika, złoty romb przesuwa się za nim. Jeżeli ktoś pokona twojego szczura, popielnika lub szkielet, mapa poszuka następnego w tym samym rejonie.
 
 Rolką myszy powiększysz widok pod kursorem do 4×. Przytrzymaj lewy przycisk i przeciągnij, żeby przesunąć mapę. Prawy przycisk przywraca pełny widok.
 
 ![Trasa do obozu orków w Czerwonym rozkazie](../reference/screenshots/atlas_traktu.webp)
 
-![Dziennik zadań i kolejne etapy Milczącego dzwonu](../reference/screenshots/dziennik_zadan.webp)
+![Karty aktu IV w dzienniku zadań](../reference/screenshots/dziennik_zadan.webp)
 
-| Mieszkaniec | Zadanie | Nagroda po powrocie |
+| Akt i zleceniodawca | Zadanie | Nagroda po powrocie |
 | --- | --- | --- |
-| Dobromir | **Ziarno na zimę**. Pokonaj dwa szczury przy Spalonym Młynie. | 8 złota i 4 PD |
-| Ruta | **Ziele z pogorzeliska**. Zerwij srebrnik przed ruiną w wypalonej wsi. | 5 złota, 5 PD i na stałe +2 maksymalnej many |
-| Warta | **Ostatni meldunek**. Pokonaj wartownika na cmentarzu i zabierz księgę z pulpitu przy nagrobkach. | 12 złota i 8 PD |
-| Warta | **Czerwony rozkaz**. Po oddaniu księgi sprawdź torbę przy spalonym wozie, pokonaj orczego maga i zabierz rozkaz spod sztandaru. | 14 złota, 12 PD i jeden z dwóch epickich pierścieni |
+| I · Dobromir | **Ziarno na zimę**. Przegoń dwa szczury, zawiąż ostatni worek żyta i przynieś czarny bochen spod młyna. | 8 złota i 4 PD |
+| II · Ruta | **Ziele z pogorzeliska**. Zbadaj bandaż, pokonaj popielnika, zerwij srebrnik i uwarz odtrutkę w kotle przy ruinie. | 5 złota, 5 PD i na stałe +2 maksymalnej many |
+| III · Warta | **Ostatni meldunek**. Pokonaj wartownika, odczytaj księgę, zapal znicz przy bezimiennym grobie i zdejmij pieczęć z kraty kostnicy. | 12 złota i 8 PD |
+| IV · Warta | **Czerwony rozkaz**. Przeszukaj torbę gońca, ucisz róg przy totemie, pokonaj orczego maga i zabierz rozkaz spod sztandaru. | 14 złota, 12 PD i jeden z dwóch epickich pierścieni |
+| V · Warta | **Milczący dzwon**. Rozpal błękitny ogień, skrusz łańcuch, pokonaj Dzwonnika i pociągnij za linę. | 15 złota, amulet Głos Popiołu i dostęp do zleceń w wyrobisku |
 
-Przy srebrniku, księdze, torbie lub rozkazie naciśnij **E**. Dziennik postaci odnotuje znalezisko. Wspólna walka zalicza cel żywym uczestnikom w pobliżu, którzy przyjęli odpowiednie zlecenie. Przywołania treningowe nie dają postępu. Po wykonaniu celu wróć do zleceniodawcy i wybierz **Oddaj zadanie i odbierz nagrodę**. Postęp i odbiór zapłaty zapisują się oddzielnie dla każdej postaci.
+Przy przedmiocie naciśnij **E**. Znalezisko zapisze się w dzienniku. Wspólna walka zalicza cel żywym uczestnikom w pobliżu, którzy przyjęli odpowiednie zlecenie. Przywołania treningowe nie dają postępu. Po wykonaniu celu wróć do zleceniodawcy i wybierz **Oddaj zadanie i odbierz nagrodę**. Postęp i odbiór zapłaty zapisują się oddzielnie dla każdej postaci.
 
 Po zakończeniu **Czerwonego rozkazu** zaznacz u Warty **Sygnet zbrojmistrza** (+3 do obrażeń fizycznych) lub **Pierścień żaru** (+3 do obrażeń magicznych), a potem wybierz **Odbierz nagrodę**. Oba zwiększają leczenie miksturą o 1. Gdy brakuje miejsca, możesz wrócić po nagrodę później. Za identyczny pierścień, który już masz, otrzymasz jego wartość w złocie.
 
@@ -163,13 +168,13 @@ Po zakończeniu **Czerwonego rozkazu** zaznacz u Warty **Sygnet zbrojmistrza** (
 
 ![Wyciąg, latarnia i kwarc w ostatniej komorze](../reference/screenshots/wyciag.webp)
 
-Przy bramie porozmawiaj z Wartą. Wybierz **Wyrobisko Głuchych Żył → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
+Po odebraniu amuletu za akt V w dzienniku pojawi się zakładka **Wyprawy**. Przy bramie porozmawiaj z Wartą. Wybierz **Wyrobisko Głuchych Żył → Przyjmij wyprawę**. Za młynem, przy rozstajach, szukaj skalnego wejścia. Klawisz **E** przenosi pod ziemię. Wrócisz tą samą drogą.
 
 Siedmiu przeciwników patroluje komory wyrobiska. Pod **M** zobaczysz chodniki, wyjście i położenie żywych wrogów. Licznik na ekranie pokazuje, ilu jeszcze zostało. W trakcie jednej wyprawy zabici pozostają martwi. Gracze obecni w wyrobisku dzielą postęp. Po powrocie wybierz u Warty **Wyrobisko Głuchych Żył → Odbierz zapłatę**. Pierwsza wyprawa daje każdej uprawnionej postaci 12 złota i 10 PD.
 
 Po oczyszczeniu wyrobiska możesz zabrać **Rudę z wyrobiska**. Podejdź do żyły żelaza w ostatniej komorze (oznaczenie **Żyła** na mapie) i naciśnij **E**. Próbka zajmuje jedno miejsce w plecaku. Dobromir odkupi ją za **4 złota**. Każdy uczestnik z ukończonym zleceniem może zabrać własną próbkę, raz na wyprawę, przed rozliczeniem u Warty.
 
-Po odebraniu pierwszej zapłaty i uruchomieniu dzwonu Warta otwiera kolejno **głębie 1–5**. Każda próba wymaga ponownego oczyszczenia komór. Przeciwnicy mają więcej życia i zadają większe obrażenia. Od głębi 3 przy błękitnej żyle czeka **Nadzorca Żyły**. Kiedy wokół niego zapłonie krąg, masz 1,2 sekundy, żeby z niego wybiec. Każda postać, która pozostanie w zasięgu ciosu, może oberwać. Za pierwszą głębię dostajesz 15 złota, 13 PD i przedmiot z dwoma rytami. Na piątej jest to 24 złota, 25 PD i przedmiot. Jeśli plecak jest pełny, Warta zaczeka z wydaniem nowego przedmiotu. Głębię 5 możesz powtarzać.
+Po odebraniu pierwszej zapłaty za wyrobisko Warta otwiera kolejno **głębie 1–5**. Każda próba wymaga ponownego oczyszczenia komór. Przeciwnicy mają więcej życia i zadają większe obrażenia. Od głębi 3 przy błękitnej żyle czeka **Nadzorca Żyły**. Kiedy wokół niego zapłonie krąg, masz 1,2 sekundy, żeby z niego wybiec. Każda postać, która pozostanie w zasięgu ciosu, może oberwać. Za pierwszą głębię dostajesz 15 złota, 13 PD i przedmiot z dwoma rytami. Na piątej jest to 24 złota, 25 PD i przedmiot. Jeśli plecak jest pełny, Warta zaczeka z wydaniem nowego przedmiotu. Głębię 5 możesz powtarzać.
 
 ### Skrzynie ze skarbami
 
@@ -469,6 +474,6 @@ Testy `economy_balance.gd`, `surface_encounters.gd`, `enemy_presentation.gd`, `n
 
 Modele, animacje i położenie stóp sprawdza test `res://tests/animated_heroes.gd`. Przejście od punktu odrodzenia do mieszkańców, kufra, młyna i celów zadań po rozmieszczeniu rekwizytów sprawdza test `res://tests/prop_routes.gd`.
 
-Przyciski dialogowe, wybór śledzonego zadania i odbiór nagrody sprawdza test `res://tests/quest_interface.gd`.
+Kliknięcia w 30 kart w skali 80%, 100% i 120%, przyciski dialogowe, wybór śledzonego zadania i odbiór nagrody sprawdza test `res://tests/quest_interface.gd`.
 
 Sprite grella pochodzi z arkusza Pawła „Nmn” Zarzyńskiego, Monster for 3d shooter – Sprite (CC0), OpenGameArt. Zastosowano wyciętą klatkę z przezroczystym tłem.

@@ -63,11 +63,14 @@ func check_routes():
 				var p := Geometry2D.get_closest_point_to_segment(landing,a,b)
 				check(p.distance_to(landing) > Enemy.notice_radius(foe.kind)+0.4,"Zasadzka przy przejściu "+name)
 			if Enemy.is_orc(foe.kind):
-				for item in game.quest_sites.SITES.values():
-					var relic: Vector3 = game.quest_sites.get_node(NodePath(item[0])).global_position
-					var site := Vector2(relic.x,relic.z)
-					var p := Geometry2D.get_closest_point_to_segment(site,a,b)
-					check(p.distance_to(site) > Enemy.notice_radius(foe.kind)+2.1,"Ork za blisko relikwii "+name)
+				# Orkowie pilnują obiektów aktu IV. Do wcześniejszych zadań można podejść osobno.
+				for id in game.quest_sites.SITES:
+					if id == game.Quests.RAID: continue
+					for item in game.quest_sites.SITES[id].values():
+						var relic: Vector3 = game.quest_sites.get_node(NodePath(item[0])).global_position
+						var site := Vector2(relic.x,relic.z)
+						var p := Geometry2D.get_closest_point_to_segment(site,a,b)
+						check(p.distance_to(site) > Enemy.notice_radius(foe.kind)+game.QuestSites.REACH,"Ork za blisko relikwii "+name)
 	check(surface >= 24 and packs.size() >= 10 and mine == game.cave.get_node("Potwory").get_child_count(),"Obsada świata")
 	print("Na powierzchni · %d, grupy · %d, wyrobisko · %d" % [surface,packs.size(),mine])
 

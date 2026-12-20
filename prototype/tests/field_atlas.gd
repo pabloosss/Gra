@@ -73,9 +73,12 @@ func check_tracker(chart: Chart, world: Node3D):
 	chart.locate(Vector2(0,23.5),0,0)
 	chart.route_changed.connect(func(_description): routes += 1)
 	var zones := chart.danger_zones.duplicate()
-	for job in [Quests.STORY,Quests.RAID,"Kupiec","Strazniczka"]:
-		chart.target = world.get_node(Guide.target_path(job,{job:1 if job == Quests.RAID else 0},0,{}))
+	var hunts := {"Kupiec":0,"Zielarka":1,"Strazniczka":0,Quests.RAID:2,Quests.STORY:2}
+	for job in hunts:
+		chart.target = world.get_node(Guide.target_path(job,{job:hunts[job]},0,{},job == Quests.STORY))
 		var i := chart.surface_spawns.find(chart.target)
+		check(i >= 0,"Brak przeciwnika na mapie · "+job)
+		if i < 0: continue
 		var start: Vector2 = enemies[i].p
 		enemies[i].p = start+Vector2(1.5,0)
 		chart.mark_surface_enemies(enemies)
@@ -89,13 +92,13 @@ func check_tracker(chart: Chart, world: Node3D):
 		check(chart.trail[-1] == enemies[i].p and routes == count+1,"Brak aktualizacji po zmianie pozycji · "+job)
 		enemies[i].hp = 0
 		chart.mark_surface_enemies(enemies)
-		if job in ["Kupiec","Strazniczka"]:
+		if job in ["Kupiec","Zielarka","Strazniczka"]:
 			check(chart.hunt_index >= 0 and chart.hunt_index != i and chart.hunt_index < chart.surface_spawns.size()
 				and enemies[chart.hunt_index].kind == enemies[i].kind and chart.trail[-1] == enemies[chart.hunt_index].p,
 				"Brak żywego zastępstwa z właściwego obszaru · "+job)
 		else: check(chart.trail[-1] == start,"Unikatowy przeciwnik pozostawił znacznik po śmierci · "+job)
 	check(chart.danger_zones == zones,"Zagrożenia śledzą ruch przeciwników.")
-	chart.target = world.get_node(Guide.target_path(Quests.RAID,{Quests.RAID:2},0,{}))
+	chart.target = world.get_node(Guide.target_path(Quests.RAID,{Quests.RAID:3},0,{}))
 	var letter := chart.trail[-1]
 	chart.mark_surface_enemies(enemies)
 	check(chart.trail[-1] == letter and chart.hunt_index == -1,"Przedmiot zadania nadal śledzi przeciwnika.")

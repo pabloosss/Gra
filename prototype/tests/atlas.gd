@@ -65,9 +65,9 @@ func run():
 	var chart := menu.chart
 	var start := Vector2(0,23.5)
 	menu.update_map({"p":start,"chapel":0,"waystones":["KamienOsady"]},0)
-	check(chart.trail.is_empty(),"Na starcie mapa wyznaczyła trasę bez zlecenia.")
+	check(menu.tracked_npc.is_empty() and points_to(chart.services.Kupiec),"Mapa pokazuje Dobromira bez automatycznego przyjmowania zadania.")
 	check(chart.known_waystones == ["KamienOsady"] and chart.waystones.size() == 4,"Niepoprawne kamienie podróży.")
-	menu.sync_quests({},0,"dzwon",{},0,true)
+	menu.sync_quests({Quests.STORY:2},0,"dzwon",{},0,true)
 	var boss := Vector2(0,-95)
 	check(menu.tracked_npc == Quests.STORY and chart.trail.size() >= 3 and chart.trail[0] == start
 		and points_to(boss) and chart.distance > start.distance_to(boss),"Droga z osady do Dzwonnika nie prowadzi przez rozstaje.")
@@ -78,15 +78,34 @@ func run():
 	menu.sync_quests({},2,"powrot",{},0,true)
 	check(points_to(chart.services["Strazniczka"]),"Plan osady pomija Wartę przy odbiorze nagrody.")
 	chart.town_plan = false
-	var orders := ["Slady/Torba","PunktyStartowe/Potwory/OrczyMag","Slady/Rozkaz","Rynek/Strazniczka"]
-	for i in orders.size():
-		menu.sync_quests({"Strazniczka":3,Quests.RAID:i},0,"rozkaz%d" % i)
-		var site: Node3D = world.get_node(orders[i])
-		check(points_to(Vector2(site.global_position.x,site.global_position.z)),"Niewłaściwy cel rozkazu · " + orders[i])
+	var acts := {
+		"Kupiec":["SzczurPrzyMlynie","SzczurZaMlynem","Worek","Bochen","Kupiec"],
+		"Zielarka":["Bandaz","ZombieNaPolu","Srebrnik","Kociol","Zielarka"],
+		"Strazniczka":["SzkieletNaCmentarzu","Ksiega","Znicz","Pieczec","Strazniczka"],
+		Quests.RAID:["Torba","Rog","OrczyMag","Rozkaz","Strazniczka"],
+		Quests.STORY:["Oltarz","Lancuch","DzwonnikPrzyKaplicy","Dzwon","Strazniczka"]
+	}
+	var completed := {}
+	# Test automatic tracking without writing a journal preference to user://.
+	menu.journal_owner = ""
+	for id in Quests.CHAIN:
+		menu.sync_quests(completed,0,"")
+		check(menu.tracked_npc.is_empty() and points_to(chart.services[acts[id].back()]),"Brak drogi do zleceniodawcy · "+id)
+		for i in acts[id].size():
+			var progress := completed.duplicate()
+			var bell: bool = id == Quests.STORY
+			progress[id] = mini(i,2) if bell else i
+			menu.sync_quests(progress,maxi(i-2,0) if bell else 0,"",{},0,bell)
+			check(menu.tracked_npc == id and is_instance_valid(chart.target) and chart.target.name == acts[id][i],
+				"Niewłaściwy cel aktu · " + acts[id][i])
+			if not is_instance_valid(chart.target): continue
+			var point := chart.target.global_position
+			check(points_to(Vector2(point.x,point.z)),"Trasa nie prowadzi do celu · " + acts[id][i])
+		completed[id] = Quests.goal(id)+1
 	var contract := Expedition.restore({"state":"active","run":"a"})
-	menu.sync_quests({},0,"kopalnia",contract,2)
+	menu.sync_quests(completed,2,"kopalnia",contract,2)
 	check(points_to(chart.cave.point("Wejscie")),"Brak drogi do wejścia do wyrobiska.")
-	menu.update_map({"p":Cave.ORIGIN,"chapel":0},0)
+	menu.update_map({"p":Cave.ORIGIN,"chapel":2},0)
 	var near := Vector2(148,-16)
 	var far := Vector2(180,-40)
 	chart.mark_cave_enemies([{"p":far,"hp":8},{"p":near,"hp":4},{"p":start,"hp":2}])
@@ -95,11 +114,12 @@ func run():
 	check(points_to(far),"Trasa nadal prowadzi do pokonanego wroga.")
 	for point in chart.trail: check(chart.cave.walkable(point),"Trasa opuszcza korytarze kopalni.")
 	contract.state = "ready"
-	menu.sync_quests({},0,"zapłata",contract,2)
+	menu.sync_quests(completed,2,"zapłata",contract,2)
 	check(points_to(chart.cave.point("Powrot")),"Brak drogi powrotnej do wyjścia.")
-	menu.update_map({"p":Vector2(5,-48),"chapel":0},0)
+	menu.update_map({"p":Vector2(5,-48),"chapel":2},0)
 	check(chart.cave_foes.is_empty() and points_to(chart.services["Strazniczka"]),"Złe wskazanie po wyjściu z kopalni.")
-	menu.sync_quests({},0,"koniec")
+	menu.journal_owner = ""
+	menu.select_track("")
 	check(chart.trail.is_empty() and chart.distance == 0,"Trasa pozostała po wyłączeniu śledzenia.")
 	for failure in failures: printerr(failure)
 	if failures.is_empty(): print("OK · Trasy Traktu, plan osady, kopalnia i sterowanie mapą w skali 80–120%")

@@ -1,6 +1,8 @@
 extends "res://camp_screen.gd"
 
 const Classes := preload("res://hero_classes.gd")
+const Quests := preload("res://quests.gd")
+const ACTS := ["I","II","III","IV","V"]
 
 signal selected(id: String)
 var actions := VBoxContainer.new()
@@ -68,6 +70,7 @@ func setup(heroes: Array, preferred: String, training: bool):
 		label(news,oath,Style.GOLD,15,true)
 		label(news,effect,Style.PAPER,13)
 		label(news,summary,Style.MUTED,13)
+		summary.mouse_filter = MOUSE_FILTER_STOP
 		effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		effect.max_lines_visible = 2
 		summary.clip_text = true
@@ -110,19 +113,41 @@ func show_hero(id: String):
 	oath.text = L.t("Przysięga · %s") % L.t(pledge[0])
 	effect.text = L.t(OATH_EFFECT[key])
 	effect.tooltip_text = L.t(pledge[1])
+	show_campaign(entry)
+	if enter: enter.tooltip_text = L.t("Wejdź jako %s") % entry.name
+	selected.emit(id)
+
+func show_campaign(entry: Dictionary):
 	summary.tooltip_text = ""
 	if practice:
 		summary.text = L.t("Polana treningowa")
-	elif entry.get("story_accepted",false):
-		summary.text = L.t(["Pokonaj Dzwonnika","Uruchom dzwon kaplicy","Wróć do Warty po nagrodę"][entry.chapel])
-		summary.tooltip_text = L.t(Journey.QUEST[entry.chapel])
-	elif entry.get("chapel",0) == 2:
+		return
+	var states: Dictionary = entry.get("quests",{})
+	var chapel: int = entry.get("chapel",0)
+	var accepted: bool = entry.get("story_accepted",chapel == 1)
+	var bell := Quests.bell_stage(states,chapel,accepted)
+	if bell > Quests.goal(Quests.STORY):
 		summary.text = L.t("Dzwon znów bije")
-	else:
+		summary.tooltip_text = L.t(Quests.BELL.thanks)
+		return
+	# A legacy roster can include the bell without the individual quest states.
+	if not accepted and not entry.has("quests"):
 		summary.text = L.t("Osada pod Dzwonnicą")
 		summary.tooltip_text = L.t("Szukaj mieszkańców ze złotym wykrzyknikiem.")
-	if enter: enter.tooltip_text = L.t("Wejdź jako %s") % entry.name
-	selected.emit(id)
+		return
+	var id := Quests.STORY if accepted else next_act(states)
+	var step := bell if id == Quests.STORY else Quests.progress(states,id)
+	summary.text = L.t("Akt %s · %s") % [ACTS[Quests.CHAIN.find(id)],L.t(Quests.job_for(id).title)]
+	summary.tooltip_text = L.t(Quests.objective(id,step))
+
+# Old characters could start a later quest while the first one was still offered.
+static func next_act(states: Dictionary) -> String:
+	var offer := ""
+	for act: String in Quests.CHAIN:
+		var step := Quests.progress(states,act)
+		if step >= 0 and step <= Quests.goal(act): return act
+		if step < 0 and offer.is_empty(): offer = act
+	return offer if not offer.is_empty() else Quests.STORY
 
 func _input(event):
 	if not is_visible_in_tree() or roster.is_empty() or not event is InputEventKey or not event.pressed or event.echo: return
