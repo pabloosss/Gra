@@ -11,6 +11,7 @@ const Town := preload("res://town.gd")
 const Training := preload("res://training_stone.gd")
 const CryptTheme := preload("res://crypt_theme.gd")
 const Backroads := preload("res://backroads.gd")
+const Road := preload("res://pilgrim_road.gd")
 const AtlasInk := preload("res://atlas_ink.gd")
 const EnemySpawn := preload("res://enemy_spawn.gd")
 const Journey := preload("res://journey.gd")
@@ -23,6 +24,7 @@ const JADE := Color("#9ffff1")
 const BRASS := Color("#dcb878")
 const KEY_HEIGHT := 30
 const DETAIL_ZOOM := 1.5
+const VALLEY_ZOOM := 6.0
 const PLACES := {
 	"Rynek/Ognisko":"Osada pod Dzwonnicą", "Mlyn":"Spalony Młyn",
 	"Jaskinia/Wejscie":"Wyrobisko", "Nagrobek1":"Cmentarz", "Ruina":"Wypalona wieś", "Kaplica":"Kaplica Popiołu",
@@ -68,6 +70,8 @@ var target: Node3D:
 		hunt_goal = Vector2.INF
 		rebuild_route()
 var roads: Array[PackedVector2Array] = []
+var ford := Vector2.ZERO
+var bridge_axis := Vector2.ZERO
 var ink := AtlasInk.new()
 var danger_zones: Array[Rect2] = []
 var shelters := PackedVector2Array()
@@ -84,6 +88,7 @@ var dragging := false
 var trail := PackedVector2Array()
 var distance := 0
 var paths := AStarGrid2D.new()
+var surface_cells := PackedVector2Array()
 static var hills: NoiseTexture2D
 static var wash: GradientTexture2D
 
@@ -102,8 +107,10 @@ func setup(world: Node3D, training := false):
 			var point: Vector3 = patch.to_global(Vector3(tree.x,0,tree.y))
 			trees.append(Vector2(point.x,point.z))
 	trees.sort_custom(func(a,b): return a.y < b.y)
-	for child in world.get_children():
-		if not child is MeshInstance3D or not child.name.begins_with("Droga"): continue
+	var crossing := world.global_transform * Road.approach(world,3)
+	ford = Vector2(crossing.origin.x,crossing.origin.z)
+	bridge_axis = Vector2(crossing.basis.z.x,crossing.basis.z.z).normalized()
+	for child in Road.main_roads(world):
 		var half := Vector3.BACK * (child.mesh as BoxMesh).size.z * 0.5
 		var a: Vector3 = child.to_global(-half)
 		var b: Vector3 = child.to_global(half)
@@ -168,6 +175,8 @@ func _get_tooltip(at: Vector2) -> String:
 			nearest = d
 			var state := "Kamień aktywny" if id in known_waystones else "Uśpiony"
 			title = L.t(Town.WAYSTONES[id]) + " · " + L.t(state)
+	if title.is_empty() and at.distance_to(to_page(ford)) < 13:
+		return "Bridge" if L.english() else "Most"
 	return title
 
 # The campaign moves a single marker between objectives. Refresh the atlas
@@ -255,14 +264,15 @@ func mark_cave_enemies(encounters: Array):
 
 # Prefer roads but allow a detour to an objective in the woods. Only build
 # this one-metre grid for a tracked surface quest. The mine has its own grid.
-func weigh_track(track: PackedVector2Array, cost: float):
+func weigh_track(track: PackedVector2Array, cost: float, radius := 1):
+	var span := Vector2i.ONE*(2*radius+1)
 	for part in range(1,track.size()):
 		var a := track[part-1]
 		var b := track[part]
 		var steps := maxi(1,ceili(a.distance_to(b)*2))
 		for i in steps+1:
 			var tile := Vector2i(a.lerp(b,float(i)/steps).round())
-			var strip := Rect2i(tile-Vector2i.ONE,Vector2i(3,3)).intersection(FIELD)
+			var strip := Rect2i(tile-Vector2i.ONE*radius,span).intersection(FIELD)
 			if strip.has_area(): paths.fill_weight_scale_region(strip,cost)
 
 func build_paths():
@@ -279,7 +289,10 @@ func build_paths():
 	paths.update()
 	paths.fill_weight_scale_region(FIELD,1.65)
 	for id in Backroads.TRAILS: weigh_track(Backroads.TRAILS[id],1.14)
-	for road in roads: weigh_track(road,1.0)
+	# A small penalty along the verge keeps the long route in the middle
+	# of the road, especially between the two rails of the bridge.
+	for road in roads: weigh_track(road,1.05)
+	for road in roads: weigh_track(road,1.0,0)
 	for tree in trees:
 		if FIELD.has_point(Vector2i(tree.round())): paths.set_point_solid(Vector2i(tree.round()))
 	# Woodland batches register their shapes directly on the body. Querying
@@ -334,10 +347,18 @@ func surface_route(goal: Vector2) -> String:
 	var to := nearby_cell(goal)
 	if not paths.is_in_boundsv(from) or not paths.is_in_boundsv(to): return ""
 	if paths.is_point_solid(from) or paths.is_point_solid(to): return ""
-	var path := paths.get_point_path(from,to)
-	if path.is_empty(): return ""
+	# Marching along the same route needs only its remaining suffix.
+	# Recompute if the player leaves it or the destination changes cell.
+	var first := -1
+	if not surface_cells.is_empty() and surface_cells[-1] == Vector2(to):
+		first = surface_cells.find(Vector2(from))
+	if first < 0:
+		surface_cells = paths.get_point_path(from,to)
+		first = 0
+	if surface_cells.is_empty(): return ""
+	var path := surface_cells
 	trail.append(pos)
-	for i in range(1,path.size()-1):
+	for i in range(first+1,path.size()-1):
 		# Omit straight stretches and soften one-cell steps on diagonal paths.
 		if path[i]-path[i-1] != path[i+1]-path[i]:
 			trail.append((path[i-1]+path[i]*2+path[i+1])*0.25)
@@ -439,9 +460,11 @@ func _gui_input(event: InputEvent):
 		elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 			reset_view()
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			var anchor: Vector2 = (event.position-pan)/zoom
-			zoom = clampf(zoom*(1.25 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8),1.0,4.0)
-			move_view(event.position-anchor*zoom)
+			var at: Vector2 = event.position.clamp(Vector2.ZERO,size-Vector2(0,KEY_HEIGHT))
+			var anchor := (at-pan)/zoom
+			var limit := 4.0 if town_plan or Cellar.inside(pos) or Cave.inside(pos) else VALLEY_ZOOM
+			zoom = clampf(zoom*(1.25 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8),1.0,limit)
+			move_view(at-anchor*zoom)
 		accept_event()
 	elif event is InputEventMouseMotion and dragging:
 		move_view(pan+event.relative)
@@ -650,7 +673,7 @@ func draw_ridges():
 func draw_forest():
 	var window := Rect2(Vector2(-20,-20),size+Vector2(40,40))
 	var density := clampf((size.y-KEY_HEIGHT)/435,0.64,1.0)*sqrt(zoom)
-	var tile := Vector2(12,13)*density
+	var tile := Vector2(20,19)*density
 	var visible_trees := {}
 	for tree in trees:
 		var p := to_page(tree)
@@ -718,6 +741,10 @@ func draw_route(font: Font):
 	draw_ridges()
 	draw_territories()
 	draw_forest()
+	var crossing := to_page(ford)
+	var bank := to_page(ford+bridge_axis.orthogonal()*12)-crossing
+	var deck := to_page(ford+bridge_axis*4)-crossing
+	ink.stream(self,crossing,bank)
 	draw_backroads()
 	for road in roads:
 		var a := to_page(road[0])
@@ -734,6 +761,7 @@ func draw_route(font: Font):
 		draw_polyline(track,Color("#342415aa"),10,true)
 		draw_polyline(track,Color("#94724d"),6,true)
 		draw_polyline(track,Color("#d1ac72"),2.8,true)
+	ink.bridge(self,crossing,deck)
 	draw_trail()
 	draw_sites(font)
 	draw_target()
@@ -747,9 +775,15 @@ func draw_sites(font: Font):
 	if zoom > 1: occupied.append(Rect2(size.x-66,0,66,30))
 	if not trail.is_empty():
 		occupied.append(Rect2(to_page(trail[-1])-Vector2(17,17),Vector2(34,34)))
-	var stamp := clampf((size.y-KEY_HEIGHT)/330.0,0.78,1.04)*sqrt(zoom)
+	var stamp := clampf((size.y-KEY_HEIGHT)/380.0,0.74,1.0)*minf(sqrt(zoom),1.6)
+	var pins := {}
+	occupied.append(Rect2(to_page(ford)-Vector2(12,10),Vector2(24,20)))
 	for id in places:
 		var at := to_page(places[id])
+		# Anchor the foot of the settlement and chapel by the road, clear
+		# of the player at the landing and the destination at the crypt gate.
+		if id in ["Rynek/Ognisko","Kaplica"]: at.y -= 9*stamp
+		pins[id] = at
 		ink.landmark(self,at,stamp,id)
 		occupied.append(Rect2(at-Vector2(18,21)*stamp,Vector2(36,31)*stamp))
 	for id in Backroads.CAMPS:
@@ -763,8 +797,7 @@ func draw_sites(font: Font):
 	if return_seconds > 0: draw_portal(get_theme_default_font(),occupied)
 	for id in places:
 		var left: bool = id in ["Mlyn","Nagrobek1","Rynek/Ognisko"]
-		var point := to_page(places[id])
-		site_title(point,L.t(PLACES[id]),left,font,occupied,stamp)
+		site_title(pins[id],L.t(PLACES[id]),left,font,occupied,stamp)
 	if training_ground:
 		var glade := to_page(Vector2(-22,10))
 		draw_circle(glade,4,INK)
@@ -980,6 +1013,10 @@ func draw_goal(at: Vector2, radius := 12.0):
 
 func draw_player(at: Vector2):
 	var forward := Vector2(-sin(yaw),-cos(yaw))
+	# Project the heading as well as the position. The valley is taller
+	# than the sheet, so a diagonal road has a different angle on paper.
+	if not town_plan and not Cave.inside(pos) and not Cellar.inside(pos):
+		forward = at.direction_to(to_page(pos+forward))
 	var side := forward.orthogonal()
 	draw_circle(at,10.5,INK,true,-1,true)
 	draw_circle(at,9,Color("#19443e"),true,-1,true)

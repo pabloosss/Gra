@@ -123,3 +123,29 @@ func orchard():
 		page.draw_circle(at,5.5,Color("#4a7257"),true,-1,true)
 		page.draw_arc(at,5.5,-PI,-0.45,12,STONE,1.2,true)
 		page.draw_circle(at+Vector2(0,1.5),1.8,FLAME,true,-1,true)
+
+
+# The stream and wooden span cross at a playable road node. Their projected
+# angles differ on the wide atlas, so draw each along its own screen axis.
+func stream(canvas: Control, at: Vector2, bank: Vector2):
+	var start := at-bank
+	var end := at+bank
+	var bend := bank.normalized().orthogonal()*2
+	var water := PackedVector2Array([start,start.lerp(at,0.4)+bend,at,at.lerp(end,0.6)-bend,end])
+	canvas.draw_polyline(water,COAL,9,true)
+	canvas.draw_polyline(water,SLATE,7,true)
+	canvas.draw_polyline(water,Color("#88c7ce"),2,true)
+
+func bridge(canvas: Control, at: Vector2, deck: Vector2):
+	page = canvas
+	var length := maxf(deck.length(),8)
+	page.draw_set_transform(at,deck.angle())
+	page.draw_rect(Rect2(-length,-5,length*2,10),SHADE)
+	for i in range(-floori(length/3),floori(length/3)+1):
+		page.draw_line(Vector2(i*3,-5),Vector2(i*3,5),STONE,1.5,true)
+	for side in [-6,6]:
+		stroke(Vector2(-length,side),Vector2(length,side),LIT,1.3)
+		for edge: float in [-length,length]:
+			page.draw_circle(Vector2(edge,side),2.3,COAL,true,-1,true)
+			page.draw_circle(Vector2(edge,side),1.2,FLAME,true,-1,true)
+	page.draw_set_transform(Vector2.ZERO)

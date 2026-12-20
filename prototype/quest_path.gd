@@ -120,8 +120,12 @@ func _rebuild(points: PackedVector2Array):
 		_phase += (points[0]-_origin).dot(_forward)
 	else: _phase = 0.0
 	_origin = points[0]
+	# The shader only needs the distance to the destination for the last
+	# 1.5 m. Avoid scanning the entire valley beyond the visible ribbon.
 	var length := 0.0
-	for i in range(1,points.size()): length += points[i-1].distance_to(points[i])
+	for i in range(1,points.size()):
+		length += points[i-1].distance_to(points[i])
+		if length > REACH+1.5: break
 	_ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	if length <= REACH: _quad(points[-1],1.0,length)
 	var travelled := 0.0

@@ -47,7 +47,7 @@ static func entry(states: Dictionary, number := -1, include_history := false) ->
 			art.append(35)
 			continue
 		steps.append(Story.objective_with_count(states) if key == step else Story.objective(key))
-		hints.append(Story.hint(key))
+		hints.append(Story.hint(key,states.get("count",0) if key == step else 0))
 		art.append(ICONS[number][i])
 		if key < step and include_history:
 			var lines := Story.scene(key)

@@ -25,13 +25,21 @@ func reload():
 	check(game.lives.load(game.save_path) == OK,"Odczyt zapisu")
 	login()
 
+func outer_valley():
+	# Both new banks cross the former cutoffs for the underground scenes.
+	for point in [Vector2(-111,-245),Vector2(111,-245),Vector2(0,-401)]:
+		check(not Mill.inside(point) and not Session.Cave.inside(point),"Skraj doliny zaklasyfikowany jako podziemie")
+		check(game.projectile_in_world(Vector3(point.x,1.5,point.y)),"Pocisk znika na skraju doliny")
+	for point in [Vector3(-124,1,-245),Vector3(124,1,-245),Vector3(0,1,-430)]:
+		check(not game.projectile_in_world(point),"Pocisk poza urwiskiem")
+
 func portals():
 	game.lives.clear()
 	game.lives.set_value(ENTRY.id,"scrolls",2)
 	login()
 	game.apply_item(1,"portal_scroll")
 	check(p.scrolls == 2,"Zakaz wydawania zwojów w osadzie")
-	var where := Vector2(-4,-15)
+	var where := Vector2(111,-245)
 	p.p = where
 	game.apply_item(1,"portal_scroll")
 	var view := {}
@@ -103,6 +111,7 @@ func run():
 	game.show_numbers = false
 	game.save_path = OS.get_temp_dir().path_join("act-%s.cfg" % Crypto.new().generate_random_bytes(8).hex_encode())
 	await physics_frame
+	outer_valley()
 	portals()
 	from_mine()
 	from_cellar()

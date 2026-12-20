@@ -17,7 +17,11 @@ func check(ok: bool, message: String):
 func check_routes(chart: Chart):
 	check(not chart.paths.region.has_area(),"Mapa bez celu nie powinna budować siatki.")
 	chart.build_paths()
+	var side_metres := 0.0
+	var main_metres := 0.0
 	for id in Backroads.TRAILS:
+		var track: Array = Backroads.TRAILS[id]
+		for i in range(1,track.size()): side_metres += track[i-1].distance_to(track[i])
 		var branch := false
 		for point: Vector2 in Backroads.TRAILS[id]:
 			var cell := Vector2i(point.round())
@@ -28,12 +32,20 @@ func check_routes(chart: Chart):
 			if weight > 1 and not chart.paths.is_point_solid(cell): branch = true
 		check(branch,"Odnogi nie da się odróżnić od głównego traktu · "+id)
 	for road in chart.roads:
+		main_metres += road[0].distance_to(road[1])
 		var cell := Vector2i(road[0].lerp(road[1],0.5).round())
 		check(is_equal_approx(chart.paths.get_point_weight_scale(cell),1.0),"Odnogi podniosły koszt drogi.")
+
+	check(chart.roads.size() >= 19 and main_metres > 650,"Brakuje odcinków drogi przez dolinę.")
+	check(Backroads.TRAILS.size() >= 8 and side_metres > 680,"Brakuje bocznych dróg.")
+	print("Trakt · %d odcinków, %d m. Boczne drogi · %d tras, %d m." % [
+		chart.roads.size(),roundi(main_metres),Backroads.TRAILS.size(),roundi(side_metres)])
 
 func check_labels(chart: Chart):
 	for locale in ["pl","en"]:
 		L.apply(locale)
+		check(chart._get_tooltip(chart.to_page(chart.ford)) == ("Most" if locale == "pl" else "Bridge"),
+			"Brak oznaczenia przeprawy przez strumień.")
 		for id in chart.waystones:
 			var at := chart.to_page(chart.waystones[id])
 			var title := L.t(chart.Town.WAYSTONES[id]) + " · " + L.t("Uśpiony")

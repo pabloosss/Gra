@@ -50,6 +50,6 @@ static func gain_xp(p: Dictionary, amount: int):
 	p.mana += gained
 
 static func region(pos: Vector2) -> String:
-	if pos.x < -100.0: return "Piwnica Spalonego Młyna"
+	if preload("res://mill_layout.gd").inside(pos): return "Piwnica Spalonego Młyna"
 	if Cave.inside(pos): return Cave.TITLE
 	return preload("res://valley_layout.gd").region(pos)

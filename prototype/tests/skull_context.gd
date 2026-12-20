@@ -56,6 +56,11 @@ func run():
 	description = Context.describe(game)
 	check("Kościany wartownik" not in description,"Pominięcie pokonanego przeciwnika.")
 	check("do oddania" in description and "Pociągnij" not in description,"Po uderzeniu w dzwon pozostaje odbiór nagrody.")
+	p.trakt_step = 41
+	p.count = 1
+	check("północno-wschodnim" in Context._objective(game.panel),"Dojście do drugiej kępy od rozwidlenia.")
+	p.count = 2
+	check("południowo-zachodnim" in Context._objective(game.panel),"Dojście do pierwszej kępy od strony młyna.")
 	for error in failures: printerr(error)
 	if failures.is_empty(): print("OK · Czaszka rozpoznaje otoczenie, akcje, zagrożenia i etap zadania")
 	quit(0 if failures.is_empty() else 1)

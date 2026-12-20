@@ -34,28 +34,28 @@ const TASKS := {
 		["Speak to Dobromir.", "Find the merchant by the weapon rack in the village.", "Accept quest"]
 	],
 	1: [
-		["Odszukaj ślad koła na trakcie.", "Za bramą idź do pierwszego rozwidlenia. W błocie leży kawałek obręczy.", "Zbadaj ślad"],
-		["Find a wheel track on the trail.", "Follow the road to the first fork beyond the gate. Find the broken rim in the mud.", "Inspect track"]
+		["Odszukaj ślad koła na trakcie.", "Idź brukiem do pierwszego drogowskazu za bramą. Szukaj kawałka obręczy na rozwidleniu.", "Zbadaj ślad"],
+		["Find a wheel track on the trail.", "Follow the paving to the first signpost beyond the gate. Find the broken rim at the fork.", "Inspect track"]
 	],
 	2: [
-		["Obejrzyj rozbity wóz.", "Skręć w zachodnią ścieżkę. Wypatruj czerwonego daszku za zakrętem.", "Obejrzyj wóz"],
-		["Examine the wrecked cart.", "Take the western dirt path. Look for a red awning beyond the bend.", "Inspect cart"]
+		["Obejrzyj rozbity wóz.", "Idź za koleinami na zachód. Za kamieniem woźnicy wypatruj czerwonego daszku.", "Obejrzyj wóz"],
+		["Examine the wrecked cart.", "Follow the wheel ruts west. Look for a red awning past the Carter’s Waystone.", "Inspect cart"]
 	],
 	3: [
-		["Odszukaj woźnicę nad strumieniem.", "Od wozu idź ścieżką na północny zachód. Zajrzyj nad wodę, zanim droga zawróci ku młynowi.", "Zbadaj ciało"],
-		["Find the carter by the stream.", "Follow the path northwest from the wreck. Search the bank before the trail turns back towards the mill.", "Examine body"]
+		["Odszukaj woźnicę nad strumieniem.", "Przy rozsypanym ziarnie znajdź odcisk buta i bruzdę. Idź ich śladem na północny zachód, aż do wody.", "Zbadaj ciało"],
+		["Find the carter by the stream.", "Find a bootprint and a furrow by the spilled grain. Follow them northwest to the water.", "Examine body"]
 	],
 	4: [
-		["Pokaż kwit Dobromirowi.", "Wróć do stoiska z bronią w osadzie.", "Zachowaj kwit"],
-		["Show Dobromir the receipt.", "Return to the weapons stall in the village.", "Keep receipt"]
+		["Pokaż kwit Dobromirowi.", "Wróć do stoiska z bronią. Kamień woźnicy na wschód od wraku pozwoli ci przenieść się do osady.", "Zachowaj kwit"],
+		["Show Dobromir the receipt.", "Return to the weapons stall. The Carter’s Waystone east of the wreck can take you back to the village.", "Keep receipt"]
 	],
 	10: [
 		["Opowiedz Rucie o woźnicy.", "Zielarkę znajdziesz przy szałasie w osadzie.", "Weź fiolkę"],
 		["Tell Ruta about the carter.", "Find the herbalist by her hut in the village.", "Take vial"]
 	],
 	11: [
-		["Zabij pięć szczurów przy młynie.", "Trzymaj się bruku aż do wiatraka. Szczury żerują też za młynem, przy workach z ziarnem.", "Pokonaj szczury"],
-		["Kill five rats at the mill.", "Follow the paved road to the windmill. More rats feed on the grain sacks behind it.", "Kill the rats"]
+		["Zabij pięć szczurów przy młynie.", "Idź brukiem przez drewniany most. Za nim po lewej stoi młyn. Szczurów szukaj też za młynem przy ziarnie.", "Pokonaj szczury"],
+		["Kill five rats at the mill.", "Follow the paving across the wooden bridge. The mill is on your left. Check the grain sacks behind it too.", "Kill the rats"]
 	],
 	12: [
 		["Pobierz próbkę mąki spod żaren.", "Szukaj żaren pod lewym oknem przy drzwiach młyna.", "Napełnij fiolkę"],
@@ -66,8 +66,8 @@ const TASKS := {
 		["Find the source of the tapping.", "Look for turquoise light under the grate outside the mill door.", "Inspect grate"]
 	],
 	14: [
-		["Zanieś próbkę Rucie.", "W szałasie w osadzie opowiedz Rucie o głosie spod kraty.", "Weź hak"],
-		["Bring the sample to Ruta.", "Tell Ruta at her hut about the voice beneath the grate.", "Take hook"]
+		["Zanieś próbkę Rucie.", "Wróć do szałasu Ruty i opowiedz jej o głosie. Kamień podróży stoi na wschód od młyna.", "Weź hak"],
+		["Bring the sample to Ruta.", "Tell Ruta about the voice back at her hut. There’s a waystone east of the mill.", "Take hook"]
 	],
 	20: [
 		["Wejdź do piwnicy młyna.", "Przed drzwiami młyna podważ hakiem klapę ze znakiem korony.", "Podważ klapę"],
@@ -134,20 +134,20 @@ const TASKS := {
 		["Compare records by the fire.", "Check Ruta’s notes against the ration ledger at the village fire.", "Compare records"]
 	],
 	50: [
-		["Pokonaj królewskiego wartownika.", "Za młynem skręć na cmentarz. Szukaj kostnicy między grobami.", "Pokonaj wartownika"],
-		["Defeat the royal sentry.", "Past the mill, turn into the cemetery. Find the mortuary by the graves.", "Defeat sentry"]
+		["Pokonaj królewskiego wartownika.", "Miń młyn i idź na północ do rozstajów przy wyrobisku. Wybierz zachodnią drogę na cmentarz.", "Pokonaj wartownika"],
+		["Defeat the royal sentry.", "Go north past the mill to the crossroads by the mine. Take the western road to the cemetery.", "Defeat sentry"]
 	],
 	51: [
 		["Odczytaj zapiski z lazaretu.", "Przy kracie kostnicy odszukaj szufladę z mosiężną dłonią.", "Czytaj zapiski"],
 		["Read the infirmary notes.", "Look for the drawer with a brass hand by the mortuary grate.", "Read notes"]
 	],
 	52: [
-		["Odtwórz pieczęć w lazarecie.", "Z cmentarza idź na wschód do Wypalonej wsi. Stół medyka poznasz po złotym listku na zielonym płótnie.", "Odtwórz odcisk"],
-		["Restore the seal at the infirmary.", "Go east from the cemetery to the Burnt Village. Look for a gold leaf on green cloth at the surgeon’s table.", "Restore seal"]
+		["Odtwórz pieczęć w lazarecie.", "Idź drogą pogrzebową na wschód do Wypalonej wsi. Szukaj stołu ze złotym listkiem na zielonym płótnie.", "Odtwórz odcisk"],
+		["Restore the seal at the infirmary.", "Take the funeral road east to the Burnt Village. Look for the table with a gold leaf on green cloth.", "Restore seal"]
 	],
 	53: [
-		["Ostrzeż Wartę przed atakiem.", "Z lazaretu wróć na południe do Warty przy bramie osady.", "Przygotuj obronę"],
-		["Warn Warta of the attack.", "Head south from the infirmary to Warta at the village gate.", "Prepare defenses"]
+		["Ostrzeż Wartę przed atakiem.", "Warta czeka przy bramie osady. Na południowy zachód od lazaretu znajdziesz kamień podróży.", "Przygotuj obronę"],
+		["Warn Warta of the attack.", "Warta is at the village gate. Find the waystone southwest of the infirmary for a quick return.", "Prepare defenses"]
 	],
 	60: [
 		["Zgłoś Warcie gotowość do obrony.", "Uzupełnij zapasy. Zacznij wartę przy bramie, gdy chcesz walczyć.", "Jestem gotów"],
@@ -170,8 +170,8 @@ const TASKS := {
 		["Return to Warta after the siege.", "Find the captain by the closed village gates.", "Head to the chapel"]
 	],
 	70: [
-		["Otwórz królewską kryptę.", "Na trakcie przed Kaplicą Popiołu osadź odłamek w pieczęci wrót.", "Włóż odłamek"],
-		["Open the royal crypt.", "Fit the shard into the gate seal on the path to the Chapel of Ash.", "Insert shard"]
+		["Otwórz królewską kryptę.", "Idź na północ przez cmentarz lub Wypaloną wieś. Drogi łączą się przed kaplicą. Włóż odłamek w pieczęć wrót.", "Włóż odłamek"],
+		["Open the royal crypt.", "Head north past the cemetery or the Burnt Village. Both roads meet at the chapel. Fit the shard into the gate seal.", "Insert shard"]
 	],
 	71: [
 		["Przełam królewską straż.", "Po rozkazie „Osłonić” zajdź strażników króla od tyłu.", "Przełam straż"],
@@ -186,8 +186,8 @@ const TASKS := {
 		["Shatter the Dead King’s crown.", "Look for the fallen crown under the bell at the Chapel of Ash.", "Shatter crown"]
 	],
 	74: [
-		["Wróć do Warty po nagrodę.", "Warta czeka przy bramie. Zostaw miejsce na relikwię w plecaku.", "Odbierz nagrodę"],
-		["Return to Warta for your reward.", "Leave room in your bag for the relic and meet Warta at the gate.", "Claim reward"]
+		["Wróć do Warty po nagrodę.", "Kamień na zachód od dzwonu prowadzi do osady. Zostaw miejsce w plecaku na relikwię od Warty.", "Odbierz nagrodę"],
+		["Return to Warta for your reward.", "The waystone west of the bell takes you back to the village. Leave room in your bag for Warta’s relic.", "Claim reward"]
 	],
 	75: [
 		["Dołącz do uczty przy ognisku.", "Przy ogniu w osadzie czekają na was dwa miejsca przy stole.", "Usiądź przy stole"],
@@ -212,7 +212,11 @@ static func title(step: int) -> String:
 static func objective(step: int) -> String:
 	return TASKS[step][int(L.english())][0] if TASKS.has(step) else ""
 
-static func hint(step: int) -> String:
+static func hint(step: int, count := 0) -> String:
+	if step == 41 and count == 1:
+		return "The last patch is in the northeast corner of the orchard, just off the bend." if L.english() else "Drugiej kępy szukaj na północno-wschodnim skraju sadu, przy zakręcie ścieżki."
+	if step == 41 and count == 2:
+		return "Look for the last patch on the southwest edge of the orchard, beside the way back to the fork." if L.english() else "Druga kępa rośnie na południowo-zachodnim skraju sadu, przy drodze powrotnej do rozwidlenia."
 	return TASKS[step][int(L.english())][1] if TASKS.has(step) else ""
 
 static func action(step: int) -> String:
@@ -444,7 +448,7 @@ const LINES := {
 		["Kostek", "Znam ten ubytek. Oczyśćmy wosk i odbijmy znak jeszcze raz. Mosiężny tłok był przytwierdzony do stołu w lazarecie.",
 			"I know that gap. Let’s clean the wax and stamp it again. The brass die was bolted to the surgeon’s table at the infirmary."],
 		["Gracz", "We wsi, która spłonęła?", "In the village that burned down?"],
-		["Kostek", "Na wschód stąd. Jeśli stół przetrwał, szukaj złotego listka.", "East of here. If the table survived, look for the gold leaf."]
+		["Kostek", "Na wschód stąd. Trumny wozili tędy w drugą stronę. Jeśli stół przetrwał, szukaj złotego listka.", "East of here. The coffins came down this road the other way. If the table survived, look for the gold leaf."]
 	],
 	52: [
 		[JOURNAL, "Ogrzewasz wosk nad lampką i dociskasz go do tłoka. Świeży odcisk pasuje do śladu na obręczy Kostka.",

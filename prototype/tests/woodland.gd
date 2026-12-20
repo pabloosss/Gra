@@ -4,6 +4,7 @@ const Chart := preload("res://trakt_chart.gd")
 const Patch := preload("res://woodland_patch.gd")
 const Valley := preload("res://valley_layout.gd")
 const Roads := preload("res://backroads.gd")
+const REGIONS := Vector2i(5,10)
 
 func clear_of_roads(point: Vector2, chart: Chart) -> bool:
 	for road in chart.roads:
@@ -47,7 +48,7 @@ func run():
 			if patch.is_in_group("map_trees"):
 				tree_count += 1
 				var unit := (xz-Vector2(Valley.BOUNDS.position))/Vector2(Valley.BOUNDS.size)
-				covered[Vector2i(unit*Vector2(4,6))] = true
+				covered[Vector2i(unit*Vector2(REGIONS))] = true
 				if not chart.trees.has(xz):
 					failures.append("Drzewa brakuje na mapie przy " + str(center))
 			if patch.obstacle:
@@ -61,7 +62,7 @@ func run():
 						break
 				if not found: failures.append("Brak kolizji modelu w " + str(center))
 	# Check the expanded perimeter as well as the old centre of the valley.
-	if covered.size() != 24:
+	if covered.size() != REGIONS.x*REGIONS.y:
 		failures.append("Las nie obejmuje wszystkich pasów poszerzonej doliny.")
 	if tree_count == 0 or tree_count != chart.trees.size():
 		failures.append("Liczba drzew na mapie różni się od liczby pni na Trakcie.")
@@ -69,7 +70,10 @@ func run():
 	if dedicated and not crop.is_empty(): failures.append("Serwer tworzy geometrię owoców.")
 	if not dedicated:
 		if crop.is_empty(): failures.append("Brak jabłek w sadzie.")
+		var orchard := world.get_node("Sad") as Marker3D
 		for row: MultiMeshInstance3D in crop:
+			if row.global_position.distance_to(orchard.global_position) > 25.0:
+				failures.append("Owocujące drzewa poza obszarem sadu.")
 			if not row.multimesh or row.multimesh.instance_count == 0:
 				failures.append("Pusty rząd jabłoni.")
 	var camp := world.get_node("ObozOrkow") as Node3D

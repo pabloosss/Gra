@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Backroads := preload("res://backroads.gd")
+const Valley := preload("res://valley_layout.gd")
 var failures := PackedStringArray()
 
 func _initialize():
@@ -21,12 +22,17 @@ func check_routes(world: Node3D, ground: MeshInstance3D):
 	check(original.shader == preload("res://art/trakt/weathered.gdshader"),"Podmieniono współdzielony materiał ziemi.")
 	var field := (road.get_shader_parameter("routes") as Texture2D).get_image()
 	var bounds: Vector4 = road.get_shader_parameter("bounds")
+	var area := Rect2(Vector2(bounds.x,bounds.y),Vector2(bounds.z,bounds.w))
+	check(area == Rect2(Valley.BOUNDS),"Materiał i granice doliny muszą się pokrywać.")
 	check(field.has_mipmaps(),"Brak filtrowania odległych odcinków.")
 	for id in Backroads.TRAILS:
 		var route: Array = Backroads.TRAILS[id]
 		for i in range(1,route.size()):
 			var start: Vector2 = route[i-1]
 			var end: Vector2 = route[i]
+			if not area.has_point(start) or not area.has_point(end):
+				failures.append("Boczny szlak wychodzi poza granice doliny · " + id)
+				continue
 			var steps := ceili(start.distance_to(end)*4)
 			for j in steps+1:
 				var p := start.lerp(end,float(j)/steps)

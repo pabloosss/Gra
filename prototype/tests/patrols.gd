@@ -85,7 +85,7 @@ func check_routes():
 						var site := Vector2(relic.x,relic.z)
 						var p := Geometry2D.get_closest_point_to_segment(site,a,b)
 						check(p.distance_to(site) > Enemy.notice_radius(foe.kind)+game.QuestSites.REACH,"Ork za blisko relikwii "+name)
-	check(surface >= 28 and packs.size() >= 13 and mine == game.cave.get_node("Potwory").get_child_count(),"Obsada świata")
+	check(surface >= 35 and packs.size() >= 21 and mine == game.cave.get_node("Potwory").get_child_count(),"Obsada świata")
 	print("Na powierzchni · %d, grupy · %d, wyrobisko · %d" % [surface,packs.size(),mine])
 
 func check_march():

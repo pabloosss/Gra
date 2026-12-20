@@ -11,6 +11,31 @@ func check(ok: bool, message: String):
 func _initialize():
 	run.call_deferred()
 
+func check_bootprints(sites: Sites, query: PhysicsShapeQueryParameters3D):
+	sites.present(2)
+	check(not sites.has_node("SladyButow"),"Bootprints before examining the cart")
+	sites.present(3)
+	var trail := sites.get_node("SladyButow") as Node3D
+	var prints := PackedVector2Array()
+	for batch: MeshInstance3D in trail.find_children("*","MeshInstance3D",false,false):
+		for vertex in batch.mesh.get_faces():
+			var point := batch.to_global(vertex)
+			if point.y > 0.01: prints.append(Vector2(point.x,point.z))
+	var path := Sites.carter_path()
+	check(Sites.SITES[2].distance_to(path[0]) <= 1.0 and Sites.SITES[3].distance_to(path[-1]) <= 1.0,"Prints should connect the cart to the bank")
+	var space := sites.get_world_3d().direct_space_state
+	for i in range(1,path.size()):
+		var samples := ceili(path[i-1].distance_to(path[i])*2)
+		for j in samples+1:
+			var at := path[i-1].lerp(path[i],j/float(samples))
+			query.transform.origin = Vector3(at.x,0.96,at.y)
+			check(space.intersect_shape(query).is_empty(),"Obstacle on the carter’s trail near %s" % at)
+			var nearest := INF
+			for mark in prints: nearest = minf(nearest,mark.distance_to(at))
+			check(nearest < 0.76,"Missing bootprint near %s" % at)
+	sites.present(4)
+	check(not sites.has_node("SladyButow") and not sites.has_node("Woznica"),"The search is complete")
+
 func run():
 	var world := preload("res://popielny_trakt.tscn").instantiate()
 	world.get_node("Wedrowiec").free()
@@ -47,6 +72,7 @@ func run():
 		sites.present(step)
 		check(sites.get_children() == before, "Rebuilt models for identical step %d" % step)
 		check(sites.find_children("*","CollisionObject3D",true,false).is_empty(), "Observer-specific collisions at %d" % step)
+	check_bootprints(sites,query)
 	sites.present(41)
 	check(sites.has_node("Srebrnik") and sites.has_node("SrebrnikSad") and sites.has_node("Sad"),"Both silverleaf beds are visible")
 	for mask in [1,2]:

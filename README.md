@@ -10,7 +10,7 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 W [kreatorze postaci](reference/screenshots/zepsucie-kreator.webp) wybierasz klasę i rozdajesz **4 punkty**. Możesz postawić na jedną cechę albo podzielić punkty między kilka. Przed zatwierdzeniem możesz je swobodnie cofać. Starsze postacie zachowują premie z przysięgi.
 
-**Dolina Traktu** ma teraz 172 × 280 m. Na pierwszych rozstajach droga w lewo prowadzi do rozbitego wozu, [most nad strumieniem](reference/screenshots/zepsucie-most.webp) do młyna, a wschodni trakt do Starego Sadu. Po drodze obudź kamienie podróży. Jest ich sześć.
+**Dolina Traktu** ma teraz 240 × 460 m. Od miejsca odrodzenia do wrót krypty jest 449 m. Na pierwszych rozstajach droga w lewo prowadzi do rozbitego wozu, [most nad strumieniem](reference/screenshots/zepsucie-most.webp) do młyna, a wschodni trakt do Starego Sadu. Po drodze obudź kamienie podróży. Jest ich sześć.
 
 ![Mapa doliny i szlak z osady do wrót krypty](reference/screenshots/zepsucie-dolina.webp)
 
@@ -28,7 +28,7 @@ Na [mapie Traktu](reference/screenshots/zepsucie-dolina.webp) sprawdzisz trasę 
 
 **[Skrzynie ze skarbami](prototype/README.md#skrzynie-ze-skarbami)** · Przy Spalonym Młynie wypatruj złotego zamka. Podejdź i naciśnij **E**. Na powierzchni znajdziesz sześć skrzyń, a pod ziemią dwie kolejne. [Zobacz otwarcie skrzyni przy kostnicy](reference/screenshots/skrzynie.webp).
 
-**Patrole na Trakcie** · Przy młynie skręć ku rozbitemu wozowi albo ruszaj prosto do rozstajów. Na zachodzie szkielety obchodzą kostnicę, a na wschodzie [orki](prototype/README.md#modele-orków) pilnują totemu i obozu. [Powiększ mapę](reference/screenshots/patrole.webp), żeby sprawdzić, gdzie spodziewać się patroli.
+**Patrole na Trakcie** · Za młynem wypatruj samotnego popielnika przy gościńcu. Na drodze z kostnicy do wsi możesz spotkać kolejnych dwóch. Na zachodzie szkielety obchodzą kostnicę, a na wschodzie [orki](prototype/README.md#modele-orków) pilnują totemu i obozu. [Powiększ mapę](reference/screenshots/zepsucie-dolina.webp), żeby sprawdzić, gdzie spodziewać się patroli.
 
 **Walka** · Kliknij **LPM** lub przytrzymaj go do wypełnienia łuku i puść. Naciśnij **PPM** tuż przed trafieniem, żeby zyskać 1,8 s na kontrę. Każda klasa ma własny [mocny atak i obronę](prototype/README.md#walka-i-kontrataki). W grze otwórz **Jak grać → Walka**.
 

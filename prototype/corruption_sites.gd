@@ -4,15 +4,17 @@ extends Node3D
 
 const L := preload("res://language.gd")
 const Prop := preload("res://corruption_props.gd")
-const MILL := Vector2(-20,-65)
-const HERBS := [Vector2(18,-21),Vector2(33,-38)]
+const Roads := preload("res://backroads.gd")
+const MILL := preload("res://mill_layout.gd").HATCH - Vector2(1,5)
+const HERBS := [Vector2(38,-48),Vector2(53,-65)]
+const CRYPT := Vector2(0,-376)
 const SITES := {
-	1:Vector2(-4,-22), 2:Vector2(-47.55,-38.65), 3:Vector2(-57,-50),
+	1:Roads.TRAILS.west[0], 2:Roads.CAMPS.west[0] + Vector2(1.25,0.35), 3:Vector2(-89,-91),
 	12:MILL + Vector2(-2.35,4.55), 32:Vector2(10.3,19.4), 33:Vector2(3.55,13.3),
 	41:HERBS[0], 44:Vector2(-2.2,3.8),
-	51:Vector2(-51.32,-141.9), 52:Vector2(32,-139),
+	51:Roads.CAMPS.graves[0] + Vector2(2.28,1.7), 52:Vector2(54,-247),
 	61:Vector2(-2.2,3.8), 63:Vector2(0,-7),
-	70:Vector2(0,-206), 73:Vector2(0,-215),
+	70:CRYPT, 73:CRYPT + Vector2(0,-9),
 }
 const SIGNS := {
 	1:["Ślad pękniętej obręczy","Broken wheel track",0.73],
@@ -67,6 +69,22 @@ func _init():
 	_sign.visibility_range_end_margin = 2.0
 	_sign.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 
+# Trace the actual dirt path from the wreck to the bend by the stream.
+# The cart and body stand just off it, on opposite sides of the bend.
+static func carter_path() -> PackedVector2Array:
+	var road: Array = Roads.TRAILS.west
+	var cart: Vector2 = SITES[2]
+	var body: Vector2 = SITES[3]
+	var start := 0
+	var end := 0
+	for i in road.size():
+		if cart.distance_squared_to(road[i]) < cart.distance_squared_to(road[start]): start = i
+		if body.distance_squared_to(road[i]) < body.distance_squared_to(road[end]): end = i
+	var path := PackedVector2Array([cart + Vector2(0.24,-0.83)])
+	for i in range(start+1,end): path.append(road[i])
+	path.append(body.move_toward(path[-1],0.65))
+	return path
+
 func _piece(id: StringName, point: Vector2, show_it: bool):
 	if not show_it:
 		if _pieces.has(id):
@@ -78,6 +96,7 @@ func _piece(id: StringName, point: Vector2, show_it: bool):
 	if _pieces.has(id): return
 	var piece := Prop.new(id)
 	piece.name = id
+	if id == &"SladyButow": piece.boot_path = carter_path()
 	piece.position = Vector3(point.x,0,point.y)
 	_pieces[id] = piece
 	add_child(piece)

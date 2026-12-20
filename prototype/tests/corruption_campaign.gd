@@ -122,6 +122,7 @@ func supplies_and_mill():
 	var ruta: Vector2 = game.town.point("Zielarka")
 	action(10,11,ruta)
 	check_patrol("rat",Cellar.HATCH,Vector2(-1,-12))
+	check(chapter.goal(p,[]) == encounter(game.get_node("PopielnyTrakt/PunktyStartowe/Potwory/SzczurPrzyMlynie")).home,"Bez aktywnych szczurów trop wraca na skraj młyna.")
 	kill(Enemy.new("rat",Vector2.ZERO))
 	kill(Enemy.new("rat",Cellar.HATCH,true))
 	kill(Enemy.new("skeleton",Cellar.HATCH))
@@ -295,11 +296,13 @@ func investigation():
 	action(43,44,watch)
 	action(44,45,Sites.SITES[44])
 	action(45,50,game.hearth_site)
-	check_patrol("skeleton",Vector2(-2,-138),Vector2(1,-138))
+	check_patrol("skeleton",Vector2(-2,-247),Vector2(1,-247))
 	kill(Enemy.new("skeleton",Vector2(-1,-30)))
-	kill(Enemy.new("zombie",Vector2(-35,-135)))
+	kill(Enemy.new("zombie",Chapter.HUNT[50]))
 	checkpoint(50)
-	kill(encounter(game.get_node("PopielnyTrakt/PunktyStartowe/Potwory/SzkieletNaCmentarzu")))
+	var sentry := encounter(game.get_node("PopielnyTrakt/PunktyStartowe/Potwory/SzkieletNaCmentarzu"))
+	check(chapter.goal(p,[]) == sentry.home,"Bez aktywnych wartowników trop wraca na cmentarz.")
+	kill(sentry)
 	checkpoint(51)
 	action(51,52,Sites.SITES[51])
 	check(chapter.goal(p,[]) == Sites.SITES[52] and not chapter.confirm(1,52),"Szuflada nie zastępuje stołu medyka w lazarecie.")
@@ -355,6 +358,8 @@ func siege():
 func final_battle():
 	action(70,71,Sites.SITES[70])
 	var guards := wave(71,2)
+	for soldier: Enemy in guards:
+		check(soldier.home.distance_to(Sites.SITES[70]) < 7.0,"Straż królewska czeka za wrotami.")
 	var guard: Enemy = guards[0]
 	game.tick += 80 - game.tick % 80
 	p.p = guard.pos + Vector2.DOWN
@@ -369,6 +374,7 @@ func final_battle():
 	kill(wave(71,1)[0])
 	checkpoint(72)
 	var king: Enemy = wave(72,1)[0]
+	check(king.home.distance_to(Sites.SITES[73]) <= 1.0,"Król walczy przy miejscu upadku korony.")
 	p.p = king.pos + Vector2.DOWN*3
 	game.tick += 100
 	chapter.tick_wave(1)

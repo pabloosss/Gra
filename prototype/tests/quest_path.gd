@@ -95,6 +95,41 @@ func check_hunt():
 	route.sync(menu,player,foes)
 	check(not route.enabled,"Ślad mimo odebranej nagrody.")
 
+func check_valley():
+	var chart := route.chart
+	var gate: Vector2 = chart.Sites.SITES[70]
+	var target := Marker3D.new()
+	target.name = "Trop"
+	target.position = Vector3(gate.x,0,gate.y)
+	target.set_meta(&"trakt_step",70)
+	menu.map_world.add_child(target)
+	menu.sync_quests({"trakt_step":70,"count":0,"seals":7},0,"")
+	menu.select_track("Zepsucie")
+	player.p = Vector2(0,23.5)
+	route.toggle(menu)
+	route.sync(menu,player,[])
+	check(points_to(gate) and chart.distance > 420,"Ślad nie prowadzi przez całą dolinę.")
+	if not points_to(gate): return
+	var cells := chart.surface_cells
+	var full := chart.distance
+	var clearance := INF
+	for i in range(1,chart.trail.size()):
+		var foot := Geometry2D.get_closest_point_to_segment(chart.ford,chart.trail[i-1],chart.trail[i])
+		clearance = minf(clearance,foot.distance_to(chart.ford))
+	check(clearance < 1.0,"Ślad omija pokład mostu.")
+	player.p = cells[cells.size()/2]
+	route.sync(menu,player,[])
+	check(chart.surface_cells == cells and chart.trail[0] == player.p and points_to(gate)
+		and chart.distance < full*0.6,"Brak skrócenia wytyczonej trasy po przejściu połowy drogi.")
+	for p: Vector3 in route.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		check(Vector2(p.x,p.z).distance_to(player.p) < Path.REACH+1,"Ślad rysuje całą drogę do krypty.")
+	player.p = chart.Sites.SITES[2]
+	route.sync(menu,player,[])
+	check(chart.surface_cells != cells and points_to(gate) and chart.trail[0] == player.p,
+		"Ślad nie reaguje na odejście od drogi.")
+	route.clear()
+	target.free()
+
 func check_mine():
 	var contract := Expedition.restore({"state":"active","run":"a"})
 	menu.sync_quests({},2,"",contract,2)
@@ -135,6 +170,7 @@ func run():
 	menu.home()
 	check_town()
 	check_hunt()
+	check_valley()
 	check_mine()
 	for failure in failures: printerr(failure)
 	if failures.is_empty(): print("OK · Złoty ślad, przeszkody, zmiany celu, kopalnia i powrót")

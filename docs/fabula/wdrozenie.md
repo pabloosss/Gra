@@ -16,7 +16,7 @@ Dawne zapisy `quests` nadal korzystają z migracji 1 → 2. Żadna dawna misja n
 
 ### Dziennik, teren i powrót do osady
 
-- Powierzchnia doliny ma 172 × 280 m. Układ głównych dróg łączy się z bocznymi ścieżkami. Kamienie przy wozie i we wsi zwiększają liczbę węzłów podróży do sześciu. Położenie sadu, cmentarza i lazaretu uwzględnij także w odpowiedziach Kostka.
+- Dolina ma 240 × 460 m. Na mapie od punktu odrodzenia do wrót krypty jest 449 m, a od szuflady w kostnicy do stołu w lazarecie 134 m. Trasa na wschód prowadzi bezpośrednio drogą pogrzebową. Granice terenu i próg oddzielający oba podziemia od doliny opisuje `valley_layout.gd`. Kamienie przy wozie i we wsi zwiększają liczbę węzłów podróży do sześciu. Położenie sadu, cmentarza i lazaretu uwzględnij także w odpowiedziach Kostka.
 - Oględziny wozu (2), składu (32) i tłoka w lazarecie (52) działają w oknie rozmowy. Gracz wybiera obiekty myszą lub klawiszami **1–3**. Przycisk następnego kroku prowadzi przez scenę. Wybory podczas samych oględzin są lokalne. Zamknięcie okna przed potwierdzeniem nie przesuwa śledztwa. Serwer sprawdza aktualny etap i położenie gracza.
 - Pieczęcie ukończonych zadań i etapów wynikają z postępu bohatera. Po wczytaniu zapisu dziennik odtwarza oznaczenia bez ponownego odgrywania nagrody. Szlak pod **K** gaśnie po sześciu sekundach.
 - W Z02 i Z06 serwer wskazuje do polowania tych samych przeciwników, których pokonanie zalicza. Decyduje miejsce pojawienia się przeciwnika. W Z03 piwnica ma 18 × 20 m. Położenia maszyn, obu bocznych pieczęci, kolizji i ścian na mapie wynikają z `mill_layout.gd`.

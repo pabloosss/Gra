@@ -8,6 +8,8 @@ const INK := Color("#241828")
 const RUBY := Color("#fa3a33")
 const HERB := Color("#64d799")
 
+var boot_path := PackedVector2Array()
+
 func _ready():
 	if key == &"Odpryski":
 		shards()
@@ -52,8 +54,8 @@ func _ready():
 		mesh.visibility_range_end = 36
 
 func tracks():
-	var path := [Vector3(1.7,0.02,3.1),Vector3(1.4,0.02,1.8),Vector3(0,0.02,0),
-		Vector3(-2,0.02,-0.87),Vector3(-5,0.02,-1.7),Vector3(-8,0.02,-2.62)]
+	var path := [Vector3(0.35,0.02,3.1),Vector3(0.19,0.02,1.8),Vector3(0,0.02,0),
+		Vector3(-2,0.02,-1),Vector3(-5,0.02,-2.5),Vector3(-8,0.02,-4)]
 	for i in range(1,path.size()):
 		var a: Vector3 = path[i-1]
 		var b: Vector3 = path[i]
@@ -86,31 +88,41 @@ func flour():
 	glimmer(Vector3.UP*0.19)
 
 func footsteps():
-	# Follow one uneven stride and the scrape of a dragging foot from
-	# the cart down to the bank. This clue exists only before the search.
-	var bend := Vector3(1.34,0.024,-4.18)
-	var end := Vector3(-8.99,0.024,-10.07)
-	var start := Vector3(0.24,0.024,-0.83)
-	var boot := start
-	for i in 18:
-		var next := start.lerp(bend,(i+1)/5.0) if i < 5 else bend.lerp(end,(i-4)/13.0)
-		next += Vector3(0.137*cos(i*1.6),0.0,0.124*sin(i*1.35))
-		var stride := boot.direction_to(next)
-		var side := stride.cross(Vector3.UP)
-		var heel := boot + 0.065*side*sin(2.4*i)
-		var mud := Color("#452d23").lightened(0.052+0.052*cos(i*0.7))
-		panel(mud,heel-side*0.051,heel+side*0.051,heel+side*0.068+stride*0.1,heel-side*0.067+stride*0.1)
-		var sole := heel+stride*0.134
-		panel(mud,sole-side*0.057,sole+side*0.057,sole+side*0.077+stride*0.102,sole-side*0.082+stride*0.11)
-		var toe := sole+stride*0.11
-		panel(mud,toe-side*0.082,toe+side*0.077,toe+side*0.039+stride*0.062,toe-side*0.044+stride*0.057)
-		var mark := boot+side*(0.29+0.064*sin(i*1.93))
-		for j in 3:
-			var scrape := mark+stride*(0.118+0.088*absf(sin(i+j)))+side*0.039*cos(1.7*i+2.6*j)
-			var w := side*(0.026+0.018*cos(1.35*j+i))
-			panel(mud.lightened(0.07),mark-w,mark+w,scrape+w*0.57,scrape-w*0.46)
-			mark = scrape + stride*0.039
-		boot = next
+	# Preserve a limping stride on each stretch, even if the road changes
+	# length. A single batch of prints and scrapes leads to the receipt.
+	var i := 0
+	for segment in range(1,boot_path.size()):
+		var a := boot_path[segment-1]
+		var b := boot_path[segment]
+		var steps := maxi(1,roundi(a.distance_to(b)/0.82))
+		var boot := Vector3(a.x,0.024,a.y) - position
+		for step in steps:
+			var at := a.lerp(b,(step+1.0)/steps)
+			var next := Vector3(at.x,0.024,at.y) - position
+			if step+1 < steps: next += Vector3(0.087*cos(i*1.6),0.0,0.074*sin(i*1.35))
+			var stride := boot.direction_to(next)
+			var side := stride.cross(Vector3.UP)
+			var heel := boot + 0.065*side*sin(2.4*i)
+			var mud := Color("#301b19").lightened(0.027+0.026*cos(i*0.7))
+			# Flour caught in the tread outlines the heel and dragged toe.
+			var dust := IVORY.darkened(0.17+0.1*sin(i*1.1))
+			var lip := heel - 0.016*stride
+			panel(dust,lip-side*0.069,lip+side*0.055,heel-side*0.036+stride*0.007,heel-side*0.078+stride*0.115)
+			panel(mud,heel-side*0.051,heel+side*0.051,heel+side*0.068+stride*0.1,heel-side*0.067+stride*0.1)
+			var sole := heel+stride*0.134
+			panel(mud,sole-side*0.057,sole+side*0.057,sole+side*0.077+stride*0.102,sole-side*0.082+stride*0.11)
+			var toe := sole+stride*0.11
+			panel(mud,toe-side*0.082,toe+side*0.077,toe+side*0.039+stride*0.062,toe-side*0.044+stride*0.057)
+			facet(dust,sole-side*0.057,toe-side*0.082,toe-side*0.111+stride*0.022)
+			var mark := boot+side*(0.29+0.064*sin(i*1.93))
+			for j in 3:
+				var scrape := mark+stride*(0.118+0.088*absf(sin(i+j)))+side*0.039*cos(1.7*i+2.6*j)
+				var w := side*(0.026+0.018*cos(1.35*j+i))
+				panel(mud,mark-w,mark+w,scrape+w*0.57,scrape-w*0.46)
+				facet(dust,mark+w,mark+w+side*0.023,scrape+w*0.57)
+				mark = scrape + stride*0.039
+			boot = next
+			i += 1
 
 func creek():
 	# A shallow bend in the grass below the wreck. The last few sections

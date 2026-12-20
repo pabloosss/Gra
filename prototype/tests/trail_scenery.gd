@@ -21,6 +21,16 @@ func check_signs(trail: Node3D):
 	if directions.get("Cmentarz",Vector3.ZERO).x >= directions.get("Wypalona wieś",Vector3.ZERO).x:
 		failures.append("Wskazówki na rozstajach nie odpowiadają odnogom traktu.")
 
+	# A destination may appear both at the first turn and at a later fork.
+	var roads := preload("res://backroads.gd")
+	var junctions := {"Stary sad":roads.TRAILS.orchard.front(),"Wyrobisko":roads.TRAILS.pit.front(),
+		"Spalony Młyn":roads.TRAILS.west.back(),"Kaplica Popiołu":Vector2(-4,-183)}
+	for label: Label3D in trail.find_children("*","Label3D",true,false):
+		if not junctions.has(label.text): continue
+		var point := Vector2(label.position.x,label.position.z)
+		if point.distance_to(junctions[label.text]) < 9.0: junctions.erase(label.text)
+	for title in junctions: failures.append("Drogowskaz z dala od rozwidlenia · "+title)
+
 func check_surface(world: Node3D, trail: Node3D):
 	if not trail.find_children("*","CollisionObject3D",true,false).is_empty():
 		failures.append("Dekoracje dodają kolizje na drodze.")

@@ -68,7 +68,7 @@ func places_and_progress():
 	p.trakt_step = 50
 	expect(["młynem","cmentarz","wartownik","kostnicy"])
 	expect(["jednego","tarcz"],1)
-	p.p = Vector2(-40,-135)
+	p.p = Hints.Chapter.HUNT[50]
 	expect(["wartownika","miecz"])
 	expect(["zamachu"],2)
 	L.apply("en")

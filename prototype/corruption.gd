@@ -11,13 +11,13 @@ const Journey := preload("res://journey.gd")
 const Bag := preload("res://backpack.gd")
 const L := preload("res://language.gd")
 const FIGHTS := {11:5,21:2,22:1,50:1,62:5,71:2,72:1}
-const HUNT := {11:Vector2(-12.8,-57.5),50:Vector2(-35.5,-135.7)}
+const HUNT := {11:Sites.MILL + Vector2(7.2,7.5),50:Vector2(-57.5,-243.7)}
 const WAVES := {
 	21:[Vector2(-161.6,-28),Vector2(-158,-31)],
 	22:[Vector2(-160,-33)],
 	62:[Vector2(-1,-1.7),Vector2(1.7,-3.1),Vector2(-3.2,-4.9),Vector2(3.2,-4.9),Vector2(0,-6.8)],
-	71:[Vector2(-1.6,-210),Vector2(1.7,-212)],
-	72:[Vector2(0,-214)]
+	71:[Sites.CRYPT + Vector2(-1.6,-4),Sites.CRYPT + Vector2(1.7,-6)],
+	72:[Sites.CRYPT + Vector2(0,-8)]
 }
 const REACH := 2.4
 const ENTER := -1

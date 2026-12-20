@@ -47,6 +47,11 @@ func check_controls():
 		click(drag.position,MOUSE_BUTTON_LEFT,false)
 		check(chart.to_page(chart.places["Mlyn"]).is_equal_approx(marker+drag.relative),
 			"Przeciągnięcie nie zmienia położenia mapy.")
+		var anchored := chart.to_page(chart.places["Mlyn"])
+		var focus := chart.get_global_transform_with_canvas()*anchored
+		for i in 12: click(focus,MOUSE_BUTTON_WHEEL_UP)
+		check(chart.zoom == 6 and chart.to_page(chart.places["Mlyn"]).distance_to(anchored) < 0.1,
+			"Zbliżenie doliny 6× przesunęło wskazany punkt.")
 		click(pointer,MOUSE_BUTTON_RIGHT)
 		click(pointer,MOUSE_BUTTON_RIGHT,false)
 		check(chart.zoom == 1.0 and chart.pan == Vector2.ZERO,"PPM nie przywraca pełnego widoku.")
@@ -58,7 +63,7 @@ func check_valley(world: Node3D):
 	var ground := world.get_node("Ziemia") as MeshInstance3D
 	var span := (ground.mesh as BoxMesh).size
 	check(Vector2(field.size) == Vector2(span.x,span.z),"Granice szlaku i świata nie pokrywają się.")
-	check(field.size.x >= 170 and field.size.y >= 270,"Brakuje przestrzeni za rozstajami.")
+	check(field.size.x >= 240 and field.size.y >= 460,"Brakuje przestrzeni za rozstajami.")
 	var sheet := Rect2(Vector2.ZERO,chart.size-Vector2(0,chart.KEY_HEIGHT))
 	for point in [field.position,field.end]:
 		check(sheet.has_point(chart.to_page(point)),"Skraj świata znajduje się poza arkuszem.")
@@ -74,6 +79,18 @@ func check_valley(world: Node3D):
 		check(points_to(at) and chart.routed_step == step,"Brak drogi z osady do celu %d." % step)
 		check(sheet.has_point(chart.to_page(at)),"Cel %d poza mapą." % step)
 		check(captions[-1].begins_with(chart.Sites.SIGNS[step][0]),"Niewłaściwa nazwa celu na etapie %d." % step)
+		if step == 70:
+			check(chart.distance > 420 and chart.distance < 480,"Droga z osady do wrót musi przejść przez dolinę.")
+			check(captions[-1].ends_with("%d m" % chart.distance),"Brak dystansu do wrót krypty.")
+	var start := chart.pos
+	chart.locate(chart.Sites.SITES[51],0,0)
+	var table: Vector2 = chart.Sites.SITES[52]
+	target.position = Vector3(table.x,0,table.y)
+	target.set_meta(&"trakt_step",52)
+	chart.target = target
+	check(points_to(table) and chart.distance >= 125 and chart.distance < 150,
+		"Brakuje drogi z kostnicy bezpośrednio do stołu medyka.")
+	chart.locate(start,0,0)
 	L.apply("en")
 	for bush: Vector2 in chart.Sites.HERBS:
 		target.position = Vector3(bush.x,0,bush.y)

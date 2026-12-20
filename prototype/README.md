@@ -84,24 +84,36 @@ Zaczynasz w obozie pod Dzwonnicą z miksturą i zwojem teleportacji, bez przyję
 
 ### Drogi przez dolinę
 
-Dolina ma **172 × 280 m**. Za bramą osady skręć na zachód do rozbitego wozu i dalej nad strumień albo na wschód do Starego sadu. Brukowana droga na północ prowadzi przez [most nad strumieniem](../reference/screenshots/zepsucie-most.webp) do Spalonego Młyna. Obie boczne ścieżki wracają na tę drogę.
+Dolina ma **240 × 460 m**. Główne drogi liczą łącznie 670 m, a osiem bocznych szlaków kolejne 703 m. Za bramą osady skręć na zachód do rozbitego wozu i dalej nad strumień albo na wschód do Starego sadu. Brukowana droga na północ prowadzi przez [most nad strumieniem](../reference/screenshots/zepsucie-most.webp) do Spalonego Młyna. Obie boczne ścieżki wracają na tę drogę.
 
 Za młynem dojdziesz do rozstajów przy wyrobisku. Zachodnia droga prowadzi na cmentarz i do kostnicy, wschodnia do Wypalonej wsi i obozu orków. Z kostnicy do lazaretu przejdziesz wprost na wschód bez wracania na rozstaje. Oba szlaki na północ łączą się przed Kaplicą Popiołu.
 
-Na mapie pod **M** przerywane linie oznaczają boczne ścieżki. Symbole drzew odpowiadają ich położeniu w terenie. W dolinie znajdziesz **585 drzew i martwych pni**, w tym 280 świerków, 112 dębów, 65 sosen, 30 drzew owocowych i 98 martwych pni.
+Na mapie pod **M** przerywane linie oznaczają boczne ścieżki. Symbole drzew odpowiadają ich położeniu w terenie. Na drogach wypatruj kapliczek z lampionami. W dolinie jest siedem takich [miejsc postoju](../reference/screenshots/zepsucie-postoj.webp).
+
+**Odległości od miejsca odrodzenia w osadzie** według mapy. Przy innym punkcie startu gra wyznaczy trasę od nowa.
+
+| Cel | Długość szlaku |
+| --- | ---: |
+| Rozbity wóz | 142 m |
+| Próbka spod żaren młyna | 146 m |
+| Wejście do wyrobiska | 235 m |
+| Stół medyka w lazarecie | 307 m |
+| Szuflada w kostnicy | 316 m |
+| Obóz orków | 369 m |
+| Wrota krypty | 449 m |
 
 ![Mapa doliny i droga z osady do wrót krypty](../reference/screenshots/zepsucie-dolina.webp)
 
 ### Patrole i boczne drogi
 
-Dolinę patroluje **28 przeciwników**. Zatrzymują się na krańcach tras, zawracają i ruszają w pościg, kiedy cię zauważą. Obserwuj ich przed walką. Czasem wystarczy poczekać, aż się rozdzielą.
+Dolinę patroluje **35 przeciwników w 21 grupach**. Zatrzymują się na krańcach tras, zawracają i ruszają w pościg, kiedy cię zauważą. Obserwuj ich przed walką. Czasem wystarczy poczekać, aż się rozdzielą.
 
 | Teren | Patrol | Gdzie uważać |
 | --- | --- | --- |
 | Spalony Młyn | 6 szczurów | Jeden przy drodze, dwa za młynem przy ziarnie i trzy na zachodnim skraju młyna. |
-| Cmentarz i kopiec | 8 szkieletów | Pary przy wejściu, katafalku i kostnicy. Pojedynczy wartownicy na północnym skraju cmentarza i przy kopcu. |
-| Rozstaje i Wypalona wieś | 7 popielników | Jeden przy drodze do wyrobiska, po dwa na polu, przy ruinie i na pogorzelisku. |
-| Obóz orków i przełęcz | 7 orków | Dwóch wojowników przy totemie, trójka przy namiotach i wojownik z łucznikiem na przełęczy. |
+| Cmentarz i kopiec | 9 szkieletów | Jeden patroluje zachodnie podejście od rozstajów. Pary przy wejściu, katafalku i kostnicy. Pojedynczy wartownicy na północnym skraju cmentarza i przy kopcu. |
+| Rozstaje i Wypalona wieś | 11 popielników | Trzech wędruje samotnie w okolicy rozstajów. Pary spotkasz na polu, przy ruinie, przy pogorzelisku i na drodze z kostnicy do lazaretu. |
+| Obóz orków i przełęcz | 9 orków | Dwóch wojowników przy totemie, trójka przy namiotach i wojownik z łucznikiem na przełęczy. Na podejściu od wsi wypatruj zwiadowcy, a przed kaplicą łucznika na urwisku. |
 
 Jeżeli ktoś cię zauważy, może wezwać pobliskich towarzyszy ze swojej grupy. Po zgubieniu celu przeciwnicy obchodzą przeszkody w drodze powrotnej i wznawiają przerwany patrol.
 
@@ -161,7 +173,7 @@ Naciśnij **M** lub wybierz **Mapa** w dzienniku. Złota linia prowadzi do celu,
 
 Najedź na kamień podróży, żeby sprawdzić nazwę miejsca i stan kamienia. Czerwone plamy wskazują obszary patroli. Od powiększenia 150% pojawiają się też ślady pazurów. Gdy tropisz konkretnego przeciwnika, złoty romb przesuwa się za nim. Przy młynie i na cmentarzu wskazuje najbliższego żywego przeciwnika, który liczy się do zadania. Nawet jeśli podczas pościgu opuści teren patrolu, jego pokonanie wciąż się liczy.
 
-Rolką myszy powiększysz widok pod kursorem do 4×. Przytrzymaj lewy przycisk i przeciągnij, żeby przesunąć mapę. Jeśli cel znajdzie się poza widokiem, szukaj strzałki przy krawędzi mapy. Prawy przycisk przywraca pełny widok.
+Rolką myszy powiększysz widok pod kursorem do 6× na mapie doliny i do 4× na pozostałych planach. Przytrzymaj lewy przycisk i przeciągnij, żeby przesunąć mapę. Jeśli cel znajdzie się poza widokiem, szukaj strzałki przy krawędzi mapy. Prawy przycisk przywraca pełny widok.
 
 #### Od pierwszego tropu do Martwego Króla
 

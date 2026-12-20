@@ -4,10 +4,11 @@ const Backroads := preload("res://backroads.gd")
 const DENSITY := 4 # texels per metre
 const RANGE := 3.2
 const CAMP_RANGE := 5.0
-# At the midpoint of the old wheel track, the bridge and the shallow water
-# beneath it share their local coordinate frame.
-const FORD := Vector2(-6.5,-48.5)
-const FORD_AXIS := Vector2(11,19)
+# Anchor the crossing and branch gates to the road nodes used by the map.
+# Their local +Z axes face the arriving player, from the direction of town.
+static func approach(world: Node3D, section: int) -> Transform3D:
+	var path := world.get_node("Droga%d" % section) as MeshInstance3D
+	return path.transform.rotated_local(Vector3.UP,PI)
 
 static func main_roads(world: Node3D) -> Array[MeshInstance3D]:
 	var roads: Array[MeshInstance3D] = []
@@ -26,9 +27,19 @@ static func mark(data: PackedByteArray, size: Vector2i, a: Vector2, b: Vector2, 
 	var end := Vector2i((a.max(b) + pad).ceil()).min(size)
 	var edge := b - a
 	var inverse := 1.0 / maxf(edge.length_squared(),0.001)
+	# A long diagonal would scan a mostly empty rectangle. Limit each
+	# scanline to the part of the track within one radius in either axis.
+	var slope := edge.x/edge.y if absf(edge.y) > 0.001 else 0.0
+	var half := radius*(1.0+absf(slope))
 	for y in range(start.y,end.y):
-		var index := (y * size.x + start.x) * 3 + channel
-		for x in range(start.x,end.x):
+		var left := start.x
+		var right := end.x
+		if absf(edge.y) > radius:
+			var at := a.x+(y+0.5-a.y)*slope
+			left = maxi(left,floori(at-half))
+			right = mini(right,ceili(at+half))
+		var index := (y * size.x + left) * 3 + channel
+		for x in range(left,right):
 			var delta := Vector2(x+0.5,y+0.5) - a
 			var distance := (delta - edge * clampf(delta.dot(edge)*inverse,0.0,1.0)).length()
 			if distance < radius:
@@ -76,8 +87,8 @@ static func lay(world: Node3D):
 	distances.generate_mipmaps()
 	road.set_shader_parameter("routes",ImageTexture.create_from_image(distances))
 	road.set_shader_parameter("bounds",Vector4(origin.x,origin.y,area.x,area.y))
-	var along := FORD_AXIS.normalized()
-	road.set_shader_parameter("ford",Vector4(FORD.x,FORD.y,along.x,along.y))
+	var deck := approach(world,3)
+	road.set_shader_parameter("ford",Vector4(deck.origin.x,deck.origin.z,deck.basis.z.x,deck.basis.z.z))
 	road.set_shader_parameter("reach",Vector3(RANGE,RANGE,CAMP_RANGE))
 	# Keep the original grain import untouched. Mipmaps prevent the grit and
 	# small stones from sparkling in the distance as the player walks.

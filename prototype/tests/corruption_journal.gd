@@ -141,6 +141,10 @@ func run():
 		for step: int in Story.STEPS:
 			inspect_entry(step)
 			await process_frame
+		var first := Journal.entry({"trakt_step":41,"count":1})
+		var second := Journal.entry({"trakt_step":41,"count":2})
+		check(first.hint != second.hint and first.hint == Story.hint(41,1) and second.hint == Story.hint(41,2),"The journal points to the remaining silverleaf")
+		check(Journal.entry({"trakt_step":42,"count":0}).hints[1] == Story.hint(41),"The previous objective records both patches")
 		sync(11,3)
 		check("3/5" in menu.quest_entry(Journal.TRACK).steps[1],"Rat count")
 		sync(23,0,3)

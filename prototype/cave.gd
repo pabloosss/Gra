@@ -51,7 +51,7 @@ func _ready():
 	environment.fog_density = 0.022
 
 static func inside(pos: Vector2) -> bool:
-	return pos.x > 100.0
+	return pos.x > preload("res://valley_layout.gd").INTERIOR_X
 
 func point(key: NodePath) -> Vector2:
 	var where: Vector3 = get_node(key).global_position

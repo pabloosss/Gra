@@ -1,6 +1,6 @@
 extends RefCounted
 
-const HATCH := Vector2(-19,-60)
+const HATCH := Vector2(-29,-106)
 const CENTER := Vector2(-160,-31)
 # Keep the machinery, chains, collisions and map anchored to the same walls.
 const HALF_WIDTH := 9.0
@@ -13,4 +13,4 @@ const ALTAR := CENTER + Vector2(0,-8)
 const SEALS := [CENTER + Vector2(-SIDE_X,-4), CENTER + Vector2(SIDE_X,-4), CENTER + Vector2(0,-6.2)]
 
 static func inside(pos: Vector2) -> bool:
-	return pos.x < -100.0
+	return pos.x < -preload("res://valley_layout.gd").INTERIOR_X

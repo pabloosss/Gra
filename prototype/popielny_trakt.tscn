@@ -32,10 +32,10 @@ shader_parameter/pattern = 0
 
 [sub_resource type="BoxMesh" id="r1"]
 material = SubResource("r0")
-size = Vector3(172,1,280)
+size = Vector3(240,1,460)
 
 [sub_resource type="BoxShape3D" id="r2"]
-size = Vector3(172,1,280)
+size = Vector3(240,1,460)
 
 [sub_resource type="ShaderMaterial" id="r3"]
 shader = ExtResource("weathered")
@@ -70,15 +70,15 @@ size = Vector3(4.8,0.08,19.500000)
 
 [sub_resource type="BoxMesh" id="road1"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,17.464249)
+size = Vector3(4.8,0.08,35.227830)
 
 [sub_resource type="BoxMesh" id="road2"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,17.262677)
+size = Vector3(4.8,0.08,30.594117)
 
 [sub_resource type="BoxMesh" id="road3"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,21.954498)
+size = Vector3(4.8,0.08,41.617304)
 
 [sub_resource type="BoxMesh" id="road4"]
 material = SubResource("r6")
@@ -86,7 +86,7 @@ size = Vector3(4.8,0.08,19.000000)
 
 [sub_resource type="BoxMesh" id="road5"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,17.000000)
+size = Vector3(4.8,0.08,52.201533)
 
 [sub_resource type="BoxMesh" id="road6"]
 material = SubResource("r6")
@@ -94,11 +94,11 @@ size = Vector3(4.8,0.08,11.000000)
 
 [sub_resource type="BoxMesh" id="road7"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,21.931712)
+size = Vector3(4.8,0.08,38.948684)
 
 [sub_resource type="BoxMesh" id="road8"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,22.671568)
+size = Vector3(4.8,0.08,41.617304)
 
 [sub_resource type="BoxMesh" id="road9"]
 material = SubResource("r6")
@@ -106,23 +106,23 @@ size = Vector3(4.8,0.08,15.132746)
 
 [sub_resource type="BoxMesh" id="road10"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,27.784888)
+size = Vector3(4.8,0.08,46.872167)
 
 [sub_resource type="BoxMesh" id="road11"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,21.213203)
+size = Vector3(4.8,0.08,55.973208)
 
 [sub_resource type="BoxMesh" id="road12"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,18.788294)
+size = Vector3(4.8,0.08,32.695565)
 
 [sub_resource type="BoxMesh" id="road13"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,24.698178)
+size = Vector3(4.8,0.08,31.780497)
 
 [sub_resource type="BoxMesh" id="road14"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,21.095023)
+size = Vector3(4.8,0.08,52.354560)
 
 [sub_resource type="BoxMesh" id="road15"]
 material = SubResource("r6")
@@ -130,15 +130,15 @@ size = Vector3(4.8,0.08,17.117243)
 
 [sub_resource type="BoxMesh" id="road16"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,26.570661)
+size = Vector3(4.8,0.08,51.195703)
 
 [sub_resource type="BoxMesh" id="road17"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,16.278821)
+size = Vector3(4.8,0.08,49.406477)
 
 [sub_resource type="BoxMesh" id="road18"]
 material = SubResource("r6")
-size = Vector3(4.8,0.08,18.973666)
+size = Vector3(4.8,0.08,28.160256)
 
 [sub_resource type="ShaderMaterial" id="r14"]
 shader = ExtResource("weathered")
@@ -238,17 +238,17 @@ shader_parameter/pattern = 4
 
 [sub_resource type="BoxMesh" id="r51"]
 material = SubResource("r50")
-size = Vector3(1,5,280)
+size = Vector3(1,5,460)
 
 [sub_resource type="BoxShape3D" id="r52"]
-size = Vector3(1,5,280)
+size = Vector3(1,5,460)
 
 [sub_resource type="BoxMesh" id="r53"]
 material = SubResource("r50")
-size = Vector3(172,5,1)
+size = Vector3(240,5,1)
 
 [sub_resource type="BoxShape3D" id="r54"]
-size = Vector3(172,5,1)
+size = Vector3(240,5,1)
 
 [sub_resource type="ShaderMaterial" id="dusk"]
 shader = ExtResource("storm")
@@ -281,7 +281,7 @@ script = ExtResource("world_visuals")
 
 [node name="Ziemia" type="MeshInstance3D" parent="."]
 mesh = SubResource("r1")
-position = Vector3(0,-0.5,-107)
+position = Vector3(0,-0.5,-197)
 rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Ziemia"]
@@ -296,7 +296,7 @@ rotation = Vector3(0,0,0)
 
 [node name="Dziedziniec" type="MeshInstance3D" parent="."]
 mesh = SubResource("r5")
-position = Vector3(0,0,-218)
+position = Vector3(0,0,-388)
 rotation = Vector3(0,0,0)
 
 [node name="Droga0" type="MeshInstance3D" parent="."]
@@ -306,96 +306,96 @@ rotation = Vector3(0,3.14159265,0)
 
 [node name="Droga1" type="MeshInstance3D" parent="."]
 mesh = SubResource("road1")
-position = Vector3(-2,0,-13.5)
-rotation = Vector3(0,-2.91050199,0)
+position = Vector3(-2,0,-22.5)
+rotation = Vector3(0,-3.02780065,0)
 
 [node name="Droga2" type="MeshInstance3D" parent="."]
 mesh = SubResource("road2")
-position = Vector3(-2.5,0,-30.5)
-rotation = Vector3(0,2.96692045,0)
+position = Vector3(-1,0,-55)
+rotation = Vector3(0,2.94419709,0)
 
 [node name="Droga3" type="MeshInstance3D" parent="."]
 mesh = SubResource("road3")
-position = Vector3(-6.5,0,-48.5)
-rotation = Vector3(0,-2.61679688,0)
+position = Vector3(-10,0,-87)
+rotation = Vector3(0,-2.52692970,0)
 
 [node name="Droga4" type="MeshInstance3D" parent="."]
 mesh = SubResource("road4")
-position = Vector3(-12,0,-67.5)
+position = Vector3(-22,0,-113.5)
 rotation = Vector3(0,3.14159265,0)
 
 [node name="Droga5" type="MeshInstance3D" parent="."]
 mesh = SubResource("road5")
-position = Vector3(-8,0,-84.5)
-rotation = Vector3(0,2.65163533,0)
+position = Vector3(-13,0,-147.5)
+rotation = Vector3(0,2.78954834,0)
 
 [node name="Droga6" type="MeshInstance3D" parent="."]
 mesh = SubResource("road6")
-position = Vector3(-4,0,-97.5)
+position = Vector3(-4,0,-177.5)
 rotation = Vector3(0,3.14159265,0)
 
 [node name="Droga7" type="MeshInstance3D" parent="."]
 mesh = SubResource("road7")
-position = Vector3(-12,0,-110.5)
-rotation = Vector3(0,-2.32394761,0)
+position = Vector3(-18.5,0,-196)
+rotation = Vector3(0,-2.30170303,0)
 
 [node name="Droga8" type="MeshInstance3D" parent="."]
 mesh = SubResource("road8")
-position = Vector3(-27.5,0,-126.5)
-rotation = Vector3(0,-2.41861330,0)
+position = Vector3(-45,0,-226)
+rotation = Vector3(0,-2.52692970,0)
 
 [node name="Droga9" type="MeshInstance3D" parent="."]
 mesh = SubResource("road9")
-position = Vector3(-36,0,-142.5)
+position = Vector3(-58,0,-250.5)
 rotation = Vector3(0,-3.00904112,0)
 
 [node name="Droga10" type="MeshInstance3D" parent="."]
 mesh = SubResource("road10")
-position = Vector3(-30,0,-162)
-rotation = Vector3(0,2.61351821,0)
+position = Vector3(-54.5,0,-281)
+rotation = Vector3(0,2.94838117,0)
 
 [node name="Droga11" type="MeshInstance3D" parent="."]
 mesh = SubResource("road11")
-position = Vector3(-15.5,0,-181.5)
-rotation = Vector3(0,2.35619449,0)
+position = Vector3(-31.5,0,-325)
+rotation = Vector3(0,2.41940132,0)
 
 [node name="Droga12" type="MeshInstance3D" parent="."]
 mesh = SubResource("road12")
-position = Vector3(-4,0,-197.5)
-rotation = Vector3(0,2.70175007,0)
+position = Vector3(-6.5,0,-361)
+rotation = Vector3(0,2.73268482,0)
 
 [node name="Droga13" type="MeshInstance3D" parent="."]
 mesh = SubResource("road13")
-position = Vector3(6.5,0,-109.5)
-rotation = Vector3(0,2.12510382,0)
+position = Vector3(10.5,0,-189.5)
+rotation = Vector3(0,1.99221553,0)
 
 [node name="Droga14" type="MeshInstance3D" parent="."]
 mesh = SubResource("road14")
-position = Vector3(22.5,0,-125)
-rotation = Vector3(0,2.59304325,0)
+position = Vector3(37.5,0,-219)
+rotation = Vector3(0,2.64377032,0)
 
 [node name="Droga15" type="MeshInstance3D" parent="."]
 mesh = SubResource("road15")
-position = Vector3(27,0,-142.5)
+position = Vector3(49,0,-250.5)
 rotation = Vector3(0,-3.02448391,0)
 
 [node name="Droga16" type="MeshInstance3D" parent="."]
 mesh = SubResource("road16")
-position = Vector3(21.5,0,-163.5)
-rotation = Vector3(0,-2.79603707,0)
+position = Vector3(42.5,0,-284)
+rotation = Vector3(0,-2.92504235,0)
 
 [node name="Droga17" type="MeshInstance3D" parent="."]
 mesh = SubResource("road17")
-position = Vector3(11.5,0,-182)
-rotation = Vector3(0,-2.39964539,0)
+position = Vector3(22.5,0,-329)
+rotation = Vector3(0,-2.51428446,0)
 
 [node name="Droga18" type="MeshInstance3D" parent="."]
 mesh = SubResource("road18")
-position = Vector3(3,0,-197)
-rotation = Vector3(0,-2.81984210,0)
+position = Vector3(4,0,-362.5)
+rotation = Vector3(0,-2.85353721,0)
 
 [node name="Mlyn" type="Node3D" parent="."]
-position = Vector3(-20,0,-65)
+position = Vector3(-30,0,-111)
 
 [node name="Mury" type="MeshInstance3D" parent="Mlyn"]
 mesh = SubResource("r24")
@@ -423,7 +423,7 @@ position = Vector3(0,1.2,3.5)
 rotation = Vector3(0,0,0)
 
 [node name="Ruina" type="Node3D" parent="."]
-position = Vector3(35,0,-144)
+position = Vector3(57,0,-252)
 
 [node name="Mury" type="MeshInstance3D" parent="Ruina"]
 mesh = SubResource("r26")
@@ -451,7 +451,7 @@ position = Vector3(0,1.2,3.0)
 rotation = Vector3(0,0,0)
 
 [node name="Kaplica" type="Node3D" parent="."]
-position = Vector3(0,0,-225)
+position = Vector3(0,0,-395)
 
 [node name="Mury" type="MeshInstance3D" parent="Kaplica"]
 mesh = SubResource("r29")
@@ -479,7 +479,7 @@ position = Vector3(0,1.2,5.5)
 rotation = Vector3(0,0,0)
 
 [node name="Dzwonnica" type="Node3D" parent="."]
-position = Vector3(5,0,-228)
+position = Vector3(5,0,-398)
 
 [node name="Mury" type="MeshInstance3D" parent="Dzwonnica"]
 mesh = SubResource("r32")
@@ -573,7 +573,7 @@ distance_fade_length = 9.0
 
 [node name="Nagrobek0" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-47,0.65,-137)
+position = Vector3(-69,0.65,-245)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek0"]
@@ -583,7 +583,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek1" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-45.2,0.65,-137)
+position = Vector3(-67.2,0.65,-245)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek1"]
@@ -593,7 +593,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek2" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-43.4,0.65,-137)
+position = Vector3(-65.4,0.65,-245)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek2"]
@@ -603,7 +603,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek3" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-47,0.65,-139)
+position = Vector3(-69,0.65,-247)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek3"]
@@ -613,7 +613,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek4" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-45.2,0.65,-139)
+position = Vector3(-67.2,0.65,-247)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek4"]
@@ -623,7 +623,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek5" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-43.4,0.65,-139)
+position = Vector3(-65.4,0.65,-247)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek5"]
@@ -633,7 +633,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek6" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-47,0.65,-141)
+position = Vector3(-69,0.65,-249)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek6"]
@@ -643,7 +643,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek7" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-45.2,0.65,-141)
+position = Vector3(-67.2,0.65,-249)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek7"]
@@ -653,7 +653,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek8" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-43.4,0.65,-141)
+position = Vector3(-65.4,0.65,-249)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek8"]
@@ -663,7 +663,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek9" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-47,0.65,-143)
+position = Vector3(-69,0.65,-251)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek9"]
@@ -673,7 +673,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek10" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-45.2,0.65,-143)
+position = Vector3(-67.2,0.65,-251)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek10"]
@@ -683,7 +683,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek11" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-43.4,0.65,-143)
+position = Vector3(-65.4,0.65,-251)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek11"]
@@ -693,7 +693,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek12" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-47,0.65,-145)
+position = Vector3(-69,0.65,-253)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek12"]
@@ -703,7 +703,7 @@ shape = SubResource("r44")
 
 [node name="Nagrobek13" type="MeshInstance3D" parent="."]
 mesh = SubResource("r43")
-position = Vector3(-45.2,0.65,-145)
+position = Vector3(-67.2,0.65,-253)
 rotation = Vector3(0,0.1,0.08)
 
 [node name="Body" type="StaticBody3D" parent="Nagrobek13"]
@@ -716,7 +716,7 @@ shape = SubResource("r44")
 [node name="Skarpa0" type="MeshInstance3D" parent="."]
 script = ExtResource("valley_edge")
 mesh = SubResource("r51")
-position = Vector3(-85,2,-107)
+position = Vector3(-119,2,-197)
 rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Skarpa0"]
@@ -727,7 +727,7 @@ shape = SubResource("r52")
 [node name="Skarpa1" type="MeshInstance3D" parent="."]
 script = ExtResource("valley_edge")
 mesh = SubResource("r51")
-position = Vector3(85,2,-107)
+position = Vector3(119,2,-197)
 rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Skarpa1"]
@@ -738,7 +738,7 @@ shape = SubResource("r52")
 [node name="Skarpa2" type="MeshInstance3D" parent="."]
 script = ExtResource("valley_edge")
 mesh = SubResource("r53")
-position = Vector3(0,2,-246)
+position = Vector3(0,2,-426)
 rotation = Vector3(0,0,0)
 
 [node name="Body" type="StaticBody3D" parent="Skarpa2"]
@@ -790,215 +790,264 @@ position = Vector3(-18,0,1)
 [node name="Potwory" type="Node3D" parent="PunktyStartowe"]
 
 [node name="SzczurPrzyMlynie" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-12.8,0,-57.5)
+position = Vector3(-22.8,0,-103.5)
 script = ExtResource("enemy_spawn")
 species = "rat"
 pack = "skraj"
-patrol = PackedVector2Array(-10.2, -60, -9, -56.6, -12, -54.4)
+patrol = PackedVector2Array(-20.2, -106, -19, -102.6, -22, -100.4)
 
 [node name="SzczurZaMlynem" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-16,0,-69.6)
+position = Vector3(-26,0,-115.6)
 script = ExtResource("enemy_spawn")
 species = "rat"
 pack = "ziarno"
-patrol = PackedVector2Array(-14.1, -71, -13.1, -74.7, -16.1, -73.4)
+patrol = PackedVector2Array(-24.1, -117, -23.1, -120.7, -26.1, -119.4)
 
 [node name="SzczurPrzySpichlerzu" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-20.4,0,-72.5)
+position = Vector3(-30.4,0,-118.5)
 script = ExtResource("enemy_spawn")
 species = "rat"
 pack = "ziarno"
-patrol = PackedVector2Array(-18.3, -75.4, -20.5, -75.6)
+patrol = PackedVector2Array(-28.3, -121.4, -30.5, -121.6)
 
 [node name="SzczurPodOsia" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-26.7,0,-61.1)
+position = Vector3(-36.7,0,-107.1)
 script = ExtResource("enemy_spawn")
 species = "rat"
 pack = "kierat"
-patrol = PackedVector2Array(-25.3, -63.3, -25.3, -66.2)
+patrol = PackedVector2Array(-35.3, -109.3, -35.3, -112.2)
 
 [node name="SzczurPrzyKole" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-29.8,0,-67.5)
+position = Vector3(-39.8,0,-113.5)
 script = ExtResource("enemy_spawn")
 species = "rat"
 pack = "kierat"
-patrol = PackedVector2Array(-27.1, -68.2, -26.7, -71.4)
+patrol = PackedVector2Array(-37.1, -114.2, -36.7, -117.4)
 
 [node name="SzczurNaSciezce" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-32.6,0,-64.4)
+position = Vector3(-42.6,0,-110.4)
 script = ExtResource("enemy_spawn")
 species = "rat"
 pack = "kierat"
-patrol = PackedVector2Array(-32, -61.8, -30, -59.5)
+patrol = PackedVector2Array(-42, -107.8, -40, -105.5)
 
 [node name="SzkieletNaCmentarzu" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-35.5,0,-135.7)
+position = Vector3(-57.5,0,-243.7)
 script = ExtResource("enemy_spawn")
 species = "skeleton"
 pack = "pochod"
-patrol = PackedVector2Array(-31.2, -133.2, -28.7, -130.8)
+patrol = PackedVector2Array(-53.2, -241.2, -50.7, -238.8)
 
 [node name="ZwiadowcaPrzyBramie" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-32.6,0,-138.8)
+position = Vector3(-54.6,0,-246.8)
 script = ExtResource("enemy_spawn")
 species = "skeleton"
 pack = "pochod"
-patrol = PackedVector2Array(-36.2, -138.5, -39.8, -136.7)
+patrol = PackedVector2Array(-58.2, -246.5, -61.8, -244.7)
 
 [node name="WartownikPrzyNagrobkach" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-41.1,0,-146.7)
+position = Vector3(-63.1,0,-254.7)
 script = ExtResource("enemy_spawn")
 species = "skeleton"
 pack = "mary"
-patrol = PackedVector2Array(-41.1, -143.1, -41.6, -140.1)
+patrol = PackedVector2Array(-63.1, -251.1, -63.6, -248.1)
 
 [node name="StraznikMar" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-30.7,0,-151.7)
+position = Vector3(-52.7,0,-259.7)
 script = ExtResource("enemy_spawn")
 species = "skeleton"
 pack = "mary"
-patrol = PackedVector2Array(-29.8, -147.9, -31.3, -144.2)
+patrol = PackedVector2Array(-51.8, -255.9, -53.3, -252.2)
 
 [node name="DozorcaKostnicy" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-51.1,0,-149.5)
+position = Vector3(-73.1,0,-257.5)
 script = ExtResource("enemy_spawn")
 species = "skeleton"
 pack = "kostnica"
-patrol = PackedVector2Array(-53.7, -148.2, -55.4, -145.9)
+patrol = PackedVector2Array(-75.7, -256.2, -77.4, -253.9)
 
 [node name="StraznikNagrobkow" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-46.8,0,-148.9)
+position = Vector3(-68.8,0,-256.9)
 script = ExtResource("enemy_spawn")
 species = "skeleton"
 pack = "kostnica"
-patrol = PackedVector2Array(-48, -146.7, -44.2, -146.9)
+patrol = PackedVector2Array(-70, -254.7, -66.2, -254.9)
 
 [node name="ZwiadowcaKostnicy" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-38.8,0,-161.6)
+position = Vector3(-57.8,0,-282.6)
 script = ExtResource("enemy_spawn")
 species = "skeleton"
 pack = "szczelina"
-patrol = PackedVector2Array(-35.9, -163.2, -32.6, -164.2)
+patrol = PackedVector2Array(-54.9, -284.2, -51.6, -285.2)
 
 [node name="ZombieZaRozstajami" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(12.2,0,-125.6)
+position = Vector3(34.2,0,-233.6)
 script = ExtResource("enemy_spawn")
 species = "zombie"
 pack = "pole"
-patrol = PackedVector2Array(14.5, -122.6, 13, -119.7)
+patrol = PackedVector2Array(36.5, -230.6, 35, -227.7)
 
 [node name="ZombieNaPolu" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(28.7,0,-126.8)
+position = Vector3(50.7,0,-234.8)
 script = ExtResource("enemy_spawn")
 species = "zombie"
 pack = "pole"
-patrol = PackedVector2Array(29.5, -123, 32.4, -121.4)
+patrol = PackedVector2Array(51.5, -231, 54.4, -229.4)
 
 [node name="ZombiePrzyRuinie" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(39.8,0,-143.6)
+position = Vector3(61.8,0,-251.6)
 script = ExtResource("enemy_spawn")
 species = "zombie"
 pack = "ruina"
-patrol = PackedVector2Array(39, -140.5, 41.7, -137.4)
+patrol = PackedVector2Array(61, -248.5, 63.7, -245.4)
 
 [node name="ZombiePrzyWozie" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(34.5,0,-150.8)
+position = Vector3(56.5,0,-258.8)
 script = ExtResource("enemy_spawn")
 species = "zombie"
 pack = "ruina"
-patrol = PackedVector2Array(36.3, -149.2, 38.3, -146.9)
+patrol = PackedVector2Array(58.3, -257.2, 60.3, -254.9)
 
 [node name="ZombiePrzyStudni" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(22.1,0,-151.2)
+position = Vector3(44.1,0,-259.2)
 script = ExtResource("enemy_spawn")
 species = "zombie"
 pack = "zgliszcza"
-patrol = PackedVector2Array(23.6, -147.5, 24.6, -144.9)
+patrol = PackedVector2Array(45.6, -255.5, 46.6, -252.9)
 
 [node name="ZombieNaPogorzelisku" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(29.5,0,-153.5)
+position = Vector3(51.5,0,-261.5)
 script = ExtResource("enemy_spawn")
 species = "zombie"
 pack = "zgliszcza"
-patrol = PackedVector2Array(27.4, -155, 23.3, -155.9)
+patrol = PackedVector2Array(49.4, -263, 45.3, -263.9)
 
 [node name="DzwonnikPrzyKaplicy" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(0,0,-211)
+position = Vector3(0,0,-381)
 script = ExtResource("enemy_spawn")
 species = "warden"
 pack = "kaplica"
-patrol = PackedVector2Array(2.4, -213.7, 1.3, -216)
+patrol = PackedVector2Array(2.4, -383.7, 1.3, -386)
 
 [node name="OrkNaCzatach" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(58,0,-158.3)
+position = Vector3(86,0,-283.3)
 script = ExtResource("enemy_spawn")
 species = "orc"
 pack = "totem"
-patrol = PackedVector2Array(56.4, -155.9, 57.7, -152.6)
+patrol = PackedVector2Array(84.4, -280.9, 85.7, -277.6)
 
 [node name="TopornikPrzyTotemie" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(62.3,0,-157.4)
+position = Vector3(90.3,0,-282.4)
 script = ExtResource("enemy_spawn")
 species = "orc"
 pack = "totem"
-patrol = PackedVector2Array(63.7, -155.2, 63.6, -151.5)
+patrol = PackedVector2Array(91.7, -280.2, 91.6, -276.5)
 
 [node name="OrczyLucznik" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(58.8,0,-167.7)
+position = Vector3(86.8,0,-292.7)
 script = ExtResource("enemy_spawn")
 species = "orc_archer"
 pack = "namioty"
-patrol = PackedVector2Array(57.6, -165.5, 54.7, -164.4)
+patrol = PackedVector2Array(85.6, -290.5, 82.7, -289.4)
 
 [node name="OrkPrzyOgnisku" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(64.8,0,-163.5)
+position = Vector3(92.8,0,-288.5)
 script = ExtResource("enemy_spawn")
 species = "orc"
 pack = "namioty"
-patrol = PackedVector2Array(65, -161.2, 67.4, -159.8)
+patrol = PackedVector2Array(93, -286.2, 95.4, -284.8)
 
 [node name="OrczyMag" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(70.4,0,-165.2)
+position = Vector3(98.4,0,-290.2)
 script = ExtResource("enemy_spawn")
 species = "orc_mage"
 pack = "namioty"
-patrol = PackedVector2Array(67.9, -165.7, 66.1, -167.8)
+patrol = PackedVector2Array(95.9, -290.7, 94.1, -292.8)
 
 [node name="ZabladzonyPopielnik" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(8.6,0,-90.2)
+position = Vector3(16.6,0,-170.2)
 script = ExtResource("enemy_spawn")
 species = "zombie"
 pack = "rozstaje"
-patrol = PackedVector2Array(6.4, -92.5, 4.8, -95.5)
+patrol = PackedVector2Array(14.4, -172.5, 12.8, -175.5)
 
 [node name="WartaPrzedPrzelecza" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(21.8,0,-171.3)
+position = Vector3(40.8,0,-303.3)
 script = ExtResource("enemy_spawn")
 species = "orc"
 pack = "przelecz"
-patrol = PackedVector2Array(20.1, -173, 19.5, -176.6)
+patrol = PackedVector2Array(39.1, -305, 38.5, -308.6)
 
 [node name="StrzelecNaSkraju" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(26.4,0,-172.7)
+position = Vector3(45.4,0,-304.7)
 script = ExtResource("enemy_spawn")
 species = "orc_archer"
 pack = "przelecz"
-patrol = PackedVector2Array(25.1, -175.9, 22.9, -178.2)
+patrol = PackedVector2Array(44.1, -307.9, 41.9, -310.2)
 
 [node name="SzkieletPrzyKopcu" type="Marker3D" parent="PunktyStartowe/Potwory"]
-position = Vector3(-25.4,0,-176.1)
+position = Vector3(-49.4,0,-301.1)
 script = ExtResource("enemy_spawn")
 species = "skeleton"
 pack = "kopiec"
-patrol = PackedVector2Array(-22.7, -177.8, -19.8, -181.3)
+patrol = PackedVector2Array(-46.7, -302.8, -43.8, -306.3)
+
+[node name="PopielnikNaGoscincu" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(-14.6,0,-152.8)
+script = ExtResource("enemy_spawn")
+species = "zombie"
+pack = "gosciniec"
+patrol = PackedVector2Array(-11.8, -154.8, -10.3, -158.3)
+
+[node name="WloczegaNaRozstajach" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(31,0,-202.5)
+script = ExtResource("enemy_spawn")
+species = "zombie"
+pack = "wloczega"
+patrol = PackedVector2Array(29.1, -204.7, 30.5, -208.3)
+
+[node name="SzkieletPrzyKamieniu" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(-40.2,0,-218.5)
+script = ExtResource("enemy_spawn")
+species = "skeleton"
+pack = "znicz"
+patrol = PackedVector2Array(-42.2, -221.3, -41.8, -225.5)
+
+[node name="PopielnikZKonduktu" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(12.4,0,-254.1)
+script = ExtResource("enemy_spawn")
+species = "zombie"
+pack = "kondukt"
+patrol = PackedVector2Array(10.3, -252.1, 8.6, -249.9)
+
+[node name="PopielnikPrzyNoszach" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(16.6,0,-255.6)
+script = ExtResource("enemy_spawn")
+species = "zombie"
+pack = "kondukt"
+patrol = PackedVector2Array(15.2, -253.8, 14.4, -250.1)
+
+[node name="OrczyZwiadowca" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(78.6,0,-263.3)
+script = ExtResource("enemy_spawn")
+species = "orc"
+pack = "wawoz"
+patrol = PackedVector2Array(76.2, -266.7, 76.8, -271.2)
+
+[node name="StrzelecNaUrwisku" type="Marker3D" parent="PunktyStartowe/Potwory"]
+position = Vector3(15.9,0,-345.4)
+script = ExtResource("enemy_spawn")
+species = "orc_archer"
+pack = "urwisko"
+patrol = PackedVector2Array(13.8, -348.3, 14.4, -352.6)
 
 [node name="ObozOrkow" type="Node3D" parent="."]
-position = Vector3(65,0,-165.5)
+position = Vector3(93,0,-290.5)
 rotation = Vector3(0,-0.16,0)
 script = ExtResource("orc_camp")
 
 [node name="Sad" type="Marker3D" parent="."]
-position = Vector3(24,0,-34)
+position = Vector3(44,0,-61)
 
 [node name="Rynek" parent="." instance=ExtResource("town_square")]
 

@@ -112,7 +112,7 @@ static func _objective(panel: Node) -> String:
 	if p.has("trakt_step"):
 		if p.get("practice_skull",false): return ""
 		if p.trakt_step < 80:
-			return "%s. %s. %s" % [Story.title(p.trakt_step),Story.objective_with_count(p),Story.hint(p.trakt_step)]
+			return "%s. %s. %s" % [Story.title(p.trakt_step),Story.objective_with_count(p),Story.hint(p.trakt_step,p.get("count",0))]
 	var id: String = panel.tracked_npc
 	if id.is_empty(): id = panel.first_active()
 	if id.is_empty(): id = panel.next_offer()

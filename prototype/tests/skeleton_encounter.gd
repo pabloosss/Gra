@@ -64,6 +64,16 @@ func bones_move(actor: Node3D, player: AnimationPlayer) -> bool:
 		if before[bone].angle_to(rig.get_bone_pose_rotation(bone)) > 0.01: return true
 	return false
 
+# The mill, graveyard and chapel are separate streaming areas. Approach
+# the actual marker of each model without raising the camera's far plane.
+func observe(index: int) -> Node3D:
+	var point := host.enemies[index].pos
+	clients[0].camera.position = Vector3(point.x,1.7,point.y+3)
+	replicate()
+	var actor: Node3D = clients[0].enemy_nodes[index]
+	check(actor.visible,"Brak modelu po podejściu do przeciwnika przy %s" % point)
+	return actor
+
 func check_models():
 	var surface := spawn_index("skeleton")
 	var cave := spawn_index("skeleton",true)
@@ -72,12 +82,9 @@ func check_models():
 		check(false,"Brak przeciwnika na rzeczywistym punkcie mapy.")
 		return
 	var client := clients[0]
-	# The entire valley no longer fits inside the default draw distance.
-	var lookout := Vector3(0,1.7,-131)
-	client.camera.position = lookout
-	replicate()
-	var bone_guard: Node3D = client.enemy_nodes[surface]
-	var boss: Node3D = client.enemy_nodes[warden]
+	var boss := observe(warden)
+	var bone_guard := observe(surface)
+	var lookout := client.camera.position
 	check(bone_guard.find_children("*","Skeleton3D",true,false).size() == 1,"Wartownik z cmentarza ma szkielet przestrzenny.")
 	check(boss.find_children("*","Skeleton3D",true,false).size() == 1,"Dzwonnik ma szkielet przestrzenny.")
 	var height := height_of_rig(bone_guard)
@@ -88,9 +95,9 @@ func check_models():
 	for attachment: BoneAttachment3D in bone_guard.find_children("*","BoneAttachment3D",true,false):
 		if attachment.get_child_count(): hand_items.append(attachment.bone_name)
 	check(&"handslot.r" in hand_items and &"handslot.l" in hand_items,"Broń i tarcza w różnych dłoniach.")
-	var rat: Node3D = client.enemy_nodes[spawn_index("rat")]
+	var rat := observe(spawn_index("rat"))
 	check(is_zero_approx(rat.position.y) and bones_move(rat,rat.player),"Szczur ma animowany szkielet i stoi na ziemi.")
-	var zombie := client.enemy_nodes[spawn_index("zombie")] as ZombieFoe
+	var zombie := observe(spawn_index("zombie")) as ZombieFoe
 	check(zombie != null and is_zero_approx(zombie.position.y),"Popielnik używa modelu ustawionego stopami na ziemi.")
 	if zombie:
 		zombie.set_motion(&"windup")
@@ -100,6 +107,7 @@ func check_models():
 		zombie.set_motion(&"run")
 		check(bones_move(zombie,zombie.player),"Animacja biegu porusza kośćmi Popielnika.")
 		zombie.set_motion(&"idle")
+	observe(surface)
 	var cavern: Enemy = host.enemies[cave]
 	cavern.expedition_tier = 2
 	cavern.respawn()

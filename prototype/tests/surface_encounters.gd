@@ -29,7 +29,9 @@ func run():
 	for marker in g.get_node("PopielnyTrakt/PunktyStartowe/Potwory").get_children():
 		var origin: Vector3 = marker.global_position
 		var point := Vector2(origin.x,origin.z)
-		var expected: String = "Rozstaje przy wyrobisku" if marker.pack == "rozstaje" else regions[marker.species]
+		var expected: String = regions[marker.species]
+		if marker.pack in ["rozstaje","gosciniec","wloczega"]: expected = "Rozstaje przy wyrobisku"
+		if marker.pack == "urwisko": expected = "Kaplica Popiołu"
 		check(Journey.region(point) == expected,"Gatunek poza rejonem: "+str(marker.name))
 		query.transform = Transform3D(Basis.IDENTITY,origin+Vector3.UP*0.95)
 		check(space.intersect_shape(query,1).is_empty(),"Nieprzechodnie miejsce odrodzenia: "+str(marker.name))
@@ -39,7 +41,7 @@ func run():
 			check(g.Chapter.hunt_target(11,Enemy.new("rat",point)),"Szczur poza obszarem zadania przy młynie.")
 			rats += 1
 		if Enemy.is_orc(marker.species):
-			outpost.append(marker.species)
+			if marker.pack in ["totem","namioty"]: outpost.append(marker.species)
 			# Orkowie pilnują obiektów aktu IV. Do wcześniejszych zadań można podejść osobno.
 			for id in g.quest_sites.SITES:
 				if id == g.Quests.RAID: continue

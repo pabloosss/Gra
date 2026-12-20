@@ -211,19 +211,19 @@ visibility_range_end = 10.0
 position = Vector3(4.2, 0, 20.2)
 
 [node name="KamienMlyna" parent="." instance=ExtResource("waystone")]
-position = Vector3(-7,0,-68)
+position = Vector3(-17,0,-114)
 
 [node name="KamienRozstajow" parent="." instance=ExtResource("waystone")]
-position = Vector3(-1.6,0,-103.5)
+position = Vector3(6.4,0,-183.5)
 
 [node name="KamienWozu" parent="." instance=ExtResource("waystone")]
-position = Vector3(-41, 0, -34)
+position = Vector3(-67,0,-66)
 
 [node name="KamienWsi" parent="." instance=ExtResource("waystone")]
-position = Vector3(21, 0, -130)
+position = Vector3(43,0,-238)
 
 [node name="KamienKaplicy" parent="." instance=ExtResource("waystone")]
-position = Vector3(-8.5,0,-215.5)
+position = Vector3(-8.5,0,-385.5)
 
 [node name="Palisada0" parent="." instance=ExtResource("Ostrokol")]
 position = Vector3(-11.3, 0, 2)

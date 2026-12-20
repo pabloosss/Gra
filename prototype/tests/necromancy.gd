@@ -88,7 +88,8 @@ func test_credit():
 	p.talents = ["bone","souls","ghost","corpse"]
 	p.xp = 0
 	p.kills = 0
-	var rat := Enemy.new("rat",Vector2(-12.8,-57.5))
+	var spawn: Vector3 = game.get_node("PopielnyTrakt/PunktyStartowe/Potwory/SzczurPrzyMlynie").global_position
+	var rat := Enemy.new("rat",Vector2(spawn.x,spawn.z))
 	rat.pos = p.p + Vector2.UP*4
 	game.enemies.append(rat)
 	spell.cast(1)

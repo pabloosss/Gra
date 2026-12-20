@@ -21,7 +21,7 @@ func run():
 	L.apply("pl")
 	Bindings.active = Bindings.DEFAULTS.duplicate()
 	Bindings.active.potion = KEY_P
-	var p := {"p":Vector2(-32,-134),"hp":10,"max_hp":10,"potions":1,"quests":{},"trakt_step":31}
+	var p := {"p":Game.Chapter.HUNT[50],"hp":10,"max_hp":10,"potions":1,"quests":{},"trakt_step":31}
 	game.panel.wearer = p
 	game.panel.prefs.set_value("game","skull_volume",55)
 	game.panel.in_session = true
@@ -111,7 +111,7 @@ func run():
 	p.trakt_step = 31
 	game.enemy_nodes[0] = foe
 	game.panel.prefs.set_value("game","skull_volume",0)
-	p.p = Vector2(-32,-134)
+	p.p = Game.Chapter.HUNT[50]
 	events._process(1)
 	check("overbite" in events.last_line and not events.voice.playing,"English skeleton encounter respects mute")
 	check_reactions(game,p,foe)
@@ -215,7 +215,7 @@ func check_reactions(game: Game, p: Dictionary, foe: Node3D):
 	check(events.last_line.is_empty(),"No stale congratulations after a long fight")
 	events.reset()
 	memory.change("quiet",true)
-	p.p = Vector2(-32,-134)
+	p.p = Game.Chapter.HUNT[50]
 	foe.show()
 	events._process(1)
 	check(not events.caption.visible,"Quiet profile suppresses casual comments")
