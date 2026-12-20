@@ -12,6 +12,8 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 **[Chleb dla umarłych](prototype/README.md#zlecenia-mieszkańców)** · Młyn spłonął trzy noce temu. Dziś o świcie znowu pachniało chlebem. Zacznij u Dobromira przy stojaku z bronią. Pod **J** znajdziesz pięć aktów, każdy z sześcioma ilustracjami. Odbierz nagrodę, żeby odsłonić kolejny trop. **M** pokaże drogę do celu lub kolejnego zleceniodawcy. Wybierz **Śledź na mapie**, zamknij dziennik i naciśnij **K**, aby [rozświetlić szlak pod stopami](reference/screenshots/szlak.webp).
 
+**[Kostek, gadająca czaszka](prototype/README.md#kostek-gadająca-czaszka)** · Wyjmij go pod **5**, otwórz rozmowę przez **E** lub **LPM**. Zapytaj, co myśli o twoim zadaniu, co można kupić u Dobromira albo gdzie szukać Ruty. Wskazówki z gry działają również bez pobierania modelu.
+
 ![Akt IV · Czerwony rozkaz](reference/screenshots/dziennik_zadan.webp)
 
 Na [mapie Traktu](reference/screenshots/atlas_traktu.webp) sprawdzisz trasę i dystans do celu. Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy.

@@ -120,7 +120,7 @@ func test_model():
 	if not chat.ai.setup.is_installed():
 		failures.append("Brak lokalnego Bielika.")
 		return
-	chat.entry.text = "Gdzie jestem i co mogę tu zrobić?"
+	chat.entry.text = "Co cię najbardziej bawi w podróżowaniu ze mną?"
 	chat.entry.grab_focus()
 	key(KEY_ENTER)
 	check(chat.ai.busy and game.skull.thinking,"Oczekiwanie na odpowiedź Bielika.")

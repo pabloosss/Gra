@@ -4,6 +4,12 @@
 
 **Stan początkowy planu** sprawdzono w [wersji 73410a2](https://github.com/pabloosss/Gra/commit/73410a28fee7c9665cc25b5117024226db73297c). Samo dodanie dokumentacji nie zmienia działania gry. Poniższe pola opisują zakres kolejnych zmian. Przed pracą porównaj je z najnowszym kodem i zaznaczaj tylko elementy rzeczywiście wdrożone oraz sprawdzone.
 
+## Stan rozmów w prototypie
+
+- [x] Kostek rozpoznaje cel z dziennika oraz etap „Chleba dla umarłych”. Obsługuje cztery pytania, rozmowę po polsku i angielsku, ceny, plecak, schowek, walkę, rozwój, orientację w terenie, reakcje na okolicę oraz kliknięcie w czoło. Gotowe odpowiedzi i szept działają bez modelu. Swobodna rozmowa korzysta z lokalnego Bielika.
+- [x] [Wspomnienia Kostka](../../prototype/skull_memories.gd) i [test rozmowy](../../prototype/tests/skull_dialogue.gd) rozróżniają potwierdzone kroki nowego aktu od starych zapisów. Test podaje przykładowy stan postaci z polem `trakt_step`. Wymiana wiadomości, numer dawnego zlecenia ani wybór celu na mapie nie odblokowują wspomnień.
+- [ ] Podłącz sceny nowego aktu do serwera i zweryfikuj rozmowy podczas przejścia całej kampanii. W „Chlebie dla umarłych” klawisz **5** pozostaje dostępny od początku. Bez sceny z Z03 nie można wymagać uwolnienia Kostka. Przy wdrażaniu nowego dziennika zachowaj oddzielny warunek dla starszych postaci.
+
 ## Najpierw ustal, nad czym pracujesz
 
 | Obszar | Co działa w punkcie wyjścia | Co ma działać po zmianach |
@@ -39,7 +45,7 @@
 - [ ] Rozdziel wydarzenia „zobaczono kwit”, „odczytano cel dostawy”, „policzono jedenaście worków” i „poznano listę porcji”. Gracz po Z01 zna liczbę, a dopiero w Z04 wie, dokąd wysłano ładunek.
 - [ ] Zapisz osobno wyznania kupca, zielarki i strażniczki, wspólne porównanie notatek oraz wspomnienie w kostnicy. Nie zdradzaj sekretów przez sam fakt rozpoczęcia zadania.
 - [ ] Zastosuj [tabelę wiedzy](kostek.md) w rozmowach, szybkich pytaniach, dzienniku i podpowiedziach. Do modelu przekaż wyłącznie poznane fakty, właściwy cel i obecny kontekst postaci. Nie dawaj modelowi pełnej fabuły do samodzielnego filtrowania.
-- [ ] Oddziel stały charakter od przeszłości odkrywanej w grze. Usuń z opisu dla modelu dawną rolę strażnika. Nie dopisuj tam wprost prawdy o doradcy. Sprawdź, czy historia rozmowy oraz spóźniona odpowiedź nie przechodzą na inną postać.
+- [x] Oddziel stały charakter od przeszłości odkrywanej w grze. Usuń z opisu dla modelu dawną rolę strażnika. Nie dopisuj tam wprost prawdy o doradcy. Sprawdź, czy historia rozmowy oraz spóźniona odpowiedź nie przechodzą na inną postać.
 - [ ] Wymagane sceny odtwarzaj z tekstu gry. Brak lokalnego modelu, przerwany proces lub zamknięcie czatu nie blokują zadania. Odpowiedź AI nie potwierdza interakcji, nie przyznaje nagród ani nie przesuwa etapu.
 
 ### 4. Z07–Z08, pokój i przejście dalej
@@ -82,7 +88,7 @@
 ```bash
 cd prototype
 godot --headless --import || exit 1
-for test in npc_quests quest_interface quest_path atlas skull_companion skull_context controls language language_notices cave_expedition
+for test in npc_quests quest_interface quest_path atlas skull_companion skull_context skull_dialogue skull_events skull_view skull_field skull_places skull_trade controls language language_notices cave_expedition
 do
   godot --headless --script "res://tests/$test.gd" || exit 1
 done

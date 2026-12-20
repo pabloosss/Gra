@@ -66,13 +66,16 @@ Warunkiem ujawnienia jest **obejrzana scena lub potwierdzony krok danej postaci*
 - Po Z06 — „Przeczytałeś mój notes. Wiesz już, ile warte były moje dobre chęci. Tym razem pójdę z tobą do końca”.
 - Po Z08 — „Mogłeś zostawić mnie na schodach w kaplicy. Sporo dla mnie znaczy, że wciąż pytasz”.
 
-## Trzy szybkie pytania
+## Cztery szybkie pytania
+
+Przyciski w prototypie i docelowa rola w kampanii
 
 | Przycisk | Co gracz powinien dostać |
 | --- | --- |
 | **Pomóż mi z zadaniem** | Jeden następny krok i rozpoznawalny punkt w terenie. Po wykonaniu celów wskaż osobę, do której trzeba wrócić. |
-| **Co tu się wydarzyło?** | Krótkie przypomnienie odkrytej historii powiązane z aktualnym celem. Przy braku aktywnej misji podsumuj ostatnie poznane wydarzenie. |
-| **Co widzisz w pobliżu?** | Jedno ostrzeżenie o widocznym zagrożeniu lub wskazanie pobliskiego, znanego miejsca. Przy braku danych powiedz to wprost. |
+| **Co o tym wszystkim myślisz?** | Krótkie przypomnienie odkrytej historii powiązane z aktualnym celem. Przy braku aktywnej misji podsumuj ostatnie poznane wydarzenie. |
+| **Opowiedz mi o świecie** | Zmieniaj temat. Łącz spostrzeżenia Kostka z faktami, które ta postać już odkryła. |
+| **Co widzisz w pobliżu?** i inne pytania zależne od sytuacji | Podpowiedz pytanie o zagrożenie, leczenie, pobliskie miejsce, zakupy, ostatnią śmierć lub samą czaszkę. Nie wskazuj sprawcy śmierci na podstawie samej odległości. |
 
 **Przykład przy jedenastu workach.** Na pytanie o zadanie Kostek odpowie „Zajrzyj pod ławę przy piecu. Szukamy opakowania po dwunastym worku”. Na pytanie o historię odpowie „Woźnica dostarczył dwanaście worków zatrutej mąki. Jeden zniknął ze składu. Jeszcze nie wiemy, co się z nim stało”.
 

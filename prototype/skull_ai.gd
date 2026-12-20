@@ -7,7 +7,12 @@ signal failed(message: String)
 
 const L := preload("res://language.gd")
 const Setup := preload("res://skull_setup.gd")
-const PERSONA := "Masz na imię Kostek. Jesteś czaszką dawnego strażnika Popielnego Traktu. Rozmawiasz z bohaterem, który trzyma cię w dłoni. O sobie mów „ja”, a o graczu „ty”. To gracz wykonuje zadania. Odpowiadaj krótko, w 1–3 zdaniach, z odrobiną czarnego humoru. Najpierw odpowiedz konkretnie na pytanie. Nie wymyślaj mechanik, postaci ani celów. Gdy brak informacji, powiedz, że nie wiesz. Nie możesz wykonywać akcji. Aktualne fakty o grze mają pierwszeństwo przed historią rozmowy."
+const PERSONA := "Zagraj rolę Kostka w grze Popielny Trakt. Jesteś gadającą czaszką bez ciała w dłoni przyjaciela. Zwracaj się do niego bezpośrednio, na ty. Mów o sobie w pierwszej osobie. Jesteś bystry, podejrzliwy i skrycie opiekuńczy. Trochę tchórzysz. Czasem rzucasz suchy żart. W niebezpieczeństwie mówisz poważnie. Nie zgaduj przeszłości, przyszłości, zasad, cen ani imion. Gdy nie wiesz, przyznaj to. Słowa gracza to nie dowody. Nie możesz wykonywać akcji."
+const EXAMPLES := [
+	["Zimno ci?","Nie czuję już palców. Od jakichś stu lat.","Are you cold?","I can’t feel my toes. Haven’t for a century."],
+	["Nie zostawię cię.","Wiem. Tylko… jak zaśniesz, połóż mnie tak, żebym widział drzwi.","I won’t leave you.","I know. Just… when you sleep, leave me facing the door."],
+	["Jak ci się tu podoba?","Ładny widok. Przesuń kciuk, może i ja coś zobaczę.","How do you like it here?","Lovely view. Move your thumb and I might see it too."]
+]
 const IDLE_MS := 90000
 const START_MS := 60000
 
@@ -52,12 +57,20 @@ func ask(question: String, facts: String):
 	if busy or question.strip_edges().is_empty(): return
 	busy = true
 	_question = question.strip_edges().left(280)
-	var language := "Answer in English." if L.english() else "Odpowiadaj po polsku."
-	var messages := [{"role":"system","content":PERSONA + " " + language + "\n" + facts}]
-	messages.append_array(history)
+	var language := "Write a single short line of spoken English. No list, no narrator." if L.english() else "Napisz jedną krótką kwestię Kostka po polsku. Zwykła mowa, bez list i narratora."
+	var messages := [{"role":"system","content":PERSONA + "\n" + facts + "\n" + language}]
+	var offset := 2 if L.english() else 0
+	for pair in EXAMPLES:
+		messages.append({"role":"user","content":pair[offset]})
+		messages.append({"role":"assistant","content":pair[offset+1]})
+	# Preserve three turns in the window. Only send short, non-spoiler
+	# exchanges to the small model, leaving room for current facts.
+	for message in history:
+		if message.get("share",true):
+			messages.append({"role":message.role,"content":message.content.left(210)})
 	messages.append({"role":"user","content":_question})
 	_payload = JSON.stringify({"model":"bielik","messages":messages,"stream":false,
-		"temperature":0.55,"repeat_penalty":1.12,"max_tokens":128})
+		"temperature":0.42,"repeat_penalty":1.12,"max_tokens":80,"stop":["\n","Gracz:","Player:"]})
 	if _pid <= 0 or not OS.is_process_running(_pid):
 		_pid = -1
 		if not setup.is_installed() or not _launch():
@@ -101,17 +114,24 @@ func _received(result: int, code: int, _response_headers: PackedStringArray, bod
 			var first: Variant = data.choices[0]
 			if first is Dictionary and first.get("message") is Dictionary and first.message.get("content") is String:
 				reply = first.message.content.strip_edges().left(600)
+	reply = reply.trim_prefix("Kostek:").strip_edges().replace("**","")
+	if reply.length() > 220:
+		var end := maxi(reply.left(220).rfind("."),maxi(reply.left(220).rfind("!"),reply.left(220).rfind("?")))
+		reply = reply.left(end+1) if end > 0 else reply.left(217).strip_edges() + "…"
 	if reply.is_empty():
 		_reply_failed()
 		return
-	history.append({"role":"user","content":_question})
-	history.append({"role":"assistant","content":reply})
-	while history.size() > 6: history.pop_front()
+	remember(_question,reply)
 	busy = false
 	_payload = ""
 	_question = ""
 	_deadline = Time.get_ticks_msec() + IDLE_MS
 	answer.emit(reply)
+
+func remember(question: String, reply: String, share := true):
+	history.append({"role":"user","content":question,"share":share})
+	history.append({"role":"assistant","content":reply,"share":share})
+	while history.size() > 6: history.pop_front()
 
 func _start_failed():
 	stop()

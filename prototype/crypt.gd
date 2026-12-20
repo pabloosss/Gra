@@ -110,6 +110,8 @@ const SkullView := preload("res://skull_view.gd")
 const SkullChat := preload("res://skull_chat.gd")
 var skull: SkullView
 var skull_chat: SkullChat
+const SkullEvents := preload("res://skull_events.gd")
+var skull_events: SkullEvents
 var before_skull := Weapon.SWORD
 var equipped := Weapon.SWORD
 var held_fire: Node3D
@@ -280,6 +282,7 @@ func update_world_overlays():
 	hud.visible = playing
 	if not playing:
 		if chatting(): close_skull_chat()
+		if skull_events: skull_events.silence()
 		cancel_combat()
 		sprint_latched = false
 		loot_inspector.hide()
@@ -391,6 +394,7 @@ func reset_menu(message:String):
 func clear_world_view():
 	close_skull_chat()
 	if skull_chat: skull_chat.reset()
+	if skull_events: skull_events.reset()
 	arms.reset()
 	quest_path.clear()
 	skill_hint = false
@@ -1672,8 +1676,14 @@ func projectile_in_world(point: Vector3) -> bool:
 func chatting() -> bool:
 	return skull_chat != null and skull_chat.visible
 
+func _ensure_skull_events():
+	if skull_events: return
+	skull_events = SkullEvents.new()
+	add_child(skull_events)
+
 func open_skull_chat():
 	if chatting() or equipped != Weapon.SKULL or not alive or panel.visible: return
+	if skull_events: skull_events.silence()
 	if not skull_chat:
 		skull_chat = SkullChat.new()
 		add_child(skull_chat)
@@ -1705,9 +1715,11 @@ func equip(slot: Weapon):
 			if not skull:
 				skull = SkullView.new()
 				camera.add_child(skull)
+				_ensure_skull_events()
 			skull.set_gloves(sword.gloves_id)
 			skull.draw()
 		else:
+			if skull_events: skull_events.silence()
 			if skull: skull.hide()
 			close_skull_chat()
 			if alive and not in_refuge: arms.draw_weapon()
@@ -2420,7 +2432,9 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	var was_armed := alive and not in_refuge
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
-	if not alive: arms.reset()
+	if not alive:
+		arms.reset()
+		_ensure_skull_events()
 	elif not in_refuge and not was_armed and equipped != Weapon.SKULL: arms.draw_weapon()
 	if not alive or in_refuge: cancel_combat()
 	elif guard_down and p.get("combat_note","") in ["break","stamina"] and not p.get("guarding",false):

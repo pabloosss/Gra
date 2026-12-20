@@ -418,16 +418,29 @@ Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many.
 
 ## Kostek, gadająca czaszka
 
-Naciśnij **5**, również w osadzie. Postać schowa broń, tarczę lub magię i uniesie czaszkę. Możesz chodzić i rozglądać się. **E** lub **LPM** otwiera rozmowę. Wpisz pytanie i naciśnij **Enter** albo wybierz jedno z trzech pytań. **Esc** zamyka rozmowę. Kolejne **5** przywraca poprzedni przedmiot. **1** i **2** pozwalają od razu wybrać broń lub kulę ognia.
+W kampanii „Chleb dla umarłych” naciśnij **5**, również w osadzie. Postać schowa broń, tarczę lub magię i uniesie czaszkę. Możesz chodzić i rozglądać się. Kostek czasem sam szepnie, co zauważył. Pojawi się też krótki napis.
 
-W czasie rozmowy postać stoi, a świat nadal działa. Po zamknięciu okna schowaj czaszkę, żeby użyć **E** na obiektach w świecie. Kostek dostaje aktualne informacje o okolicy, najbliższym zagrożeniu, zadaniu, statystykach i skrótach. Potrafi się pomylić. Odpowiedzi są tekstem i nie uruchamiają akcji. Na początku wypowiedzi słychać jeden krótki szept. Podczas dalszej rozmowy Kostek porusza żuchwą i rozświetla oczy. W **Ustawienia → Dźwięk** wybierz **Odsłuchaj szept**, żeby sprawdzić brzmienie. Suwak **Szept Kostka** reguluje tylko jego głos. Przesuń go na 0%, żeby całkiem wyciszyć czaszkę.
+**E** lub **LPM** otwiera rozmowę. Wpisz pytanie i naciśnij **Enter** albo wybierz jeden z czterech przycisków. Gdy Kostek skończy mówić, spróbuj stuknąć go w czoło.
 
-### Pierwsza rozmowa i wersja do dystrybucji
+| Pytanie | Co sprawdza Kostek |
+| --- | --- |
+| Pomóż mi z zadaniem | Śledzony cel, aktywne zlecenie lub następna dostępna oferta. Uwzględnia odbiór nagrody i wyprawę do wyrobiska. |
+| Co o tym wszystkim myślisz? | Własny komentarz do obecnego etapu. Porównaj, co powie o młynie przed znalezieniem chleba i po powrocie do Dobromira. |
+| Opowiedz mi o świecie | Kolejne historie z drogi i odkrycia tej postaci. |
+| Pytanie zależne od sytuacji | Zmienia się m.in. przy kupcu, dzwonnicy, zagrożeniu, niskim zdrowiu, dostępnych talentach i po odrodzeniu. |
+
+**Spróbuj wpisać** „Ile kosztuje żelazny hełm?”, potem „A stać mnie?”. Zapytaj też „Gdzie znajdę Rutę?”, „Co mam w schowku?” albo „Jak pokonać szkieleta?”. Kostek sprawdza dane z gry. Te odpowiedzi działają bez pobierania modelu. Poza nimi można rozmawiać z lokalnym Bielikiem, który czasami się myli.
+
+Świat podczas rozmowy nadal działa. **Esc** zamyka okno. Schowaj czaszkę kolejnym **5**, zanim użyjesz **E** na obiektach w świecie. **1** i **2** pozwalają od razu wybrać broń lub kulę ognia. Kostek może ostrzegać i doradzać. Rozmowa nie wykonuje akcji ani nie przesuwa zadań.
+
+Na początku wypowiedzi słychać jeden krótki szept. W **Ustawienia → Dźwięk** wybierz **Odsłuchaj szept**, żeby sprawdzić brzmienie. Suwak **Szept Kostka** reguluje tylko jego głos. Przy 0% nadal widać napisy, ruch żuchwy i zmiany blasku oczu.
+
+### Swobodna rozmowa i wersja do dystrybucji
 
 - **Windows x64, również po F5** — w oknie rozmowy wybierz **Pobierz AI**. Gra pobierze około 1,73 GB, sprawdzi sumy SHA-256 i zapisze pliki w katalogu danych użytkownika. Można grać podczas pobierania. Jeśli lokalny proces nie startuje, sprawdź obecność Microsoft Visual C++ Redistributable 2015–2022 x64.
 - **Paczka z grą** — w edytorze pliki mogą leżeć w `prototype/ai/`, po eksporcie w osobnym katalogu `ai/` obok pliku wykonywalnego, poza PCK. Wtedy etap pobierania jest pomijany. Dołącz [Bielik-1.5B-v3.0-Instruct.Q8_0.gguf](https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/tree/d3f43577b7b23c3e8a9671e1b35d26d74736277f), [llama.cpp b13530](https://github.com/ggml-org/llama.cpp/releases/tag/b13530) dla właściwej platformy wraz z bibliotekami i licencjami oraz oba pliki licencyjne z `prototype/ai/`. Windows używa `llama-server.exe`, Linux wykonywalnego `llama-server`. W systemie Linux przygotuj ten katalog ręcznie.
-- **Klient i serwer gry** — dopiero pierwsze pytanie uruchamia model na CPU gracza. Połączenie trafia na losowy port przy `127.0.0.1`. Serwer świata nie otrzymuje pytań i nie wymaga plików AI. Model jest zwalniany po 90 sekundach bezczynności. Gra przekazuje trzy ostatnie pary pytań i odpowiedzi, a przy wyjściu z postaci czyści historię.
-- **Testy** — z katalogu `prototype` uruchom `godot --headless --script res://tests/skull_companion.gd` i `godot --headless --script res://tests/skull_context.gd`. Parametr `-- --test-bielik` dodany na końcu pierwszej komendy sprawdza również lokalną odpowiedź i anulowanie. Wymaga obecności plików AI.
+- **Klient i serwer gry** — dopiero pierwsze pytanie wymagające generowania uruchamia model na CPU gracza. Połączenie trafia na losowy port przy `127.0.0.1`. Serwer świata nie otrzymuje pytań i nie wymaga plików AI. Model jest zwalniany po 90 sekundach bezczynności. Okno pamięta trzy ostatnie pary wypowiedzi. Do modelu trafiają krótkie fragmenty swobodnej rozmowy, ostatnia wskazówka i bieżące fakty. Wpisane przez gracza domysły o sekretach z gotowych odpowiedzi nie trafiają do historii modelu. Wyjście z postaci czyści historię.
+- **Testy** — z katalogu `prototype` uruchom `godot --headless --script res://tests/skull_companion.gd` i `godot --headless --script res://tests/skull_context.gd`. Parametr `-- --test-bielik` dodany na końcu pierwszej komendy sprawdza również lokalną odpowiedź i anulowanie. Wymaga obecności plików AI. Dodatkowe testy to `skull_dialogue`, `skull_view`, `skull_events`, `skull_places`, `skull_trade` i `skull_field` w katalogu `tests`.
 
 ## Ustawienia
 
