@@ -17,10 +17,10 @@ const ALERT_RADIUS := 10.0
 # Roles are authored on the server in corruption.for_viewer(). A king and
 # the training boss share a rig, but their names and counterplay differ.
 const ROLES := {
-	"Strażnik Młyna":"warden", "Chorąży":"skeleton", "Sługa korony":"skeleton",
+	"Królewski wartownik":"skeleton", "Strażnik Młyna":"warden", "Chorąży":"skeleton", "Sługa korony":"skeleton",
 	"Królewska straż":"skeleton", "Martwy Król":"warden", "Zmutowany szczur":"rat"
 }
-const FIRST_SEEN := {"Strażnik Młyna":22, "Chorąży":62, "Sługa korony":62, "Królewska straż":71, "Martwy Król":72, "Zmutowany szczur":11}
+const FIRST_SEEN := {"Królewski wartownik":50, "Strażnik Młyna":22, "Chorąży":62, "Sługa korony":62, "Królewska straż":71, "Martwy Król":72, "Zmutowany szczur":11}
 
 static func _hero(game: Node) -> Dictionary:
 	if not is_instance_valid(game) or game.get("panel") == null: return {}
@@ -89,6 +89,9 @@ static func _tactic(kind: String, nearby := {}) -> String:
 					"Now! Hit the crystal while the crown glows. You'll interrupt the resurrection and stun him.")
 			return _say("Gdy usłyszysz „Powstać”, uderz w kryształ korony. Przerwiesz wskrzeszanie. Przy zamachu cofnij się poza %s m.",
 				"When he calls “Rise”, strike the crown crystal to stop the resurrection. Retreat beyond %s m when he swings.") % reach
+		"Królewski wartownik":
+			return _say("Poczekaj, aż weźmie zamach. Zrób krok w bok i tnij, zanim znów podniesie miecz.",
+				"Wait for his swing. Step aside and strike before he lifts his sword again.")
 		"Królewska straż":
 			if nearby.get("guarding",false):
 				return _say("Tarcza w górze! Zajdź go od tyłu. Z przodu ledwie go draśniesz.",
@@ -246,6 +249,7 @@ static func _has(q: String, stems: Array) -> bool:
 
 static func _species(q: String) -> String:
 	if _has(q,["straznik mlyna","straznika mlyna","straznikiem mlyna","mill guardian"]): return "Strażnik Młyna"
+	if _has(q,["krolewskiego wartown","krolewski wartown","krolewskim wartown","royal sentry"]): return "Królewski wartownik"
 	if _has(q,["krolewska straz","krolewskiej straz","krolewscy straz","krolewskich straz","straznikow krola","straz krola","royal guard","king s guard"]): return "Królewska straż"
 	if _has(q,["sluga koron","sluge koron","slugi koron","slugi krol","slug krol","crown thrall"]): return "Sługa korony"
 	if _has(q,["chorazy ","chorazego","standard bearer"]): return "Chorąży"

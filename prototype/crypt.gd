@@ -129,6 +129,7 @@ var skull: SkullView
 var skull_chat: SkullChat
 const SkullEvents := preload("res://skull_events.gd")
 var skull_events: SkullEvents
+var skull_memory := preload("res://skull_memory.gd").new()
 var before_skull := Weapon.SWORD
 var equipped := Weapon.SWORD
 var held_fire: Node3D
@@ -428,6 +429,7 @@ func clear_world_view():
 	warning_seen = false
 	close_skull_chat()
 	if skull_chat: skull_chat.reset()
+	skull_memory.reset()
 	if skull_events: skull_events.reset()
 	arms.reset()
 	quest_path.clear()
@@ -638,6 +640,7 @@ func receive_roster(list:Array, preferred := "", practice := false, deleted_id :
 		for i in panel.roster.size():
 			var old: Dictionary = panel.roster[i]
 			if old.id != deleted_id: continue
+			skull_memory.remove_character(endpoint,account.text.strip_edges(),deleted_id,practice)
 			message = L.t("Usunięto postać „%s”.") % old.name
 			panel.selected_id = "" if list.is_empty() else str(list[mini(i,list.size()-1)].id)
 			break
@@ -2058,7 +2061,8 @@ func _input(event):
 		return
 	if chatting():
 		if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed and not event.echo:
-			close_skull_chat()
+			if skull_chat.memories.visible: skull_chat.toggle_memory()
+			else: close_skull_chat()
 			get_viewport().set_input_as_handled()
 		return
 	if panel and panel.loading:
@@ -2510,6 +2514,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	if entering:
 		connect_deadline = 0
 		entering_character = ""
+		skull_memory.bind(endpoint,account.text.strip_edges(),p.character_id,training_server,p.trakt_step)
 		panel.in_session = true
 		panel.prefs.set_value("game","last_character",p.character_id)
 		panel.prefs.save(panel.PATH)

@@ -70,6 +70,8 @@ Warunkiem ujawnienia jest **obejrzana scena lub potwierdzony krok danej postaci*
 
 Kostek ma w skroni czarny odłamek, a przy obręczy nosi żeton. W oknie rozmowy Kostek śledzi kursor. Kliknięcie w czoło odrzuca głowę do tyłu i rozkołysuje żeton. Kolejne szturchnięcia zmieniają rozbawienie w irytację. Potrafi też przytaknąć lub pokręcić głową na prośbę.
 
+Model ma 23 reakcje. Przy szeptaniu Kostek pochyla się ku graczowi. Przygląda się z ukosa, rozgląda, zamyśla, wzdycha i drży. Potrafi też mrugnąć jednym okiem, ukłonić się i roześmiać. Dobieraj ruch do sensu wypowiedzi. Czas na oddech między kwestiami jest równie ważny jak sam gest.
+
 Kiedy traci kontrolę nad głosem, na moment zaciska szczękę, a oczy czerwienieją. Po rozbiciu korony koniec z tą reakcją. W pytaniach o zaufanie przed wyznaniem jest ostrożny, potem spuszcza wzrok, wreszcie okazuje wdzięczność. Przy ciężkiej ranie odłoży żart na później. Ostatnie ostrzeżenie można przywołać słowem „powtórz”.
 
 [Model i gesty](../../prototype/skull_view.gd) · [Kwestie zależne od odkryć](../../prototype/skull_lore.gd) · [Reakcje na otoczenie](../../prototype/skull_events.gd)
@@ -86,6 +88,16 @@ Przyciski w grze
 | **Co widzisz w pobliżu?** i inne pytania zależne od sytuacji | Podpowiedz pytanie o zagrożenie, leczenie, pobliskie miejsce, zakupy, ostatnią śmierć lub samą czaszkę. Nie wskazuj sprawcy śmierci na podstawie samej odległości. |
 
 **Przykład przy jedenastu workach.** Na pytanie o zadanie Kostek odpowie „Zajrzyj pod ławę przy piecu. Szukamy opakowania po dwunastym worku”. Na pytanie o historię odpowie „Woźnica dostarczył dwanaście worków zatrutej mąki. Jeden zniknął ze składu. Jeszcze nie wiemy, co się z nim stało”.
+
+**Przed cmentarzem w Z06** Kostek ścisza głos. „Za młynem skręć na cmentarz. Pokonaj jednego z wartowników przy kostnicy. Reszcie dajmy poleżeć.” Gdy gracz dopytuje o drogę, podaj szczegół trasy. Na miejscu powiedz, kiedy się cofnąć przed ciosem. Klawisze objaśniaj na osobne pytanie.
+
+## Co Kostek pamięta o graczu
+
+Oddzielaj rzeczy wypowiedziane przez gracza od potwierdzonych odkryć. Kostek może powtórzyć czyjeś słowa i nadal mieć wątpliwości. Wpis gracza o królu nie daje Kostkowi nowego wspomnienia z lazaretu. Źródłem odkryć jest etap tej postaci. Po powrocie do wcześniejszego zapisu pomiń późniejsze rozmowy.
+
+Gracz sam wybiera przezwisko, ton rozmowy, długość wskazówek i częstotliwość uwag. Pamiętaj, jak często prosił o drogę, i przy kolejnym pytaniu podaj szczegół. Przy zakupach wykorzystaj jego upodobania, ale sprawdź stan sakiewki, zapasy i sprzęt. Powitanie po imieniu może poczekać, gdy graczowi grozi śmierć.
+
+[Ustawienia i zakres lokalnego zapisu](../../prototype/README.md#pamięć-na-tym-komputerze) · [Kwestie osobiste](../../prototype/skull_banter.gd) · [Wspomnienia gracza](../../prototype/skull_recall.gd)
 
 ## Gdy gracz pyta poza scenariuszem
 

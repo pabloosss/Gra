@@ -48,6 +48,9 @@ static func describe(game: Node, question := "") -> String:
 			if not detail.is_empty(): lines.append(detail)
 	var quest := _objective(game.panel)
 	if not quest.is_empty(): lines.append(quest)
+	if p.has("trakt_step"):
+		lines.append(Classes.description(p))
+		return "\n".join(lines)
 	lines.append("J dziennik, M mapa, I plecak, C statystyki, T talenty, %s szlak do celu, %s schowaj czaszkę, %s interakcja, %s mikstura, %s broń, %s kula ognia. %s" % [
 		Bindings.keycap("route"),Bindings.keycap("skull"),Bindings.keycap("interact"),Bindings.keycap("potion"),Bindings.keycap("weapon"),
 		Bindings.keycap("fireball"),Classes.description(p)])

@@ -9,6 +9,60 @@ func _initialize():
 func check(ok: bool, message: String):
 	if not ok: failures.append(message)
 
+func check_gestures(skull: View, camera: Camera3D):
+	skull.set_listening(true)
+	skull._process(0.7)
+	skull.react("whisper")
+	var depth := skull.head.position.z
+	skull.set_talking(true)
+	skull.articulate("A")
+	skull._process(0.86)
+	check(skull.head.position.z > depth+0.05 and skull.jaw.rotation.x < 0.30,"Szept bliżej gracza i z mniejszym otwarciem szczęki.")
+	skull.set_talking(false)
+	skull.react("skeptical")
+	skull._process(0.49)
+	check(skull.brows[1].position.y-skull.brows[0].position.y > 0.07 and skull.gaze_offset.x < -0.8,"Sceptyczne spojrzenie unosi tylko jedną brew.")
+	skull.react("lookout")
+	skull._process(0.38)
+	var left := skull.head.rotation.y
+	check(skull.gaze_offset.x < -0.8,"Spojrzenie na lewą stronę przed obrotem.")
+	skull._process(0.92)
+	check(skull.head.rotation.y > left+0.9 and skull.gaze_offset.x > 0.8,"Rozgląda się na obie strony.")
+	var pose := skull.head.transform
+	skull.react("wink")
+	skull._process(0.0)
+	check(skull.head.transform.is_equal_approx(pose),"Przerwane spojrzenie przechodzi płynnie w następny gest.")
+	skull._process(0.43)
+	check(skull.irises[1].scale.y < 0.1 and skull.irises[0].scale.y > 0.94,"Puszczanie oka domyka tylko prawą powiekę.")
+	check(skull.irises[1].has_node("Aura"),"Blask zamyka się wraz z okiem.")
+	skull.react("laugh")
+	skull._process(0.246)
+	check(skull.jaw.rotation.x > 0.34 and skull.irises[0].scale.y < 0.2,"Śmiech otwiera szczękę i mruży oczy.")
+	skull._process(0.21)
+	check(skull.jaw.rotation.x < 0.06,"Szczęka wraca między parsknięciami.")
+	skull.react("sigh")
+	skull._process(0.84)
+	check(skull.jaw.rotation.x > 0.21 and skull.irises[1].scale.y < 0.2,"Westchnienie bez wypowiadania słów.")
+	skull.react("shiver")
+	skull._process(0.248)
+	var side := skull.head.position.x
+	skull._process(0.083)
+	check(absf(skull.head.position.x-side)>0.009 and skull.pupils[0].scale.x < 0.75,"Dreszcz i zwężenie źrenic.")
+	skull.react("bow")
+	skull._process(0.94)
+	check(skull.head.rotation.x > 0.35 and skull.head.position.y < -0.03,"Dworski ukłon.")
+	for fov in [55,75,100]:
+		camera.fov = fov
+		for gesture in View.DURATION:
+			skull.react(gesture)
+			for frame in 20:
+				skull._process(0.05)
+				var center := camera.unproject_position(skull.head.global_position)
+				check(skull.hit_test(center) and camera.is_position_in_frustum(skull.head.global_position),"Środek głowy pozostaje w kadrze podczas gestu %s, FOV %d" % [gesture,fov])
+	skull._process(3.0)
+	check(skull.gaze_offset.is_finite() and is_equal_approx(skull.irises[0].scale.y,1.0),"Zakończenie dłuższych gestów.")
+	skull.set_listening(false)
+
 func run():
 	var camera := Camera3D.new()
 	root.add_child(camera)
@@ -54,8 +108,9 @@ func run():
 			check(skull.irises[0].scale.y < 0.1 and skull.irises[1].scale.y > 0.9,"Mrugnięcie jednym okiem.")
 		if mood == "royal":
 			check(skull.halo.albedo_color.r > skull.halo.albedo_color.g and skull.jewel.albedo_color.r > 0.9,"Rozkaz króla barwi oczy i kryształ.")
-		skull._process(1.6)
+		skull._process(float(View.DURATION.get(mood,1.8)) - 0.22)
 		check(skull.mood == "neutral" and skull.jewel.albedo_color.is_equal_approx(View.SPIRIT),"Powrót do spoczynku po " + mood)
+	check_gestures(skull,camera)
 	skull.set_talking(true)
 	skull.articulate("ą")
 	skull.react("danger")

@@ -436,11 +436,11 @@ W drugim zadaniu podejdź do kraty i naciśnij **E**. W trzecim uwolnij czaszkę
 
 ![Kostek w Godocie](../reference/screenshots/kostek-zepsucie.webp)
 
-**E** lub **LPM** otwiera rozmowę. Wpisz pytanie i naciśnij **Enter** albo wybierz jeden z czterech przycisków. Gdy Kostek skończy mówić, spróbuj stuknąć go w czoło. Możesz też wpisać „Kiwnij głową”, „Opowiedz kawał” lub „Co pamiętasz?”.
+**E** lub **LPM** otwiera rozmowę. Wpisz pytanie i naciśnij **Enter** albo wybierz jeden z czterech przycisków. Gdy Kostek skończy mówić, spróbuj stuknąć go w czoło. Możesz też wpisać „Puść oko”, „Ukłoń się”, „Rozejrzyj się” lub „Szepnij coś”.
 
 | Pytanie | Co sprawdza Kostek |
 | --- | --- |
-| Pomóż mi z zadaniem | Śledzony cel, aktywne zlecenie lub następna dostępna oferta. Uwzględnia odbiór nagrody i wyprawę do wyrobiska. |
+| Pomóż mi z zadaniem | Kostek wskazuje następny krok zależnie od miejsca i postępów. Dopytaj „Gdzie dokładnie?”. O skróty zapytaj osobno „Jak włączyć szlak?”. |
 | Co o tym wszystkim myślisz? | Własny komentarz do obecnego etapu. Zapytaj, dlaczego masz mu ufać, a później wróć do tego pytania po wizycie w kostnicy. |
 | Opowiedz mi o świecie | Kolejne historie z drogi i odkrycia tej postaci. |
 | Pytanie zależne od sytuacji | Zmienia się m.in. przy kupcu, dzwonnicy, zagrożeniu, niskim zdrowiu, dostępnych talentach i po odrodzeniu. |
@@ -451,12 +451,30 @@ W drugim zadaniu podejdź do kraty i naciśnij **E**. W trzecim uwolnij czaszkę
 
 Na początku wypowiedzi słychać jeden krótki szept. W **Ustawienia → Dźwięk** wybierz **Odsłuchaj szept**, żeby sprawdzić brzmienie. Suwak **Szept Kostka** reguluje tylko jego głos. Przy 0% nadal widać napisy, ruch żuchwy i zmiany blasku oczu.
 
+### Pamięć na tym komputerze
+
+Wyjmij Kostka (**5**), porozmawiaj z nim (**E**) i wybierz **Pamięć** u góry okna. Pierwsze **Esc** wraca do rozmowy, drugie ją zamyka. Pamięć działa od razu, również bez Bielika.
+
+| Co wpiszesz | Jak zareaguje Kostek |
+| --- | --- |
+| Mów mi Paweł | Przy kolejnym wejściu może przywitać cię po imieniu. W niebezpieczeństwie najpierw cię ostrzeże. |
+| Zapamiętaj, że lubię łuki | Zapisze notatkę. Przy pytaniu „Co warto kupić?” sprawdzi dostępne łuki, złoto, posiadany sprzęt i miejsce. Gdy zabraknie mikstur, pierwszeństwo ma leczenie. |
+| Zapamiętaj, że mój pies ma na imię Burek | Na pytanie „Jak się nazywa mój pies?” przytoczy tę notatkę, nawet jeśli rozmowa zniknęła już z historii. |
+| Co ostatnio pisałem? • Co pisałem o łukach? | Przytoczy ostatnią pasującą wiadomość z historii. |
+| Mów krótko • Mów dokładniej • Mów normalnie | Zmieni długość wskazówek. Nadal można dopytać o szczegóły. |
+| Bez żartów • Więcej żartów | Zmieni ton rozmowy. |
+| Mniej komentarzy • Odzywaj się częściej | Zmieni częstotliwość uwag w drodze. Nadal ostrzeże cię o niebezpieczeństwie. |
+
+Gra przechowuje **12 ostatnich par wiadomości i odpowiedzi, 6 notatek oraz ustawienia** w jawnym pliku JSON w `user://kostek/`. Każde konto, postać, adres serwera i tryb gry mają osobny zapis na danym komputerze. Osoba z dostępem do tych plików może je przeczytać. Serwer gry nie synchronizuje rozmów. Nie wpisuj haseł ani innych poufnych danych.
+
+W **Notatkach** możesz usunąć pojedynczy wpis. Wiadomość pozostaje w **Historii**. Wyłączenie pamięci w **Ustawieniach** zatrzymuje dopisywanie i wykorzystywanie wspomnień, a plik zostaje na dysku. **Wyczyść pamięć tej postaci** usuwa po potwierdzeniu historię, notatki, pseudonim i preferencje. Nie zmienia postępów fabuły. Usunięcie bohatera na tym komputerze usuwa też jego lokalny plik.
+
 ### Swobodna rozmowa i wersja do dystrybucji
 
 - **Windows x64, również po F5** — w oknie rozmowy wybierz **Pobierz AI**. Gra pobierze około 1,73 GB, sprawdzi sumy SHA-256 i zapisze pliki w katalogu danych użytkownika. Można grać podczas pobierania. Jeśli lokalny proces nie startuje, sprawdź obecność Microsoft Visual C++ Redistributable 2015–2022 x64.
 - **Paczka z grą** — w edytorze pliki mogą leżeć w `prototype/ai/`, po eksporcie w osobnym katalogu `ai/` obok pliku wykonywalnego, poza PCK. Wtedy etap pobierania jest pomijany. Dołącz [Bielik-1.5B-v3.0-Instruct.Q8_0.gguf](https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/tree/d3f43577b7b23c3e8a9671e1b35d26d74736277f), [llama.cpp b13530](https://github.com/ggml-org/llama.cpp/releases/tag/b13530) dla właściwej platformy wraz z bibliotekami i licencjami oraz oba pliki licencyjne z `prototype/ai/`. Windows używa `llama-server.exe`, Linux wykonywalnego `llama-server`. W systemie Linux przygotuj ten katalog ręcznie.
-- **Klient i serwer gry** — dopiero pierwsze pytanie wymagające generowania uruchamia model na CPU gracza. Połączenie trafia na losowy port przy `127.0.0.1`. Serwer świata nie otrzymuje pytań i nie wymaga plików AI. Model jest zwalniany po 90 sekundach bezczynności. Okno pamięta trzy ostatnie pary wypowiedzi. Do modelu trafiają krótkie fragmenty swobodnej rozmowy, ostatnia wskazówka i bieżące fakty. Wpisane przez gracza domysły o sekretach z gotowych odpowiedzi nie trafiają do historii modelu. Wyjście z postaci czyści historię.
-- **Testy** — z katalogu `prototype` uruchom `godot --headless --script res://tests/skull_companion.gd` i `godot --headless --script res://tests/skull_context.gd`. Parametr `-- --test-bielik` dodany na końcu pierwszej komendy sprawdza również lokalną odpowiedź i anulowanie. Wymaga obecności plików AI. Dodatkowe testy to `skull_dialogue`, `skull_view`, `skull_events`, `skull_places`, `skull_trade` i `skull_field` w katalogu `tests`.
+- **Klient i serwer gry** — dopiero pierwsze pytanie wymagające generowania uruchamia model na CPU gracza. Połączenie trafia na losowy port przy `127.0.0.1`. Serwer świata nie otrzymuje pytań i nie wymaga plików AI. Model jest zwalniany po 90 sekundach bezczynności. Gdy pamięć jest włączona, po powrocie okno przywraca do trzech ostatnich par wypowiedzi. Do modelu trafiają krótkie fragmenty swobodnej rozmowy, ostatnia wskazówka i bieżące fakty. Wpisane przez gracza domysły o sekretach z gotowych odpowiedzi nie trafiają do historii modelu. Wyjście z postaci czyści okno i kontekst bieżącej sesji. Zapis na dysku pozostaje.
+- **Testy** — z katalogu `prototype` uruchom `godot --headless --script res://tests/skull_companion.gd` i `godot --headless --script res://tests/skull_context.gd`. Parametr `-- --test-bielik` dodany na końcu pierwszej komendy sprawdza również lokalną odpowiedź i anulowanie. Wymaga obecności plików AI. Dodatkowe testy to `skull_memory`, `skull_memory_panel`, `skull_story`, `skull_banter`, `skull_dialogue`, `skull_view`, `skull_events`, `skull_places`, `skull_trade` i `skull_field` w katalogu `tests`.
 
 ## Ustawienia
 

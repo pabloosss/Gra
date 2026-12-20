@@ -14,7 +14,7 @@ W **Ustawienia → Obraz → Ekrany ładowania** obejrzysz [cztery ilustracje Tr
 
 W **[plecaku](prototype/README.md#zwój-teleportacji-i-statystyki)** pod **I** sprawdzisz obrażenia, kondycję i premie ze sprzętu. Poza osadą możesz użyć zwoju teleportacji. Na powrót przez portal masz 90 sekund.
 
-**[Kostek, gadająca czaszka](prototype/README.md#kostek-gadająca-czaszka)** · Usłyszysz go w drugim zadaniu. W trzecim zerwij pieczęcie i wybierz **Zabierz Kostka**. Potem **5** wyjmuje czaszkę, a **E** lub **LPM** otwiera rozmowę. Zapytaj, co myśli o twoim zadaniu, co można kupić u Dobromira albo gdzie szukać Ruty. Wskazówki z gry działają również bez pobierania modelu.
+**[Kostek, gadająca czaszka](prototype/README.md#kostek-gadająca-czaszka)** · Usłyszysz go w drugim zadaniu. W trzecim zerwij pieczęcie i wybierz **Zabierz Kostka**. Potem **5** wyjmuje czaszkę, a **E** lub **LPM** otwiera rozmowę. Zapytaj, co myśli o twoim zadaniu, co można kupić u Dobromira albo gdzie szukać Ruty. Powiedz mu „Mów mi Wilk” i „Lubię łuki”. Gdy wrócisz tą postacią, zapytaj „Co warto kupić?”. [Pamięć na tym komputerze](prototype/README.md#pamięć-na-tym-komputerze) i wskazówki z gry działają również bez pobierania modelu.
 
 ![Kostek w obręczy i po uwolnieniu, render z Godota](reference/screenshots/kostek-zepsucie.webp)
 
@@ -66,7 +66,7 @@ Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuj
 | Zdolności klas na klawiszu 3 | [class_skills.gd](prototype/class_skills.gd) obsługuje celowanie, koszty i obrażenia, [necromancy.gd](prototype/necromancy.gd) przywołania, a [skill_visual.gd](prototype/skill_visual.gd) efekty walki. | `class_skills.gd`, `necromancy.gd`, `skill_visual.gd` |
 | Szlaki i plan świata | [pilgrim_trail.gd](prototype/pilgrim_trail.gd) tworzy dekoracje, a [trakt_chart.gd](prototype/trakt_chart.gd) wytycza i rysuje trasę. | `atlas.gd`, `trail_scenery.gd`, `prop_routes.gd` |
 | Akt I | [Serwer i zapis](prototype/corruption.gd), [sceny PL/EN](prototype/corruption_script.gd), [dziennik](prototype/corruption_journal.gd) | `corruption_campaign.gd`, `corruption_client.gd`, `corruption_journal.gd` |
-| Kostek | [Wiedza](prototype/skull_lore.gd), [rozmowa](prototype/skull_dialogue.gd), [model i ruch](prototype/skull_view.gd) | `skull_dialogue.gd`, `skull_view.gd`, `skull_companion.gd` |
+| Kostek | [Wiedza](prototype/skull_lore.gd), [rozmowa](prototype/skull_dialogue.gd), [pamięć](prototype/skull_memory.gd), [model i ruch](prototype/skull_view.gd) | `skull_dialogue.gd`, `skull_memory.gd`, `skull_view.gd`, `skull_companion.gd` |
 
 ### Dwa przykłady zmian
 

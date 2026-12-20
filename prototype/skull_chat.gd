@@ -2,6 +2,7 @@ extends PanelContainer
 
 signal close_requested
 
+const Memory := preload("res://skull_memory.gd")
 const Dialogue := preload("res://skull_dialogue.gd")
 const AI := preload("res://skull_ai.gd")
 const Context := preload("res://skull_context.gd")
@@ -19,7 +20,11 @@ var prompts := GridContainer.new()
 var dialogue := Dialogue.new()
 var refresh := Timer.new()
 var _installed_ai := false
+var memory_button := Button.new()
+var memories := preload("res://skull_memory_panel.gd").new()
 var _owner := ""
+var _topic := ""
+var _last_safe_hint := ""
 var _taps := 0
 var _tap_delay := 0
 var dismiss := Button.new()
@@ -63,6 +68,8 @@ func _ready():
 	heading.size_flags_horizontal = SIZE_EXPAND_FILL
 	title.add_child(heading)
 	dismiss.pressed.connect(func(): close_requested.emit())
+	title.add_child(memory_button)
+	memory_button.pressed.connect(toggle_memory)
 	title.add_child(dismiss)
 	stack.add_child(HSeparator.new())
 	transcript.size_flags_vertical = SIZE_EXPAND_FILL
@@ -71,6 +78,9 @@ func _ready():
 	transcript.add_theme_font_size_override("normal_font_size",16)
 	transcript.add_theme_color_override("default_color",Style.PAPER)
 	stack.add_child(transcript)
+	stack.add_child(memories)
+	memories.hide()
+	memories.changed.connect(_change_memory)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.add_theme_font_size_override("font_size",13)
 	status.add_theme_color_override("font_color",Style.MUTED)
@@ -117,6 +127,53 @@ func _layout():
 	for button in prompts.get_children():
 		button.add_theme_font_size_override("font_size",12 if small else 14)
 
+func toggle_memory():
+	if not visible or ai.busy: return
+	if memories.visible:
+		_show_chat()
+		_update_controls()
+		return
+	_finish_speaking()
+	voice.stop()
+	skull.react("thinking")
+	transcript.hide()
+	input_row.hide()
+	prompts.hide()
+	status.hide()
+	download.hide()
+	memory_button.text = "Chat" if L.english() else "Rozmowa"
+	entry.release_focus()
+	memories.show()
+	memories.present(get_parent().skull_memory.profile())
+	_layout()
+
+func _show_chat():
+	memories.hide()
+	for control in [transcript,input_row,prompts,status]: control.show()
+	memory_button.text = "Memory" if L.english() else "Pamięć"
+	_layout()
+
+func _change_memory(key: String, value: Variant):
+	if not visible or not memories.visible or _owner != get_parent().panel.wearer.get("character_id",""): return
+	var memory: Memory = get_parent().skull_memory
+	var ok := memory.change(key,value)
+	if key in ["clear","enabled","nickname"]: get_parent().skull_events.last_line = ""
+	if key in ["clear","enabled"]:
+		entry.clear()
+		_pending = ""
+		_last_safe_hint = ""
+		_topic = ""
+		dialogue = Dialogue.new()
+		memory.restore_chat(ai,get_parent().panel.wearer.trakt_step)
+		_history()
+		if key == "clear":
+			_taps = 0
+			_tap_delay = 0
+	var profile := memory.profile()
+	if not ok: profile.saved = false
+	memories.present(profile)
+	skull.react("nod" if ok else "skeptical")
+
 func _quick(button: Button):
 	_send(button.text,button.get_meta("intent"))
 
@@ -136,7 +193,9 @@ func _refresh_topics():
 
 func open(view: View):
 	var owner: String = get_parent().panel.wearer.get("character_id","")
-	if _owner != owner: reset()
+	if _owner != owner:
+		reset()
+		get_parent().skull_memory.restore_chat(ai,get_parent().panel.wearer.trakt_step)
 	_owner = owner
 	skull = view
 	skull.set_listening(true)
@@ -144,7 +203,7 @@ func open(view: View):
 	send.text = "Send" if L.english() else "Wyślij"
 	entry.placeholder_text = "Ask Kostek…" if L.english() else "Zapytaj Kostka…"
 	show()
-	_layout()
+	_show_chat()
 	_refresh_topics()
 	refresh.start()
 	_update_controls()
@@ -183,7 +242,7 @@ func _progress_changed(message: String):
 
 func _installed(success: bool, message: String):
 	_progress = "" if success else message
-	if not visible: return
+	if not visible or memories.visible: return
 	_finish_speaking()
 	_update_controls()
 	if success:
@@ -205,13 +264,18 @@ func _history():
 		transcript.add_text(message.content)
 
 func _set_busy(waiting: bool):
+	memory_button.disabled = waiting
 	send.disabled = waiting
 	for button in prompts.get_children(): button.disabled = waiting
 	skull.set_thinking(waiting)
 
 func _send(value: String, intent := ""):
 	var text := value.strip_edges().left(280)
-	if not visible or ai.busy or text.is_empty(): return
+	if not visible or memories.visible or ai.busy or text.is_empty(): return
+	if _owner != get_parent().panel.wearer.get("character_id",""):
+		close_requested.emit()
+		reset()
+		return
 	_finish_speaking()
 	voice.stop()
 	_history()
@@ -223,27 +287,29 @@ func _send(value: String, intent := ""):
 	var previous := ""
 	if ai.history.size() >= 2: previous = ai.history[-2].content
 	var line := dialogue.answer(get_parent(),text,intent,previous)
+	_topic = dialogue.topic
 	if not line.is_empty():
 		# A question that guesses a spoiler must not seed a later generation.
 		ai.remember(text,line,false)
 		_speak(line)
 		return
 	if not _installed_ai:
-		line = "I can help with the world, your quest, gear and combat. Install Bielik for free chat." if L.english() else "Mogę pomóc z zadaniem, światem, sprzętem i walką. Do swobodnej rozmowy potrzebuję Bielika."
+		line = dialogue.fallback(get_parent())
 		ai.remember(text,line,false)
 		_speak(line)
 		return
 	_set_busy(true)
 	status.text = "Kostek is thinking…" if L.english() else "Kostek zbiera myśli…"
 	var facts := Context.describe(get_parent(),text)
-	if ai.history.size() >= 2 and not ai.history[-1].share:
-		facts += "\nTwoja poprzednia odpowiedź: " + ai.history[-1].content.left(260)
+	facts += "\n" + get_parent().skull_memory.guidance()
+	if not _last_safe_hint.is_empty():
+		facts += "\nOstatnia wskazówka z gry: " + _last_safe_hint.left(230)
 	ai.ask(text,facts)
 
 # The face is a physical target in screen space, independent of resolution
 # and FOV. A tap never interrupts an answer or sends a game input.
 func _input(event: InputEvent):
-	if not visible or not event is InputEventMouseButton: return
+	if not visible or memories.visible or not event is InputEventMouseButton: return
 	if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT or get_global_rect().has_point(event.position): return
 	if not skull.hit_test(event.position): return
 	get_viewport().set_input_as_handled()
@@ -267,14 +333,18 @@ func _generated(text: String):
 		ai.history[-1].content = checked
 		ai.history[-1].share = false
 		ai.history[-2].share = false
-	_speak(checked)
+	_speak(checked,checked == text)
 
-func _speak(text: String):
+func _speak(text: String, free := false):
 	if not visible: return
 	if _owner != get_parent().panel.wearer.get("character_id",""):
 		close_requested.emit()
 		reset()
 		return
+	if not _pending.is_empty():
+		var memory: Memory = get_parent().skull_memory
+		memory.remember(_pending,text,get_parent().panel.wearer.trakt_step,free,_topic)
+		_last_safe_hint = text if _topic in ["help","trade","combat","here"] else ""
 	dialogue.heard(text)
 	_pending = ""
 	_speaker(false)
@@ -286,6 +356,7 @@ func _speak(text: String):
 	_set_busy(false)
 	_refresh_topics()
 	skull.react(dialogue.mood)
+	voice.set_volume(get_parent().panel.prefs.option("skull_volume") * (0.72 if dialogue.mood == "whisper" else 1.0))
 	voice.whisper()
 	skull.set_talking(true)
 	set_process(true)
@@ -314,7 +385,9 @@ func _finish_speaking():
 	_hint()
 
 func _hint():
-	if not _progress.is_empty():
+	if not get_parent().skull_memory.saved:
+		status.text = "Could not save memories locally." if L.english() else "Nie udało się zapisać pamięci na tym komputerze."
+	elif not _progress.is_empty():
 		status.text = _progress
 	elif not _installed_ai:
 		status.text = "Game guide  ·  Free chat needs Bielik in ai/" if L.english() else "Wiedza z gry  ·  Do swobodnej rozmowy dodaj Bielika w ai/"
@@ -333,6 +406,7 @@ func _error(message: String):
 func close():
 	if not visible: return
 	refresh.stop()
+	memories.hide()
 	skull.set_listening(false)
 	if ai.busy:
 		ai.stop()
@@ -347,6 +421,8 @@ func reset():
 	ai.stop()
 	ai.history.clear()
 	_owner = ""
+	_last_safe_hint = ""
+	_topic = ""
 	_taps = 0
 	_tap_delay = 0
 	_pending = ""

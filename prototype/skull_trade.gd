@@ -213,6 +213,21 @@ static func _overview(p: Dictionary, items: Array, weapons_only := false) -> Str
 		lines.append(line)
 	return _t("U Dobromira — ","At Dobromir's stall — ") + ", ".join(lines) + ". " + _wallet(p)
 
+# Personal taste narrows the catalogue. It never overrides availability.
+static func favorite(game: Node, category: String) -> String:
+	var p := _hero(game)
+	if not p.has_all(["gold","hp","bag","potions","owned"]) or p.hp <= 0 or p.potions == 0: return ""
+	var owned: Array = p.owned.map(Gear.base)
+	var pick := ""
+	for id in _items(_text(category)):
+		if id not in E.STORE_ITEMS or id in owned or _status(p,id) != "": continue
+		if pick == "" or E.PRICES[id] < E.PRICES[pick]: pick = id
+	if pick.is_empty(): return ""
+	var price: int = E.PRICES[pick]
+	return _t("Znam już twój gust. U Dobromira jest %s za %s. Zostanie ci %s.",
+		"I know your taste. Dobromir has a %s for %s. You’ll have %s left.") % [
+		Gear.title(pick).to_lower(),_money(price),_money(p.gold-price)]
+
 static func shop_advice(game: Node) -> String:
 	return _advice(_hero(game))
 

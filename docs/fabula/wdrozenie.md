@@ -62,6 +62,8 @@ Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez 
 - [x] Zapisz osobno wyznania kupca, zielarki i strażniczki, wspólne porównanie notatek oraz wspomnienie w kostnicy. Nie zdradzaj sekretów przez sam fakt rozpoczęcia zadania.
 - [x] Zastosuj [tabelę wiedzy](kostek.md) w rozmowach, szybkich pytaniach, dzienniku i podpowiedziach. Do modelu przekaż wyłącznie poznane fakty, właściwy cel i obecny kontekst postaci. Nie dawaj modelowi pełnej fabuły do samodzielnego filtrowania.
 - [x] Oddziel stały charakter od przeszłości odkrywanej w grze. Usuń z opisu dla modelu dawną rolę strażnika. Nie dopisuj tam wprost prawdy o doradcy. Sprawdź, czy historia rozmowy oraz spóźniona odpowiedź nie przechodzą na inną postać.
+- [x] Prowadź na komputerze gracza osobną historię i notatki każdej postaci. Daj graczowi podgląd, możliwość wyłączenia i wyczyszczenia pamięci. Oddziel wypowiedzi gracza od odkryć.
+- [x] Uzależnij podpowiedzi od miejsca i postępu. Po pytaniu „Gdzie dokładnie?” dodaj szczegół. Połącz ton rozmowy z mimiką, ruchem dłoni i reakcjami w drodze.
 - [x] Wymagane sceny odtwarzaj z tekstu gry. Brak lokalnego modelu, przerwany proces lub zamknięcie czatu nie blokują zadania. Odpowiedź AI nie potwierdza interakcji, nie przyznaje nagród ani nie przesuwa etapu.
 
 ### 4. Z07–Z08, pokój i przejście dalej
@@ -82,7 +84,8 @@ Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez 
 | Treść i nagrody | [corruption_script.gd](../../prototype/corruption_script.gd), [corruption_scene.gd](../../prototype/corruption_scene.gd) i [corruption_rewards.gd](../../prototype/corruption_rewards.gd). |
 | Księga i mapa | [corruption_journal.gd](../../prototype/corruption_journal.gd), [crypt_menu.gd](../../prototype/crypt_menu.gd), [quest_chronicle.gd](../../prototype/quest_chronicle.gd), [trakt_chart.gd](../../prototype/trakt_chart.gd) i [quest_path.gd](../../prototype/quest_path.gd). |
 | Świat i przeciwnicy | [mill_cellar.gd](../../prototype/mill_cellar.gd), [corruption_sites.gd](../../prototype/corruption_sites.gd), [trakt_enemy.gd](../../prototype/trakt_enemy.gd) i [royal_effects.gd](../../prototype/royal_effects.gd). |
-| Osobowość i pamięć | [skull_lore.gd](../../prototype/skull_lore.gd), [skull_dialogue.gd](../../prototype/skull_dialogue.gd), [skull_events.gd](../../prototype/skull_events.gd), [skull_story.gd](../../prototype/skull_story.gd) i [skull_context.gd](../../prototype/skull_context.gd). |
+| Pamięć lokalna | [skull_memory.gd](../../prototype/skull_memory.gd), [skull_recall.gd](../../prototype/skull_recall.gd) i [skull_memory_panel.gd](../../prototype/skull_memory_panel.gd). |
+| Osobowość i fabuła | [skull_banter.gd](../../prototype/skull_banter.gd), [skull_lore.gd](../../prototype/skull_lore.gd), [skull_dialogue.gd](../../prototype/skull_dialogue.gd), [skull_events.gd](../../prototype/skull_events.gd), [skull_story.gd](../../prototype/skull_story.gd) i [skull_context.gd](../../prototype/skull_context.gd). |
 | Odpowiedzi z gry | [skull_trade.gd](../../prototype/skull_trade.gd), [skull_field.gd](../../prototype/skull_field.gd) i [skull_places.gd](../../prototype/skull_places.gd). |
 | Głos i swobodny czat | [skull_view.gd](../../prototype/skull_view.gd), [skull_voice.gd](../../prototype/skull_voice.gd), [skull_chat.gd](../../prototype/skull_chat.gd) i [skull_ai.gd](../../prototype/skull_ai.gd). |
 
@@ -93,6 +96,7 @@ Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez 
 | Nowa gra, Z02 z wyciszeniem, próba użycia czaszki przed czasem | Widać napis „???”. Do końca rozmowy w Z03 nie ma dostępu do czatu ani wyjmowania czaszki. |
 | Pięć szczurów, powtórne użycie tej samej pieczęci, wyjście po dwóch pieczęciach | Jeden szczur spoza strefy nie liczy się. Pieczęć nie nalicza się dwa razy. Po powrocie zostaje ostatnia. |
 | Pełny plecak, model wyłączony, ostatnia pieczęć i przerwanie rozmowy | Postument czeka. Po „Zabierz Kostka” następuje dokładnie jedno przyznanie i można przejść do Z04. |
+| Powrót do rozmowy, zmiana konta i wyczyszczenie | `skull_memory.gd` i `skull_memory_panel.gd` w katalogu testów sprawdzają zapis, izolację postaci, powrót do starszego etapu, usuwanie i wyłączenie. |
 | Zmiana klawisza, śmierć, ponowne logowanie, zmiana postaci | Widoczne są właściwe przypisania. Kostek pozostaje przy zdobywcy. Inna postać nie dziedziczy rozmów ani odblokowania. |
 | To samo pytanie przed i po wyznaniu, również po polsku i angielsku | Wcześniejsza odpowiedź nie potwierdza podpowiedzianego sekretu. Późniejsza odnosi się do odkrycia. Brak ujawnień przez dymki, mapę i szybkie pytania. |
 | Dwóch graczy w Z02 i Z07 na wspólnej mapie | Tylko właściwy gracz widzi swoją scenę. Drugi może skorzystać z usług i kontynuować własne zadanie. |

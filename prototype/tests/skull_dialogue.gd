@@ -51,7 +51,9 @@ func run():
 	var chat := game.skull_chat
 	chat._installed_ai = false
 	check(chat.prompts.get_child_count() == 4 and chat.entry.visible,"Four prompts and free input even without the model")
-	ask("Pomóż mi z zadaniem",["Dobromir","[K]"])
+	var advice := ask("Pomóż mi z zadaniem",["Dobromir","kwit"])
+	check("[" not in advice and ChapterText.title(31) not in advice,"A spoken hint is not a journal entry")
+	check(ask("Dokładniej",[]) != advice,"Second request gives new information")
 	ask("Kiwnij głową",["karku"])
 	check(chat.skull.mood == "nod" and chat.skull.listening,"Physical gesture during dialogue")
 	var joke := ask("Opowiedz kawał",[])
@@ -82,14 +84,23 @@ func run():
 		p.trakt_step = step
 		sync()
 		var help := Story.help(game.panel)
-		if step < 80: check(ChapterText.title(step) in help,"Wrong checkpoint: " + help)
+		check(not help.is_empty() and not "[" in help and not help.begins_with("„"+ChapterText.title(step)+"”"),"Hint should be spoken, not a copied HUD: " + help)
 		check(not Story.tales(game.panel).is_empty(),"Story empty")
 		if step < 53: check("doradc" not in Context.describe(game),"Premature confession")
 	Keys.active.interact = KEY_R
 	Keys.active.skull = KEY_G
 	p.trakt_step = 31
 	sync()
-	ask("co dalej?",["Dobromir","[R]","[G]"])
+	ask("co dalej?",["Dobromir"])
+	ask("Jak włączyć szlak?",["[K]","[R]","[G]"])
+	p.trakt_step = 50
+	sync()
+	var sentry := ask("Pomóż mi z zadaniem",["wartown","cmentarz"])
+	check(not "Głos umarłych" in sentry and not "[" in sentry and not "Schowaj" in sentry,"No interaction keys to fight a sentry")
+	check(chat.skull.mood == "whisper","Whisper near the mortuary")
+	check(ask("Gdzie dokładnie?",["wartown"]) != sentry,"Specific directions when requested")
+	p.trakt_step = 31
+	sync()
 	ask("Jaka nagroda za zadanie?",["10 złota"])
 	p.p = game.town.point("Kupiec")
 	p.gold = 12
