@@ -38,6 +38,14 @@ Pod **T** znajdziesz trzy gałęzie talentów i 60 punktów do zdobycia. [Nekrom
 
 ## Jak rozwijać grę
 
+### Fabuła i zadania
+
+Docelową historię opisuje **[Akt I — Zepsucie](docs/fabula/README.md)**. Materiały dla twórców zawierają spoilery. „Chleb dla umarłych” opisany powyżej to kampania działająca w prototypie. W planie wdrożenia można sprawdzić, co jeszcze wymaga zmian.
+
+[Osiem zadań i dialogi](docs/fabula/akt-1.md) · [Kostek i jego wiedza](docs/fabula/kostek.md) · [Plan wdrożenia i testy](docs/fabula/wdrozenie.md)
+
+### Kod gry
+
 Projekt działa w **Godot 4.7.2**. Serwer wylicza stan świata, a klient pokazuje go graczowi. [`crypt.gd`](prototype/crypt.gd) uruchamia obie części, obsługuje komunikację sieciową i koordynuje przebieg gry. Przed dodaniem kolejnej funkcji sprawdź, który moduł odpowiada za daną zmianę.
 
 | Chcę zmienić… | Od czego zacząć | Test w [prototype/tests](prototype/tests/) |
