@@ -1,5 +1,6 @@
-Bielik-1.5B-v3.0-Instruct.Q8_0.gguf — SpeakLeash
-https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/tree/d3f43577b7b23c3e8a9671e1b35d26d74736277f
+Qwen3.5-9B-Q4_K_M.gguf — Qwen Team, GGUF by Unsloth
+https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/tree/3885219b6810b007914f3a7950a8d1b469d598a5
+https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE
 
                                  Apache License
                            Version 2.0, January 2004
@@ -189,7 +190,7 @@ https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/tree/d3f43577b7
       same "printed page" as the copyright notice for easier
       identification within third-party archives.
 
-   Copyright [yyyy] [name of copyright owner]
+   Copyright 2026 Alibaba Cloud
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.

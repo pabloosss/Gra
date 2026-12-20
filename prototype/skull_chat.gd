@@ -218,8 +218,8 @@ func _update_controls():
 	_installed_ai = ai.setup.is_installed()
 	download.visible = not _installed_ai and ai.setup.can_install()
 	download.text = ("Cancel download" if L.english() else "Anuluj pobieranie") if ai.setup.is_installing() else (
-		"Download AI for free chat · 1.73 GB" if L.english() else "Pobierz AI do swobodnej rozmowy · 1,73 GB")
-	download.tooltip_text = "Bielik + llama.cpp · Windows x64 · CPU"
+		"Download Qwen 3.5 9B · 5.7 GB" if L.english() else "Pobierz Qwen 3.5 9B · 5,7 GB")
+	download.tooltip_text = "Qwen 3.5 9B Q4_K_M + llama.cpp · Windows x64 · CPU"
 	_history()
 	_hint()
 	entry.grab_focus()
@@ -300,7 +300,7 @@ func _send(value: String, intent := ""):
 		_speak(line)
 		return
 	_set_busy(true)
-	status.text = "Kostek is thinking…" if L.english() else "Kostek zbiera myśli…"
+	status.text = "Kostek is thinking…  ·  Qwen 3.5 9B  ·  Esc to cancel" if L.english() else "Kostek zbiera myśli…  ·  Qwen 3.5 9B  ·  Esc przerywa"
 	_asked_step = get_parent().panel.wearer.trakt_step
 	ai.ask(text,Context.for_chat(get_parent()))
 
@@ -397,10 +397,10 @@ func _hint():
 	elif not _progress.is_empty():
 		status.text = _progress
 	elif not _installed_ai:
-		status.text = "Game guide  ·  Free chat needs Bielik in ai/" if L.english() else "Wiedza z gry  ·  Do swobodnej rozmowy dodaj Bielika w ai/"
+		status.text = "Game guide  ·  Free chat needs Qwen 3.5 9B in ai/" if L.english() else "Wiedza z gry  ·  Do swobodnej rozmowy dodaj Qwen 3.5 9B w ai/"
 		if download.visible: status.text = "Game guide  ·  The world keeps moving" if L.english() else "Wiedza z gry  ·  Gra trwa podczas rozmowy"
 	else:
-		status.text = "Local AI  ·  Enter to send  ·  The world keeps moving" if L.english() else "Lokalne AI  ·  Enter wysyła  ·  Gra trwa podczas rozmowy"
+		status.text = "Qwen 3.5 9B  ·  Enter to send  ·  The world keeps moving" if L.english() else "Qwen 3.5 9B  ·  Enter wysyła  ·  Gra trwa podczas rozmowy"
 
 func _error(message: String):
 	_set_busy(false)

@@ -326,13 +326,16 @@ static func _mine(game: Node, p: Dictionary, q: String, location: bool) -> Strin
 	if underground: return here(game)
 	return L.t(Cave.TITLE) + ". " + _bearing(game,game.cave.point("Wejscie"),Cave.EXIT_REACH) + " " + _interact()
 
+static func asking_where(q: String) -> bool:
+	return Words.contains_any(q,["gdzie","w ktorym miejscu","w jakim miejscu","w jakiej okolicy","w ktorej czesci","znajde","jak dojsc","ktoredy","jak trafic","jak sie dostac","jak dotrzec","where","how to get","how do i get"])
+
 static func answer(game: Node, question: String) -> String:
 	var p := _hero(game)
 	if p.is_empty(): return ""
 	var step: int = p.get("trakt_step",0)
 	var q := " " + Words.normalize(question) + " "
-	var location := _has(q,["gdzie","gdize","gzie","gdzei","znajd","jak doj","jak dot","jak trafic","jak wroc","jak dostac","jak wejsc","jak wyjsc","zaprowadz","kierunek",
-		"droga do","ktoredy","najbliz","jak daleko","daleko do","where","find ","take me","get to","reach ","exit ","way to","nearest","closest","how far","how to enter","how do i enter"])
+	var location := asking_where(q) or _has(q,["gdize","gzie","gdzei","znajd","jak doj","jak dot","jak wroc","jak dostac","jak wejsc","jak wyjsc","zaprowadz","kierunek",
+		"droga do","najbliz","jak daleko","daleko do","find ","take me","get to","reach ","exit ","way to","nearest","closest","how far","how to enter","how do i enter"])
 	if _has(q,["gdzie jestem","gdzie jestesmy","gdzie tu jestem","gdzie stoje ","gdzie stoimy","gdzie sie znajdu","co tu jest","co tu moge","co jest tutaj","co jest w poblizu","co widzisz w poblizu","co moge tu","co mozna tu",
 			"moja lokalizacja","where am i","where are we","what is here","what s here","what can i do here","what s nearby","what do you see nearby"]):
 		return here(game)

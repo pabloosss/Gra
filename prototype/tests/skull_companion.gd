@@ -106,7 +106,7 @@ func run():
 	key(KEY_E)
 	chat._speak("Cisza.")
 	check(not chat.voice.playing and game.skull.talking,"Po wyciszeniu działa sama animacja.")
-	if "--test-bielik" in OS.get_cmdline_user_args():
+	if "--test-qwen" in OS.get_cmdline_user_args():
 		await test_model()
 	p.hp = 0
 	sync()
@@ -124,15 +124,17 @@ func run():
 func test_model():
 	var chat := game.skull_chat
 	if not chat.ai.setup.is_installed():
-		failures.append("Brak lokalnego Bielika.")
+		failures.append("Brak lokalnego modelu Qwen 3.5 9B.")
 		return
 	chat.entry.text = "Kostku, a gdybyś mógł latać?"
 	chat.entry.grab_focus()
 	key(KEY_ENTER)
-	check(chat.ai.busy and game.skull.thinking,"Oczekiwanie na odpowiedź Bielika.")
+	check(chat.ai.busy and game.skull.thinking,"Oczekiwanie na odpowiedź Qwen 3.5 9B.")
 	while chat.ai.busy: await process_frame
-	check(chat.ai.history.size() == 2 and game.skull.talking,"Prawdziwa odpowiedź i animacja mowy.")
-	print(chat.ai.history)
+	check(not chat.ai.history.is_empty() and chat.ai.history[-1].share and game.skull.talking
+		and chat._reply == chat.ai.history[-1].content and not chat._reply.is_empty(),
+		"Swobodna odpowiedź Qwen po kontroli treści i animacja mowy.")
+	print("Kostek · ",chat._reply)
 	chat.entry.text = "Opowiedz coś jeszcze."
 	key(KEY_ENTER)
 	check(chat.ai.busy,"Enter wysyła również następne pytanie.")

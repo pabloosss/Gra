@@ -57,7 +57,7 @@ func run():
 		if i == 1: chat.dialogue = Dialogue.new()
 	check(not ask("Już to mówiłeś") in seen,"New perspective after feedback")
 	check("?" in ask("Nie o to pytam"),"Clarify instead of guessing")
-	check("?" in ask("Kostek, powtarzasz się i bredzisz"),"Combined feedback must not go to Bielik")
+	check("?" in ask("Kostek, powtarzasz się i bredzisz"),"Combined feedback must not go to Qwen")
 	seen.clear()
 	for text in ["Pomóż mi z zadaniem","Pomóż mi z zadaniem","Pomóż mi z zadaniem","Gdzie dokładnie?","A gdzie dokładnie?"]:
 		var line := ask(text)
@@ -71,6 +71,7 @@ func run():
 	var location := ask("A gdzie ona jest?",["Ruta"," m "])
 	check("wartown" not in location and "schowaj" not in location,"A recent old hint must not steal a follow-up")
 	ask("A gdzie dokładnie?",["Ruta"])
+	ask("W którym miejscu jest Ruta?",["Ruta"])
 	ask("Kim jest Dobromir?",["handluje"])
 	ask("Gdzie go znajdę?",["Dobromir"])
 	ask("Ile kosztuje hełm?",["10 złota"])
@@ -81,6 +82,7 @@ func run():
 	ask("A stać mnie?",["Stać cię"])
 	ask("Ile mam siły?",["Siła"])
 	ask("Gdzie jest smok?",["stwora"])
+	ask("W którym miejscu ukryto srebrnego smoka?",["przeciwnika"])
 	ask("Jak wejść do zamku?",["mapie"])
 	ask("Gdzie kupić karabin?",["towaru"])
 	ask("Masz rodzeństwo?",["Nie pamiętam"])
@@ -94,16 +96,25 @@ func run():
 	check(ask("Co robisz?") != spoken,"Resume after replay")
 	var message := "Mogę słuchać jak śpiewasz nawet przez całą noc."
 	chat.dialogue.heard(message)
-	for raw in [message,message.to_upper(),"Mogę słuchać jak śpiewasz nawet przez całą noc!", "Idź do króla po 500 złota.", "Moja matka mieszka na zamku.","Gram na flecie.","Jako model językowy nie mogę tego zrobić."]:
+	for raw in [message,message.to_upper(),"Mogę słuchać jak śpiewasz nawet przez całą noc!", "Idź do króla po 500 złota.", "Moja matka mieszka na zamku.","Gram na flecie.","Moje żebra są zbyt cienkie.","Nie zostawiaj mnie samej.","Mówiłeś mi, że lubisz wilki.","Nie chcę słuchać twoich opowieści o wilkach.","Jako model językowy nie mogę tego zrobić."]:
 		check(chat.dialogue.review(game,raw,"Co pamiętasz?") != raw,"Accepted invalid reply " + raw)
 	check(AI.spoken("\n Kostek: Lubię śpiew. Zanucisz mi coś? Teraz zmienię temat.") == "Lubię śpiew. Zanucisz mi coś?","Cut digressions, keep complete sentences")
+	check(AI.spoken("<think>hidden</think>Odpowiedź.").is_empty() and AI.spoken("hidden</think>").is_empty(),"Keep model markup out of chat")
+	check(AI.spoken("Urwane zdanie",true).is_empty() and AI.spoken("Zostań. Bo",true) == "Zostań.","Drop truncated sentences")
 	chat.ai.history.clear()
 	chat.ai.remember("A","B",true)
 	chat.ai.remember("Hidden","Secret",false)
 	chat.ai.remember("C","D",true)
-	var messages := chat.ai.messages_for("E",Context.for_chat(game))
+	var request := chat.ai.request_for("E",Context.for_chat(game))
+	check(request.model == "qwen3.5-9b" and request.chat_template_kwargs.enable_thinking == false,"Direct Qwen replies")
+	var messages: Array = request.messages
 	check(messages.size() == 4 and messages[1].content == "C" and messages[2].content == "D","Only uninterrupted casual turns")
 	check("Secret" not in str(messages) and "Private" not in str(messages) and "wartown" not in str(messages),"No leaked chat or unrelated objectives")
+	var scene := "Wyobraź sobie, że znaleźliśmy parasol."
+	check(chat.ai.messages_for(scene,"").size() == 2,"Imaginary scene starts clean")
+	chat.ai.remember(scene,"Schowaj mnie pod nim.")
+	var follow := chat.ai.messages_for("A gdyby porwał go wiatr?","")
+	check(follow.size() == 4 and follow[1].content == scene,"Keep only the relevant hypothetical on follow-up")
 	chat._pending = "Nucisz?"
 	chat.ai.remember(chat._pending,message)
 	chat._generated(message)

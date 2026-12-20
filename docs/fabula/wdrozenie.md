@@ -44,7 +44,7 @@ Dawne zapisy `quests` nadal korzystają z migracji 1 → 2. Żadna dawna misja n
 
 Oblężenie i finał rozgrywają się na istniejącej mapie przed bramą i przy kaplicy. Postęp bramy, prywatne fale i dekoracje pokoju zależą od bohatera. Krypta korzysta z terenu kaplicy. Młyn ma osobne wnętrze. Postacie mogą wspólnie polować na szczury i szkielety z mapy. Starcia fabularne wymagają pokonania własnych przeciwników. Wyprawy do wyrobiska są wejściem w akt II.
 
-Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez pobierania modelu. Lokalny Bielik obsługuje rozmowę swobodną i może się mylić. Odkryte fakty wybiera kod przed wysłaniem kontekstu. Gracz nie może potwierdzić zadania ani przyznać sobie nagrody przez czat.
+Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez pobierania modelu. Swobodną rozmowę obsługuje lokalny [Qwen 3.5 9B](../../prototype/README.md#swobodna-rozmowa-i-wersja-do-dystrybucji). Model może się mylić. Odkryte fakty wybiera kod przed wysłaniem kontekstu. Gracz nie może potwierdzić zadania ani przyznać sobie nagrody przez czat.
 
 ## Zakres wdrożenia
 
@@ -69,6 +69,7 @@ Kwestie są tekstowe z krótkimi szeptami. Podstawowe odpowiedzi działają bez 
 - [x] Rozdziel wydarzenia „zobaczono kwit”, „odczytano cel dostawy”, „policzono jedenaście worków” i „poznano listę porcji”. Gracz po Z01 zna liczbę, a dopiero w Z04 wie, dokąd wysłano ładunek.
 - [x] Zapisz osobno wyznania kupca, zielarki i strażniczki, wspólne porównanie notatek oraz wspomnienie po odtworzeniu pieczęci w lazarecie. Nie zdradzaj sekretów przez sam fakt rozpoczęcia zadania.
 - [x] Zastosuj [tabelę wiedzy](kostek.md) w rozmowach, szybkich pytaniach, dzienniku i podpowiedziach. Odpowiedzi fabularne dobieraj w grze na podstawie potwierdzonych odkryć. Przy swobodnej rozmowie ogranicz kontekst modelu do otoczenia, tonu i krótkiego ciągu zaakceptowanych wypowiedzi.
+- [x] Uruchamiaj Qwen 3.5 9B Q4_K_M z wyłączonym trybem rozumowania. Użyj osobnego katalogu modelu i zachowaj dotychczasowe pliki pamięci postaci.
 - [x] Oddziel stały charakter od przeszłości odkrywanej w grze. Usuń z opisu dla modelu dawną rolę strażnika. Nie dopisuj tam wprost prawdy o doradcy. Sprawdź, czy historia rozmowy oraz spóźniona odpowiedź nie przechodzą na inną postać.
 - [x] Prowadź na komputerze gracza osobną historię i notatki każdej postaci. Daj graczowi podgląd, możliwość wyłączenia i wyczyszczenia pamięci. Oddziel wypowiedzi gracza od odkryć.
 - [x] Uzależnij podpowiedzi od miejsca i postępu. Po pytaniu „Gdzie dokładnie?” dodaj szczegół. Połącz ton rozmowy z mimiką, ruchem dłoni i reakcjami w drodze.
@@ -133,7 +134,16 @@ do
 done
 ```
 
+W Godocie 4.7.2 na Linuksie sprawdzono generowanie odpowiedzi Qwen 3.5 9B na CPU, ruch żuchwy, przerwanie rozmowy i zachowanie pamięci postaci. W osobnej próbie lokalny serwer HTTPS przesłał pełny plik modelu oraz archiwum llama.cpp dla Windows. Instalator odrzucił niepełny plik, zweryfikował sumy obu pełnych plików i rozpakował silnik.
+
+Po instalacji Qwen 3.5 9B uruchom dodatkowo z katalogu `prototype` test rozmowy z lokalnym modelem i anulowania pytania.
+
+```bash
+godot --headless --script res://tests/skull_companion.gd -- --test-qwen
+```
+
 ### Dalsze próby ręczne
 
+- [ ] Sprawdź instalację z okna rozmowy na Windows x64, także na komputerze ze starszym modelem. Po ponownym uruchomieniu sprawdź pamięć bohatera i czas oczekiwania na pierwszą oraz kolejne odpowiedzi.
 - [ ] Przejdź Trakt bez przenoszenia postaci, na świeżym zapisie w Windows. Oceń czas przejścia, ekonomię i trudność walk. Wartości nagród i wytrzymałości bossów są pierwszym balansem.
 - [ ] Rozegraj równocześnie oblężenie i finał na dwóch urządzeniach, z różnymi językami. Sprawdź odczytywanie dialogów przy dużej skali interfejsu oraz na wolnym połączeniu.

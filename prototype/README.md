@@ -493,7 +493,7 @@ W drugim zadaniu podejdź do kraty i naciśnij **E**. W trzecim uwolnij czaszkę
 
 **„Już to mówiłeś”** pozwala poprosić o inny szczegół, a **„Powtórz”** celowo odtwarza ostatnią kwestię. Napisz **„Nie o to pytam”**, jeżeli Kostek źle zrozumiał temat. Przy wyborze opinii i opowieści gra pomija niedawno użyte kwestie. Po wyczerpaniu możliwości mogą wrócić starsze wypowiedzi. Odpowiedzi o liczbach i przedmiotach mogą pozostać takie same, jeśli stan gry się nie zmienił.
 
-Rozmowy o postępach, wskazówki, informacje o postaci, kupcu, mieszkańcach i wiele zwykłych rozmów działa bez pobierania modelu. Pozostałe pytania możesz zadać lokalnemu Bielikowi, który czasami się myli.
+Bez pobierania modelu możesz pytać o postępy, drogę, swoją postać, kupca i mieszkańców oraz pogadać z Kostkiem o tym, co przeżyliście. Pozostałe pytania obsługuje opcjonalny **Qwen 3.5 9B**. Model może się pomylić. Aktualny cel zawsze sprawdzisz w dzienniku.
 
 Świat podczas rozmowy nadal działa. **Esc** zamyka okno. Schowaj czaszkę kolejnym **5**, zanim użyjesz **E** na obiektach w świecie. **1** i **2** pozwalają od razu wybrać broń lub kulę ognia. Kostek może ostrzegać i doradzać. Rozmowa nie wykonuje akcji ani nie przesuwa zadań.
 
@@ -501,7 +501,7 @@ Na początku wypowiedzi słychać jeden krótki szept. W **Ustawienia → Dźwi�
 
 ### Pamięć na tym komputerze
 
-Wyjmij Kostka (**5**), porozmawiaj z nim (**E**) i wybierz **Pamięć** u góry okna. Pierwsze **Esc** wraca do rozmowy, drugie ją zamyka. Pamięć działa od razu, również bez Bielika.
+Wyjmij Kostka (**5**), porozmawiaj z nim (**E**) i wybierz **Pamięć** u góry okna. Pierwsze **Esc** wraca do rozmowy, drugie ją zamyka. Pamięć działa od razu, również bez pobierania modelu.
 
 | Co wpiszesz | Jak zareaguje Kostek |
 | --- | --- |
@@ -519,10 +519,19 @@ W **Notatkach** możesz usunąć pojedynczy wpis. Wiadomość pozostaje w **Hist
 
 ### Swobodna rozmowa i wersja do dystrybucji
 
-- **Windows x64, również po F5** — w oknie rozmowy wybierz **Pobierz AI**. Gra pobierze około 1,73 GB, sprawdzi sumy SHA-256 i zapisze pliki w katalogu danych użytkownika. Można grać podczas pobierania. Jeśli lokalny proces nie startuje, sprawdź obecność Microsoft Visual C++ Redistributable 2015–2022 x64.
-- **Paczka z grą** — w edytorze pliki mogą leżeć w `prototype/ai/`, po eksporcie w osobnym katalogu `ai/` obok pliku wykonywalnego, poza PCK. Wtedy etap pobierania jest pomijany. Dołącz [Bielik-1.5B-v3.0-Instruct.Q8_0.gguf](https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/tree/d3f43577b7b23c3e8a9671e1b35d26d74736277f), [llama.cpp b13530](https://github.com/ggml-org/llama.cpp/releases/tag/b13530) dla właściwej platformy wraz z bibliotekami i licencjami oraz oba pliki licencyjne z `prototype/ai/`. Windows używa `llama-server.exe`, Linux wykonywalnego `llama-server`. W systemie Linux przygotuj ten katalog ręcznie.
-- **Klient i serwer gry** — dopiero pierwsze pytanie wymagające generowania uruchamia model na CPU gracza. Połączenie trafia na losowy port przy `127.0.0.1`. Serwer świata nie otrzymuje pytań i nie wymaga plików AI. Model jest zwalniany po 90 sekundach bezczynności. Gdy pamięć jest włączona, po powrocie okno przywraca do trzech ostatnich par wypowiedzi. Do modelu trafiają bieżąca wiadomość, krótki opis otoczenia, wskazówki dotyczące tonu oraz co najwyżej dwie bezpośrednio poprzedzające pary swobodnej rozmowy. Odpowiedź z gry lub odrzucona wypowiedź przerywa ten ciąg. Gra sprawdza powtórki i część sprzeczności przed pokazaniem odpowiedzi. Wyjście z postaci czyści okno i kontekst bieżącej sesji. Zapis na dysku pozostaje.
-- **Testy** — z katalogu `prototype` uruchom `godot --headless --script res://tests/skull_companion.gd` i `godot --headless --script res://tests/skull_context.gd`. Parametr `-- --test-bielik` dodany na końcu pierwszej komendy sprawdza również lokalną odpowiedź i anulowanie. Wymaga obecności plików AI. Dodatkowe testy to `skull_thread`, `skull_opinion`, `skull_memory`, `skull_memory_panel`, `skull_story`, `skull_banter`, `skull_dialogue`, `skull_view`, `skull_events`, `skull_places`, `skull_trade` i `skull_field` w katalogu `tests`.
+**Windows x64, również po F5.** W oknie rozmowy z Kostkiem wybierz **Pobierz Qwen 3.5 9B · 5,7 GB**. Przygotuj około 6 GB wolnego miejsca na dysku z danymi gry. Podczas pobierania możesz grać. Gra sprawdzi sumy SHA-256 i zapisze pliki w `user://ai/b13530-03b74727`. Jeśli masz już Bielika, pobierz Qwen osobno. Pliki Bielika zostaną na dysku. Każda postać zachowa swoją historię, notatki i ustawienia.
+
+Przy pierwszym pytaniu spoza gotowych dialogów gra uruchamia model na procesorze twojego komputera. Na tę odpowiedź możesz poczekać trochę dłużej. Po 90 sekundach bezczynności gra zwalnia model z pamięci operacyjnej. Jeśli w Windows nie udaje się uruchomić modelu, sprawdź obecność Microsoft Visual C++ Redistributable 2015–2022 x64.
+
+**Instalacja ręczna i paczka z grą.** W edytorze umieść pliki w `prototype/ai/`, po eksporcie w katalogu `ai/` obok pliku wykonywalnego, poza PCK. Gra pominie pobieranie. Na Linuksie przygotuj ten katalog ręcznie.
+
+- [Qwen3.5-9B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/blob/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf) od Unsloth, 5 680 522 464 bajty, SHA-256 `03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8`.
+- [llama.cpp b13530](https://github.com/ggml-org/llama.cpp/releases/tag/b13530) dla właściwej platformy wraz z bibliotekami i licencjami. Windows używa `llama-server.exe`, Linux wykonywalnego `llama-server`.
+- Przy dystrybucji dołącz pliki licencyjne modelu (Apache 2.0) i silnika z `prototype/ai/`.
+
+**Prywatność i kontekst rozmowy.** Gra łączy się z modelem na losowym porcie przy `127.0.0.1`. Serwer świata nie otrzymuje pytań i nie wymaga plików AI. Gdy pamięć jest włączona, po powrocie okno przywraca do trzech ostatnich par wypowiedzi. Do modelu trafiają bieżąca wiadomość, krótki opis otoczenia, wskazówki dotyczące tonu oraz co najwyżej dwie bezpośrednio poprzedzające pary swobodnej rozmowy. Odpowiedź z gry lub odrzucona wypowiedź przerywa ten ciąg. Gdy zaczynasz od „Zmieńmy temat” lub „Wyobraź sobie”, Kostek pomija wcześniejszy wątek w kolejnych odpowiedziach. Historia pozostaje w pamięci postaci. Gra sprawdza powtórki i część sprzeczności przed pokazaniem odpowiedzi. Wyjście z postaci czyści okno i kontekst bieżącej sesji. Zapis na dysku pozostaje.
+
+**Testy.** Z katalogu `prototype` uruchom `godot --headless --script res://tests/skull_companion.gd` i `godot --headless --script res://tests/skull_context.gd`. Parametr `-- --test-qwen` dodany na końcu pierwszej komendy sprawdza również lokalną odpowiedź i anulowanie. Wymaga obecności plików AI. Dodatkowe testy to `skull_thread`, `skull_opinion`, `skull_memory`, `skull_memory_panel`, `skull_story`, `skull_banter`, `skull_dialogue`, `skull_view`, `skull_events`, `skull_places`, `skull_trade` i `skull_field` w katalogu `tests`.
 
 ## Ustawienia
 

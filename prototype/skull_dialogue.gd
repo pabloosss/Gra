@@ -410,7 +410,7 @@ func _answer(game: Node, question: String, intent: String, previous: String) -> 
 	if Words.contains_any(q,["co widzisz","gdzie jestem","co tu jest","co jest w poblizu","co tu moge","what do you see","where am i","what s around"]):
 		return _say(Places.here(game),"curious")
 	var shopping := Words.contains_any(q,["koszt","cena","cene","ceny","sklep","kupic","sprzed","za ile","stac mnie","towar","kram","zakup","kupie ","ile za ","sprzeda","cost","price","shop","sell","buy","afford"])
-	var looking := Words.contains_any(q,["gdzie","znajde","jak dojsc","ktoredy","jak trafic","jak sie dostac","jak dotrzec","where","how to get","how do i get"])
+	var looking := Places.asking_where(q)
 	var reply := Field.status(game,question)
 	if not reply.is_empty():
 		topic = "stats"
@@ -448,7 +448,7 @@ func _answer(game: Node, question: String, intent: String, previous: String) -> 
 	if not reply.is_empty():
 		topic = "combat"
 		return _say(reply,"curious")
-	if Words.contains_any(q,["smok","dragon ","goblin","wampir","vampire","troll","jednoroz","unicorn"]) and Words.contains_any(q,["gdzie","walcz","znajd","jak pokon","where","how to beat"]):
+	if Words.contains_any(q,["smok","dragon","goblin","wampir","vampire","troll","jednoroz","unicorn"]) and (looking or Words.contains_any(q,["walcz","znajd","jak pokon","how to beat"])):
 		topic = "unknown"
 		return _say(thread.pick([_t("Nie znam takiego stwora na Trakcie. Co udało ci się zobaczyć?","I don’t know of any such creature on the trail. What did you see?"),
 			_t("Takiego przeciwnika tu nie widziałem. Co cię zaatakowało?","I haven’t seen that enemy here. What attacked you?")]),"skeptical")
@@ -478,6 +478,9 @@ func review(game: Node, line: String, question := "") -> String:
 		var clauses := line.split(". ",false)
 		if clauses.size() >= 2 and Words.normalize(clauses[0]) == Words.normalize(clauses[1]): return _clarify()
 	var words := " " + q + " "
+	# Recalling the player's words belongs to skull_recall, which reads actual notes.
+	if Words.contains_any(words,[" twoich opowiesci o "," twoje opowiesci o "," opowiadales mi "," opowiadalas mi "," mowiles mi "," mowilas mi "," jak kiedys mowiles "," jak kiedys mowilas "," pamietam jak razem "," your stories about "," you told me "," you once said "," remember when we "]):
+		return _clarify()
 	for c in line:
 		if c in "0123456789[]{}": return _clarify()
 	if Words.contains_any(words,[" kosztuj"," zlot"," gold "," costs "," level "," poziom "," nagrod"," dmg "," exp "," hp "," press "," nacisnij "," wcisnij "," kliknij "," przyznalem "," dodalem "," ekwipun"," obrazen"," mikstur"," magiczn"," teleport"]):
@@ -487,6 +490,8 @@ func review(game: Node, line: String, question := "") -> String:
 		var known := Lore.answer(p,Words.normalize(question),L.english())
 		if known.is_empty() or thread.seen(known): return _clarify()
 		return _say(known,"sad")
+	if Words.contains_any(words,[" moje zebra "," moimi zebrami "," moje rece "," w moich dloniach "," moje nogi "," mnie samej "," my ribs "," my legs "," in my hands "]):
+		return _clarify()
 	if Words.contains_any(words,[" gram na "," trzymam w rece "," w mojej dloni "," mam na sobie "," ide do "," biegne "," podnosze miecz"," ucinaj "," i play the "," i walk "," i hold "," jako model"," jako sztuczna"," as an ai"," language model"," jako asystent"," jako ai "," moja matka "," moj ojciec "," moja siostra "," moj brat "," kiedy bylem dzieckiem "," urodzilem "," urodzilam "," my mother "," my father "," i was born "," jestem czlowiekiem "," bylam "," zrobilam "," chcialam "]):
 		return _clarify()
 	if line.ends_with("…") or line.ends_with("...") or line.ends_with(","): return _clarify()

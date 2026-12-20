@@ -24,6 +24,8 @@ W **[plecaku](prototype/README.md#zwój-teleportacji-i-statystyki)** pod **I** s
 
 **[Kostek, gadająca czaszka](prototype/README.md#kostek-gadająca-czaszka)** · Usłyszysz go w drugim zadaniu. W trzecim zerwij pieczęcie i wybierz **Zabierz Kostka**. Potem **5** wyjmuje czaszkę, a **E** lub **LPM** otwiera rozmowę. Zapytaj, co myśli o twoim zadaniu, co można kupić u Dobromira albo gdzie szukać Ruty. Powiedz mu „Mów mi Wilk” i „Lubię łuki”. Gdy wrócisz tą postacią, zapytaj „Co warto kupić?”. [Pamięć na tym komputerze](prototype/README.md#pamięć-na-tym-komputerze) i wskazówki z gry działają również bez pobierania modelu.
 
+Do [swobodnej rozmowy](prototype/README.md#swobodna-rozmowa-i-wersja-do-dystrybucji) możesz pobrać **Qwen 3.5 9B** (ok. 5,7 GB). W Windows x64 zrobisz to w oknie rozmowy z Kostkiem. Model działa na twoim komputerze.
+
 ![Kostek w obręczy i po uwolnieniu, render z Godota](reference/screenshots/kostek-zepsucie.webp)
 
 Na [mapie w grze](reference/screenshots/zepsucie-dolina.webp) sprawdzisz trasę i dystans do celu. Za bramą użyj **3**, żeby wypróbować zdolność swojej klasy.

@@ -4,14 +4,14 @@ extends Node
 signal progress(message: String)
 signal completed(success: bool, message: String)
 
-const MODEL := "Bielik-1.5B-v3.0-Instruct.Q8_0.gguf"
-const MODEL_URL := "https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/d3f43577b7b23c3e8a9671e1b35d26d74736277f/" + MODEL + "?download=true"
-const MODEL_SHA := "014fc8a22eb85c557e395476071bacd14dd8c8a69dedb96e5dd17e8bb7cee9c3"
-const MODEL_BYTES := 1699568288
+const MODEL := "Qwen3.5-9B-Q4_K_M.gguf"
+const MODEL_URL := "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/" + MODEL
+const MODEL_SHA := "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+const MODEL_BYTES := 5680522464
 const RUNTIME_URL := "https://github.com/ggml-org/llama.cpp/releases/download/b13530/llama-b13530-bin-win-cpu-x64.zip"
 const RUNTIME_SHA := "961b6b98694d0160ca7ba4b82d8b9357ce64b6804e574c0719237b25f57117cf"
 const RUNTIME_BYTES := 27725484
-const CACHE := "user://ai/b13530-014fc8a2"
+const CACHE := "user://ai/b13530-03b74727"
 const ARCHIVE := "runtime.zip"
 const SERVER := "llama-server.exe"
 const RUNTIME_FILES := [
@@ -20,10 +20,6 @@ const RUNTIME_FILES := [
 ]
 
 var _stage := ""
-var _request: HTTPRequest
-var _model_download := false
-var _downloaded := 0
-var _last_change := 0
 var _worker: Thread
 var _stop: Semaphore
 
@@ -76,74 +72,110 @@ func install():
 	# Separate staging directories also allow two clients to start concurrently.
 	_stage = ProjectSettings.globalize_path(CACHE) + ".part-" + Crypto.new().generate_random_bytes(8).hex_encode()
 	if DirAccess.make_dir_recursive_absolute(_stage) != OK:
-		_finish(false,"Nie udało się utworzyć folderu dla Bielika.")
+		_finish(false,"Nie udało się utworzyć folderu dla Qwen 3.5 9B.")
 		return
 	var folder := DirAccess.open(_stage)
-	if folder and folder.get_space_left() > 0 and folder.get_space_left() < 1820000000:
-		_finish(false,"Zwolnij przynajmniej 1,82 GB na dysku z danymi gry.")
-		return
-	set_process(true)
-	_download(false)
-
-func _download(model: bool):
-	_model_download = model
-	_downloaded = 0
-	_last_change = Time.get_ticks_msec()
-	_request = HTTPRequest.new()
-	add_child(_request)
-	_request.use_threads = true
-	_request.accept_gzip = false
-	_request.max_redirects = 8
-	_request.download_chunk_size = 512 * 1024
-	_request.download_file = _stage.path_join(MODEL if model else ARCHIVE)
-	_request.body_size_limit = MODEL_BYTES if model else RUNTIME_BYTES
-	_request.request_completed.connect(_download_complete)
-	var error := _request.request(MODEL_URL if model else RUNTIME_URL)
-	if error != OK:
-		_finish(false,"Nie udało się rozpocząć pobierania. Spróbuj ponownie.")
-	else:
-		progress.emit("Pobieranie Bielika…" if model else "Pobieranie silnika llama.cpp…")
-
-func _process(_delta: float):
-	if _worker:
-		if _worker.is_alive(): return
-		var error: String = _worker.wait_to_finish()
-		_worker = null
-		if not error.is_empty():
-			_finish(false,error)
-		elif _model_download:
-			_publish()
-		else:
-			_download(true)
-		return
-	if not _request: return
-	var bytes := _request.get_downloaded_bytes()
-	var total := MODEL_BYTES if _model_download else RUNTIME_BYTES
-	var now := Time.get_ticks_msec()
-	if bytes != _downloaded:
-		var percent := int(100.0 * bytes / total)
-		if percent != int(100.0 * _downloaded / total):
-			progress.emit("Pobieranie %s · %d%%" % ["Bielika" if _model_download else "llama.cpp",percent])
-		_downloaded = bytes
-		_last_change = now
-	elif now - _last_change > 90000:
-		_finish(false,"Pobieranie utknęło. Sprawdź połączenie i spróbuj ponownie.")
-
-func _download_complete(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray):
-	_request.queue_free()
-	_request = null
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_finish(false,"Błąd pobierania %s (HTTP %d, kod %d). Spróbuj ponownie." % ["Bielika" if _model_download else "llama.cpp",code,result])
+	if folder and folder.get_space_left() > 0 and folder.get_space_left() < 6000000000:
+		_finish(false,"Zwolnij przynajmniej 6 GB na dysku z danymi gry.")
 		return
 	_stop = Semaphore.new()
 	_worker = Thread.new()
-	if _worker.start(_verify.bind(_stage,_model_download,_stop),Thread.PRIORITY_LOW) != OK:
+	if _worker.start(_install_into.bind(_stage,_stop),Thread.PRIORITY_LOW) != OK:
 		_worker = null
-		_finish(false,"Nie udało się rozpocząć weryfikacji plików.")
+		_finish(false,"Nie udało się rozpocząć pobierania.")
 		return
-	progress.emit("Weryfikacja modelu…" if _model_download else "Weryfikacja i rozpakowanie llama.cpp…")
+	set_process(true)
 
-# A cancellable worker keeps hashing 1.7 GB off the game thread.
+func _process(_delta: float):
+	if not _worker or _worker.is_alive(): return
+	var error: String = _worker.wait_to_finish()
+	_worker = null
+	if error.is_empty(): _publish()
+	else: _finish(false,error)
+
+# Discard notifications from a cancelled or already completed installation.
+func _show_progress(stage: String, message: String):
+	if stage == _stage: progress.emit(message)
+
+func _install_into(stage: String, stop: Semaphore) -> String:
+	for model in [false,true]:
+		var report := func(message: String): _show_progress.call_deferred(stage,message)
+		var path := stage.path_join(MODEL if model else ARCHIVE)
+		var error := _download(MODEL_URL if model else RUNTIME_URL,path,
+			MODEL_BYTES if model else RUNTIME_BYTES,"Qwen 3.5 9B" if model else "llama.cpp",stop,report)
+		if not error.is_empty(): return error
+		report.call("Weryfikacja modelu…" if model else "Weryfikacja i rozpakowanie llama.cpp…")
+		error = _verify(stage,model,stop)
+		if not error.is_empty(): return error
+	return ""
+
+# HTTPRequest in Godot 4.7 uses signed 32-bit sizes even with download_file.
+# HTTPClient keeps a 64-bit body length. Stream to disk on the worker thread.
+static func _download(url: String, path: String, total: int, label: String, stop: Semaphore, report: Callable) -> String:
+	var failure := "Błąd pobierania %s. Sprawdź połączenie i spróbuj ponownie." % label
+	report.call("Pobieranie %s…" % label)
+	for redirect in 9:
+		if stop.try_wait(): return "Anulowano."
+		if not url.begins_with("https://"): return failure
+		var address := url.trim_prefix("https://")
+		var host := address.get_slice("/",0)
+		if host.is_empty() or host == address: return failure
+		var client := HTTPClient.new()
+		client.read_chunk_size = 512 * 1024
+		if client.connect_to_host(host,443,TLSOptions.client()) != OK: return failure
+		var deadline := Time.get_ticks_msec() + 90000
+		var sent := false
+		while not client.has_response():
+			if stop.try_wait(): return "Anulowano."
+			if Time.get_ticks_msec() >= deadline or client.poll() != OK: return failure
+			if client.get_status() == HTTPClient.STATUS_CONNECTED and not sent:
+				var resource := address.substr(host.length())
+				if client.request(HTTPClient.METHOD_GET,resource,["Accept-Encoding: identity"]) != OK: return failure
+				sent = true
+			elif client.get_status() not in [HTTPClient.STATUS_RESOLVING,HTTPClient.STATUS_CONNECTING,
+					HTTPClient.STATUS_REQUESTING,HTTPClient.STATUS_CONNECTED,HTTPClient.STATUS_BODY]:
+				return failure
+			OS.delay_msec(5)
+		var code := client.get_response_code()
+		if code in [301,302,303,307,308]:
+			url = ""
+			for header in client.get_response_headers():
+				if header.to_lower().begins_with("location:"):
+					url = header.substr(9).strip_edges()
+					break
+			client.close()
+			continue
+		if code != 200: return "Błąd pobierania %s (HTTP %d)." % [label,code]
+		return _copy_body(client,path,total,label,stop,report)
+	return failure
+
+static func _copy_body(client: HTTPClient, path: String, total: int, label: String, stop: Semaphore, report: Callable) -> String:
+	var incomplete := "Niepełny plik %s. Spróbuj ponownie." % label
+	if client.get_response_body_length() not in [-1,total]: return incomplete
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	if not file: return "Nie udało się utworzyć pliku %s." % label
+	var received := 0
+	var percent := 0
+	var last := Time.get_ticks_msec()
+	while client.get_status() == HTTPClient.STATUS_BODY:
+		if stop.try_wait(): return "Anulowano."
+		if client.poll() != OK: return incomplete
+		var block := client.read_response_body_chunk()
+		if block.is_empty():
+			if Time.get_ticks_msec() - last > 90000: return "Pobieranie utknęło. Sprawdź połączenie."
+			OS.delay_msec(3)
+			continue
+		last = Time.get_ticks_msec()
+		received += block.size()
+		if received > total: return incomplete
+		if not file.store_buffer(block): return "Nie udało się zapisać %s. Sprawdź wolne miejsce." % label
+		var next := int(100.0 * received / total)
+		if next > percent:
+			percent = next
+			report.call("Pobieranie %s · %d%%" % [label,percent])
+	file.close()
+	return "" if received == total else incomplete
+
 static func _verify(stage: String, model: bool, stop: Semaphore) -> String:
 	var path := stage.path_join(MODEL if model else ARCHIVE)
 	var file := FileAccess.open(path,FileAccess.READ)
@@ -173,8 +205,9 @@ static func _verify(stage: String, model: bool, stop: Semaphore) -> String:
 		output.close()
 	zip.close()
 	DirAccess.remove_absolute(path)
-	if not FileAccess.file_exists(stage.path_join(SERVER)):
-		return "W pobranej paczce brakuje silnika rozmów."
+	for name in RUNTIME_FILES:
+		if not FileAccess.file_exists(stage.path_join(name)):
+			return "W pobranej paczce brakuje pliku %s." % name
 	return ""
 
 func _publish():
@@ -199,11 +232,6 @@ func _finish(success: bool, message: String):
 
 func cancel():
 	set_process(false)
-	if _request:
-		_request.request_completed.disconnect(_download_complete)
-		_request.cancel_request()
-		_request.queue_free()
-		_request = null
 	if _worker:
 		_stop.post()
 		_worker.wait_to_finish()
