@@ -2,7 +2,7 @@ extends Control
 
 const L := preload("res://language.gd")
 const Bindings := preload("res://bindings.gd")
-const BELT_ACTIONS := ["weapon","fireball","skill","potion"]
+const BELT_ACTIONS := ["weapon","fireball","skill","potion","skull"]
 const CryptTheme := preload("res://crypt_theme.gd")
 const Gear := preload("res://gear.gd")
 const Economy := preload("res://economy.gd")
@@ -349,7 +349,7 @@ func build_belt():
 	amber_frame.set_border_width_all(2)
 	amber_frame.shadow_color = Color("#ffac3a8a")
 	amber_frame.shadow_size = 3
-	var items := [Emblems.icon("strength"),Emblems.icon("fireball"),null,Emblems.icon("potion")]
+	var items := [Emblems.icon("strength"),Emblems.icon("fireball"),null,Emblems.icon("potion"),Emblems.icon("skull")]
 	for i in items.size():
 		var slot := PanelContainer.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -393,7 +393,7 @@ func build_belt():
 				overlay.move_child(shortcut,-1)
 			else:
 				recovery_labels.append(countdown)
-		else:
+		elif i == 3:
 			label(quantity,13,CryptTheme.PAPER)
 			quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			quantity.add_theme_constant_override("outline_size",5)
@@ -435,6 +435,9 @@ func place_panels():
 	quest_card.size = Vector2(quest_width,0)
 	vitals.size = Vector2(clampf(size.x*0.235,200,265),Vitals.HEIGHT)
 	vitals.position = Vector2(inset,size.y-inset-vitals.size.y)
+	# Keep space for combat effects and the crosshair at 120% HUD scale.
+	var slot_size := Vector2(44,44) if size.x < 880 else Vector2(56,53)
+	for slot in slots: slot.custom_minimum_size = slot_size
 	belt.size = belt.get_combined_minimum_size()
 	belt.position = Vector2(size.x-inset-belt.size.x,size.y-inset-belt.size.y)
 	# Wrap above the bottom edge when the HUD scale leaves less room between panels.
@@ -458,6 +461,8 @@ func align_effects():
 func align_prompt():
 	prompt.size = prompt.get_combined_minimum_size()
 	var top := minf(size.y-(144 if size.x < 760 else 132),effects.position.y-prompt.size.y-4)
+	if (size.x+prompt.size.x)*0.5 > belt.position.x:
+		top = minf(top,belt.position.y-prompt.size.y-4)
 	prompt.position = Vector2((size.x-prompt.size.x)*0.5,top)
 	reward_notice.position.y = minf(size.y-198,top-reward_notice.size.y-4)
 	align_note()
@@ -478,7 +483,7 @@ func align_note():
 
 func combat(p: Dictionary, charge: float, guard: float, accent: Color, note: String):
 	var was_shown := maneuvers.visible
-	if in_refuge or p.get("hp",0) <= 0:
+	if chosen_weapon == 4 or in_refuge or p.get("hp",0) <= 0:
 		maneuvers.hide()
 		combat_note.hide()
 	else:
@@ -627,7 +632,7 @@ func set_weapon(code: int, safe: bool, alive: bool, item_id := "", stamina := IN
 		melee_item = item_id
 		melee_icon.texture = Emblems.icon("strength") if item_id.is_empty() else Gear.texture(item_id)
 	if chosen_weapon != code and not slots.is_empty():
-		for i in 2:
+		for i in [0,1,4]:
 			slots[i].add_theme_stylebox_override("panel",amber_frame if i == code else plain_frame)
 		chosen_weapon = code
 	belt.visible = alive
@@ -638,7 +643,7 @@ func refresh_hand(safe: bool, stamina: float, mana: float):
 	var caster := not safe and skill_class in ["mage","necromancer"]
 	var exhausted: bool = caster and stats.kind == "magic" and mana < stats.mana
 	var empty := caster and mana < Economy.CAST_COST
-	spark = exhausted if chosen_weapon == 0 else empty
+	spark = exhausted if chosen_weapon == 0 else chosen_weapon == 1 and empty
 	weapon_cost = stats.stamina if chosen_weapon == 0 else 0
 	var ready := stamina >= Combat.SPARK_COST
 	var main_ready: bool = ready if exhausted else stamina >= stats.stamina and mana >= stats.mana
@@ -646,6 +651,7 @@ func refresh_hand(safe: bool, stamina: float, mana: float):
 	slots[0].modulate = Color.WHITE if main_ready else MUTED.darkened(0.35)
 	slots[1].modulate = Color.WHITE if fire_ready else MUTED.darkened(0.35)
 	var text := L.t("Broń schowana" if safe else (str(stats.name) if chosen_weapon == 0 else "Kula ognia"))
+	if chosen_weapon == 4: text = L.t("Gadająca czaszka")
 	if spark:
 		text = ("Spark · %d stamina · +2 mana on hit" if L.english() else "Iskra · %d kondycji · trafienie +2 many") % Combat.SPARK_COST
 	belt_title.self_modulate = (Color("#bfeec1") if ready else Color("#ff8676")) if spark else Color.WHITE

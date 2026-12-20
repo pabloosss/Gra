@@ -408,12 +408,26 @@ W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i 
 | LPM | Kliknij, aby zaatakować. Przytrzymaj i puść, aby wykonać mocny atak. |
 | PPM | Garda, parada lub unik zależnie od klasy. Użyj tuż przed trafieniem, żeby skontrować. |
 | 3 | Natychmiastowe użycie zdolności klasowej |
+| 5 | Wyjmij lub schowaj czaszkę. Gdy trzymasz ją w dłoni, **E** lub **LPM** otwiera rozmowę. |
 | E, Q | Interakcja ze światem i wypicie mikstury |
 | I, C, T, M, J | Plecak, rozwój postaci, talenty, mapa, dziennik zadań |
 | K | Pokaż lub ukryj drogę na ziemi do śledzonego celu |
 | Esc, N | Menu lub powrót do gry, odrodzenie po śmierci |
 
 Sprint i ataki bronią białą zużywają kondycję. Kula ognia kosztuje 2 many. Bazowa regeneracja wynosi 1 manę co 3 sekundy. Serwer prowadzi grę również przy otwartym menu.
+
+## Kostek, gadająca czaszka
+
+Naciśnij **5**, również w osadzie. Postać schowa broń, tarczę lub magię i uniesie czaszkę. Możesz chodzić i rozglądać się. **E** lub **LPM** otwiera rozmowę. Wpisz pytanie i naciśnij **Enter** albo wybierz jedno z trzech pytań. **Esc** zamyka rozmowę. Kolejne **5** przywraca poprzedni przedmiot. **1** i **2** pozwalają od razu wybrać broń lub kulę ognia.
+
+W czasie rozmowy postać stoi, a świat nadal działa. Po zamknięciu okna schowaj czaszkę, żeby użyć **E** na obiektach w świecie. Kostek dostaje aktualne informacje o okolicy, najbliższym zagrożeniu, zadaniu, statystykach i skrótach. Potrafi się pomylić. Odpowiedzi są tekstem i nie uruchamiają akcji. Ruch żuchwy i pomruki towarzyszą pojawiającym się literom. Głośność zależy od ustawienia efektów.
+
+### Pierwsza rozmowa i wersja do dystrybucji
+
+- **Windows x64, również po F5** — w oknie rozmowy wybierz **Pobierz AI**. Gra pobierze około 1,73 GB, sprawdzi sumy SHA-256 i zapisze pliki w katalogu danych użytkownika. Można grać podczas pobierania. Jeśli lokalny proces nie startuje, sprawdź obecność Microsoft Visual C++ Redistributable 2015–2022 x64.
+- **Paczka z grą** — w edytorze pliki mogą leżeć w `prototype/ai/`, po eksporcie w osobnym katalogu `ai/` obok pliku wykonywalnego, poza PCK. Wtedy etap pobierania jest pomijany. Dołącz [Bielik-1.5B-v3.0-Instruct.Q8_0.gguf](https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/tree/d3f43577b7b23c3e8a9671e1b35d26d74736277f), [llama.cpp b13530](https://github.com/ggml-org/llama.cpp/releases/tag/b13530) dla właściwej platformy wraz z bibliotekami i licencjami oraz oba pliki licencyjne z `prototype/ai/`. Windows używa `llama-server.exe`, Linux wykonywalnego `llama-server`. W systemie Linux przygotuj ten katalog ręcznie.
+- **Klient i serwer gry** — dopiero pierwsze pytanie uruchamia model na CPU gracza. Połączenie trafia na losowy port przy `127.0.0.1`. Serwer świata nie otrzymuje pytań i nie wymaga plików AI. Model jest zwalniany po 90 sekundach bezczynności. Gra przekazuje trzy ostatnie pary pytań i odpowiedzi, a przy wyjściu z postaci czyści historię.
+- **Testy** — z katalogu `prototype` uruchom `godot --headless --script res://tests/skull_companion.gd` i `godot --headless --script res://tests/skull_context.gd`. Parametr `-- --test-bielik` dodany na końcu pierwszej komendy sprawdza również lokalną odpowiedź i anulowanie. Wymaga obecności plików AI.
 
 ## Ustawienia
 
@@ -437,7 +451,7 @@ Przycisk **Jak grać** otwiera krótki przewodnik po pierwszym zadaniu, walce, r
 | **Dźwięk** | Głośność całej gry, walki i otoczenia. Odsłuchaj obie grupy efektów lub włącz wyciszanie po przełączeniu do innej aplikacji. |
 | **Gra** | Czułość i oś Y myszy, pole widzenia, przełączanie sprintu, drgania kamery, pauzę broni po ciosie, znacznik trafienia, liczby obrażeń i kręgi wykrycia. |
 | [**Interfejs**](../reference/screenshots/settings_en.webp) | Skalę menu i HUD, kursor, licznik FPS, śledzenie zadań oraz kształt, kolor i rozmiar celownika z podglądem. |
-| [**Sterowanie**](../reference/screenshots/sterowanie.webp) | Jedenaście klawiszy ruchu, walki i nawigacji. Domyślnie **W, S, A, D** odpowiadają za ruch, **Shift** za sprint, **1, 2, 3** za broń, kulę ognia i zdolność klasy, **E** za interakcję, **Q** za miksturę, a **K** za szlak. |
+| [**Sterowanie**](../reference/screenshots/sterowanie.webp) | Dwanaście klawiszy ruchu, walki i nawigacji. Domyślnie **W, S, A, D** odpowiadają za ruch, **Shift** za sprint, **1, 2, 3** za broń, kulę ognia i zdolność klasy, **E** za interakcję, **Q** za miksturę, **5** za czaszkę, a **K** za szlak. |
 
 Aby zmienić klawisz, kliknij jego nazwę i wciśnij nowy. **Esc** anuluje przypisanie. Gra sygnalizuje zajęte i zarezerwowane klawisze. Podpowiedzi pokazują aktualne przypisania.
 

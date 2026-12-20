@@ -43,8 +43,10 @@ func click(button: Button):
 func run():
 	var legacy := ConfigFile.new()
 	legacy.set_value("bindings","interact",KEY_K)
+	legacy.set_value("bindings","skill",KEY_5)
 	var migrated := Bindings.layout(legacy)
 	check(migrated.interact == KEY_K and migrated.route != KEY_K,"Zachowaj własny klawisz K")
+	check(migrated.skill == KEY_5 and migrated.skull != KEY_5,"Zachowaj własny klawisz 5")
 	prefs.set_value("game","address","ws://localhost:9001")
 	prefs.set_value("journal","hero","quest")
 	root.add_child(game)
@@ -58,13 +60,13 @@ func run():
 		ui.setup(prefs,func(): commits += 1)
 		ui.size = Vector2(640,225)
 		for frame in 6: await process_frame
-		check(ui.size == Vector2(640,225) and ui.buttons.size() == 11,"Rozmiar i liczba klawiszy")
+		check(ui.size == Vector2(640,225) and ui.buttons.size() == 12,"Rozmiar i liczba klawiszy")
 		check(ui.restore.text == ("Domyślne klawisze" if lang == "pl" else "Reset keys"),"Język klawiatury")
 		for action in Bindings.DEFAULTS:
 			check(Controls.binding(prefs,action) == Bindings.DEFAULTS[action],"Domyślny klawisz " + action)
 			check(ui.get_global_rect().encloses(ui.buttons[action].get_global_rect()),"Przycisk poza kartą " + action)
 		click(ui.buttons.interact)
-		for key in [KEY_K,KEY_Q,KEY_J,KEY_C,KEY_I,KEY_M,KEY_T,KEY_N,KEY_ENTER,KEY_TAB]:
+		for key in [KEY_5,KEY_K,KEY_Q,KEY_J,KEY_C,KEY_I,KEY_M,KEY_T,KEY_N,KEY_ENTER,KEY_TAB]:
 			press(key)
 			check(ui.pending == "interact" and commits == 0,"Zajęty lub zablokowany klawisz " + str(key))
 		press(KEY_ESCAPE)

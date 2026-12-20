@@ -1,0 +1,87 @@
+extends RefCounted
+
+const Journey := preload("res://journey.gd")
+const Classes := preload("res://hero_classes.gd")
+const Bindings := preload("res://bindings.gd")
+const Enemy := preload("res://trakt_enemy.gd")
+const REGIONS := {
+	"Osada pod Dzwonnicą":"w Osadzie pod Dzwonnicą",
+	"Trakt pielgrzymów":"na Trakcie pielgrzymów",
+	"Spalony Młyn":"przy Spalonym Młynie",
+	"Cmentarz przy rozstajach":"na Cmentarzu przy rozstajach",
+	"Wypalona wieś":"w Wypalonej wsi",
+	"Kaplica Popiołu":"przy Kaplicy Popiołu",
+	Journey.Cave.TITLE:"w Wyrobisku Głuchych Żył"
+}
+const LANDMARKS := {
+	"Dzwonnica": "dzwonnica",
+	"Mlyn": "Spalony Młyn",
+	"ObozOrkow": "obóz orków",
+	"Jaskinia/Wejscie": "wejście do wyrobiska",
+}
+
+# Read only the local hero's current HUD snapshot. Never serialize the player
+# dictionary, identity, other players' names or chat into the model prompt.
+static func describe(game: Node) -> String:
+	if not is_instance_valid(game) or not is_instance_valid(game.panel): return ""
+	var p: Dictionary = game.panel.wearer
+	if not p.has("p"): return ""
+	var pos: Vector2 = p.p
+	var lines: Array[String] = [_location(game,pos)]
+	if p.has_all(["quests","expedition","chapel","waystones"]):
+		var action: String = game.world_action(p)
+		if not action.is_empty(): lines.append("Tu [%s] %s. Aby to zrobić, najpierw zamknij rozmowę (Esc) i schowaj czaszkę [%s]." % [Bindings.keycap("interact"),action,Bindings.keycap("skull")])
+	var danger := _danger(game,pos)
+	if not danger.is_empty(): lines.append(danger)
+	if p.has_all(["xp","hp","max_hp","mana","max_mana","potions","gold"]):
+		lines.append("%s, poz. %d. Życie %d/%d, mana %d/%d, mikstury %d, złoto %d." % [
+			Classes.title(p),Journey.level(p.xp),p.hp,p.max_hp,p.mana,p.max_mana,p.potions,p.gold])
+	var quest := _objective(game.panel)
+	if not quest.is_empty(): lines.append(quest)
+	lines.append("J dziennik, M mapa, I plecak, C statystyki, T talenty, %s szlak do celu, %s schowaj czaszkę, %s interakcja, %s mikstura, %s broń, %s kula ognia. %s" % [
+		Bindings.keycap("route"),Bindings.keycap("skull"),Bindings.keycap("interact"),Bindings.keycap("potion"),Bindings.keycap("weapon"),
+		Bindings.keycap("fireball"),Classes.description(p)])
+	return "\n".join(lines)
+
+static func _location(game: Node, pos: Vector2) -> String:
+	var region := Journey.region(pos)
+	var place := "Położenie gracza: Jesteś %s." % REGIONS.get(region,region)
+	var world: Node = game.town.get_parent()
+	for path in LANDMARKS:
+		var site := world.get_node_or_null(path) as Node3D
+		if not site: continue
+		var point := site.global_position
+		var distance := pos.distance_to(Vector2(point.x,point.z))
+		if distance <= 13.0:
+			place += " W pobliżu: %s (ok. %d m)." % [LANDMARKS[path],roundi(distance)]
+	if pos.distance_to(game.bell_site) <= 5.0: place += " Gracz stoi przy linie dzwonu."
+	if pos.distance_to(game.hearth_site) <= 5.0: place += " Obok jest ognisko."
+	return place
+
+static func _danger(game: Node, pos: Vector2) -> String:
+	var nearest := ""
+	var distance := 10.0
+	var count := 0
+	for foe: Node3D in game.enemy_nodes.values():
+		if not is_instance_valid(foe) or not foe.is_visible_in_tree() or foe.get_meta("dead",false): continue
+		var point := foe.global_position
+		var d := pos.distance_to(Vector2(point.x,point.z))
+		if d > 10.0: continue
+		count += 1
+		if d > distance: continue
+		distance = d
+		nearest = "Nadzorca Żyły" if foe.get_meta("overseer",false) else Enemy.NAMES.get(foe.get_meta("species",""),"wróg")
+	if count == 0: return ""
+	return "Wrogowie do 10 m: %d. Najbliżej: %s (ok. %d m)." % [count,nearest,roundi(distance)]
+
+static func _objective(panel: Node) -> String:
+	var id: String = panel.tracked_npc
+	if id.is_empty(): id = panel.first_active()
+	if id.is_empty(): id = panel.next_offer()
+	if id.is_empty(): return ""
+	var entry: Dictionary = panel.quest_entry(id)
+	if entry.is_empty() or entry.index >= entry.steps.size(): return ""
+	var state: String = {"offered":"do przyjęcia","active":"w toku","ready":"do oddania"}.get(entry.status,"")
+	if state.is_empty(): return ""
+	return "Zadanie „%s” (%s). Zleca %s (%s). Teraz: %s %s" % [
+		entry.title,state,entry.giver,entry.location,entry.steps[entry.index],entry.hint]

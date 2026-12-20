@@ -5,7 +5,7 @@ const Style := preload("res://crypt_theme.gd")
 const L := preload("res://language.gd")
 const LABELS := {
 	"forward":"Do przodu", "backward":"Do tyłu", "left":"W lewo", "right":"W prawo", "sprint":"Sprint", "route":"Szlak do celu",
-	"weapon":"Broń główna", "fireball":"Kula ognia", "skill":"Zdolność klasowa", "interact":"Interakcja", "potion":"Mikstura leczenia",
+	"weapon":"Broń główna", "fireball":"Kula ognia", "skill":"Zdolność klasowa", "interact":"Interakcja", "potion":"Mikstura leczenia", "skull":"Gadająca czaszka",
 }
 
 var settings: ConfigFile
@@ -32,7 +32,7 @@ func setup(prefs: ConfigFile, on_change: Callable):
 	columns.add_theme_constant_override("separation",10)
 	add_child(columns)
 	group(columns,"Ruch",["forward","backward","left","right","sprint","route"])
-	group(columns,"Walka i interakcje",["weapon","fireball","skill","interact","potion"])
+	group(columns,"Walka i interakcje",["weapon","fireball","skill","interact","potion","skull"])
 	var line := HBoxContainer.new()
 	add_child(line)
 	hint.size_flags_horizontal = SIZE_EXPAND_FILL

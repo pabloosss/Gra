@@ -105,7 +105,12 @@ var previous_hp := 0
 var charge_delay := 0.0
 var step_pose := 0.0
 var impact_pause := 0.0
-enum Weapon { SWORD, FIREBALL }
+enum Weapon { SWORD, FIREBALL, SKULL = 4 }
+const SkullView := preload("res://skull_view.gd")
+const SkullChat := preload("res://skull_chat.gd")
+var skull: SkullView
+var skull_chat: SkullChat
+var before_skull := Weapon.SWORD
 var equipped := Weapon.SWORD
 var held_fire: Node3D
 const FirstPerson := preload("res://first_person.gd")
@@ -274,6 +279,7 @@ func update_world_overlays():
 	var playing := panel.in_session and not panel.visible
 	hud.visible = playing
 	if not playing:
+		if chatting(): close_skull_chat()
 		cancel_combat()
 		sprint_latched = false
 		loot_inspector.hide()
@@ -310,7 +316,7 @@ func apply_settings(update_window := true):
 	show_crosshair = prefs.option("crosshair")
 	show_numbers = prefs.option("numbers")
 	camera_shake = prefs.option("shake")
-	aim.visible = alive and not in_refuge and show_crosshair
+	aim.visible = alive and not in_refuge and show_crosshair and equipped != Weapon.SKULL
 	camera.far = clampf(prefs.option("distance"),45,180)
 	var sun: DirectionalLight3D = get_node("PopielnyTrakt/Slonce")
 	var shadows := int(prefs.option("shadows"))
@@ -383,6 +389,8 @@ func reset_menu(message:String):
 	hud.hide()
 
 func clear_world_view():
+	close_skull_chat()
+	if skull_chat: skull_chat.reset()
 	arms.reset()
 	quest_path.clear()
 	skill_hint = false
@@ -1661,17 +1669,59 @@ func projectile_in_world(point: Vector3) -> bool:
 	if Cave.inside(pos): return cave.walkable(pos)
 	return absf(pos.x) <= 54 and pos.y >= -126 and pos.y <= 32
 
+func chatting() -> bool:
+	return skull_chat != null and skull_chat.visible
+
+func open_skull_chat():
+	if chatting() or equipped != Weapon.SKULL or not alive or panel.visible: return
+	if not skull_chat:
+		skull_chat = SkullChat.new()
+		add_child(skull_chat)
+		skull_chat.close_requested.connect(close_skull_chat)
+	sprint_latched = false
+	loot_inspector.hide()
+	hud.location_card.hide()
+	hud.belt.hide()
+	hud.set_action("","")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	skull_chat.voice.volume_db = linear_to_db(maxf(0.00001,float(panel.prefs.option("effects"))/100.0))
+	skull_chat.open(skull)
+	get_viewport().set_input_as_handled()
+
+func close_skull_chat():
+	if not chatting(): return
+	skull_chat.close()
+	hud.location_card.show()
+	hud.belt.visible = alive
+	if alive and not panel.visible and panel.in_session:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func equip(slot: Weapon):
+	if slot == Weapon.SKULL and not alive: slot = before_skull
 	if equipped != slot:
-		if alive and not in_refuge: arms.draw_weapon()
+		if slot == Weapon.SKULL:
+			before_skull = equipped
+			arms.reset()
+			if not skull:
+				skull = SkullView.new()
+				camera.add_child(skull)
+			skull.set_gloves(sword.gloves_id)
+			skull.draw()
+		else:
+			if skull: skull.hide()
+			close_skull_chat()
+			if alive and not in_refuge: arms.draw_weapon()
 		cancel_combat()
 		swing = 0
 		impact_pause = 0
 		strike_pending = false
 	equipped = slot
+	arms.visible = slot != Weapon.SKULL
+	aim.visible = alive and not in_refuge and show_crosshair and slot != Weapon.SKULL
 	sword.visible = alive and not in_refuge and slot == Weapon.SWORD
 	held_fire.visible = alive and not in_refuge and slot == Weapon.FIREBALL
 	hud.set_weapon(slot,in_refuge,alive,held_item,shown_stamina,shown_mana)
+	if chatting(): hud.belt.hide()
 
 func nearby_treasure(p: Dictionary) -> String:
 	if training_server or not p.has("treasures"): return ""
@@ -1886,6 +1936,9 @@ func move_input() -> Vector2:
 	).limit_length().rotated(-yaw)
 
 func combat_mouse(event: InputEventMouseButton):
+	if equipped == Weapon.SKULL:
+		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT: open_skull_chat()
+		return
 	if event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]: return
 	if event.pressed: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if in_refuge: return
@@ -1924,6 +1977,11 @@ func combat_mouse(event: InputEventMouseButton):
 
 func _input(event):
 	if server_only: return
+	if chatting():
+		if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed and not event.echo:
+			close_skull_chat()
+			get_viewport().set_input_as_handled()
+		return
 	if panel and panel.loading:
 		if panel.loading.preview and event is InputEventKey and event.pressed and not event.echo:
 			match event.keycode:
@@ -1976,6 +2034,10 @@ func _input(event):
 		return
 	if panel.visible or not alive: return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == Bindings.active.skull:
+			equip(before_skull if equipped == Weapon.SKULL else Weapon.SKULL)
+			get_viewport().set_input_as_handled()
+			return
 		if toggle_sprint and event.keycode == Bindings.active.sprint:
 			sprint_latched = not sprint_latched
 			return
@@ -1993,6 +2055,9 @@ func _input(event):
 			use_item.rpc_id(1,"potion")
 			return
 		if event.keycode == Bindings.active.interact:
+			if equipped == Weapon.SKULL:
+				open_skull_chat()
+				return
 			var location := Vector2(camera.position.x,camera.position.z)
 			if nearby_site == "Schowek" or Quests.JOBS.has(nearby_site):
 				if nearby_site == "Schowek":
@@ -2015,7 +2080,7 @@ func _input(event):
 			else: press_station.rpc_id(1)
 		if event.keycode == Bindings.active.weapon: equip(Weapon.SWORD)
 		if event.keycode == Bindings.active.fireball: equip(Weapon.FIREBALL)
-		if event.keycode == Bindings.active.skill: request_skill()
+		if event.keycode == Bindings.active.skill and equipped != Weapon.SKULL: request_skill()
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		yaw-=event.relative.x*sensitivity
 		pitch=clampf(pitch-event.relative.y*sensitivity*y_sign,-1.2,1.2)
@@ -2024,21 +2089,23 @@ func _input(event):
 func _physics_process(dt):
 	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED: return
 	if not server_only and hud.visible:
-		if alive and not drop_nodes.is_empty(): loot_inspector.inspect_world(camera,drop_nodes)
+		if alive and not chatting() and not drop_nodes.is_empty(): loot_inspector.inspect_world(camera,drop_nodes)
 		elif loot_inspector.visible: loot_inspector.hide()
 	elapsed+=dt
 	if elapsed<STEP: return
 	elapsed-=STEP
 	if alive:
-		var direction := move_input()
-		if panel.visible: direction = Vector2.ZERO
-		var sprint := (sprint_latched if toggle_sprint else Input.is_key_pressed(Bindings.active.sprint)) and not panel.visible
+		var blocked := panel.visible or chatting()
+		var direction := Vector2.ZERO if blocked else move_input()
+		var sprint := not blocked and (sprint_latched if toggle_sprint else Input.is_key_pressed(Bindings.active.sprint))
+		# This protocol flag only tells other clients to hide the held weapon.
+		var sheathed := equipped != Weapon.SWORD
 		if multiplayer.is_server():
 			inputs[1]=direction
 			players[1].sprint=sprint
-			players[1].fireball_in_hand = equipped == Weapon.FIREBALL
+			players[1].fireball_in_hand = sheathed
 			players[1].facing=wrapf(yaw + PI,-PI,PI)
-		else: move.rpc_id(1,direction,sprint,yaw,equipped == Weapon.FIREBALL)
+		else: move.rpc_id(1,direction,sprint,yaw,sheathed)
 	if not multiplayer.is_server(): return
 	tick+=1
 	for id in players:
@@ -2316,7 +2383,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		yaw = 2.55 if leaving_mine else 0.0
 		pitch = 0.0
 		camera.rotation = Vector3.ZERO
-		if entering or not panel.visible:
+		if entering or (not panel.visible and not chatting()):
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if p.hp > 0 else Input.MOUSE_MODE_VISIBLE
 	destinations[camera] = eye
 	sync_drops(visible_drops,below)
@@ -2335,7 +2402,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 		skill_hint = false
 		notice_until = 0
 		notice.text = ""
-	if not entering and not panel.visible and p.hp > 0 and not panel.wearer.is_empty():
+	if not entering and not panel.visible and p.hp > 0 and equipped != Weapon.SKULL and not panel.wearer.is_empty():
 		var old := panel.wearer
 		if p.potions < old.get("potions",0): arms.gesture(&"potion")
 		elif p.get("skill_cooldown",0) > old.get("skill_cooldown",0): arms.gesture(&"skill")
@@ -2354,7 +2421,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	alive=p.hp>0
 	in_refuge = Town.safe(p.p)
 	if not alive: arms.reset()
-	elif not in_refuge and not was_armed: arms.draw_weapon()
+	elif not in_refuge and not was_armed and equipped != Weapon.SKULL: arms.draw_weapon()
 	if not alive or in_refuge: cancel_combat()
 	elif guard_down and p.get("combat_note","") in ["break","stamina"] and not p.get("guarding",false):
 		guard_down = false
@@ -2363,6 +2430,7 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	var item := Gear.base(p.get("melee_weapon",""))
 	var offhand := WeaponData.compatible_offhand(item,p.get("offhand",""))
 	sword.set_gloves(Gear.base(p.get("gloves","")))
+	if skull and skull.gloves_id != sword.gloves_id: skull.set_gloves(sword.gloves_id)
 	if held_item != item or held_offhand != offhand:
 		cancel_combat()
 		held_item = item
@@ -2392,7 +2460,6 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 			destinations.erase(shot_nodes[key])
 			shot_nodes[key].queue_free()
 			shot_nodes.erase(key)
-	aim.visible = alive and not in_refuge and show_crosshair
 	for id in figures.keys():
 		# A peer may re-enter with a different appearance between snapshots.
 		if not state.has(id) or Cave.inside(state[id].p) != below or figures[id].get_meta("model") != state[id].model:
@@ -2477,7 +2544,9 @@ func draw_state(state:Dictionary,encounters:Array,projectiles:Dictionary,visible
 	hud.refresh(p,L.t(Journey.region(p.p)),zone,L.t(title),objective,state.size(),in_refuge)
 	hud.combat(p,charge,guard_pose,Style.accent(profession),Style.note(profession,p.get("combat_note","")))
 	if alive:
-		hud.set_action(Bindings.keycap("interact"),world_action(p))
+		if not chatting():
+			var prompt := L.t("Porozmawiaj z czaszką") if equipped == Weapon.SKULL else world_action(p)
+			hud.set_action(Bindings.keycap("interact"),prompt)
 	else:
 		hud.set_action("N",L.t("Odrodź się w osadzie"))
 		if not panel.visible: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -2583,7 +2652,7 @@ func _process(dt):
 		submit_action(Action.POWER if power_swing else Action.QUICK)
 	if sword.visible: sword.combat_pose(phase,charge,guard_pose,power_swing,reverse_swing,reaction,profession)
 	if held_fire.visible: sword.casting_pose(phase,charge,guard_pose,power_swing,reaction,profession)
-	if alive:
+	if alive and equipped != Weapon.SKULL:
 		var active := drawing or guard_down or swing > 0
 		if active and (not arms.action.is_empty() or arms.drawing > 0):
 			arms.cancel()

@@ -18,6 +18,7 @@ const PAINT := {
 	"skill_ranger":["#f0ffd6","#b2f891","#43ad7c"],
 	"skill_rogue":["#fce5ff","#d691ff","#7b47e7"],
 	"skill_necromancer":["#d0fff2","#40e3bb","#118674"],
+	"skull":["#fffce7","#e8dab7","#a78b66"],
 	"fireball":["#ffd06b","#ff872d","#df3523"]
 }
 static var textures := {}
@@ -59,6 +60,15 @@ static func line(d: String, paint: String, width := 2.0) -> String:
 
 static func emblem(key: String) -> String:
 	match key:
+		"skull":
+			return (
+				fill("M6 22Q4 4 24 3Q44 4 42 22L39 26L40 32L34 34L32 42L24 45L16 42L14 34L8 32L9 26Z","url(#t)","#241810",2) +
+				fill("M10 19L22 22Q22 32 13 29L10 25Z M38 19L26 22Q26 32 35 29L38 25Z M24 28L27 34H21Z","#221c22") +
+				line("M14 24L18 25M34 24L30 25","#5cffe6",3) +
+				line("M16 37H32M20 36V40M24 36V41M28 36V40","#5b4431",1.6) +
+				fill("M7 12L19 13L24 7L29 13L41 12L28 16L24 19L20 16Z","#b6742d","#ffdf8c") +
+				fill("M24 10L27 14L24 17L21 14Z","#74ffe7")
+			)
 		"arena":
 			var sword := (fill("M3 2 L13 5 35 29 30 34 6 13Z","url(#t)","#241810",2)
 				+ line("M7 6 L31 31","#fff3cc",1.6)

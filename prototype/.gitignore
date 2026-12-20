@@ -1,2 +1,5 @@
 .godot/
 art/ui/smart_local/
+ai/*
+!ai/.gdignore
+!ai/LICENSE*.txt

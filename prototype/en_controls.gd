@@ -16,6 +16,8 @@ const TEXT := {
 	"Zdolność klasowa":"Class ability",
 	"Interakcja":"Interact",
 	"Mikstura leczenia":"Healing potion",
+	"Gadająca czaszka":"Talking skull",
+	"Porozmawiaj z czaszką":"Talk to the skull",
 	"Domyślne klawisze":"Reset keys",
 	"Wybierz przycisk, a potem naciśnij nowy klawisz.":"Select a button, then press a new key.",
 	"Naciśnij klawisz lub Esc, aby anulować.":"Press a key or Esc to cancel.",
