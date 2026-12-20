@@ -318,6 +318,7 @@ func update_motion(foe: Node3D, entry: Dictionary, reappeared: bool, pos: Vector
 		return
 
 	var heading: float = entry.get("facing",foe.rotation.y)
+	if foe is OrcFoe: foe.update_gaze(heading,not distant)
 	if reappeared:
 		turning.erase(foe)
 		foe.rotation.y = heading

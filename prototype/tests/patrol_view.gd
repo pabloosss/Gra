@@ -83,6 +83,7 @@ func check_distant():
 		check(false,"Patrol zniknął przy brzegu kadru.")
 		return
 	var orc: Node3D = view.enemy_nodes[0]
+	check(not orc.is_processing(),"Daleki ork pomija animację oczu.")
 	var player: AnimationPlayer = orc.player
 	var start := player.current_animation_position
 	unit.p.y += 0.05
@@ -100,13 +101,17 @@ func check_distant():
 	unit.facing = PI/2
 	view.sync_enemies([unit],camera,true,true)
 	view.update_facing(0.5)
+	orc.advance_face(View.STEP)
+	check(orc.is_processing() and orc.gaze.x > 0.0,"Po zbliżeniu ork spogląda w stronę skrętu.")
 	check(orc.visible and orc.rotation.y > 0 and orc.rotation.y < PI/4,"Patrol łagodnie skręca po powrocie w zasięg.")
 	check(orc.get_node("Wykrycie").visible and player.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE and player.speed_scale > 0,
 		"Z bliska wracają animacja w pełnym tempie i kręgi.")
 	unit.p = Vector2(0,-36)
 	view.sync_enemies([unit],camera,true,true)
+	check(not orc.is_processing() and orc.gaze.is_zero_approx(),"W oddali oczy wracają do pozycji spoczynkowej.")
 	unit.hp = 0
 	view.sync_enemies([unit],camera,true,true)
+	check(orc.lid == 1.0,"Daleki ork zamyka oczy po śmierci.")
 	check(player.current_animation == &"death" and player.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE,
 		"Śmierć dalekiego orka nie czeka na kolejny pakiet.")
 	player.advance(1.0)

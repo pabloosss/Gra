@@ -378,9 +378,13 @@ W scenie `popielny_trakt.tscn` rozwiń `PunktyStartowe/Potwory`. Każdy znacznik
 
 W Godocie otwórz [Ork.glb](art/enemies/orc/Ork.glb), [OrkLucznik.glb](art/enemies/orc/OrkLucznik.glb) lub [OrkMag.glb](art/enemies/orc/OrkMag.glb). Każdy model zawiera tekstury i siedem animacji na szkielecie Popielnika, opartym na Barbarzyńcy z KayKit Adventurers 2.0 (Kay Lousberg, CC0). W `AnimationPlayer` wybierz `windup`, aby obejrzeć przygotowanie do ataku, i `attack`, aby zobaczyć cios, strzał lub rzucenie zaklęcia.
 
+Na polanie treningowej przywołaj orka przy jednym z trzech kamieni na zachód od skrzyni. Wojownik i łucznik mają bursztynowe tęczówki, a mag fioletowe. Każdy mruga w swoim rytmie, rozgląda się na postoju i kieruje wzrok w stronę skrętu. Przed atakiem zwęża oczy, a po trafieniu na chwilę je przymyka.
+
+W modelu rozwiń węzeł kości głowy i wybierz siatkę `Oczy`. W **Blend Shapes** możesz ręcznie sprawdzić powieki (`Blink`), kierunek spojrzenia (`LookX`, `LookY`) i napięcie brwi (`Focus`). Podczas gry tymi wartościami steruje [orc_visual.gd](orc_visual.gd). Powyżej 20 m klient wyłącza animowanie twarzy klatka po klatce.
+
 W polu **Species** wybierz `orc`, `orc_archer` lub `orc_mage`. Węzły `Grot` i `Krysztal` wskazują miejsca, w których pojawia się poświata podczas celowania. Czas przygotowania ataku określa `WINDUP` w [trakt_enemy.gd](trakt_enemy.gd).
 
-![Ork mag, wojownik z toporem i łucznik](../reference/screenshots/orkowie.webp)
+![Łucznik, wojownik z toporem i mag przy ognisku w obozie orków](../reference/screenshots/orkowie.webp)
 
 ## Sterowanie
 
@@ -443,7 +447,7 @@ Test `godot --headless --script res://tests/client_warmup.gd` uruchamia grę prz
 
 Test `godot --headless --script res://tests/camp_scenery.gd` sprawdza tekstury i kolory 14 modeli po imporcie oraz obecność pięciu namiotów na planie osady.
 
-Test `godot --headless --script res://tests/orc_encounter.gd` sprawdza trzy modele orków w walce, uniki, pociski, osłony i odrodzenia. Test `godot --headless --script res://tests/orc_model.gd` sprawdza kolory orka i topora, mocowanie broni, ruch dłoni i zgodność siedmiu animacji z Popielnikiem.
+Test `godot --headless --script res://tests/orc_encounter.gd` sprawdza trzy modele orków w walce, uniki, pociski, osłony i odrodzenia. Test `godot --headless --script res://tests/orc_model.gd` sprawdza kolory orka i topora, mocowanie broni, ruch dłoni i zgodność siedmiu animacji z Popielnikiem. Test `godot --headless --script res://tests/orc_face.gd` sprawdza mocowanie oczu, niezależne mruganie i mimikę w walce.
 
 Test `godot --headless --script res://tests/merchant_actor.gd` sprawdza modele, kolory, gesty i poświatę zadań Warty, Ruty i Dobromira. Sprawdza też zasięg handlu oraz wygląd Łotrzyka po wizycie w obozie.
 

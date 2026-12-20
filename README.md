@@ -14,7 +14,7 @@ Wybierz zadanie pod **J** i wciśnij **M**, żeby zobaczyć [trasę i dystans do
 
 **[Skrzynie ze skarbami](prototype/README.md#skrzynie-ze-skarbami)** · Przy Spalonym Młynie wypatruj złotego zamka. Podejdź i naciśnij **E**. Na powierzchni znajdziesz sześć skrzyń, a pod ziemią dwie kolejne. [Zobacz otwarcie skrzyni przy kostnicy](reference/screenshots/skrzynie.webp).
 
-**Patrole na Trakcie** · Przy młynie skręć ku rozbitemu wozowi albo ruszaj prosto do rozstajów. Na zachodzie szkielety obchodzą kostnicę, a na wschodzie orki pilnują totemu i obozu. [Powiększ mapę](reference/screenshots/patrole.webp), żeby sprawdzić, gdzie spodziewać się patroli.
+**Patrole na Trakcie** · Przy młynie skręć ku rozbitemu wozowi albo ruszaj prosto do rozstajów. Na zachodzie szkielety obchodzą kostnicę, a na wschodzie [orki](prototype/README.md#modele-orków) pilnują totemu i obozu. [Powiększ mapę](reference/screenshots/patrole.webp), żeby sprawdzić, gdzie spodziewać się patroli.
 
 **Walka** · Kliknij **LPM** lub przytrzymaj go do wypełnienia łuku i puść. Naciśnij **PPM** tuż przed trafieniem, żeby zyskać 1,8 s na kontrę. Każda klasa ma własny [mocny atak i obronę](prototype/README.md#walka-i-kontrataki). W grze otwórz **Jak grać → Walka**.
 
